@@ -2,16 +2,14 @@
 name = "abuse-rs"
 version = "0.1.0"
 edition = "2021"
+build = "build.rs"
 
 [lib]
 name = "abuse_rs"
 crate-type = ["staticlib"]
 
-# One feature per ported C++ file (PLAN.md step 3.1).  The C++ build leaves
-# out foo.o for every enabled port_foo and links libabuse_rs.a instead.
-[features]
-port_jrand = []
-port_crc = []
+# No features: build.rs reads ABUSE_PORTS (set by build/Makefile PORTS=...) and
+# includes src/ports/<name>.rs for each.  See CONVENTIONS.md.
 
 [profile.dev]
 panic = "abort"

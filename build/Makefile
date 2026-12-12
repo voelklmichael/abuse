@@ -78,7 +78,6 @@ endif
 GAME_SRCS  := $(filter-out $(foreach p,$(PORTS),%/$(p).c),$(GAME_SRCS))
 IMLIB_SRCS := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(IMLIB_SRCS))
 RSLIB := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
-RSFEAT := $(subst $(space),$(comma),$(strip $(foreach p,$(PORTS),port_$(p))))
 
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
 IMLIB_OBJS := $(patsubst %.c,$(OUT)/imlib/%.o,$(IMLIB_SRCS))
@@ -139,15 +138,17 @@ $(OUT)/libwinman_x11.a: $(X11_OBJS)
 
 # FORCE: cargo decides whether the Rust staticlib is stale
 $(RSLIB): FORCE
-	cargo build --release --target i686-unknown-linux-gnu \
-	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --no-default-features --features "$(RSFEAT)"
+	ABUSE_PORTS="$(PORTS)" cargo build --release --target i686-unknown-linux-gnu \
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml
 FORCE:
 
-RS_DEP := $(if $(PORTS),$(RSLIB) $(OUT)/shim.o)
+SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
+SHIM_OBJS := $(patsubst $(ROOT)/abuse-rs/shim/%.cc,$(OUT)/shim/%.o,$(SHIM_SRCS))
+RS_DEP := $(if $(PORTS),$(RSLIB) $(SHIM_OBJS))
 RS_LIB := $(if $(PORTS),$(RSLIB))
-RS_OBJ := $(if $(PORTS),$(OUT)/shim.o)
+RS_OBJ := $(if $(PORTS),$(SHIM_OBJS))
 
-$(OUT)/shim.o: $(ROOT)/abuse-rs/shim/shim.cc
+$(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
 

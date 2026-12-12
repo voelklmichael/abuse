@@ -1,10 +1,7 @@
 //! abuse/src/crc.c -- literal port.
 use core::ffi::c_void;
+use crate::types::bfile::bFILE;
 
-#[repr(C)]
-pub struct bFILE {
-    _opaque: [u8; 0],
-}
 
 extern "C" {
     #[link_name = "_Z7jmalloclPc"]
