@@ -5,6 +5,7 @@
 #   oracle/run.sh --update ...    (re)generate goldens -- baseline only!
 #   BIN=path/to/abuse.headless    use another binary (default: -O2 baseline)
 # A case may start with header comments:  "# args: <game args>"  "# units: N"
+# "# data: <dir under data/>" (default abuse = shareware; abuse-full = registered)
 # (units = virtual run length, 1 unit = 1/15 s; default 800).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BIN=${BIN:-$ROOT/build/out.headless-O2/abuse.headless}
@@ -17,16 +18,18 @@ run_case() {
   local c=$1 f=$ROOT/oracle/cases/$1.script
   local args=$(sed -n 's/^# args: *//p' "$f" | head -1)
   local units=$(sed -n 's/^# units: *//p' "$f" | head -1); units=${units:-800}
+  local data=$(sed -n 's/^# data: *//p' "$f" | head -1); data=${data:-abuse}
+  [ -d "$ROOT/data/$data" ] || { echo "SKIP  $c (no data/$data)"; return 0; }
   mkdir -p "$T/$c.save" "$T/$c.cwd" "$T/$c.tmp"
   # private working dir: the game rewrites fastload.dat / sd_cache.tmp / out_of_mem
   # in its cwd, so parallel runs must not share them.
-  for e in "$ROOT"/data/abuse/*; do
+  for e in "$ROOT"/data/$data/*; do
     case $(basename "$e") in
       fastload.dat|out_of_mem|sd_cache.tmp) ;;
       *) ln -sfn "$e" "$T/$c.cwd/" ;;
     esac
   done
-  [ -f "$ROOT/data/abuse/sd_cache.tmp" ] && cp "$ROOT/data/abuse/sd_cache.tmp" "$T/$c.cwd/"
+  [ -f "$ROOT/data/$data/sd_cache.tmp" ] && cp "$ROOT/data/$data/sd_cache.tmp" "$T/$c.cwd/"
   ( cd "$T/$c.cwd" && ABUSE_SAVE_PATH="$T/$c.save/" ABUSE_TMP_PATH="$T/$c.tmp/" timeout 600 "$BIN" \
       -script "$f" -trace "$T/$c.trace" -frames "$units" $args >"$T/$c.out" 2>&1 )
   local rc=$?

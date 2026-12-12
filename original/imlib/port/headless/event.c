@@ -55,6 +55,23 @@ static int parse_key(const char *s)
   return atoi(s);
 }
 
+// ---- live mode (-live): a driver on fds 3 (commands in) / 4 (status out) ----
+// At every game step the game sends one status line and then reads commands
+// until "go".  Commands become ordinary scripted events scheduled at the next
+// unit boundary, so a recorded session replays open-loop exactly.
+static int live=0;
+static FILE *live_in=NULL,*live_out=NULL;
+static sev lq[4096]; static int lq_head=0,lq_n=0;
+
+static sev *next_due_event()
+{
+  long long fu=hl_frame_us;
+  sev *f=(have_pending && (long long)pending.frame*fu<=hl_clock_us) ? &pending : NULL;
+  sev *l=(lq_n && (long long)lq[lq_head].frame*fu<=hl_clock_us) ? &lq[lq_head] : NULL;
+  if (f && l) return (l->frame<f->frame) ? l : f;   // ties: script file first
+  return f?f:l;
+}
+
 static void read_pending()
 {
   char line[256];
@@ -141,6 +158,7 @@ void hl_parse_args(int argc, char **argv)
     if (!strcmp(argv[i],"-script") && i+1<argc) script=argv[++i];
     else if (!strcmp(argv[i],"-trace") && i+1<argc) trace=argv[++i];
     else if (!strcmp(argv[i],"-frames") && i+1<argc) hl_max_frames=atol(argv[++i]);
+    else if (!strcmp(argv[i],"-live")) live=1;
   }
   if (script)
   {
@@ -148,6 +166,11 @@ void hl_parse_args(int argc, char **argv)
     if (!script_fp) { fprintf(stderr,"headless: cannot open script %s\n",script); exit(1); }
     script_done=0;
     read_pending();
+  }
+  if (live)
+  {
+    live_in=fdopen(3,"r"); live_out=fdopen(4,"w");
+    if (!live_in || !live_out) { fprintf(stderr,"headless: -live needs fds 3 and 4\n"); exit(1); }
   }
   if (trace)
   {
@@ -199,6 +222,32 @@ static void maybe_dump()
   }
 }
 
+int hl_live_active() { return live; }
+
+// Called once per game step with a status line; returns when the driver says "go".
+void hl_live_sync(const char *status)
+{
+  if (!live) return;
+  fprintf(live_out,"%s unit=%lld\n",status,hl_clock_us/hl_frame_us+1);
+  fflush(live_out);
+  char line[256];
+  for (;;)
+  {
+    if (!fgets(line,sizeof(line),live_in)) hl_exit();      // driver gone: stop
+    if (!strncmp(line,"go",2)) return;
+    if (!strncmp(line,"quit",4)) hl_exit();
+    char a[32]="",b[64]="",c[64]="",d[64]="";
+    int n=sscanf(line,"%31s %63s %63s %63s",a,b,c,d);
+    if (lq_n>=4096) continue;
+    sev e; e.frame=hl_clock_us/hl_frame_us+1; e.a=e.b=e.c=0;
+    if (!strcmp(a,"key") && n>=3) { e.kind=!strcmp(b,"up")?1:0; e.a=parse_key(c); }
+    else if (!strcmp(a,"mouse") && n>=3)
+    { e.kind=2; e.a=atoi(b); e.b=atoi(c); e.c=0; if (n>=4 && !strncmp(d,"buttons=",8)) e.c=atoi(d+8); }
+    else continue;
+    lq[(lq_head+lq_n)%4096]=e; lq_n++;
+  }
+}
+
 void hl_frame_done()
 {
   maybe_dump();
@@ -214,7 +263,7 @@ void hl_frame_done()
   hl_frame++;
   hl_clock_us+=hl_frame_us;
   check_end();
-  if (hl_max_frames<0 && script_fp && script_done && !have_pending)
+  if (hl_max_frames<0 && script_fp && script_done && !have_pending && !live)
   { hl_exit(); }
 }
 
@@ -227,14 +276,15 @@ static void check_end()
 int hl_script_event_due()
 {
   check_end();
-  return have_pending && (long long)pending.frame*hl_frame_us<=hl_clock_us;
+  return next_due_event()!=NULL;
 }
 
 int hl_script_next_event(event &ev)
 {
   if (!hl_script_event_due()) return 0;
-  sev s=pending;
-  read_pending();
+  sev s;
+  if (next_due_event()==&pending) { s=pending; read_pending(); }
+  else { s=lq[lq_head]; lq_head=(lq_head+1)%4096; lq_n--; }
   switch (s.kind)
   {
     case 0: ev.type=EV_KEY; ev.key=s.a; break;

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Generate a seeded random-input script for the headless backend.
 
-usage: gen-bot-script.py SEED UNITS [LEVEL] > out.script
+usage: gen-bot-script.py SEED UNITS [LEVEL [DATADIR]] > out.script
 Skips the intro, clicks "start game", then holds/releases movement keys and
 fires at random until UNITS (1 unit = 1/15 s virtual time).
 """
 import random, sys
 seed, units = int(sys.argv[1]), int(sys.argv[2])
 level = int(sys.argv[3]) if len(sys.argv) > 3 else 1
+data = sys.argv[4] if len(sys.argv) > 4 else None
 r = random.Random(seed)
 out = ["# bot script seed=%d units=%d level=%d" % (seed, units, level),
-       "# args: -f levels/level%02d.spe" % level, "# units: %d" % (units + 50),
+       "# args: -f levels/level%02d.spe%s" % (level, " -nonet" if data else ""), "# units: %d" % (units + 50)] + (["# data: " + data] if data else []) + [
        "60 key down JK_ENTER", "62 key up JK_ENTER",
        "300 mouse 300 12", "302 mouse 300 12 buttons=1", "305 mouse 300 12 buttons=0"]
 held = set()

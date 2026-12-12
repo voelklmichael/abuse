@@ -4,6 +4,7 @@
 // state, level name and a hash of the full object list.
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "game.hpp"
 #include "level.hpp"
 #include "objects.hpp"
@@ -64,4 +65,30 @@ void hl_trace_step()
   sprintf(buf,"s tick=%ld rand=%u sync=%u state=%d lvl=%s objs=%d oh=%08x",
           tick,(unsigned)rand_on,(unsigned)make_sync(),the_game->state,lname,n,oh);
   hl_trace_line(buf);
+
+  if (hl_live_active())
+  {
+    // status for a closed-loop driver: player, view offset, nearby objects
+    static char st[16384];
+    int len=sprintf(st,"S tick=%ld state=%d lvl=%s",tick,the_game->state,lname);
+    if (current_level && player_list && player_list->focus)
+    {
+      game_object *p=player_list->focus;
+      long vx=player_list->xoff(), vy=player_list->yoff();
+      len+=sprintf(st+len," px=%ld py=%ld hp=%d dir=%d vx=%ld vy=%ld",p->x,p->y,(int)p->hp(),(int)p->direction,vx,vy);
+      // level exits, wherever they are: the driver's goal
+      for (game_object *o=current_level->first_object();o && len<15000;o=o->next)
+        if (!strncmp(object_names[o->otype],"NEXT_LEVEL",10))
+          len+=sprintf(st+len," !%s,%ld,%ld",object_names[o->otype],o->x,o->y);
+      int shown=0;
+      for (game_object *o=current_level->first_object();o && shown<60 && len<15000;o=o->next)
+      {
+        if (o==p) continue;
+        if (o->x<p->x-260 || o->x>p->x+260 || o->y<p->y-160 || o->y>p->y+160) continue;
+        len+=sprintf(st+len," |%s,%ld,%ld,%d,%d",object_names[o->otype],o->x,o->y,(int)o->hp(),o->hurtable());
+        shown++;
+      }
+    }
+    hl_live_sync(st);
+  }
 }
