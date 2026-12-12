@@ -682,7 +682,7 @@ void jmem_cleanup(int ret, void *arg)
 { jmalloc_uninit(); }
 
  
-int jmalloc_max_size=3072000;
+int jmalloc_max_size=16*1024*1024;  // step0: was 3072000; room for the larger lisp perm space
 int jmalloc_min_low_size=0x1000;
 char *not_enough_total_memory_message="Memory manager : Sorry you do not have enough memory available to\n"
                                        "                 run this program.\n"

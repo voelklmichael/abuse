@@ -2581,7 +2581,10 @@ int main(int argc, char **argv)
     }
 
     game_net_init(argc,argv);
-    lisp_init(0x16000,0x94000);
+    // step0: perm space 0x16000 -> 0x100000. Collecting perm space is unsafe
+    // (C++ locals hold unrooted pointers into it); 1.05 data + 2.00 strings
+    // overflow 0x16000 during load and crash.
+    lisp_init(0x100000,0x94000);
     //  lisp_init(0x100000,0x10000);
 
     dev_init(argc,argv);
