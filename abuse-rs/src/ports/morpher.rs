@@ -55,10 +55,10 @@ extern "C" {
     fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
     #[link_name = "_Znwj"]
     fn op_new(size: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn op_delete(p: *mut c_void);
-    // image has a virtual dtor: delete goes through the vtable, see shim/common/tramp_morpher.cc
+    // real C++ destructors (virtual image dtor, jfree in trans_image/super_morph): shim/common/tramp_morpher.cc
     fn abuse_morpher_delete_image(i: *mut image);
+    fn abuse_morpher_delete_trans_image(t: *mut trans_image);
+    fn abuse_morpher_delete_super_morph(s: *mut super_morph);
 }
 
 #[inline(always)]
@@ -133,8 +133,8 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
         let sm = op_new(core::mem::size_of::<super_morph>() as u32) as *mut super_morph;
         super_morph_ctor(sm, h1, h2, anneal, stat_fun);
         if (*sm).t != 0 {
-            op_delete(h1 as *mut c_void); // trans_image has no dtor: plain operator delete
-            op_delete(h2 as *mut c_void);
+            abuse_morpher_delete_trans_image(h1);
+            abuse_morpher_delete_trans_image(h2);
             let f1 = get_figure(character_type_get_sequence(t1, MORPH_POSE), 0);
             let f2 = get_figure(character_type_get_sequence(t2, MORPH_POSE), 0);
             let i1 = trans_image_make_image((*f1).forward);
@@ -146,7 +146,7 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
             m.mor = mor;
             abuse_morpher_delete_image(i2);
             abuse_morpher_delete_image(i1);
-            op_delete(sm as *mut c_void);
+            abuse_morpher_delete_super_morph(sm);
 
             let xf1 = (*f1).xcfg as i32;
             let xf2 = (*f2).xcfg as i32;
@@ -160,8 +160,8 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
             m.cy = (figure_height(f1).wrapping_sub(1)).wrapping_shl(16);
             m.dcy = ((figure_height(f2).wrapping_sub(figure_height(f1))).wrapping_shl(16)) / m.fleft.wrapping_sub(1);
         } else {
-            // C++ only deletes sm here: h1/h2 leak (preserved, see morpher.c:57)
-            op_delete(sm as *mut c_void);
+            // C++ only deletes sm here: h1/h2 leak (preserved from the C++ else branch)
+            abuse_morpher_delete_super_morph(sm);
             m.fleft = 0;
         }
     }
