@@ -11,7 +11,8 @@ SRC     := $(ROOT)/original
 # sources are compiled with -DHEADLESS for the headless one.
 BACKEND ?= x11
 OPT     ?= -O0
-OUT     := $(ROOT)/build/out$(if $(filter headless,$(BACKEND)),.headless)$(if $(filter-out -O0,$(OPT)),$(OPT))
+COV     ?=
+OUT     := $(ROOT)/build/out$(if $(filter headless,$(BACKEND)),.headless)$(if $(filter-out -O0,$(OPT)),$(OPT))$(if $(COV),-cov)
 DATA    := $(ROOT)/data/abuse
 
 CXX      := g++
@@ -61,6 +62,7 @@ IMLIB_SRCS := \
 
 X11_SRCS := port/x11/video.c port/x11/mouse.c port/x11/event.c jwindow.c
 ifeq ($(BACKEND),headless)
+GAME_SRCS += src/hl_trace.c
 IMLIB_SRCS := $(filter-out port/unix/sound.c port/unix/joystick.c port/unix/timing.c,$(IMLIB_SRCS)) \
 	port/headless/sound.c port/headless/joystick.c port/headless/timing.c
 X11_SRCS := port/headless/video.c port/headless/mouse.c port/headless/event.c jwindow.c
@@ -70,11 +72,35 @@ GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
 IMLIB_OBJS := $(patsubst %.c,$(OUT)/imlib/%.o,$(IMLIB_SRCS))
 X11_OBJS   := $(patsubst %.c,$(OUT)/imlib/%.o,$(X11_SRCS))
 
-.PHONY: all clean run play headless headless-O2
+ifneq ($(COV),)
+CXXFLAGS += --coverage -DHL_COVERAGE
+LDLIBS   += --coverage
+endif
+
+.PHONY: all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
 all: $(OUT)/abuse.x11
 
 headless:
 	$(MAKE) BACKEND=headless $(ROOT)/build/out.headless/abuse.headless
+
+# instrumented (-O0 --coverage) for tools/coverage.sh
+headless-cov:
+	$(MAKE) BACKEND=headless COV=1 $(ROOT)/build/out.headless-cov/abuse.headless
+
+ORACLE_DIFF := $(ROOT)/tools/oracle-diff/target/release/oracle-diff
+$(ORACLE_DIFF): $(ROOT)/tools/oracle-diff/src/main.rs
+	cargo build --release --manifest-path $(ROOT)/tools/oracle-diff/Cargo.toml
+
+# run the whole corpus against the goldens (C++ baseline, -O2 build)
+oracle: headless-O2 $(ORACLE_DIFF)
+	$(ROOT)/oracle/run.sh
+
+# regenerate goldens -- only ever from the C++ baseline
+oracle-update: headless-O2 $(ORACLE_DIFF)
+	$(ROOT)/oracle/run.sh --update
+
+coverage: headless-cov
+	$(ROOT)/tools/coverage.sh
 
 # same, optimised: used to check that -O0 and -O2 give identical traces
 headless-O2:
@@ -115,4 +141,4 @@ play: $(OUT)/abuse.x11
 	cd $(DATA) && DISPLAY=:5 $(OUT)/abuse.x11 $(ARGS); kill $$XPID
 
 clean:
-	rm -rf $(ROOT)/build/out $(ROOT)/build/out.headless $(ROOT)/build/out.headless-O2
+	rm -rf $(ROOT)/build/out $(ROOT)/build/out.headless $(ROOT)/build/out.headless-O2 $(ROOT)/build/out.headless-cov

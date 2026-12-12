@@ -1,4 +1,7 @@
 #include "game.hpp"
+#ifdef HEADLESS
+#include "headless.h"
+#endif
 #include "dev.hpp"
 #include "id.hpp"
 #include "joy.hpp"
@@ -2666,6 +2669,9 @@ int main(int argc, char **argv)
       service_net_request();
 
       g->step();                        // process all the objects in the 
+#ifdef HEADLESS
+      hl_trace_step();
+#endif
 
       server_check();
 

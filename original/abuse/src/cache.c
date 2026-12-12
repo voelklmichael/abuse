@@ -669,6 +669,10 @@ void cache_list::create_lcache()
   char *prefix="c:\\";
 #else
   char *prefix="/tmp/";     // for UNIX store lisp cache in tmp dir
+#ifdef HEADLESS
+  // concurrent oracle runs must not share one scratch file
+  if (getenv("ABUSE_TMP_PATH")) prefix=getenv("ABUSE_TMP_PATH");
+#endif
   int flags=O_CREAT | O_RDWR;
 #endif
  

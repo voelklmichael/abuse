@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <dirent.h>
+#include <unistd.h>
 #include "system.h"
 #include "image.hpp"
 #include "palette.hpp"
@@ -80,8 +82,56 @@ static void read_pending()
   script_done=1;
 }
 
+#ifdef HL_COVERAGE
+extern "C" void __gcov_dump(void);
+#endif
+// Leave without running static destructors (image_list would delete stack images).
+static void trace_close();
+static void hl_exit()
+{
+  trace_close();
+#ifdef HL_COVERAGE
+  __gcov_dump();
+#endif
+  _exit(0);
+}
 static void check_end();
-static void trace_close() { if (trace_fp) { fclose(trace_fp); trace_fp=NULL; } }
+static unsigned fnv(unsigned h, const unsigned char *p, long n);
+
+// End of run: hash every file the game wrote into $ABUSE_SAVE_PATH
+// (save games, config...), in name order, so file output is part of the oracle.
+static int cmpname(const void *a, const void *b)
+{ return strcmp(*(char *const *)a,*(char *const *)b); }
+
+static void trace_files()
+{
+  const char *dir=getenv("ABUSE_SAVE_PATH");
+  if (!dir || !trace_fp) return;
+  DIR *d=opendir(dir);
+  if (!d) return;
+  char *names[1024]; int n=0;
+  while (struct dirent *e=readdir(d))
+    if (e->d_name[0]!='.' && n<1024) names[n++]=strdup(e->d_name);
+  closedir(d);
+  qsort(names,n,sizeof(char *),cmpname);
+  for (int i=0;i<n;i++)
+  {
+    char path[1024]; sprintf(path,"%s/%s",dir,names[i]);
+    FILE *f=fopen(path,"rb");
+    unsigned h=2166136261u; long len=0; unsigned char buf[4096]; size_t k;
+    if (f) { while ((k=fread(buf,1,sizeof(buf),f))>0) { h=fnv(h,buf,k); len+=k; } fclose(f); }
+    fprintf(trace_fp,"file %s len=%ld fnv=%08x\n",names[i],len,h);
+    free(names[i]);
+  }
+}
+
+static void trace_close()
+{
+  if (trace_fp) { trace_files(); fclose(trace_fp); trace_fp=NULL; }
+}
+
+void hl_trace_line(const char *line)
+{ if (trace_fp) fprintf(trace_fp,"%s\n",line); }
 
 void hl_parse_args(int argc, char **argv)
 {
@@ -165,13 +215,13 @@ void hl_frame_done()
   hl_clock_us+=hl_frame_us;
   check_end();
   if (hl_max_frames<0 && script_fp && script_done && !have_pending)
-  { trace_close(); exit(0); }
+  { hl_exit(); }
 }
 
 static void check_end()
 {
   if (hl_max_frames>=0 && hl_clock_us>=(long long)hl_max_frames*hl_frame_us)
-  { trace_close(); exit(0); }
+  { hl_exit(); }
 }
 
 int hl_script_event_due()
@@ -191,7 +241,7 @@ int hl_script_next_event(event &ev)
     case 1: ev.type=EV_KEYRELEASE; ev.key=s.a; break;
     case 2: ev.type=(s.c!=ev.mouse_button)?EV_MOUSE_BUTTON:EV_MOUSE_MOVE;
             ev.mouse_move.x=s.a; ev.mouse_move.y=s.b; ev.mouse_button=s.c; break;
-    case 3: trace_close(); exit(0);
+    case 3: hl_exit();
   }
   return 1;
 }

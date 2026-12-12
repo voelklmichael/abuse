@@ -17,6 +17,8 @@ void hl_frame_done();                 // called once per update_dirty(screen)
 int  hl_script_event_due();           // nonzero if a scripted event is due now
 struct event;
 int  hl_script_next_event(struct event &ev);   // fills ev, returns 1 if one was due
+void hl_trace_line(const char *line);   // raw line into the trace
+void hl_trace_step();                   // game side (abuse/src/hl_trace.c)
 void hl_trace_sound(const char *what, const char *name, int a, int b, int c);
 
 #endif
