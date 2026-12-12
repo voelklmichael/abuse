@@ -5,7 +5,7 @@ use core::ffi::c_void;
 
 extern "C" {
     #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i64, what_for: *const u8) -> *mut c_void;
+    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
     fn strlen(s: *const u8) -> usize;
     #[link_name = "_ZN5image9put_imageEPS_ssc"]
@@ -42,7 +42,7 @@ pub unsafe extern "C" fn abuse_visobj_image_draw(
 // visobj.c:13
 #[no_mangle]
 pub unsafe extern "C" fn abuse_visobj_string_ctor(t: *mut string_visual, string: *mut u8, color: i32) {
-    let m = jmalloc(strlen(string) as i64 + 1, b"string visual\0".as_ptr()) as *mut u8;
+    let m = jmalloc(strlen(string) as i32 + 1, b"string visual\0".as_ptr()) as *mut u8;
     (*t).st = strcpy(m, string);
     (*t).color = color;
     (*t).w = -1;

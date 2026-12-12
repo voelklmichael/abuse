@@ -73,3 +73,4 @@ Optional: add an oracle case under `oracle/cases/` only if it is cheap (generate
 - C variadic functions (`dprintf(const char*, ...)`) cannot be defined in stable Rust: the shim defines the variadic function and forwards its `va_list` (a plain `char*` on i386) to a Rust `abuse_*_v` function.
 - Classes whose ctor/vtable are defined in the ported file (e.g. `text_status_manager`): the vtable stays in the shim; methods forward to Rust.
 - After changing PORTS the Makefile rebuilds the archives via `ports.stamp`; if you see "multiple definition" errors, `rm build/out.headless-O2-rs/ports.stamp`.
+- **`long` is 32 bit** (`i32`/`u32`) in this i686 build. A reviewer once "fixed" `jmalloc(long,...)` to `i64`: that pushes two words and misaligns the following arguments. Never widen a C `long`.
