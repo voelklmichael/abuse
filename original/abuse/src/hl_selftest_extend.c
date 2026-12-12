@@ -104,12 +104,11 @@ ST_TEST(extend)
         default: s->add_object(op[st_range(NO)]); s->add_light(lp[st_range(NL)]); show("both", s); break;
       }
     }
-    if (st_range(3)!=0)
-    {
-      // clean_up frees the lists (never used afterwards) and clears the controller's focus
-      s->clean_up();
-      printf("clean ep=%d vf=%d,%d\n", ep, vp[0]->focus==NULL, vp[1]->focus==NULL);
-    }
+    // every episode ends with clean_up, which frees the lists (never used afterwards) and
+    // clears the controller's focus. Leaking the lists (no clean_up) corrupts the jmalloc heap
+    // for later groups (the full selftest then dies with "jfree : bad pointer" in the C++ build too).
+    s->clean_up();
+    printf("clean ep=%d vf=%d,%d\n", ep, vp[0]->focus==NULL, vp[1]->focus==NULL);
     delete s;
   }
 }
