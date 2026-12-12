@@ -12,7 +12,10 @@ SRC     := $(ROOT)/original
 BACKEND ?= x11
 OPT     ?= -O0
 COV     ?=
-OUT     := $(ROOT)/build/out$(if $(filter headless,$(BACKEND)),.headless)$(if $(filter-out -O0,$(OPT)),$(OPT))$(if $(COV),-cov)
+# PORTS="jrand ..." replaces those C++ files by their Rust port in abuse-rs/
+# (PLAN.md step 3); each gets its own object dir (-rs suffix).
+PORTS   ?=
+OUT     := $(ROOT)/build/out$(if $(filter headless,$(BACKEND)),.headless)$(if $(filter-out -O0,$(OPT)),$(OPT))$(if $(COV),-cov)$(if $(PORTS),-rs)
 DATA    := $(ROOT)/data/abuse
 
 CXX      := g++
@@ -30,6 +33,9 @@ INCLUDES += -I$(SRC)/imlib/port/headless
 LDLIBS   := -lm
 endif
 
+comma := ,
+space :=
+space +=
 GAME_SRCS := \
 	src/net/mac/tcpip.c src/specache.c src/netcfg.c \
 	src/text_gui.c src/innet.c src/net/unix/gserver.c \
@@ -68,6 +74,12 @@ IMLIB_SRCS := $(filter-out port/unix/sound.c port/unix/joystick.c port/unix/timi
 X11_SRCS := port/headless/video.c port/headless/mouse.c port/headless/event.c jwindow.c
 endif
 
+# drop the C++ objects of every ported file (matched by basename)
+GAME_SRCS  := $(filter-out $(foreach p,$(PORTS),%/$(p).c),$(GAME_SRCS))
+IMLIB_SRCS := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(IMLIB_SRCS))
+RSLIB := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
+RSFEAT := $(subst $(space),$(comma),$(strip $(foreach p,$(PORTS),port_$(p))))
+
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
 IMLIB_OBJS := $(patsubst %.c,$(OUT)/imlib/%.o,$(IMLIB_SRCS))
 X11_OBJS   := $(patsubst %.c,$(OUT)/imlib/%.o,$(X11_SRCS))
@@ -77,7 +89,7 @@ CXXFLAGS += --coverage -DHL_COVERAGE
 LDLIBS   += --coverage
 endif
 
-.PHONY: all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
+.PHONY: oracle-rs headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
 all: $(OUT)/abuse.x11
 
 headless:
@@ -106,6 +118,16 @@ coverage: headless-cov
 headless-O2:
 	$(MAKE) BACKEND=headless OPT=-O2 $(ROOT)/build/out.headless-O2/abuse.headless
 
+# O2 headless build with the files in PORTS=... taken from Rust:
+#   make -C build headless-rs PORTS="jrand"   ->  build/out.headless-O2-rs/
+# run the oracle against the mixed C++/Rust binary, after checking the ABI
+oracle-rs: headless-rs $(ORACLE_DIFF)
+	$(ROOT)/tools/abi-check $(PORTS)
+	BIN=$(ROOT)/build/out.headless-O2-rs/abuse.headless $(ROOT)/oracle/run.sh
+
+headless-rs:
+	$(MAKE) BACKEND=headless OPT=-O2 PORTS="$(PORTS)" $(ROOT)/build/out.headless-O2-rs/abuse.headless
+
 # imlib is linked as archives, as in the original build: members are only
 # pulled in when referenced (e.g. port/unix/jnet.o's net_uninit is never used,
 # innet.c's wins).
@@ -115,9 +137,23 @@ $(OUT)/libimlib.a: $(IMLIB_OBJS)
 $(OUT)/libwinman_x11.a: $(X11_OBJS)
 	rm -f $@ && ar rcs $@ $^
 
-$(OUT)/abuse.headless: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
-	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
-	  -Wl,--start-group $(OUT)/libimlib.a $(OUT)/libwinman_x11.a -Wl,--end-group $(LDLIBS)
+# FORCE: cargo decides whether the Rust staticlib is stale
+$(RSLIB): FORCE
+	cargo build --release --target i686-unknown-linux-gnu \
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --no-default-features --features "$(RSFEAT)"
+FORCE:
+
+RS_DEP := $(if $(PORTS),$(RSLIB) $(OUT)/shim.o)
+RS_LIB := $(if $(PORTS),$(RSLIB))
+RS_OBJ := $(if $(PORTS),$(OUT)/shim.o)
+
+$(OUT)/shim.o: $(ROOT)/abuse-rs/shim/shim.cc
+	@mkdir -p $(dir $@)
+	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
+
+$(OUT)/abuse.headless: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_DEP)
+	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) \
+	  -Wl,--start-group $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
@@ -141,4 +177,4 @@ play: $(OUT)/abuse.x11
 	cd $(DATA) && DISPLAY=:5 $(OUT)/abuse.x11 $(ARGS); kill $$XPID
 
 clean:
-	rm -rf $(ROOT)/build/out $(ROOT)/build/out.headless $(ROOT)/build/out.headless-O2 $(ROOT)/build/out.headless-cov
+	rm -rf $(ROOT)/build/out $(ROOT)/build/out.headless $(ROOT)/build/out.headless-O2 $(ROOT)/build/out.headless-cov $(ROOT)/build/out.headless-O2-rs
