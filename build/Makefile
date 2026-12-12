@@ -115,7 +115,7 @@ coverage: headless-cov
 
 # same, optimised: used to check that -O0 and -O2 give identical traces
 headless-O2:
-	$(MAKE) BACKEND=headless OPT=-O2 $(ROOT)/build/out.headless-O2/abuse.headless
+	$(MAKE) BACKEND=headless OPT=-O2 PORTS= $(ROOT)/build/out.headless-O2/abuse.headless
 
 # O2 headless build with the files in PORTS=... taken from Rust:
 #   make -C build headless-rs PORTS="jrand"   ->  build/out.headless-O2-rs/
