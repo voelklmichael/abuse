@@ -1,0 +1,183 @@
+# Abuse → Rust: Migration Plan (Steps 1–4)
+
+## 0. Findings from the source survey
+
+| Fact | Consequence |
+|---|---|
+| `original/abuse` + `original/imlib` ≈ 75k lines. `macabuse/` is a separate fork. | Port only `abuse/` + `imlib/` + the Unix port layer. Ignore `macabuse/`, DOS, SGI, AIX, and the `old*.c` files. |
+| The `.c` files are **C++** (built with `$(CXX)`): ~195 classes, ~200 `virtual`s, ~1000 `new`/`delete`, a few templates (`isllist`, `stack`). | c2rust can't translate them, so the Rust is written by hand (LLM-assisted), file by file. The C++/Rust boundary uses the Itanium ABI plus thin C++ shims (see §3). |
+| The real build list is `abuse_x11R6_SOURCES` in `abuse/Makefile.am` (~60 files), plus the `imlib/*.a` libs. | That list is what gets ported. Anything not in it is dead code. |
+| The code assumes 32-bit: about 144 pointer↔`long`/`int` casts, and `read_long` returns `unsigned long`. | Build the oracle with **`-m32`**, and target **`i686-unknown-linux-gnu`** in Rust for steps 3–4. Moving to 64-bit happens later, in steps 5–6. |
+| The game data (`abuse.spe`, `art/`, `levels/`, `lisp/`, `sfx/`) is **not in the repo**. | We need the freely distributable shareware data set (for example the classic `abuse-lib` / shareware tarball). It goes under `data/` and is gitignored. Nothing can run without it. |
+| The game loop already runs in lockstep: input → packet → `process_packet_commands` → `step()`. A `demo_manager` records and plays back packets, and every tick carries a `make_sync()` checksum. | This is the base for the oracle. Determinism is already built into the design, because network play needs it. |
+| Sources of nondeterminism: `jrand_init` seeds from `time(NULL)`; `timing.c`, `level.c` and `calc_speed`/`frame_panic` use wall-clock time; `jmalloc` and object addresses may affect ordering. | The headless mode must virtualise time and RNG, and use a deterministic allocator. |
+
+---
+
+## Step 0. Reproducible C++ baseline
+
+1. Write a new build (a plain `Makefile` or `CMakeLists.txt` under `build/`) to replace the 1997 autotools setup. It compiles exactly the `abuse_x11R6_SOURCES` set plus the imlib libraries, with `g++ -m32 -std=gnu++98 -fpermissive -w -O0 -g -DMANAGE_MEM -DNO_CHECK`.
+2. Fix compile errors in modern g++ with **minimal, behaviour-preserving** patches. Each patch is its own commit on top of `original/`, so the baseline stays auditable.
+3. Get the X11 build running with the shareware data. This is the human-playable reference.
+4. Turn on `-fsanitize=undefined` in a separate build variant to find UB. Rust will not reproduce it automatically: signed overflow, uninitialised reads, out-of-bounds reads.
+
+**Exit criterion:** the original game builds and is playable on X11.
+
+### Step 0 status: done
+- `make -C build` builds `build/out/abuse.x11` (32-bit). `make -C build play` runs it in an 8-bit Xephyr window. The X11 port needs a PseudoColor visual.
+- Toolchain: needs `g++-multilib`. imlib is linked as archives, as in the original build. With libstdc++'s header wrappers, two C++ overloads replace the C calls: `std::abs(long)` and `std::sqrt<int>`. I compared object code against a `-nostdinc++` build: on i386 both compute the same as the C versions. In Rust, `abs` on `long` is `i32::wrapping_abs`.
+- Data: `tools/setup-data.sh ~/Downloads/abuse-sw.zip` rebuilds `data/abuse` from the 1.05 shareware data and applies the patches in `data-patches/`. The 1.05 data is older than the 2.00 engine, so it needs three fixes: `darkest_gray` in `gamma.lsp`, `key_pressed` → `local_key_pressed` in `input.lsp`, and about 135 missing UI strings (`english200.lsp`).
+- Build flags that preserve behaviour: `-fno-operator-names` (a variable is called `or`), `-DDST_USA=1`, `-fwrapv`, `-fno-strict-aliasing`, and **`-fstrong-eval-order`**. Without the last one, `p->field = alloc()` computes `p` before a GC can move it. Rust evaluates the right-hand side first too, so the port gets this for free.
+- Source patches (in `git diff original/`): typedefs instead of `#define ushort` and friends in `macs.hpp`; Lisp permanent space 0x16000 → 0x100000 (`game.c`); `jmalloc` pool 3 MB → 16 MB.
+- **Known hazard for steps 2–3:** collecting permanent space is unsafe. C++ locals hold unrooted pointers into it, and with the original size the game crashes during load. The only permanent-space GC left is the deliberate `(gc)` at the top level of `abuse.lsp`. A temporary-space GC can still run during play. Add a "GC on every allocation" stress mode to the oracle to flush out any remaining hazards.
+- Verified: intro, menu, quit dialog, level 1, moving and shooting, and a 60 s random-input soak, all with no crash. Not done yet: a UBSan build variant.
+
+---
+
+## Step 1. Headless mode
+
+Add a new port backend, `imlib/port/headless/`, selected at link time. It implements the same interfaces as `port/x11` and `port/unix`:
+
+| Interface | Headless implementation |
+|---|---|
+| `video.hpp` (`set_mode`, `update_dirty`, `close_graphics`, palette) | `screen` stays an in-memory `image`. `update_dirty` is a no-op hook that lets the oracle hash the framebuffer and palette. |
+| `event.hpp` / `mouse.hpp` (`window_manager::get_event`, `event_waiting`, `set_mouse_position`) | Reads events from an **input script** (see below). Once the script runs out, it sends `JK_ESC`/quit. |
+| `timing.hpp` (`time_marker`, `milli_wait`) | A **virtual clock** that advances a fixed Δ per `get_time()` call or per frame. `milli_wait` advances the clock and does not sleep. This makes `calc_speed`/`frame_panic` deterministic. |
+| `sound.hpp`, joystick, `jnet` | Stubs. Sound calls get logged to the trace, because sound triggers are observable game behaviour. |
+
+Determinism patches, all behind `#ifdef HEADLESS` or an env var:
+- `jrand_init`: `rand_on = $ABUSE_SEED` (default 0) instead of `time(NULL)`.
+- `level.c` and any other `time()` user: route it through the virtual clock.
+- `jmalloc`: use the deterministic arena allocator, and check that nothing depends on raw addresses (sorting or hashing by pointer). Log any such places.
+- File I/O: save games and config go to a per-run temp dir (`ABUSE_SAVE_PATH`).
+
+Command line: `abuse.headless -script in.txt -trace out.trace [-frames N] [game args…]`
+
+**Input script format** (text, one event per line, keyed by frame number):
+```
+# frame  kind   args
+0        key    down JK_ENTER
+3        key    up   JK_ENTER
+120      mouse  160 100 buttons=1
+```
+
+**Exit criterion:** two headless runs with the same script produce byte-identical traces. Test this on two machines, and with `-O0` vs `-O2`.
+
+---
+
+## Step 2. The oracle
+
+### 2.1 Trace format
+At the end of each `game::step()` and each `update_screen()`, write one record (binary, with an optional text dump):
+- frame number, `current_level->tick_counter()`, `rand_on`, `make_sync()`
+- a hash of the framebuffer (`screen`) and the current palette (FNV-1a or xxhash)
+- a hash of the object list: for each object in order, type, x, y, state, frame, health and lvars
+- sound/music events issued this frame
+- game state (`MENU_STATE`, `RUN_STATE`, …) and the current level name
+
+At the end of the run, also hash every file written (save games, `lastsave.lsp`, config).
+
+The comparison tool `tools/oracle-diff` (Rust) reports the **first divergent frame and field**. In verbose mode it can dump both framebuffers as PNG.
+
+### 2.2 Building the corpus
+1. **Recorded human play:** add an event-recording hook to the X11 build, which writes the same script format. Record sessions that cover the menus, each shareware level, death and respawn, save and load, all weapons, and settings.
+2. **The existing demo files** from the shareware data, played through `demo_manager`.
+3. **Scripted bots:** seeded random input generators (walk/jump/shoot/aim patterns) per level, which produce many cheap long runs.
+4. **Editor mode (`-edit`):** scripts that open the dev windows, place objects and save a level. This covers `dev.c`, `devsel.c` and the GUI code.
+5. **Coverage-guided growth:** build with `--coverage`, run the corpus and get per-file line coverage with `gcovr`. **Rule: before porting a file, its coverage must be "good enough"** (target ≥ 70% of reachable lines, with uncovered lines reviewed by hand). If it isn't, add scripts first.
+
+Store the corpus as `oracle/cases/*.script` plus `oracle/golden/*.trace`. Goldens are regenerated only from the C++ baseline.
+
+**Exit criterion:** `make oracle` runs the whole corpus in under a few minutes and is green against the goldens. The coverage report is checked in.
+
+---
+
+## Step 3. File-by-file rewrite with mixed linking
+
+### 3.1 Build topology
+- One Rust crate `abuse-rs`, `crate-type = ["staticlib"]`, target `i686-unknown-linux-gnu`, `panic = "abort"`.
+- Each ported C++ file `foo.c` becomes a Rust module `foo.rs` behind a Cargo feature `port_foo`.
+- The C++ build links `libabuse_rs.a` and leaves out `foo.o` for every enabled feature. Any file can be **switched between C++ and Rust independently**, which lets you bisect a divergence down to a single file.
+- A single staticlib (rather than one `.o` per Rust file) avoids duplicate `std` copies and symbol clashes.
+
+### 3.2 The ABI boundary (the hard part, because the code is C++)
+For each file, `nm -C` on the original `foo.o` gives the exact contract:
+- **Defined symbols** are what Rust must provide.
+- **Undefined symbols** are what Rust must call.
+- A script, `tools/abi-check`, checks that the set of defined symbols in Rust plus the shim equals the original. Run it in CI.
+
+How each kind of symbol is handled:
+
+| Symbol kind | Handling |
+|---|---|
+| Global variables | Global variables are not name-mangled in the Itanium ABI. Define them in Rust as `#[no_mangle] pub static mut x: T`. |
+| Free functions | `#[export_name = "_Z…"] pub unsafe extern "C" fn …`, with the mangled name taken from `nm`. Calls in the other direction use `extern "C" { #[link_name = "_Z…"] fn …; }`. |
+| Non-virtual member functions | Same pattern, with `this: *mut T` as the first argument. That matches i386 cdecl for g++ member functions. |
+| Class layouts | `bindgen` over the headers (`-x c++ -m32`). It generates `#[repr(C)]` structs, including vtable pointers, and layout tests that are checked against `sizeof`/`offsetof`. |
+| Constructors, destructors, `new`/`delete`, virtual functions, vtables, typeinfo | Keep a **thin C++ shim** `foo_shim.cc`. It keeps the class definition, so the compiler emits the vtable and ctors, and each method body becomes a one-line forward to an `extern "C"` Rust function. The shims shrink to nothing in step 4. |
+| Calls from Rust into virtual methods | A small C++ trampoline (`extern "C" void call_draw(obj*) { obj->draw(); }`), generated for each virtual method that is used. |
+| Templates (`isllist`, `stack`) | They are header-only, so they get instantiated in callers. Port each one as a Rust generic once its last C++ user is gone. Until then, keep it in C++. |
+
+### 3.3 Translation rules (to keep the oracle green)
+- Use **literal translation first**: same control flow, same integer widths (`i32`/`u16`/`i8` as in C++), `wrapping_*` arithmetic wherever C++ could overflow, and raw pointers. Don't refactor yet; that is step 5.
+- `char` is signed on i386, so use `i8`. Mirror C integer promotion and truncation exactly.
+- Floating point: same operation order, and no `f32::sin` substitutions. The trig tables (`calctrig.c`, `trig.c`) are ported literally.
+- Implement `sprintf`/`printf`-style formatting through `libc::snprintf` until the oracle has proven an equivalent.
+- `qsort`: call `libc::qsort` for now, because its unstable order can matter.
+- Lisp GC (`lisp_gc.c`) moves objects. Port it together with `lisp.c`, as raw-memory code.
+
+### 3.4 Order (leaves first, from the link-dependency graph)
+Generate the graph with `nm` over every `.o` (`tools/depgraph`), then port in topological order. Expected order:
+1. **imlib utilities:** `jrand`, `crc`, `macs`, `linked`, `specs` (file I/O), `palette`, `image`, `timage`, `fonts`, `filter`, `sprite`, `supmorph`, `packet`.
+2. **Port layer:** the headless backend itself (video, event, timing, sound stubs) in Rust. Add an SDL2/minifb backend later for real play.
+3. **Lisp core:** `lisp`, `lisp_gc`, `lisp_opt`, `lcache`, `clisp`, `compiled`, `trig`, `calctrig`.
+4. **Engine:** `cache`, `property`, `points`, `seq`, `particle`, `light`, `collide`, `intsect`, `objects`, `extend`, `chars`, `ability`, `items`, `level`, `view`, `game`, `demo`, `loadgame`.
+5. **Gameplay logic:** `cop`, `ant`, `sensor`, `statbar`, `transp`, `morpher`, `director`, `endgame`.
+6. **UI and editor:** `menu`, `gui`, `help`, `console`, `automap`, `dev`, `devsel`, `jwindow`, `pmenu`, `scroller`, `filesel`, `tools`, `chat`, `text_gui`.
+7. **Networking** (`innet`, `net/unix/*`, `sock`, `netcfg`): stub out, or port last. Not covered by the single-player oracle.
+
+### 3.5 Per-file loop
+1. Run coverage. If it is below target, add oracle scripts.
+2. Run `bindgen` and `nm` to build the contract, and write the shim skeleton.
+3. Write `foo.rs` and enable `port_foo`.
+4. Build: `cargo build --target i686-…` and link against C++.
+5. Run `tools/abi-check`, then `make oracle`.
+6. Commit only when the oracle is green. If it isn't, bisect with feature toggles plus `oracle-diff` down to the first divergent frame.
+
+**Exit criterion:** every feature is enabled, and only shims and `main` remain in C++.
+
+---
+
+## Step 4. A single Rust codebase
+
+1. Move `main()` and `game` construction into Rust, and make the crate a `bin`.
+2. Replace each C++ shim:
+   - Virtual classes become a Rust `#[repr(C)]` struct with a hand-written vtable struct of `fn` pointers. Same dispatch, still unsafe. Conversion to traits waits until step 6.
+   - `new`/`delete` become `Box::into_raw`/`Box::from_raw`, or `libc::malloc` where layouts are shared with on-disk data.
+   - Templates become Rust generics.
+3. Remove every `#[export_name = "_Z…"]` and `extern` block, and convert them to ordinary `use crate::…` paths. Replace bindgen output with owned struct definitions; the bindgen layout tests are kept as regression tests while this happens.
+4. Remove the C++ toolchain from the build (`build.rs` should not need `cc`).
+5. The oracle now runs as a Rust integration test (`cargo test --release oracle`) against the **frozen C++ goldens**.
+6. Add an SDL2 (or minifb) frontend next to headless, so the Rust build is playable.
+
+**Exit criterion:** `cargo build` produces a playable binary with no C/C++ in the tree, and the whole oracle corpus matches the C++ goldens bit for bit.
+
+---
+
+## Risks and mitigations
+- **Missing data:** this blocks everything. Get the shareware data first.
+- **Modern g++ won't compile 1997 C++:** use `-fpermissive` plus small patches. Fall back to an old g++ in a container (for example gcc 4.x i386) if needed.
+- **Hidden nondeterminism** (uninitialised memory, address ordering): run the same script under ASan/valgrind and with randomised malloc. Any trace difference there is a baseline bug, and gets fixed in C++ before porting.
+- **The oracle misses behaviour:** the coverage gate per file and hashing the object state (not just the framebuffer) both catch divergences early.
+- **ABI mistakes at the boundary:** bindgen layout tests, `abi-check` and UBSan on the C++ side.
+- **Networking isn't covered:** state that it is out of scope for 1–4, or add a two-instance loopback oracle later.
+
+## Proposed repo layout
+```
+original/          untouched 1997 source (+ minimal patch commits)
+build/             new Makefile for the C++ baseline (x11 + headless, -m32)
+data/              shareware data (gitignored)
+oracle/cases/      input scripts      oracle/golden/   C++ traces
+tools/             oracle-diff, abi-check, depgraph (Rust)
+abuse-rs/          the Rust crate (staticlib in step 3, bin in step 4)
+```
