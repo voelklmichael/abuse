@@ -140,6 +140,7 @@ static void lo_emit(void *x)
 
 static void lo_reset_emit() { lo_len=0; lo_buf[0]=0; }
 
+void lisp_uninit();
 ST_TEST(lisp_opt)
 {
   lisp_init(0xf000,0x400000);                 // lisp allocator (game.c does this at startup)
@@ -196,5 +197,6 @@ ST_TEST(lisp_opt)
     printf("edge atom %d %s -> ",i,lo_buf);
     lo_reset_emit(); lo_emit(out); printf("%s %s\n",lo_buf,out==edge[i]?"same":"new");
   }
+  lisp_uninit();
 }
 #endif

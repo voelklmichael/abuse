@@ -162,6 +162,7 @@ static void *cs_list(int n, int total)
   return head;
 }
 
+void lisp_uninit();
 ST_TEST(compiled)
 {
   lisp_init(0xf000,0x400000);            // lisp allocator (game.c does this at startup)
@@ -221,5 +222,6 @@ ST_TEST(compiled)
     st_out("compiled.c_state_flag",(unsigned long)(unsigned)compile_error);
   }
   st_out("compiled.done",1);
+  lisp_uninit();   // free lisp spaces so later groups can lisp_init again
 }
 #endif

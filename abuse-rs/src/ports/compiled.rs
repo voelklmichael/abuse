@@ -1,5 +1,6 @@
 //! compiled.c -- literal port.  All entry points are free functions and globals: no C++ shim needed.
-use crate::types::lisp::{cons_cell, lisp_symbol};
+use crate::types::cons_cell::cons_cell;
+use crate::types::lisp_symbol::lisp_symbol;
 use core::ffi::c_void;
 
 const L_CONS_CELL: i32 = 1;

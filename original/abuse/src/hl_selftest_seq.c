@@ -52,6 +52,7 @@ static void sq_make_spe(const char *path, int n)
   sd.total=0; sd.entries=NULL;   // entries leaked, as in hl_selftest_specs.c
 }
 
+void lisp_uninit();
 ST_TEST(seq)
 {
   lisp_init(0xf000,0x400000);                 // lisp allocator (game.c does this at startup)
@@ -94,5 +95,6 @@ ST_TEST(seq)
     }   // dtor -> jfree(seq)
   }
   st_out("seq.done",1);
+  lisp_uninit();   // free lisp spaces so later groups can lisp_init again
 }
 #endif

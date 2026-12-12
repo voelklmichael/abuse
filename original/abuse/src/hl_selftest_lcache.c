@@ -114,6 +114,7 @@ static void lc_craft_bytes(lc_mem_file *f, const unsigned char *b, int n)
   f->pos = 0;
 }
 
+void lisp_uninit();
 ST_TEST(lcache)
 {
   lisp_init(0xf000, 0x400000);                 // lisp allocator (game.c does this at startup)
@@ -180,5 +181,6 @@ ST_TEST(lcache)
     }
   }
   st_out("lcache.done", 1);
+  lisp_uninit();   // free lisp spaces so later groups can lisp_init again
 }
 #endif
