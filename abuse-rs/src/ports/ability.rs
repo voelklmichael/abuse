@@ -8,7 +8,7 @@ extern "C" {
 
 pub const TOTAL_ABILITIES: usize = 10;
 
-// ability.c:31  char *ability_names[TOTAL_ABILITIES]
+// ability.c:20  char *ability_names[TOTAL_ABILITIES]
 #[no_mangle]
 pub static mut ability_names: [*mut i8; TOTAL_ABILITIES] = [
     b"start_hp\0".as_ptr() as *mut i8,
@@ -23,17 +23,17 @@ pub static mut ability_names: [*mut i8; TOTAL_ABILITIES] = [
     b"walk_top_speed\0".as_ptr() as *mut i8,
 ];
 
-// ability.c:40  long abil_def[TOTAL_ABILITIES]  (long = 32 bit on i686)
+// ability.c:29  long abil_def[TOTAL_ABILITIES]  (long = 32 bit on i686)
 #[no_mangle]
 pub static mut abil_def: [i32; TOTAL_ABILITIES] = [6, 3, 4, 2, -16, 10, 6, 0, 0, 6];
 
-/// `long get_ability_default(ability a)`  // ability.c:47
+/// `long get_ability_default(ability a)`  // ability.c:36
 #[export_name = "_Z19get_ability_default7ability"]
 pub unsafe extern "C" fn get_ability_default(a: i32) -> i32 {
     *(&raw const abil_def as *const i32).offset(a as isize)
 }
 
-/// `long get_ability(int who, ability a)`  // ability.c:51
+/// `long get_ability(int who, ability a)`  // ability.c:41
 #[export_name = "_Z11get_abilityi7ability"]
 pub unsafe extern "C" fn get_ability(who: i32, a: i32) -> i32 {
     let ch: *mut character_type = *(figures).offset(who as isize);

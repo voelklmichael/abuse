@@ -11,7 +11,7 @@ pub struct character_type {
     pub seq_syms: *mut *mut c_void,
     pub vars: *mut *mut c_void,
     pub var_index: *mut i16,
-    /// [TOTAL_ABILITIES] (10 entries, see types/ability.rs or ports/ability.rs)
+    /// [TOTAL_ABILITIES] (10 entries, see ports/ability.rs)
     pub abil: [i32; 10],
     _tail: [u8; 84],
 }
