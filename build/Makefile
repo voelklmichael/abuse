@@ -130,10 +130,14 @@ headless-rs:
 # imlib is linked as archives, as in the original build: members are only
 # pulled in when referenced (e.g. port/unix/jnet.o's net_uninit is never used,
 # innet.c's wins).
-$(OUT)/libimlib.a: $(IMLIB_OBJS)
+# rebuild the archives/link when the set of ported files changes
+$(OUT)/ports.stamp: FORCE
+	@mkdir -p $(OUT); echo "$(PORTS)" | cmp -s - $@ || echo "$(PORTS)" > $@
+
+$(OUT)/libimlib.a: $(IMLIB_OBJS) $(OUT)/ports.stamp
 	rm -f $@ && ar rcs $@ $^
 
-$(OUT)/libwinman_x11.a: $(X11_OBJS)
+$(OUT)/libwinman_x11.a: $(X11_OBJS) $(OUT)/ports.stamp
 	rm -f $@ && ar rcs $@ $^
 
 # FORCE: cargo decides whether the Rust staticlib is stale
@@ -152,7 +156,7 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
 
-$(OUT)/abuse.headless: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_DEP)
+$(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_DEP)
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) \
 	  -Wl,--start-group $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
 

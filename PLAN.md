@@ -175,11 +175,14 @@ Generate the graph with `nm` over every `.o` (`tools/depgraph`), then port in to
 
 **Exit criterion:** every feature is enabled, and only shims and `main` remain in C++.
 
-### Step 3 status: started (infrastructure done; 2 files ported)
+### Step 3 status: started (infrastructure done; 9 files ported)
 - **Run it:** `make -C build oracle-rs PORTS="jrand crc"` builds `abuse-rs` (cargo, `i686-unknown-linux-gnu`, release, `panic=abort`, no dependencies, so `getenv`/`atoi` are declared by hand), compiles the C++ without those files, links `build/out.headless-O2-rs/abuse.headless`, runs `tools/abi-check` and then the whole oracle. `PORTS` is empty for the pure C++ baseline. Each port is a Cargo feature `port_<file>` that the Makefile derives from `PORTS`; matching is by file basename, so every ported file name must be unique.
 - **`tools/abi-check <file>…`** compares the strong symbols (`T D B R V`) of the baseline `.o` against `libabuse_rs.a`. Weak symbols (inline emissions such as `jFILE::file_size()`) are skipped, and so are `__x86.get_pc_thunk`.
 - **Shim:** `abuse-rs/shim/shim.cc` (always linked when `PORTS` is set) holds one-line C++ trampolines for virtual calls from Rust. For now it has one: `abuse_bfile_file_size`. Non-virtual member functions are called directly through their mangled names.
 - **Ported, oracle green (32/32 cases):** `jrand` (`imlib/jrand.c`, headless seeding only; the X11 `time()` seed is not ported) and `crc` (`abuse/src/crc.c`). `calc_crc` is exercised by light/palette loading; `crc_file` is only called by the network code, so the oracle does not cover it.
+- **Foundation for parallel work:** no Cargo features. `abuse-rs/build.rs` includes `src/ports/<name>.rs` for each name in `ABUSE_PORTS` (set by `PORTS=`) and all `src/types/*.rs` (`#[repr(C)]` mirrors with a startup-time `layout_check!` against `shim/common/layout_*.cc`). Shims: `shim/common/*.cc` always, `shim/<port>.cc` only when ported. Rules for workers: `abuse-rs/CONVENTIONS.md`. `abuse-rs/PORTS_DONE` lists merged ports (`make -C build oracle-rs PORTS="$(cat abuse-rs/PORTS_DONE)"`). `tools/new-port-worktree NAME` makes `../abuse-wt/NAME` (branch `port/NAME`, `data/` symlinked).
+- **Wave 1 (Workflow, Sonnet worker + independent Sonnet reviewer per file, 14 agents, ~0.5 M tokens):** `linked`, `keys`, `dprint`, `status`, `intsect`, `trig`, `points`, all approved with no review fixes. Merged result: 9 ports, `abi-check` ok, **32/32 oracle cases ok**. Coverage gate policy for step 3: oracle green plus independent review of uncovered lines (most files are far below 70%).
+- **Known deviation:** `dprint.rs` prints a literal `original/imlib/dprint.c` in the (unexercised) `dgets` error message instead of the build-dependent `__FILE__`.
 - **Next:** the rest of the leaf list in 3.4 (`macs`, `linked`, `specs`, `palette`, `image`, …). `bindgen` has not been introduced yet; it becomes necessary with the first file that touches class fields (`specs.c`, `image.c`).
 
 ---

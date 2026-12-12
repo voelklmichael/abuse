@@ -67,3 +67,9 @@ Mangled names: copy them from `nm` (no `-C`). Never guess.
 a port may land when the oracle is green, **but** every line gcov marks uncovered must be re-read against the C++ by a second
 reviewer (see the review prompt) and reported. If a function is not exercised at all, say so in the report -- do not claim it is verified.
 Optional: add an oracle case under `oracle/cases/` only if it is cheap (generate with tools/gen-bot-script.py); never regenerate goldens.
+
+## Lessons from wave 1
+- Classes with default-private members: `#define private public` does not help in `layout_*.cc`; use `#define class struct` after the std headers, before including the class header.
+- C variadic functions (`dprintf(const char*, ...)`) cannot be defined in stable Rust: the shim defines the variadic function and forwards its `va_list` (a plain `char*` on i386) to a Rust `abuse_*_v` function.
+- Classes whose ctor/vtable are defined in the ported file (e.g. `text_status_manager`): the vtable stays in the shim; methods forward to Rust.
+- After changing PORTS the Makefile rebuilds the archives via `ports.stamp`; if you see "multiple definition" errors, `rm build/out.headless-O2-rs/ports.stamp`.
