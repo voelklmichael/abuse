@@ -2463,6 +2463,9 @@ void GetArgs(int &argc, char **(&argv))
 
 #endif
 
+#ifdef HEADLESS
+#include "hl_selftest.hpp"
+#endif
 int main(int argc, char **argv)
 {
 #ifdef __POWERPC__
@@ -2563,6 +2566,9 @@ int main(int argc, char **argv)
 
   jrand_init();
   jrand();  // so compiler doesn't complain
+#ifdef HEADLESS
+  { for (int i=1;i<argc;i++) if (!strcmp(argv[i],"-selftest")) hl_selftest_run(argc,argv); }
+#endif
 
 
   set_spec_main_file("abuse.spe");

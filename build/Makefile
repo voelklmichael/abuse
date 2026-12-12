@@ -68,7 +68,7 @@ IMLIB_SRCS := \
 
 X11_SRCS := port/x11/video.c port/x11/mouse.c port/x11/event.c jwindow.c
 ifeq ($(BACKEND),headless)
-GAME_SRCS += src/hl_trace.c
+GAME_SRCS += src/hl_trace.c src/hl_selftest.c $(patsubst $(SRC)/abuse/%,%,$(wildcard $(SRC)/abuse/src/hl_selftest_*.c))
 IMLIB_SRCS := $(filter-out port/unix/sound.c port/unix/joystick.c port/unix/timing.c,$(IMLIB_SRCS)) \
 	port/headless/sound.c port/headless/joystick.c port/headless/timing.c
 X11_SRCS := port/headless/video.c port/headless/mouse.c port/headless/event.c jwindow.c
@@ -88,7 +88,7 @@ CXXFLAGS += --coverage -DHL_COVERAGE
 LDLIBS   += --coverage
 endif
 
-.PHONY: oracle-rs headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
+.PHONY: selftest oracle-rs headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
 all: $(OUT)/abuse.x11
 
 headless:
@@ -123,6 +123,9 @@ headless-O2:
 oracle-rs: headless-O2 headless-rs $(ORACLE_DIFF)
 	$(ROOT)/tools/abi-check $(PORTS)
 	BIN=$(ROOT)/build/out.headless-O2-rs/abuse.headless $(ROOT)/oracle/run.sh
+
+selftest:
+	$(ROOT)/tools/selftest.sh
 
 headless-rs:
 	$(MAKE) BACKEND=headless OPT=-O2 PORTS="$(PORTS)" $(ROOT)/build/out.headless-O2-rs/abuse.headless

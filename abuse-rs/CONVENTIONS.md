@@ -74,3 +74,14 @@ Optional: add an oracle case under `oracle/cases/` only if it is cheap (generate
 - Classes whose ctor/vtable are defined in the ported file (e.g. `text_status_manager`): the vtable stays in the shim; methods forward to Rust.
 - After changing PORTS the Makefile rebuilds the archives via `ports.stamp`; if you see "multiple definition" errors, `rm build/out.headless-O2-rs/ports.stamp`.
 - **`long` is 32 bit** (`i32`/`u32`) in this i686 build. A reviewer once "fixed" `jmalloc(long,...)` to `i64`: that pushes two words and misaligns the following arguments. Never widen a C `long`.
+
+## Differential self-tests (mandatory for every port from wave 3 on)
+`make -C build selftest` (= `tools/selftest.sh [groups]`) runs `abuse.headless -selftest [groups]` in the C++ baseline and in the
+mixed C++/Rust binary (PORTS = abuse-rs/PORTS_DONE, override with `PORTS=...`) and requires byte-identical output.
+Test drivers live in `original/abuse/src/hl_selftest_<name>.c` (compiled only into the headless build; see `hl_selftest.hpp`:
+`ST_TEST(group) { ... }`, `st_rand/st_range` for seeded inputs, `st_out/st_bytes` to emit observations, `printf` is fine too).
+They call the real C++ API (the same code in both builds; which implementation runs depends only on PORTS), with thousands of
+random and edge-case inputs, and observe return values, out-params and object state (never pointers or uninitialised bytes).
+A test must be proven to bite: temporarily break the Rust port (e.g. change an operator) and check the diff appears, then revert.
+Dividing by zero or dereferencing NULL in the C++ is not a test input: it crashes both builds.
+Add the new port to PORTS only in your worktree command line; the integrator edits PORTS_DONE.
