@@ -1635,11 +1635,15 @@ void level::write_thumb_nail(bFILE *fp, image *im)
   if (first_name)
     eh->font()->put_string(i,80-strlen(first_name)*eh->font()->width()/2,100,first_name);
 
+  char buf[80];
+#ifdef HEADLESS
+  strcpy(buf,"00:00:00 Monday January 01");   // deterministic: no wall clock
+#else
   time_t t;
   t=time(NULL);
-  char buf[80];
 
   strftime(buf,80,"%T %A %B %d",localtime(&t));  
+#endif
   eh->font()->put_string(i,80-strlen(buf)*eh->font()->width()/2,100+eh->font()->height(),buf);
 
   fp->write_short(i->width());

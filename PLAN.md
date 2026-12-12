@@ -63,6 +63,18 @@ Command line: `abuse.headless -script in.txt -trace out.trace [-frames N] [game 
 
 **Exit criterion:** two headless runs with the same script produce byte-identical traces. Test this on two machines, and with `-O0` vs `-O2`.
 
+### Step 1 status: done (except the two-machine test)
+- `make -C build headless` builds `build/out.headless/abuse.headless`; `make -C build headless-O2` builds the `-O2` twin. Backend sources: `original/imlib/port/headless/` (`video.c`, `event.c`, `mouse.c`, `timing.c`, `sound.c`, `joystick.c`). The game sources are compiled with `-DHEADLESS`.
+- Run: `cd data/abuse && ABUSE_SAVE_PATH=<dir>/ abuse.headless -script in.script -trace out.trace -frames N`.
+- **Script "frame" is virtual time, not a drawn-frame count:** unit = 1/15 s of virtual clock. The menus poll without ever drawing a frame, so a drawn-frame key would hang there. `-frames N` also means "stop at N units". The trace has one line per `update_dirty(screen)`: `f=<drawn frame> t=<virtual µs> rand=<rand_on> fb=<fnv1a of framebuffer> pal=<fnv1a of palette>`, plus `  snd ...` lines for sound calls.
+- Virtual clock: each `time_marker::get_time()` adds 50 µs, each `milli_wait(ms)` adds `ms`, each drawn frame adds 66.667 ms. Nothing reads the wall clock or sleeps (runs are ~100x faster than real time).
+- Determinism patches (all under `HEADLESS`): `jrand_init` seeds from `$ABUSE_SEED` (default 0); the thumbnail time string in saves (`level.c`) and the login name (`view.c`, `username.c`) are constants.
+- Port-layer difference from X11: `event_waiting()` also reports events that the GUI pushed with `push_event` (X11 only noticed them when the next X event arrived). The Rust port layer must copy the headless behaviour.
+- Debug aids: `ABUSE_HL_DEBUG=1` logs delivered events; `ABUSE_DUMP_FRAMES=1,50 ABUSE_DUMP_DIR=dir` writes `frameNNNNN.ppm` for those drawn frames.
+- Tools: `tools/headless-determinism.sh <script> [units]` runs a script five ways (repeat, `-O2`, ASLR off, `MALLOC_PERTURB_`) and compares traces. `tools/gen-bot-script.py SEED UNITS` makes seeded random-play scripts. Cases in `oracle/cases/`: `menu-enter` (menu, then level 1) and `bot-1`/`bot-2` (2829 drawn frames of random play).
+- Result: all three cases give byte-identical traces in all five configurations. A different `ABUSE_SEED` changes the trace, as it should. No pointer-dependent behaviour showed up in these runs.
+- Not done: the run on a second machine; save-game and config files are not exercised or hashed yet (step 2.1).
+
 ---
 
 ## Step 2. The oracle

@@ -6,7 +6,12 @@
 
 ROOT    := $(abspath ..)
 SRC     := $(ROOT)/original
-OUT     := $(ROOT)/build/out
+# BACKEND=x11 (default, human-playable) or BACKEND=headless (no display; see
+# PLAN.md step 1).  Each backend gets its own object directory since the game
+# sources are compiled with -DHEADLESS for the headless one.
+BACKEND ?= x11
+OPT     ?= -O0
+OUT     := $(ROOT)/build/out$(if $(filter headless,$(BACKEND)),.headless)$(if $(filter-out -O0,$(OPT)),$(OPT))
 DATA    := $(ROOT)/data/abuse
 
 CXX      := g++
@@ -14,10 +19,15 @@ ARCH     := -m32
 DEFS     := -DMANAGE_MEM -DNO_CHECK -DHAVE_ATEXIT -DNO_XSHM -DDST_USA=1
 INCLUDES := -I$(SRC)/abuse/inc -I$(SRC)/imlib/include \
             -I$(SRC)/abuse/src/net/inc -I$(SRC)/abuse/src/net/unix
-CXXFLAGS := $(ARCH) -std=gnu++98 -O0 -g -fpermissive -fno-exceptions -fno-rtti \
+CXXFLAGS := $(ARCH) -std=gnu++98 $(OPT) -g -fpermissive -fno-exceptions -fno-rtti \
             -fno-strict-aliasing -fwrapv -fno-operator-names -fstrong-eval-order -w
 # Needs g++-multilib. jmalloc.c supplies its own operator new/delete.
 LDLIBS   := -L/usr/lib/i386-linux-gnu -lX11 -lXext -lm
+ifeq ($(BACKEND),headless)
+DEFS    += -DHEADLESS
+INCLUDES += -I$(SRC)/imlib/port/headless
+LDLIBS   := -lm
+endif
 
 GAME_SRCS := \
 	src/net/mac/tcpip.c src/specache.c src/netcfg.c \
@@ -50,13 +60,25 @@ IMLIB_SRCS := \
 	port/unix/sound.c port/unix/joystick.c port/unix/timing.c
 
 X11_SRCS := port/x11/video.c port/x11/mouse.c port/x11/event.c jwindow.c
+ifeq ($(BACKEND),headless)
+IMLIB_SRCS := $(filter-out port/unix/sound.c port/unix/joystick.c port/unix/timing.c,$(IMLIB_SRCS)) \
+	port/headless/sound.c port/headless/joystick.c port/headless/timing.c
+X11_SRCS := port/headless/video.c port/headless/mouse.c port/headless/event.c jwindow.c
+endif
 
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
 IMLIB_OBJS := $(patsubst %.c,$(OUT)/imlib/%.o,$(IMLIB_SRCS))
 X11_OBJS   := $(patsubst %.c,$(OUT)/imlib/%.o,$(X11_SRCS))
 
-.PHONY: all clean run play
+.PHONY: all clean run play headless headless-O2
 all: $(OUT)/abuse.x11
+
+headless:
+	$(MAKE) BACKEND=headless $(ROOT)/build/out.headless/abuse.headless
+
+# same, optimised: used to check that -O0 and -O2 give identical traces
+headless-O2:
+	$(MAKE) BACKEND=headless OPT=-O2 $(ROOT)/build/out.headless-O2/abuse.headless
 
 # imlib is linked as archives, as in the original build: members are only
 # pulled in when referenced (e.g. port/unix/jnet.o's net_uninit is never used,
@@ -66,6 +88,10 @@ $(OUT)/libimlib.a: $(IMLIB_OBJS)
 
 $(OUT)/libwinman_x11.a: $(X11_OBJS)
 	rm -f $@ && ar rcs $@ $^
+
+$(OUT)/abuse.headless: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
+	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
+	  -Wl,--start-group $(OUT)/libimlib.a $(OUT)/libwinman_x11.a -Wl,--end-group $(LDLIBS)
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
@@ -89,4 +115,4 @@ play: $(OUT)/abuse.x11
 	cd $(DATA) && DISPLAY=:5 $(OUT)/abuse.x11 $(ARGS); kill $$XPID
 
 clean:
-	rm -rf $(OUT)
+	rm -rf $(ROOT)/build/out $(ROOT)/build/out.headless $(ROOT)/build/out.headless-O2

@@ -12,6 +12,9 @@ char *get_username()
 {
   struct passwd		*pw;
   char			*name;
+#ifdef HEADLESS
+  return "headless";
+#endif
 
   if (!(name = getlogin()))
   {
