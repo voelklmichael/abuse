@@ -5,8 +5,6 @@
 #define class struct
 #include "supmorph.hpp"
 
-extern "C" const unsigned abuse_layout_trans_image[] = {
-  sizeof(trans_image), offsetof(trans_image,data), offsetof(trans_image,w), offsetof(trans_image,h)};
 extern "C" const unsigned abuse_layout_super_morph[] = {
   sizeof(super_morph), offsetof(super_morph,t), offsetof(super_morph,movers), offsetof(super_morph,w), offsetof(super_morph,h)};
 extern "C" const unsigned abuse_layout_stepper[] = {

@@ -1,10 +1,5 @@
 //! imlib/include/timage.hpp + supmorph.hpp: mirrors of trans_image, super_morph, stepper, smorph_player.
-#[repr(C)]
-pub struct trans_image {
-    pub data: *mut u8,
-    pub w: i16,
-    pub h: i16,
-}
+pub use super::timage::trans_image;
 
 #[repr(C)]
 pub struct super_morph {
@@ -38,7 +33,6 @@ pub struct smorph_player {
     pub t: i32,
 }
 
-layout_check!(abuse_layout_trans_image, trans_image, [data, w, h]);
 layout_check!(abuse_layout_super_morph, super_morph, [t, movers, w, h]);
 layout_check!(abuse_layout_stepper, stepper, [x, y, r, g, b, dx, dy, dr, dg, db]);
 layout_check!(abuse_layout_smorph_player, smorph_player, [steps, hole, w, h, f_left, t]);
