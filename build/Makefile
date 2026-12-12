@@ -120,7 +120,7 @@ headless-O2:
 # O2 headless build with the files in PORTS=... taken from Rust:
 #   make -C build headless-rs PORTS="jrand"   ->  build/out.headless-O2-rs/
 # run the oracle against the mixed C++/Rust binary, after checking the ABI
-oracle-rs: headless-rs $(ORACLE_DIFF)
+oracle-rs: headless-O2 headless-rs $(ORACLE_DIFF)
 	$(ROOT)/tools/abi-check $(PORTS)
 	BIN=$(ROOT)/build/out.headless-O2-rs/abuse.headless $(ROOT)/oracle/run.sh
 
