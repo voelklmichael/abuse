@@ -2025,6 +2025,12 @@ void game::step()
       }
       ambient_ramp=0;
       hl_rec_tick++;
+#ifdef HEADLESS
+      { static int warped=0;                     // $ABUSE_HL_WARP="x,y": put the player there (probing / screenshots)
+        const char *w=getenv("ABUSE_HL_WARP"); int wx,wy;
+        if (!warped && w && player_list && player_list->focus && sscanf(w,"%d,%d",&wx,&wy)==2)
+        { player_list->focus->x=wx; player_list->focus->y=wy; warped=1; } }
+#endif
       if (hl_rec_tick%15==0 && player_list && player_list->focus && getenv("ABUSE_RECORD"))     // checkpoint for replay verification
       { static FILE *pf=NULL; if (!pf) { char n[512]; snprintf(n,sizeof(n),"%s.pos",getenv("ABUSE_RECORD")); pf=fopen(n,"w"); }
         if (pf) { fprintf(pf,"%ld %d %d\n",hl_rec_tick,(int)player_list->focus->x,(int)player_list->focus->y); fflush(pf); } }

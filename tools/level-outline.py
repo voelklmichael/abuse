@@ -123,7 +123,7 @@ def main():
     def wait_box(o, label):
         x, y = o["x"] / TW, o["y"] / TH
         ax.add_patch(Rectangle((x - 2, y - 4), 4, 5, fill=False, ec="#00ffff", lw=1.8, ls=":", zorder=10))
-        ax.text(x + 2.2, y + 1, label, fontsize=6 * a.scale, color="#00ffff", zorder=10)
+        ax.text(x + 2.2, y + 1, label, fontsize=6 * a.scale, color="#00ffff", zorder=10, clip_on=True)
     for o in objs:
         if o["name"].startswith("SMART_PLAT"):
             ends = [o] + [by[j] for j in o.get("links", []) if j in by and by[j]["name"] == "SENSOR"]
@@ -145,7 +145,8 @@ def main():
                (("switch", "switch / save"), ("sensor", "sensor"), ("door", "door / trap door"), ("mover", "lift/spring/pusher/block"),
                 ("tele", "teleporter"), ("gate", "logic gate"), ("enemy", "enemy/turret"), ("spawner", "dormant ant (spawns)"),
                 ("exit", "exit"), ("start", "start"))]
-    ax.legend(handles=handles, loc="upper right", fontsize=6 * a.scale, facecolor="#202030", labelcolor="#ddd")
+    if not a.crop:                                  # a close-up has no room for it
+        ax.legend(handles=handles, loc="upper right", fontsize=6 * a.scale, facecolor="#202030", labelcolor="#ddd")
     ax.set_title("level %d outline (tile coordinates, yellow = logic links)" % a.level, color="#ddd", fontsize=9 * a.scale)
     out = a.out or os.path.join(ROOT, "oracle", "levels", "level%02d-outline.png" % a.level)
     fig.savefig(out, bbox_inches="tight", facecolor=fig.get_facecolor())

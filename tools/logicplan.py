@@ -180,7 +180,7 @@ def main():
     ap.add_argument("--start", help="px,py of the start (default: the level's START object)")
     a = ap.parse_args()
     lv = Level(a.level)
-    lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_doors()
+    lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_springs(); lv.build_doors()
     net = Net(lv)
     if a.start:
         px, py = map(int, a.start.split(","))

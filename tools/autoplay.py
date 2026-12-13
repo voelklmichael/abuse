@@ -6,8 +6,7 @@ presses switches it walks past.  Starts from the max-weapons savegame.
     tools/autoplay.py LEVEL [--units N] [--data abuse-200] [--seed S] [--nosave] [--out FILE]
 
 Physics measured on the oracle (px): tiles are 30 wide x 15 high, walking is 9/tick
-(also in the air), a jump rises ~37 px (2.5 tiles) in 4 ticks and lands 8 ticks
-later.  Player y is the feet line: the ground cell is (px//30, py//15).
+(also in the air), a jump rises 55 px (measured), so ledges 3 tiles up are fine.  Player y is the feet line: the ground cell is (px//30, py//15).
 """
 import argparse, heapq, os, re, sys, random
 sys.path.insert(0, os.path.dirname(__file__))
@@ -34,7 +33,7 @@ class Level:
                 d = dict(idx=int(t[1]), name=t[2])
                 for kv in t[3:]:
                     k, _, v = kv.partition("=")
-                    if k in ("x", "y"):
+                    if k in ("x", "y", "dir"):
                         d[k] = int(v)
                     elif k == "links":
                         d["links"] = [int(x) for x in v.split(",") if x and x != "-1"]
@@ -65,12 +64,17 @@ class Level:
             if o["name"] in ("TP_DOOR", "TELE2"):
                 for i in o.get("links", []):
                     d = byi.get(i)
-                    if d and d["name"] in ("TP_DOOR", "TELE2"):
-                        self.tele[self._ground_below(o["x"], o["y"])] = (self._ground_below(d["x"], d["y"]), o["x"])
+                    if d:                                  # any linked object: often a plain MARKER
+                        c, r = d["x"] // TW, d["y"] // TH
+                        r = next((rr for rr in range(r, min(r + 60, self.H)) if self.floor(c, rr)), r)
+                        self.tele[self._ground_below(o["x"], o["y"])] = ((c, r), o["x"])
 
     def build_platforms(self):
         """SMART_PLAT_*: shuttles between its own spot and the linked sensor's spot (Down while on it)."""
         self.extra_floor = set()
+        for o in self.objs:                # solid objects that are not tiles
+            if o["name"].startswith("TRAP_DOOR") or o["name"] == "STEP":
+                self.extra_floor.add((o["x"] // TW, o["y"] // TH))
         self.ride = {}                     # cell -> [(dest cell, cost, plat x)]
         byi = {o["idx"]: o for o in self.objs}
         for o in self.objs:
@@ -92,6 +96,52 @@ class Level:
             self.ride.setdefault(b, []).append((a, 3 + abs(a[1] - b[1]) * 0.2, cx))
 
     blocked = frozenset()
+
+    traps = frozenset()
+
+    def build_springs(self):
+        """A spring throws whoever touches it upwards (yvel -15): roughly 15 rows up, 6 columns sideways."""
+        self.spring = {}                   # ground cell under the spring -> [(dest cell, cost)]
+        for o in self.objs:
+            if o["name"] != "SPRING":
+                continue
+            c, r = o["x"] // TW, o["y"] // TH                 # springs sit a few rows above the floor
+            r = next((rr for rr in range(r, r + 8) if self.floor(c, rr)), r)
+            src = (c, r)
+            top = r - 1
+            while r - top < 15 and not self.solid(c, top - 2):
+                top -= 1
+            dests = [((cc, rr), 4 + (r - rr) * 0.2) for rr in range(top, r - 2) for cc in range(c - 6, c + 7)
+                     if self.ground(cc, rr)]
+            self.spring.setdefault(src, []).extend(dests)
+            for cc in (c - 1, c + 1):      # touched from the next column, or by jumping into it from below
+                for rr in range(o["y"] // TH, o["y"] // TH + 7):
+                    if self.ground(cc, rr):
+                        self.spring.setdefault((cc, rr), []).extend(dests)
+                        break
+        for o in self.objs:                # a pusher carries you sideways over a gap
+            if o["name"] != "PUSHER":
+                continue
+            pc, pr, d = o["x"] // TW, o["y"] // TH, o.get("dir", 1)
+            rows = range(pr - 1, pr + 7)
+            to = [((pc + d * k, rr), 5 + k) for k in range(1, 7) for rr in rows if self.ground(pc + d * k, rr)]
+            for k in range(0, 5):
+                for rr in rows:
+                    if self.ground(pc - d * k, rr):
+                        self.spring.setdefault((pc - d * k, rr), []).extend(to)
+        self.air = {}                      # ground cell under a spring -> [(object cell, door)] usable in flight
+        for o in self.objs:
+            if o["name"] not in ("TP_DOOR", "TELE2"):
+                continue
+            oc, orow = o["x"] // TW, o["y"] // TH
+            if any(self.floor(oc, rr) for rr in range(orow, orow + 4)):
+                continue                                   # stands on a floor: used the normal way
+            for s_ in self.objs:
+                if s_["name"] == "SPRING" and abs(s_["x"] - o["x"]) <= 6 * TW and 0 < s_["y"] - o["y"] <= 15 * TH:
+                    c, r = s_["x"] // TW, s_["y"] // TH
+                    r = next((rr for rr in range(r, r + 8) if self.floor(c, rr)), r)
+                    self.air.setdefault((c, r), []).append(((oc, orow), o, s_))
+        self.traps = frozenset((o["x"] // TW, o["y"] // TH) for o in self.objs if o["name"].startswith("TRAP_DOOR"))
 
     def build_doors(self):
         self.door_objs = [o for o in self.objs if o["name"] == "SWITCH_DOOR"]
@@ -173,6 +223,24 @@ class Level:
                         self.lad.setdefault(a, []).append((b, 2 + abs(a[1] - b[1]) * 0.5))
                         self.lad_rect[(a, b)] = (x1, x2)
 
+        # inside a ladder's rectangle you can hang anywhere, climb cell by cell and step off
+        climb = set()
+        for o in self.objs:
+            if o["name"] != "LADDER" or not o.get("links") or o["links"][0] not in byi:
+                continue
+            e = byi[o["links"][0]]
+            x1, x2 = sorted((o["x"], e["x"])); y1, y2 = sorted((o["y"], e["y"]))
+            for c in range(x1 // TW, x2 // TW + 1):
+                for r in range(y1 // TH, y2 // TH + 2):
+                    climb.add((c, r))
+        self.climb = climb
+        self.extra_floor = set(self.extra_floor) | climb
+        for c, r in climb:
+            for rr in (r - 1, r + 1):
+                if (c, rr) in climb and not self.solid(c, min(r, rr) - 1):
+                    self.lad.setdefault((c, r), []).append(((c, rr), 1.5))
+                    self.lad_rect[((c, r), (c, rr))] = (c * TW, c * TW + TW - 1)
+
     def solid(self, c, r):
         if c < 0 or c >= self.W or r < 0:
             return True
@@ -205,12 +273,22 @@ class Level:
     # ---- moves: (dest cell, cost, kind) ----
     def moves(self, c, r):
         out = []
+        for b, o, _ in getattr(self, "air", {}).get((c, r), ()):
+            out.append((b, 8, "air"))                      # bounce, then press Down next to the door
+        for lk in [self.tele[(c, r)]] if (c, r) in self.tele else []:
+            out.append((lk[0], 3, "use"))                  # also leave a door that hangs in the air
+        for b, cost in getattr(self, "spring", {}).get((c, r), ()):
+            out.append((b, cost, "jump"))
+        for tc in (c - 1, c, c + 1):       # drop through an opened trap door
+            if (tc, r) in self.traps:
+                for rr in range(r + 2, min(r + 40, self.H)):
+                    if self.ground(tc, rr):
+                        out.append(((tc, rr), 4 + (rr - r) * 0.2, "fall"))
+                        break
         for b, cost, _ in self.ride.get((c, r), ()):
             out.append((b, cost, "ride"))
         for b, cost in self.lad.get((c, r), ()):
             out.append((b, cost, "climb"))
-        if (c, r) in self.tele:
-            out.append((self.tele[(c, r)][0], 3, "use"))
         for d in (-1, 1):
             nc = c + d
             # walk / step up / step down along the ground
@@ -235,7 +313,7 @@ class Level:
             # jumps: gap crossing / climbing up to 2 cells
             for dc in (1, 2, 3):
                 cc = c + d * dc
-                for dr in (0, -1, -2):
+                for dr in (0, -1, -2, -3):
                     if dr == 0 and dc == 1:
                         continue                       # plain walk
                     if dr != 0 and dc > 2:
@@ -306,7 +384,7 @@ def main():
     ap.add_argument("--out")
     a = ap.parse_args()
     lv = Level(a.level)
-    lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_doors()
+    lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_springs(); lv.build_doors()
     save = None if a.nosave else os.path.join(ROOT, "oracle", "saves", "max-level%02d.spe" % a.level)
     g = Game(level=a.level, data=a.data, max_units=a.units + 400, seed=a.seed, save=save, invincible=True)
     st = g.status()
@@ -390,6 +468,7 @@ def main():
     detour, press_left, tried, last_press, fail_streak, last_py = None, 0, set(), -999, 0, None
     climb = None                              # (goal cell, rect, start unit) while on a ladder
     ridex = None                              # (goal cell, plat x, start unit) while riding a platform
+    flying = None                             # (spring, door, start unit, px, py): door used in mid-air
     following = None                          # prepared "follow": {pts, k, t0, tk}
     dropping = None                           # prepared "drop": (x, y, start unit)
     waiting = None                            # prepared "ride": walk onto the lift, keep still until carried
@@ -420,6 +499,23 @@ def main():
             tried.add(detour["idx"]); detour = None; path = None; stuck = 0
         if os.environ.get("AP_DBG2") and 770 <= st["unit"] < 790:
             print("DBG2", st["unit"], px, py, cur, "climb", climb, "ridex", ridex, "detour", detour and detour["idx"], "press", press_left, "path", path and path[pi:pi+2], sorted(g.held), st["state"])
+        if flying:
+            sp, door, t0, lx, ly = flying
+            warped = abs(px - lx) + abs(py - ly) > 150
+            if warped or st["unit"] - t0 > 250:
+                print("unit %d air door #%d %s at (%d,%d)" % (st["unit"], door["idx"], "used" if warped else "TIMEOUT", px, py))
+                if warped and detour is not None and detour["idx"] == door["idx"]:
+                    tried.add(door["idx"]); detour = None
+                flying = None; path = None; stuck = 0; hdown(False)
+            else:
+                flying = (sp, door, t0, px, py)
+                tx_ = door["x"] if py < sp["y"] - 30 else sp["x"]          # aim for the spring, then for the door
+                dx = tx_ - px
+                hold("JK_RIGHT", dx > 6); hold("JK_LEFT", dx < -6)
+                hold("JK_UP", st["unit"] % 10 < 5 and py >= sp["y"] - 30)
+                close = abs(px - door["x"]) < 40 and abs(py - door["y"]) < 40
+                hdown(close and st["unit"] % 4 < 2)
+                g.mouse_to(160, 100, 0); g.go(); st = g.status(); continue
         if post and st["unit"] < post[0]:
             dx = post[1] - px
             hold("JK_RIGHT", dx > 4); hold("JK_LEFT", dx < -4); hold("JK_UP", False); hdown(False)
@@ -622,6 +718,13 @@ def main():
                         path = None; g.go(); st = g.status(); continue
                     nxt = path[pi + 1][0] if pi + 1 < len(path) else None
                     climb = ((tc, tr), rect, st["unit"], nxt, tr < py // TH)
+                    g.go(); st = g.status(); continue
+                if kind == "air":
+                    door, sp = next(((o_, s_) for b, o_, s_ in lv.air.get(cur, ()) if b == (tc, tr)), (None, None))
+                    if door is None:
+                        path = None; g.go(); st = g.status(); continue
+                    print("unit %d spring to door #%d" % (st["unit"], door["idx"]))
+                    flying = (sp, door, st["unit"], px, py)
                     g.go(); st = g.status(); continue
                 if kind == "ride":
                     px_ = next((pxx for b, c_, pxx in lv.ride.get(cur, ()) if b == (tc, tr)), None)
