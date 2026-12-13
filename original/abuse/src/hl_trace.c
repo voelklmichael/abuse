@@ -64,6 +64,39 @@ static void hl_level_dump(const char *dir)
   }
   free(list);
   fclose(f);
+
+  // tile map: one char per foreground cell.  '.' none, 'S' full block, '=' flat floor,
+  // '/' slope/odd shape, '!' damaging
+  sprintf(path,"%s/%s.map",dir,base);
+  f=fopen(path,"w");
+  if (!f) return;
+  fprintf(f,"tile %dx%d size %dx%d\n",the_game->ftile_width(),the_game->ftile_height(),
+          current_level->foreground_width(),current_level->foreground_height());
+  for (int y=0;y<current_level->foreground_height();y++)
+  {
+    for (int x=0;x<current_level->foreground_width();x++)
+    {
+      foretile *t=the_game->get_fg(current_level->get_fg(x,y));
+      char c='.';
+      if (t->points && t->points->tot)
+      {
+        int mnx=255,mxx=0,mny=255,mxy=0;
+        for (int k=0;k<t->points->tot;k++)
+        {
+          int px=t->points->data[k*2],py=t->points->data[k*2+1];
+          if (px<mnx) mnx=px; if (px>mxx) mxx=px; if (py<mny) mny=py; if (py>mxy) mxy=py;
+        }
+        int w=the_game->ftile_width(),h=the_game->ftile_height();
+        if (mnx<=0 && mxx>=w-1 && mny<=0 && mxy>=h-1) c='S';       // full block
+        else if (t->ylevel!=255) c='=';                             // flat floor part way down
+        else c='/';                                                 // slope / odd shape
+      }
+      if (t->damage) c='!';
+      fputc(c,f);
+    }
+    fputc('\n',f);
+  }
+  fclose(f);
 }
 
 // ABUSE_HL_MAXSAVE=<dir>: once per loaded level, give the local player every
