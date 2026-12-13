@@ -139,10 +139,10 @@ $(OUT)/ports.stamp: FORCE
 	@mkdir -p $(OUT); echo "$(PORTS)" | cmp -s - $@ || echo "$(PORTS)" > $@
 
 $(OUT)/libimlib.a: $(IMLIB_OBJS) $(OUT)/ports.stamp
-	rm -f $@ && ar rcs $@ $^
+	rm -f $@ && ar rcs $@ $(filter-out %.stamp,$^) && ar s $@
 
 $(OUT)/libwinman_x11.a: $(X11_OBJS) $(OUT)/ports.stamp
-	rm -f $@ && ar rcs $@ $^
+	rm -f $@ && ar rcs $@ $(filter-out %.stamp,$^) && ar s $@
 
 # FORCE: cargo decides whether the Rust staticlib is stale
 $(RSLIB): FORCE
@@ -160,8 +160,12 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
 
+# The C++ baseline has one duplicate definition, net_uninit() in innet.c and in port/unix/jnet.c. jnet.o is only
+# pulled in when referenced (nothing built references it, except the jnet selftest), and then innet.o's definition
+# (linked first) must win, as the game's link order has it. The flag is therefore on for the baseline only; the
+# mixed link keeps the duplicate check.
 $(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_DEP)
-	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) \
+	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) $(if $(PORTS),,-Wl,--allow-multiple-definition) \
 	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
