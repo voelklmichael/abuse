@@ -6,26 +6,39 @@ the level's own logic network.
 
 Semantics taken from the game's lisp (doors.lsp, gates.lsp, switch.lsp):
   * every object has an 'aistate'; non-zero = signal on
-  * SWITCH_ONCE: latches on when used.  SWITCH / SWITCH_*: toggles each use.
+  * SWITCH_ONCE: latches on when used.  SWITCH / SWITCH_DELAY: toggles each use.
+  * SWITCH_BALL: shot once, then stays on.  SWITCH_DIMMER only passes its input on.
+  * DEATH_SENSOR: on once its enemies are dead.  Assumed they can be killed at any
+    time; all those behind one barrier are killed together
   * SENSOR: on only while the player is near it (not latched)
   * GATE_AND / OR / XOR / NOT combine all linked objects (AND of nothing = on)
   * GATE_DELAY: follows its input after a delay.  Modelled optimistically: once its
     input has been on while the player was around, it counts as on from then on
   * SWITCH_DOOR: open while its first linked object is on, closed otherwise
-Not modelled (yet): hidden walls, trap doors, enemies, moving platforms other than the
+  * TRAP_DOOR*: a floor while off, a hole while on
+  * STEP: there while its link is on, gone while off
+  * FORCE_FIELD: blocks while its link is on (always, without a link)
+  * a lift with a third link only works while that is on
+Not modelled (yet): hidden walls and blocks (assumed shot away), enemies, moving platforms other than the
 elevator edges the planner already knows, timing.
 """
 import argparse, heapq, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from autoplay import Level, TW, TH, snap, ROOT
+from autoplay import Level, TW, TH, SOLID, snap, step_cell, ROOT
 
-LATCH_ONCE = {"SWITCH_ONCE", "RESTART_POSITION"}   # a used save station stays "activated"
-TOGGLE = re.compile(r"SWITCH(_DELAY|_BALL|_MOVER|_DIMMER)?$")
+LATCH_ONCE = {"SWITCH_ONCE", "SWITCH_BALL", "RESTART_POSITION"}   # a used save station stays "activated"
+TOGGLE = re.compile(r"SWITCH(_DELAY)?$")
 SENSOR_DX, SENSOR_DY = 70, 60                # more generous than the 50x30 box: optimistic
 
 
-FLOOR_DOORS = {}      # doors lying in the floor (open = hole); found by inspection
-FLOORS=set('S=/'); SOLIDS=set('S=')
+def gate_source(o):
+    """Index of the object whose signal controls barrier / mover o; None if it is not controlled."""
+    n, links = o["name"], o.get("links", [])
+    if n == "SWITCH_DOOR" or n.startswith("TRAP_DOOR") or n in ("STEP", "FORCE_FIELD"):
+        return links[0] if links else None
+    if n.startswith("SMART_PLAT") and len(links) == 3:       # two end sensors and a switch
+        return links[2]
+    return None
 
 class Net:
     def __init__(self, lv):
@@ -33,14 +46,28 @@ class Net:
         self.by = {o["idx"]: o for o in lv.objs}
         self.doors = [o for o in lv.objs if o["name"] == "SWITCH_DOOR" and o.get("links")]
         self.sensors = [o for o in lv.objs if o["name"] == "SENSOR"]
-        # relevant leaves: anything reachable from a door's first link
+        self.gated = [o for o in lv.objs if gate_source(o) in self.by]
+        # relevant leaves: anything that feeds a door, trap door, step, field or lift
         self.relevant = set()
         self.delays = set()
-        for d in self.doors:
-            self._collect(d["links"][0], set())
+        for o in self.gated:
+            self._collect(gate_source(o), set())
+        self.all_ride = {k: list(v) for k, v in lv.ride.items()}
+        self._geo = {}
+        lv.arcs = True
+        self.kills = sorted({frozenset(k) for k in (self._kills(gate_source(o)) for o in self.gated) if k},
+                            key=sorted)
         self.switches = [self.by[i] for i in sorted(self.relevant)
                          if self.by[i]["name"] in LATCH_ONCE or TOGGLE.match(self.by[i]["name"])]
         self._memo = {}
+
+    def _kills(self, i, seen=()):
+        o = self.by.get(i)
+        if o is None or i in seen:
+            return set()
+        if o["name"] == "DEATH_SENSOR":
+            return {i}
+        return set().union(set(), *(self._kills(j, seen + (i,)) for j in o.get("links", [])))
 
     def _collect(self, i, seen):
         if i in seen or i not in self.by:
@@ -49,6 +76,8 @@ class Net:
         self.relevant.add(i)
         if self.by[i]["name"] == "GATE_DELAY":
             self.delays.add(i)
+        if self.by[i]["name"] == "DEATH_SENSOR":
+            return                              # its links are the enemies, not inputs
         for j in self.by[i].get("links", []):
             self._collect(j, seen)
 
@@ -75,6 +104,7 @@ class Net:
             n = o["name"]
             ins = o.get("links", [])
             if n == "SENSOR": v = i in act
+            elif n == "SWITCH_DIMMER": v = any([sig(j, depth + 1) for j in ins])
             elif n.startswith("GATE_"):
                 vals = [sig(j, depth + 1) for j in ins]
                 if n == "GATE_AND": v = all(vals)
@@ -92,28 +122,54 @@ class Net:
         self._memo[key] = r
         return r
 
-    def is_floor_door(self, d):
+    def apply(self, on):
+        """Put the level's geometry into the state given by the signals in `on`."""
         lv = self.lv
-        c, r = d["x"] // TW, d["y"] // TH
-        return d["idx"] in FLOOR_DOORS.get(lv.n, ())
+        if on not in self._geo:
+            self._geo[on] = self._geometry(on)
+        lv.blocked, lv.holes, lv.traps, lv.ride = self._geo[on]
 
-    def closed_cells(self, on):
-        cells = set(); holes = set()
-        for d in self.doors:
-            c, r = d["x"] // TW, d["y"] // TH
-            if self.is_floor_door(d):
-                if d["links"][0] in on:
-                    for rr in range(r, min(r + 4, self.lv.H)):
-                        holes.add((c, rr))
-                continue
-            if d["links"][0] not in on:
-                for rr in range(r - 2, r + 1):
-                    cells.add((c, rr))
-        self.lv.holes = frozenset(holes)
-        return frozenset(cells)
+    def _geometry(self, on):
+        lv = self.lv
+        solid, holes, traps, dead = set(), set(), set(), []
+        for o in lv.objs:
+            n = o["name"]
+            src = gate_source(o)
+            live = src in on
+            c, r = o["x"] // TW, o["y"] // TH
+            if n == "SWITCH_DOOR" and src is not None and not live:
+                solid.update((c, rr) for rr in range(r - 2, r + 1))
+            elif n.startswith("TRAP_DOOR"):
+                if live:
+                    holes.add((c, r)); traps.add((c, r))
+                else:
+                    solid.add((c, r))
+            elif n == "STEP" and src is not None and not live:
+                holes.add(step_cell(o))
+            elif n == "FORCE_FIELD" and (src is None or live):
+                for rr in range(r, min(r + 14, lv.H)):
+                    if lv.map[rr][c] in SOLID:
+                        break
+                    solid.add((c, rr))
+            elif n.startswith("SMART_PLAT") and src is not None and not live:
+                dead.append(o)
+        ride = self.all_ride
+        if dead:                                    # a lift that is switched off carries nobody
+            stopped = {o["x"] // TW * TW + TW // 2 for o in dead}
+            ride = {k: [e for e in v if e[2] not in stopped] for k, v in ride.items()}
+        return frozenset(solid), frozenset(holes), frozenset(traps), ride
 
 
-def search(lv, net, start, goal_fn, swcell, max_states=400000):
+def path_to(prev, k):
+    path = []
+    while k in prev:
+        p, act = prev[k]
+        path.append((k, act)); k = p
+    path.reverse()
+    return path
+
+
+def search(lv, net, start, goal_fn, swcell, max_states=400000, visit=None):
     S0 = frozenset()
     pq = [(0, 0, start, S0)]
     best = {(start, S0): 0}
@@ -141,15 +197,11 @@ def search(lv, net, start, goal_fn, swcell, max_states=400000):
                 best[key] = d; prev[key] = ((cell, S), ("latch", di)); tick += 1
                 heapq.heappush(pq, (d, tick, cell, newS))
             continue
+        if visit:
+            visit(cell, S, on, lambda k=(cell, S): path_to(prev, k))
         if goal_fn(cell):
-            path = []
-            k = (cell, S)
-            while k in prev:
-                p, act_ = prev[k]
-                path.append((k, act_)); k = p
-            path.reverse()
-            return path, n
-        lv.blocked = net.closed_cells(on)
+            return path_to(prev, (cell, S)), n
+        net.apply(on)
         nxt = [((v, S), cost, kind) for v, cost, kind in lv.moves(*cell)]
         for o in net.switches:                  # use a switch standing at its cell
             if swcell[o["idx"]] == cell:
@@ -158,6 +210,9 @@ def search(lv, net, start, goal_fn, swcell, max_states=400000):
                     if i not in S: nxt.append(((cell, S | {i}), 6, ("press", i)))
                 else:
                     nxt.append(((cell, S ^ {i}), 6, ("press", i)))
+        for k in net.kills:
+            if not k <= S:
+                nxt.append(((cell, S | k), 6, ("kill", min(k))))
         for (v, S2), cost, kind in nxt:
             key = (v, S2)
             nd = d + cost

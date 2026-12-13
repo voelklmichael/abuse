@@ -19,6 +19,16 @@ SOLID = set("S=")              # blocks the body
 FLOOR = set("S=/")             # can be stood on (slopes included)
 
 
+# height above the takeoff point, per tick of a jump (measured; it then falls the same way)
+ARC = (15, 29, 41, 50, 55, 55, 50, 41, 29, 15, 0, -15, -30, -45, -60)
+ARC_DX = 10                    # px sideways per tick while a direction is held
+STEP_TOP = 19                  # a STEP platform is stood on this far above its position (measured)
+
+
+def step_cell(o):
+    return (o["x"] // TW, (o["y"] - STEP_TOP) // TH)
+
+
 class Level:
     def __init__(self, n):
         self.n = n
@@ -74,8 +84,10 @@ class Level:
         """SMART_PLAT_*: shuttles between its own spot and the linked sensor's spot (Down while on it)."""
         self.extra_floor = set()
         for o in self.objs:                # solid objects that are not tiles
-            if o["name"].startswith("TRAP_DOOR") or o["name"] == "STEP":
+            if o["name"].startswith("TRAP_DOOR"):
                 self.extra_floor.add((o["x"] // TW, o["y"] // TH))
+            elif o["name"] == "STEP":
+                self.extra_floor.add(step_cell(o))
         self.ride = {}                     # cell -> [(dest cell, cost, plat x)]
         byi = {o["idx"]: o for o in self.objs}
         for o in self.objs:
@@ -272,8 +284,48 @@ class Level:
         return self.floor(c, r) and not self.hurt(c, r) and self.free_body(c, r)
 
     # ---- moves: (dest cell, cost, kind) ----
+    arcs = False                       # also offer jumps computed from the arc (planner only)
+
+    def jump_arcs(self, c, r):
+        """Cells where a jump from (c, r) can land: a direction is held for the first n ticks."""
+        near = lambda cells: frozenset((a, b) for a, b in cells if -6 <= a - c <= 6 and -8 <= b - r <= 8)
+        key = (c, r, near(self.blocked), near(self.holes))       # only barriers within reach matter
+        if not hasattr(self, "_arcs"):
+            self._arcs = {}
+        if key in self._arcs:
+            return self._arcs[key]
+        found = set()
+        for x0 in (c * TW + 5, c * TW + 15, c * TW + 25):
+            for d in (-1, 1):
+                for n in range(0, len(ARC) + 1):
+                    cell = self._fly(x0, r * TH, d, n)
+                    if cell and cell != (c, r):
+                        found.add(cell)
+        self._arcs[key] = found
+        return found
+
+    def _fly(self, x0, y0, d, n):
+        x, y = x0, y0
+        for t, up in enumerate(ARC):
+            nx, ny = x0 + d * ARC_DX * min(t + 1, n), y0 - up
+            for k in (1, 2, 3):                # in thirds, so that no cell is skipped
+                px, py = x + (nx - x) * k // 3, y + (ny - y) * k // 3
+                col = px // TW
+                if ny > y:                     # coming down: did the feet cross a floor?
+                    prev = y + (ny - y) * (k - 1) // 3
+                    for row in range(prev // TH, py // TH + 1):
+                        if prev <= row * TH <= py and self.ground(col, row):
+                            return (col, row)
+                if any(self.solid(col, row) or self.hurt(col, row)
+                       for row in range((py - BODY * TH) // TH, (py - 1) // TH + 1)):
+                    return None                # hit a wall or a ceiling
+            x, y = nx, ny
+        return None
+
     def moves(self, c, r):
         out = []
+        if self.arcs:
+            out += [(v, 4 + abs(v[0] - c) + abs(v[1] - r), "jump") for v in self.jump_arcs(c, r)]
         for b, o, _ in getattr(self, "air", {}).get((c, r), ()):
             out.append((b, 8, "air"))                      # bounce, then press Down next to the door
         for lk in [self.tele[(c, r)]] if (c, r) in self.tele else []:
