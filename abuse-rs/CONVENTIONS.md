@@ -90,7 +90,7 @@ Add the new port to PORTS only in your worktree command line; the integrator edi
 A looping selftest once wrote a 50 GB `cpp.out` and filled the root disk, which also blocked every tool.
 - Run games, selftests and oracle cases only through `tools/selftest.sh`, `oracle/run.sh` or `tools/guard.sh`'s `guard_run SECS cmd...` (wall-clock timeout + 1 GiB per-file cap). Never run `abuse.headless` bare, and never redirect its output to a file without a cap.
 - `tools/guard.sh`'s `guard_space N` aborts if less than N GB are free; the scripts call it (10 GB). Do not remove it.
-- Run at most one build/selftest/oracle at a time per worktree, and at most 5 in parallel overall (user-approved limit for wave 9; each worker keeps make -j4 and JOBS=2) (workers share the disk).
+- Run at most one build/selftest/oracle at a time per worktree, and at most 25 workers in parallel overall (user-approved limit, raised from 5 on 2026-12-13; the machine has 12 cores and ~99 GB free, so keep an eye on load and disk; each worker keeps make -j4 and JOBS=2) (workers share the disk).
 - Use a bounded loop in new selftests (fixed iteration counts, no `while(1)`/reading until EOF on interactive input), and test a new `hl_selftest_<name>.c` alone first: `tools/selftest.sh <group>`.
 - Do not leave build output behind: when your port is merged, the integrator removes the worktree (`git worktree remove --force`), including its `abuse-rs/target` and `build/out.*`.
 - If a run is killed by the guard (exit 124 = timeout, 153 = file size cap), treat it as a bug in your test or port and report it. Do not raise the limits.
