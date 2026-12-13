@@ -23,7 +23,17 @@
 #include "status.hpp"
 #include "jmalloc.hpp"
 #include "light.hpp"
+#define private public
+#define protected public
+#define class struct
+#include "dev.hpp"
+#undef class
+#undef private
+#undef protected
 
+#ifdef HL_COVERAGE
+extern "C" void __gcov_dump(void);
+#endif
 extern ushort min_light_level;
 extern char disable_autolight;
 extern uchar bright_tint[256];
@@ -145,6 +155,27 @@ static void lt_sources()
     delete_all_lights();
     lt_add(count_lights()); lt_add(first_light_source==NULL);
     st_out("lt_src",lt_h);
+  }
+  // dev_cont != NULL: delete_light / delete_all_lights notify the editor (a zeroed dev_controll only compares pointers)
+  {
+    dev_controll *saved=dev_cont;
+    dev_controll *fake=(dev_controll *)calloc(1,sizeof(dev_controll));
+    dev_cont=fake;
+    delete_all_lights();
+    for (int i=0;i<6;i++) lt_add_random_light(0,-100,100,-100,100);
+    fake->selected_light=number_to_light(3);
+    fake->edit_light=number_to_light(2);
+    lt_reset();
+    delete_light(number_to_light(2));
+    lt_add(fake->edit_light==NULL); lt_add(fake->selected_light!=NULL);
+    delete_light(number_to_light(2));            // was light 3: clears selected_light
+    lt_add(fake->edit_light==NULL); lt_add(fake->selected_light==NULL);
+    fake->selected_light=number_to_light(1);
+    delete_all_lights();
+    lt_add(fake->selected_light==NULL); lt_add(count_lights());
+    st_out("lt_dev",lt_h);
+    dev_cont=saved;
+    free(fake);
   }
   // constructor / calc_range for every type, odd char values and shifts
   lt_reset();
@@ -514,7 +545,15 @@ static void lt_make_lights(int sx, int sy, int w, int h)
 {
   delete_all_lights();
   int n=st_range(12);
-  for (int i=0;i<n;i++) lt_add_random_light(1,sx-30,sx+w+30,sy-30,sy+h+30);
+  for (int i=0;i<n;i++)
+  {
+    switch (st_range(4))                           // some lights hug the right / left edge, where the edge patches start
+    {
+      case 0 : lt_add_random_light(1,sx+w-9,sx+w+9,sy-30,sy+h+30); break;
+      case 1 : lt_add_random_light(1,sx-9,sx+9,sy-30,sy+h+30); break;
+      default : lt_add_random_light(1,sx-30,sx+w+30,sy-30,sy+h+30);
+    }
+  }
 }
 
 ST_TEST(light_screen)
@@ -573,7 +612,12 @@ ST_TEST(light_screen)
     short cx1,cy1,cx2,cy2; sc->get_clip(cx1,cy1,cx2,cy2);
     long ox=lt_rr(0,5), oy=lt_rr(0,5);
     int ow=w*2+ox+2*cx1+2, oh=h*2+oy+2*cy1+2;       // room for the unclipped "lights off" copy as well
-    if (st_range(8)==0) { ow-=lt_rr(1,w); oh-=st_range(2) ? 0 : lt_rr(0,h); }   // too small: early return
+    if (st_range(8)==0)                              // too small (width, height or both): early return
+    {
+      int k=st_range(3);
+      if (k!=1) ow-=lt_rr(1,w);
+      if (k!=0) oh-=2*cy1+3+st_range(h);
+    }
     image *out=new image((short)ow,(short)oh,NULL,1);
     lt_fill(out);
     long sx=lt_rr(-300,300), sy=lt_rr(-300,300);
@@ -593,5 +637,8 @@ ST_TEST(light_screen)
   first_light_source=saved_first;
   ambient_ramp=save_ramp; shutdown_lighting_value=save_sv; shutdown_lighting=save_sl;
   disable_autolight=save_dis; light_detail=save_detail; min_light_level=save_min;
+#ifdef HL_COVERAGE
+  __gcov_dump();                  // the selftest driver leaves through _exit(): write the counters here
+#endif
 }
 #endif
