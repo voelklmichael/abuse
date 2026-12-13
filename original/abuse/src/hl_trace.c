@@ -18,9 +18,59 @@ static unsigned h32(unsigned h, unsigned long v)
   return h;
 }
 
+#include "chars.hpp"
+#include "lisp.hpp"
+
+// ABUSE_HL_LEVELDUMP=<dir>: once per loaded level, write <dir>/<levelname>.txt
+// listing every object (type, position, state, hp, named lvars, links to other
+// objects).  Reads state only; does not touch the trace or any game state.
+static void hl_level_dump(const char *dir)
+{
+  static level *last=NULL;
+  if (!current_level || current_level==last) return;
+  last=current_level;
+  const char *nm=current_level->name();
+  const char *base=strrchr(nm,'/'); base=base?base+1:nm;
+  char path[600];
+  sprintf(path,"%s/%s.txt",dir,base);
+  FILE *f=fopen(path,"w");
+  if (!f) return;
+  fprintf(f,"level %s fg=%dx%d bg=%dx%d\n",nm,current_level->foreground_width(),
+          current_level->foreground_height(),current_level->background_width(),
+          current_level->background_height());
+  int n=0;
+  for (game_object *o=current_level->first_object();o;o=o->next) n++;
+  game_object **list=(game_object **)malloc((n+1)*sizeof(game_object *));
+  int i=0;
+  for (game_object *o=current_level->first_object();o;o=o->next) list[i++]=o;
+  for (i=0;i<n;i++)
+  {
+    game_object *o=list[i];
+    fprintf(f,"obj %d %s x=%ld y=%ld dir=%d hp=%d state=%d ai=%d act=%d",i,object_names[o->otype],
+            o->x,o->y,(int)o->direction,(int)o->hp(),(int)o->state,(int)o->aitype(),(int)o->active);
+    character_type *fg=figures[o->otype];
+    for (int k=0;k<fg->tiv;k++)
+      if (fg->vars[k])
+        fprintf(f," %s=%ld",lstring_value(symbol_name(fg->vars[k])),o->lvars[fg->var_index[k]]);
+    fprintf(f," links=");
+    for (int k=0;k<o->total_objects();k++)
+    {
+      game_object *t=o->get_object(k);
+      int idx=-1;
+      for (int j=0;j<n;j++) if (list[j]==t) { idx=j; break; }
+      fprintf(f,"%s%d",k?",":"",idx);
+    }
+    fprintf(f,"\n");
+  }
+  free(list);
+  fclose(f);
+}
+
 void hl_trace_step()
 {
   static int dump=getenv("ABUSE_HL_OBJDUMP")!=NULL;
+  static const char *ldump=getenv("ABUSE_HL_LEVELDUMP");
+  if (ldump) hl_level_dump(ldump);
   char buf[600];
   unsigned oh=2166136261u;
   int n=0;

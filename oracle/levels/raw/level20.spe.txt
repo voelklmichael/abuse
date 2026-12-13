@@ -1,0 +1,452 @@
+level levels/level20.spe fg=150x150 bg=45x45
+obj 0 SWITCH x=360 y=989 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 1 TP_DOOR x=90 y=1004 dir=1 hp=6 state=2 ai=0 act=0 is_opening=0 links=2
+obj 2 TP_DOOR x=4080 y=1064 dir=1 hp=6 state=2 ai=0 act=0 is_opening=0 links=1
+obj 3 RESTART_POSITION x=145 y=86 dir=1 hp=6 state=2 ai=0 act=1 links=
+obj 4 RESTART_POSITION x=196 y=995 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 5 NEXT_LEVEL x=675 y=1506 dir=-1 hp=6 state=2 ai=0 act=0 links=307
+obj 6 NEXT_LEVEL x=1845 y=1506 dir=1 hp=6 state=2 ai=0 act=0 links=308
+obj 7 SWITCH_MOVER x=1184 y=1709 dir=1 hp=6 state=2 ai=0 act=0 links=313,9
+obj 8 SWITCH_MOVER x=1335 y=1709 dir=1 hp=6 state=2 ai=0 act=0 links=313,10
+obj 9 TELE_BEAM x=666 y=1500 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 10 TELE_BEAM x=1842 y=1499 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 11 AMBIENT_SOUND x=1264 y=1006 dir=1 hp=6 state=2 ai=3 act=0 links=
+obj 12 AMBIENT_SOUND x=4082 y=1046 dir=1 hp=6 state=2 ai=14 act=0 links=
+obj 13 AMBIENT_SOUND x=65 y=98 dir=1 hp=6 state=2 ai=14 act=1 links=
+obj 14 SENSOR x=1660 y=1127 dir=1 hp=0 state=12 ai=1 act=0 unoffable=0 links=377,378,386,371,387,388,395,389,390,376,375,391,384,392,396,393,385,394,372,397,373,383,382,381,380,374,379,400,399,398
+obj 15 SWITCH_DIMMER x=3776 y=1053 dir=1 hp=6 state=2 ai=0 act=0 links=16
+obj 16 SENSOR x=3766 y=1030 dir=1 hp=0 state=12 ai=1 act=0 unoffable=0 links=
+obj 17 BIG_BOMB x=470 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=35 links=18
+obj 18 BIG_BOMB x=512 y=195 dir=1 hp=6 state=2 ai=0 act=1 blink_time=35 links=19
+obj 19 BIG_BOMB x=557 y=220 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=20
+obj 20 BIG_BOMB x=599 y=242 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=278
+obj 21 BIG_BOMB x=1456 y=47 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=220
+obj 22 DEATH_SENSOR x=1281 y=401 dir=1 hp=6 state=2 ai=0 act=0 links=27
+obj 23 HIDDEN_WALL_2x2 x=1350 y=464 dir=1 hp=25 state=2 ai=0 act=0 links=22
+obj 24 HIDDEN_WALL_2x2 x=1290 y=464 dir=1 hp=25 state=2 ai=0 act=0 links=22
+obj 25 HIDDEN_WALL_2x2 x=1350 y=434 dir=1 hp=25 state=2 ai=0 act=0 links=22
+obj 26 HIDDEN_WALL_2x2 x=1290 y=434 dir=1 hp=25 state=2 ai=0 act=0 links=22
+obj 27 HIDDEN_WALL_3FLR x=1260 y=404 dir=1 hp=5 state=2 ai=0 act=0 links=
+obj 28 GATE_DELAY x=1230 y=1654 dir=1 hp=6 state=2 ai=0 act=0 delay_time=40 links=298
+obj 29 BIG_BOMB x=4110 y=1064 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=33
+obj 30 SENSOR x=3393 y=574 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=35
+obj 31 BIG_BOMB x=4110 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=36
+obj 32 BIG_BOMB x=4110 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=37
+obj 33 BIG_BOMB x=4050 y=1064 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=46
+obj 34 SENSOR x=3745 y=426 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=35
+obj 35 GATE_OR x=3660 y=797 dir=1 hp=6 state=2 ai=0 act=0 links=39,34
+obj 36 BIG_BOMB x=4050 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=40
+obj 37 BIG_BOMB x=4050 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=47
+obj 38 BIG_BOMB x=3750 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=57
+obj 39 SENSOR x=3569 y=1026 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=35
+obj 40 BIG_BOMB x=3990 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=41
+obj 41 BIG_BOMB x=3930 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=42
+obj 42 BIG_BOMB x=3870 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=43
+obj 43 BIG_BOMB x=3810 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=35
+obj 44 BIG_BOMB x=3870 y=1064 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=51
+obj 45 BIG_BOMB x=3930 y=1064 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=44
+obj 46 BIG_BOMB x=3990 y=1064 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=45
+obj 47 BIG_BOMB x=3990 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=48
+obj 48 BIG_BOMB x=3930 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=49
+obj 49 BIG_BOMB x=3870 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=50
+obj 50 BIG_BOMB x=3810 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=35
+obj 51 BIG_BOMB x=3810 y=1064 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=35
+obj 52 BIG_BOMB x=3750 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=54
+obj 53 BIG_BOMB x=3750 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=58
+obj 54 BIG_BOMB x=3690 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=55
+obj 55 BIG_BOMB x=3630 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=62
+obj 56 BIG_BOMB x=3630 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=61
+obj 57 BIG_BOMB x=3690 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=56
+obj 58 BIG_BOMB x=3690 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=59
+obj 59 BIG_BOMB x=3630 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=60
+obj 60 BIG_BOMB x=3570 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=65
+obj 61 BIG_BOMB x=3570 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=64
+obj 62 BIG_BOMB x=3570 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=63
+obj 63 BIG_BOMB x=3510 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=68
+obj 64 BIG_BOMB x=3510 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=67
+obj 65 BIG_BOMB x=3510 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=66
+obj 66 BIG_BOMB x=3450 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=71
+obj 67 BIG_BOMB x=3450 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=70
+obj 68 BIG_BOMB x=3444 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=69
+obj 69 BIG_BOMB x=3391 y=1066 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=70
+obj 70 BIG_BOMB x=3390 y=1019 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=71
+obj 71 BIG_BOMB x=3390 y=974 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=72
+obj 72 BIG_BOMB x=3393 y=924 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=76
+obj 73 BIG_BOMB x=3394 y=880 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=74
+obj 74 BIG_BOMB x=3392 y=841 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=75
+obj 75 BIG_BOMB x=3390 y=800 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=76
+obj 76 BIG_BOMB x=3390 y=760 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=77
+obj 77 BIG_BOMB x=3389 y=723 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=78
+obj 78 BIG_BOMB x=3388 y=685 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=79
+obj 79 BIG_BOMB x=3387 y=648 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=106
+obj 80 BIG_BOMB x=4065 y=451 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=81
+obj 81 BIG_BOMB x=4017 y=453 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=82
+obj 82 BIG_BOMB x=3969 y=454 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=83
+obj 83 BIG_BOMB x=3921 y=454 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=84
+obj 84 BIG_BOMB x=3871 y=457 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=85
+obj 85 BIG_BOMB x=3821 y=457 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=86
+obj 86 BIG_BOMB x=3773 y=458 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=87
+obj 87 BIG_BOMB x=3722 y=458 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=88
+obj 88 BIG_BOMB x=3676 y=475 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=89
+obj 89 BIG_BOMB x=3634 y=497 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=90
+obj 90 BIG_BOMB x=3591 y=518 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=91
+obj 91 BIG_BOMB x=3543 y=541 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=96
+obj 92 BIG_BOMB x=3319 y=607 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=93
+obj 93 BIG_BOMB x=3366 y=609 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=94
+obj 94 BIG_BOMB x=3413 y=606 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=95
+obj 95 BIG_BOMB x=3459 y=604 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=96
+obj 96 BIG_BOMB x=3498 y=565 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=97
+obj 97 BIG_BOMB x=3454 y=565 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=98
+obj 98 BIG_BOMB x=3409 y=567 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=99
+obj 99 BIG_BOMB x=3357 y=566 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=100
+obj 100 BIG_BOMB x=3308 y=568 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=102
+obj 101 SENSOR x=2566 y=545 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 102 BIG_BOMB x=3256 y=568 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=103
+obj 103 BIG_BOMB x=3207 y=568 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=104
+obj 104 BIG_BOMB x=3163 y=569 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=105
+obj 105 BIG_BOMB x=3119 y=570 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=106
+obj 106 BIG_BOMB x=3076 y=571 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=107
+obj 107 BIG_BOMB x=3032 y=572 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=108
+obj 108 BIG_BOMB x=2988 y=571 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=109
+obj 109 BIG_BOMB x=2945 y=571 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=110
+obj 110 BIG_BOMB x=2901 y=570 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=111
+obj 111 BIG_BOMB x=2856 y=571 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=112
+obj 112 BIG_BOMB x=2813 y=572 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=113
+obj 113 BIG_BOMB x=2768 y=571 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=114
+obj 114 BIG_BOMB x=2725 y=571 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=115
+obj 115 BIG_BOMB x=2681 y=570 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=116
+obj 116 BIG_BOMB x=2637 y=570 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=117
+obj 117 BIG_BOMB x=2594 y=586 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=118
+obj 118 BIG_BOMB x=2546 y=584 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=120
+obj 119 BIG_BOMB x=2593 y=553 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=101
+obj 120 BIG_BOMB x=2543 y=552 dir=1 hp=6 state=2 ai=0 act=0 blink_time=25 links=119
+obj 121 SENSOR x=407 y=569 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=165,166,164,159,153,158,154,152,151,155,157,150,156,149,147,148,145,146,144,143,142,141,140,139,137,138,135,136,129,134,133,128,132,127,131,130,126,125
+obj 122 SENSOR x=575 y=560 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=165,166,164,159,153,158,154,152,151,155,157,150,156,149,147,148,145,146,144,143,142,141,140,139,137,138,135,136,129,134,133,128,132,127,131,130,126,125
+obj 123 SENSOR x=775 y=558 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=165,166,164,159,153,158,154,152,151,155,157,150,156,149,147,148,145,146,144,143,142,141,140,139,137,138,135,136,129,134,133,128,132,127,131,130,126,125
+obj 124 SENSOR x=948 y=560 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=165,166,164,159,153,158,154,152,151,155,157,150,156,149,147,148,145,146,144,143,142,141,140,139,137,138,135,136,129,134,133,128,132,127,131,130,126,125
+obj 125 BIG_BOMB x=416 y=628 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 126 BIG_BOMB x=450 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 127 BIG_BOMB x=510 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 128 BIG_BOMB x=570 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 129 BIG_BOMB x=630 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 130 BIG_BOMB x=457 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 131 BIG_BOMB x=502 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 132 BIG_BOMB x=550 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 133 BIG_BOMB x=598 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 134 BIG_BOMB x=644 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 135 BIG_BOMB x=690 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 136 BIG_BOMB x=690 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 137 BIG_BOMB x=750 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 138 BIG_BOMB x=735 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 139 BIG_BOMB x=779 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 140 BIG_BOMB x=810 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 141 BIG_BOMB x=823 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 142 BIG_BOMB x=866 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 143 BIG_BOMB x=870 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 144 BIG_BOMB x=913 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 145 BIG_BOMB x=930 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 146 BIG_BOMB x=956 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 147 BIG_BOMB x=990 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 148 BIG_BOMB x=1002 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 149 BIG_BOMB x=1047 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 150 BIG_BOMB x=1050 y=599 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 151 BIG_BOMB x=1186 y=590 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 152 BIG_BOMB x=1181 y=557 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 153 BIG_BOMB x=1139 y=543 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 154 BIG_BOMB x=1140 y=580 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 155 BIG_BOMB x=1139 y=615 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 156 BIG_BOMB x=1091 y=631 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 157 BIG_BOMB x=1094 y=593 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 158 BIG_BOMB x=1094 y=558 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 159 BIG_BOMB x=1095 y=523 dir=1 hp=6 state=2 ai=0 act=0 blink_time=100 links=163
+obj 160 FORCE_FIELD x=1252 y=531 dir=1 hp=6 state=2 ai=0 act=0 end_y=586 links=163
+obj 161 FORCE_FIELD x=1230 y=531 dir=1 hp=6 state=2 ai=0 act=0 end_y=586 links=163
+obj 162 FORCE_FIELD x=1208 y=530 dir=1 hp=6 state=2 ai=0 act=0 end_y=586 links=163
+obj 163 SENSOR x=1134 y=563 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=165,166,164,159,153,158,154,152,151,155,157,150,156,149,147,148,145,146,144,143,142,141,140,139,137,138,135,136,129,134,133,128,132,127,131,130,126,125
+obj 164 ANT_CRACK x=1121 y=515 dir=-1 hp=6 state=2 ai=3 act=0 create_total=10 links=163
+obj 165 ANT_CRACK x=387 y=524 dir=1 hp=6 state=2 ai=3 act=0 create_total=10 links=163
+obj 166 ANT_CRACK x=1085 y=494 dir=-1 hp=6 state=2 ai=3 act=0 create_total=10 links=163
+obj 167 BIG_BOMB x=2589 y=520 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=168
+obj 168 BIG_BOMB x=2542 y=522 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=169
+obj 169 BIG_BOMB x=2590 y=484 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=170
+obj 170 BIG_BOMB x=2541 y=486 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=171
+obj 171 BIG_BOMB x=2492 y=486 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=172
+obj 172 BIG_BOMB x=2448 y=469 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=173
+obj 173 BIG_BOMB x=2407 y=448 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=174
+obj 174 BIG_BOMB x=2367 y=428 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=175
+obj 175 BIG_BOMB x=2324 y=408 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=176
+obj 176 BIG_BOMB x=2285 y=386 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=177
+obj 177 BIG_BOMB x=2245 y=366 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=178
+obj 178 BIG_BOMB x=2205 y=345 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=179
+obj 179 BIG_BOMB x=2165 y=325 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=180
+obj 180 BIG_BOMB x=2126 y=305 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=181
+obj 181 BIG_BOMB x=2086 y=284 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=182
+obj 182 BIG_BOMB x=2043 y=265 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=183
+obj 183 BIG_BOMB x=2001 y=245 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=184
+obj 184 BIG_BOMB x=1963 y=220 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=185
+obj 185 BIG_BOMB x=1926 y=203 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=186
+obj 186 BIG_BOMB x=1884 y=183 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=187
+obj 187 BIG_BOMB x=1845 y=163 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=188
+obj 188 BIG_BOMB x=1806 y=143 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=190
+obj 189 SENSOR x=1762 y=110 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 190 BIG_BOMB x=1766 y=121 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=189
+obj 191 DEATH_SENSOR x=1596 y=123 dir=1 hp=6 state=2 ai=0 act=0 links=198
+obj 192 HIDDEN_WALL5 x=1560 y=74 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 193 HIDDEN_WALL_2x2 x=1620 y=104 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 194 HIDDEN_WALL_2x2 x=1680 y=119 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 195 HIDDEN_WALL_2x2 x=1740 y=59 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 196 HIDDEN_WALL_2x2 x=1680 y=29 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 197 BIG_BOMB x=1591 y=50 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=202
+obj 198 HIDDEN_WALL_3WAL x=1560 y=59 dir=1 hp=10 state=2 ai=0 act=0 links=
+obj 199 BIG_BOMB x=1724 y=100 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=200
+obj 200 BIG_BOMB x=1681 y=80 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=201
+obj 201 BIG_BOMB x=1638 y=60 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=197
+obj 202 BIG_BOMB x=1547 y=49 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=206
+obj 203 BIG_BOMB x=1452 y=148 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=204
+obj 204 BIG_BOMB x=1453 y=110 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=205
+obj 205 BIG_BOMB x=1453 y=78 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=206
+obj 206 BIG_BOMB x=1500 y=48 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=220
+obj 207 BIG_BOMB x=1451 y=382 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=217
+obj 208 BIG_BOMB x=1454 y=46 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=209
+obj 209 BIG_BOMB x=1453 y=79 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=210
+obj 210 BIG_BOMB x=1453 y=110 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=211
+obj 211 BIG_BOMB x=1452 y=148 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=212
+obj 212 BIG_BOMB x=1452 y=181 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=213
+obj 213 BIG_BOMB x=1452 y=214 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=214
+obj 214 BIG_BOMB x=1453 y=248 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=215
+obj 215 BIG_BOMB x=1453 y=282 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=216
+obj 216 BIG_BOMB x=1453 y=315 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=217
+obj 217 BIG_BOMB x=1451 y=348 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=219
+obj 218 SMART_PLAT_SMALL x=1440 y=404 dir=1 hp=6 state=10 ai=1 act=0 links=219,220
+obj 219 SENSOR x=1440 y=404 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=218
+obj 220 SENSOR x=1440 y=74 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=218
+obj 221 BIG_BOMB x=993 y=379 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=222
+obj 222 BIG_BOMB x=1043 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=223
+obj 223 BIG_BOMB x=1092 y=382 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=232
+obj 224 SENSOR x=1140 y=357 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 225 BIG_BOMB x=1452 y=382 dir=1 hp=6 state=2 ai=0 act=0 blink_time=40 links=226
+obj 226 BIG_BOMB x=1409 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=38 links=227
+obj 227 BIG_BOMB x=1365 y=382 dir=1 hp=6 state=2 ai=0 act=0 blink_time=38 links=228
+obj 228 BIG_BOMB x=1319 y=382 dir=1 hp=6 state=2 ai=0 act=0 blink_time=38 links=229
+obj 229 BIG_BOMB x=1273 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=38 links=230
+obj 230 BIG_BOMB x=1227 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=38 links=231
+obj 231 BIG_BOMB x=1182 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=232
+obj 232 BIG_BOMB x=1139 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=224
+obj 233 HIDDEN_WALL5 x=990 y=89 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 234 FORCE_FIELD x=871 y=339 dir=1 hp=6 state=2 ai=0 act=0 end_y=391 links=267
+obj 235 SENSOR x=960 y=343 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
+obj 236 SENSOR x=966 y=299 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
+obj 237 SENSOR x=964 y=253 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
+obj 238 SENSOR x=962 y=210 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
+obj 239 SENSOR x=965 y=171 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
+obj 240 BIG_BOMB x=960 y=329 dir=1 hp=6 state=2 ai=0 act=0 blink_time=3 links=235
+obj 241 BIG_BOMB x=960 y=284 dir=1 hp=6 state=2 ai=0 act=0 blink_time=3 links=236
+obj 242 BIG_BOMB x=960 y=239 dir=1 hp=6 state=2 ai=0 act=0 blink_time=3 links=237
+obj 243 BIG_BOMB x=960 y=194 dir=1 hp=6 state=2 ai=0 act=0 blink_time=3 links=238
+obj 244 BIG_BOMB x=960 y=149 dir=1 hp=6 state=2 ai=0 act=0 blink_time=3 links=239
+obj 245 SENSOR x=962 y=134 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
+obj 246 BIG_BOMB x=959 y=105 dir=1 hp=6 state=2 ai=0 act=0 blink_time=3 links=245
+obj 247 HIDDEN_WALL_3FLR x=900 y=89 dir=1 hp=5 state=2 ai=0 act=0 links=
+obj 248 BIG_BOMB x=595 y=121 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=249
+obj 249 BIG_BOMB x=635 y=99 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=250
+obj 250 BIG_BOMB x=675 y=81 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=252
+obj 251 SENSOR x=746 y=45 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 252 BIG_BOMB x=728 y=70 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=251
+obj 253 BIG_BOMB x=973 y=69 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=254
+obj 254 BIG_BOMB x=929 y=70 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=255
+obj 255 BIG_BOMB x=879 y=69 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=256
+obj 256 BIG_BOMB x=827 y=68 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=257
+obj 257 BIG_BOMB x=777 y=69 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=252
+obj 258 BIG_BOMB x=675 y=80 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=259
+obj 259 BIG_BOMB x=635 y=99 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=260
+obj 260 BIG_BOMB x=595 y=120 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=261
+obj 261 BIG_BOMB x=555 y=140 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=282
+obj 262 BIG_BOMB x=291 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=263
+obj 263 BIG_BOMB x=336 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=264
+obj 264 BIG_BOMB x=380 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=285
+obj 265 BIG_BOMB x=803 y=347 dir=1 hp=6 state=2 ai=0 act=0 blink_time=30 links=267
+obj 266 BIG_BOMB x=844 y=367 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=265
+obj 267 SENSOR x=961 y=357 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 268 BIG_BOMB x=1092 y=382 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=269
+obj 269 BIG_BOMB x=1043 y=381 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=270
+obj 270 BIG_BOMB x=993 y=380 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=271
+obj 271 BIG_BOMB x=942 y=379 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=272
+obj 272 BIG_BOMB x=894 y=378 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=266
+obj 273 BIG_BOMB x=845 y=366 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=274
+obj 274 BIG_BOMB x=803 y=347 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=275
+obj 275 BIG_BOMB x=761 y=325 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=276
+obj 276 BIG_BOMB x=719 y=305 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=277
+obj 277 BIG_BOMB x=679 y=286 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=278
+obj 278 BIG_BOMB x=639 y=263 dir=1 hp=6 state=2 ai=0 act=0 blink_time=35 links=279
+obj 279 BIG_BOMB x=597 y=241 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=280
+obj 280 BIG_BOMB x=556 y=220 dir=1 hp=6 state=2 ai=0 act=0 blink_time=20 links=281
+obj 281 BIG_BOMB x=512 y=196 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=283
+obj 282 BIG_BOMB x=514 y=158 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=283
+obj 283 BIG_BOMB x=470 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=285
+obj 284 SENSOR x=541 y=166 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 285 BIG_BOMB x=425 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=284
+obj 286 BIG_BOMB x=381 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=288
+obj 287 BIG_BOMB x=292 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=289
+obj 288 BIG_BOMB x=335 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=287
+obj 289 BIG_BOMB x=247 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=290
+obj 290 BIG_BOMB x=200 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=291
+obj 291 BIG_BOMB x=153 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=292
+obj 292 BIG_BOMB x=106 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=294
+obj 293 SENSOR x=208 y=154 dir=1 hp=0 state=2 ai=1 act=1 unoffable=0 links=
+obj 294 BIG_BOMB x=64 y=181 dir=1 hp=6 state=2 ai=0 act=1 blink_time=20 links=293
+obj 295 ANT_CRACK x=1293 y=1588 dir=-1 hp=6 state=2 ai=2 act=0 create_total=10 links=297
+obj 296 ANT_CRACK x=1226 y=1589 dir=1 hp=6 state=2 ai=2 act=0 create_total=10 links=297
+obj 297 GATE_DELAY x=1224 y=1632 dir=1 hp=6 state=2 ai=0 act=0 delay_time=40 links=28
+obj 298 GATE_DELAY x=1261 y=1648 dir=1 hp=6 state=2 ai=0 act=0 delay_time=40 links=305
+obj 299 ANT_CRACK x=896 y=1700 dir=1 hp=6 state=2 ai=3 act=0 create_total=10 links=305
+obj 300 ANT_CRACK x=1624 y=1703 dir=-1 hp=6 state=2 ai=3 act=0 create_total=10 links=305
+obj 301 ANT_CRACK x=1226 y=1603 dir=1 hp=6 state=2 ai=0 act=0 create_total=10 links=305
+obj 302 ANT_CRACK x=1293 y=1603 dir=-1 hp=6 state=2 ai=0 act=0 create_total=10 links=305
+obj 303 ANT_CRACK x=897 y=1674 dir=1 hp=6 state=2 ai=3 act=0 create_total=10 links=28
+obj 304 ANT_CRACK x=1623 y=1678 dir=-1 hp=6 state=2 ai=3 act=0 create_total=10 links=28
+obj 305 GATE_DELAY x=1259 y=1620 dir=1 hp=6 state=2 ai=0 act=0 delay_time=40 links=314
+obj 306 SENSOR x=1403 y=1626 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=304,303,301,302,299,300
+obj 307 NEXT_LEVEL_TOP x=675 y=1491 dir=-1 hp=6 state=2 ai=0 act=0 floor_yoff=7 links=5
+obj 308 NEXT_LEVEL_TOP x=1845 y=1476 dir=1 hp=6 state=2 ai=0 act=0 floor_yoff=7 links=6
+obj 309 SWITCH_MOVER x=1335 y=1656 dir=1 hp=6 state=2 ai=0 act=0 links=313,308
+obj 310 SWITCH_MOVER x=1335 y=1716 dir=1 hp=6 state=2 ai=0 act=0 links=313,6
+obj 311 SWITCH_MOVER x=1185 y=1656 dir=1 hp=6 state=2 ai=0 act=0 links=313,307
+obj 312 SWITCH_MOVER x=1185 y=1716 dir=1 hp=6 state=2 ai=0 act=0 links=313,5
+obj 313 GATE_DELAY x=1266 y=1704 dir=1 hp=6 state=2 ai=0 act=0 delay_time=14 links=314
+obj 314 SENSOR x=1257 y=1668 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 315 INDICATOR x=262 y=974 dir=1 hp=6 state=2 ai=0 act=0 links=316
+obj 316 SENSOR x=274 y=972 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
+obj 317 HIDDEN_WALL_2x2 x=1200 y=1259 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 318 HIDDEN_WALL_2x2 x=1260 y=1259 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 319 HIDDEN_WALL_2x2 x=1320 y=1259 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 320 HIDDEN_WALL_2x2 x=1320 y=1229 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 321 HIDDEN_WALL_2x2 x=1200 y=1229 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 322 HIDDEN_WALL_2x2 x=1260 y=1229 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 323 HIDDEN_WALL_3FLR x=1200 y=1199 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 324 HIDDEN_WALL_3FLR x=1230 y=1199 dir=1 hp=25 state=2 ai=0 act=0 links=326
+obj 325 HIDDEN_WALL_2x2 x=1290 y=1214 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 326 GATE_DELAY x=1014 y=1138 dir=1 hp=6 state=2 ai=0 act=0 delay_time=200 links=360
+obj 327 HIDDEN_WALL_3FLR x=1110 y=1184 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 328 HIDDEN_WALL_3FLR x=1200 y=1184 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 329 HIDDEN_WALL_2x2 x=1350 y=1214 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 330 HIDDEN_WALL_2x2 x=1230 y=1214 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 331 HIDDEN_WALL_3FLR x=1290 y=1184 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 332 HIDDEN_WALL_2x2 x=1170 y=1214 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 333 HEALTH x=1773 y=1148 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 334 HEALTH x=1773 y=1159 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 335 HIDDEN_WALL_2x2 x=1800 y=1169 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 336 HEALTH x=1758 y=1159 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 337 HEALTH x=1759 y=1147 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 338 HEALTH x=1759 y=1136 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 339 HEALTH x=1759 y=1124 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 340 HEALTH x=1774 y=1124 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 341 HEALTH x=1773 y=1136 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 342 HIDDEN_WALL3 x=1770 y=1109 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 343 HIDDEN_WALL_2x2 x=1800 y=1139 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 344 HIDDEN_WALL_3WAL x=1740 y=1139 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 345 HIDDEN_WALL_3WAL x=1740 y=1169 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 346 HIDDEN_WALL3 x=870 y=1109 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 347 HEALTH x=911 y=1147 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 348 HEALTH x=910 y=1159 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 349 HEALTH x=910 y=1124 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 350 HEALTH x=911 y=1135 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 351 HEALTH x=902 y=1157 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 352 HEALTH x=901 y=1145 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 353 HEALTH x=901 y=1134 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 354 HEALTH x=901 y=1124 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 355 HIDDEN_WALL_3WAL x=929 y=1139 dir=-1 hp=25 state=2 ai=0 act=0 links=364
+obj 356 HIDDEN_WALL_3WAL x=929 y=1169 dir=-1 hp=25 state=2 ai=0 act=0 links=364
+obj 357 HIDDEN_WALL_2x2 x=870 y=1139 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 358 HIDDEN_WALL_2x2 x=870 y=1169 dir=1 hp=25 state=2 ai=0 act=0 links=364
+obj 359 ANT_CRACK x=1744 y=1098 dir=-1 hp=6 state=2 ai=3 act=0 create_total=15 links=360
+obj 360 GATE_DELAY x=999 y=1111 dir=1 hp=6 state=2 ai=0 act=0 delay_time=120 links=364
+obj 361 ANT_CRACK x=927 y=1090 dir=1 hp=6 state=2 ai=3 act=0 create_total=15 links=360
+obj 362 ANT_CRACK x=1744 y=1087 dir=-1 hp=6 state=2 ai=3 act=0 create_total=15 links=364
+obj 363 ANT_CRACK x=926 y=1078 dir=1 hp=6 state=2 ai=3 act=0 create_total=15 links=364
+obj 364 GATE_DELAY x=998 y=1067 dir=1 hp=6 state=2 ai=0 act=0 delay_time=120 links=366
+obj 365 ANT_CRACK x=1743 y=1076 dir=-1 hp=6 state=2 ai=3 act=0 create_total=15 links=366
+obj 366 GATE_DELAY x=989 y=1030 dir=1 hp=6 state=2 ai=0 act=0 delay_time=120 links=370
+obj 367 ANT_CRACK x=926 y=1066 dir=1 hp=6 state=2 ai=3 act=0 create_total=15 links=366
+obj 368 SENSOR x=1309 y=1128 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=377,378,386,371,387,388,395,389,390,376,375,391,384,392,396,393,385,394,372,397,373,383,382,381,380,374,379,400,399,398
+obj 369 SENSOR x=1001 y=1117 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=377,378,386,371,387,388,395,389,390,376,375,391,384,392,396,393,385,394,372,397,373,383,382,381,380,374,379,400,399,398
+obj 370 SENSOR x=970 y=965 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=377,378,386,371,387,388,395,389,390,376,375,391,384,392,396,393,385,394,372,397,373,383,382,381,380,374,379,400,399,398
+obj 371 ANT_ROOF x=1121 y=809 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 372 ANT_ROOF x=1203 y=806 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 373 ANT_ROOF x=1248 y=809 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 374 ANT_ROOF x=1324 y=806 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 375 ANT_ROOF x=1185 y=803 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 376 ANT_ROOF x=1171 y=808 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 377 ANT_ROOF x=1216 y=804 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 378 ANT_ROOF x=1196 y=805 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 379 ANT_ROOF x=1340 y=809 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 380 ANT_ROOF x=1310 y=811 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 381 ANT_ROOF x=1279 y=807 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 382 ANT_ROOF x=1269 y=809 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 383 ANT_ROOF x=1259 y=812 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 384 ANT_ROOF x=1132 y=810 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 385 ANT_ROOF x=1175 y=810 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 386 ANT_ROOF x=1225 y=804 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 387 ANT_ROOF x=1151 y=809 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 388 ANT_ROOF x=1170 y=805 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 389 ANT_ROOF x=1139 y=810 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 390 ANT_ROOF x=1193 y=804 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 391 ANT_ROOF x=1173 y=800 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 392 ANT_ROOF x=1142 y=810 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 393 ANT_ROOF x=1173 y=811 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 394 ANT_ROOF x=1182 y=807 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=399
+obj 395 ANT_ROOF x=1191 y=808 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=400
+obj 396 ANT_ROOF x=1162 y=809 dir=1 hp=25 state=11 ai=2 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=400
+obj 397 ANT_ROOF x=1236 y=808 dir=1 hp=35 state=11 ai=3 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=398
+obj 398 GATE_DELAY x=1201 y=848 dir=1 hp=6 state=2 ai=0 act=0 delay_time=6 links=399
+obj 399 GATE_DELAY x=1177 y=849 dir=1 hp=6 state=2 ai=0 act=0 delay_time=6 links=400
+obj 400 GATE_DELAY x=1156 y=849 dir=1 hp=6 state=2 ai=0 act=0 delay_time=6 links=370
+obj 401 GATE_DELAY x=112 y=912 dir=1 hp=6 state=2 ai=0 act=0 delay_time=30 links=418
+obj 402 ANT_CRACK x=56 y=931 dir=1 hp=6 state=2 ai=3 act=0 create_total=8 links=401
+obj 403 HEALTH x=44 y=975 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 404 HEALTH x=44 y=986 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 405 FBOMB_ICON1 x=41 y=1006 dir=1 hp=1 state=2 ai=0 act=0 links=
+obj 406 HIDDEN_WALL3 x=0 y=1019 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 407 HIDDEN_WALL3 x=0 y=1004 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 408 HIDDEN_WALL3 x=0 y=989 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 409 HIDDEN_WALL3 x=0 y=974 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 410 HIDDEN_WALL3 x=0 y=959 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 411 HIDDEN_WALL1 x=59 y=1004 dir=-1 hp=15 state=2 ai=0 act=0 links=
+obj 412 HIDDEN_WALL_3WAL x=59 y=989 dir=-1 hp=10 state=2 ai=0 act=0 links=
+obj 413 HIDDEN_WALL5 x=59 y=1019 dir=-1 hp=25 state=2 ai=0 act=0 links=
+obj 414 ANT_CRACK x=56 y=917 dir=1 hp=6 state=2 ai=3 act=0 create_total=15 links=418
+obj 415 SPRAY_GUN x=630 y=944 dir=1 hp=20 state=2 ai=2 act=0 spray.fire_delay=2 spray.bullet_speed=20 spray.start_angle=220 spray.end_angle=340 spray.angle_speed=10 spray.angle=340 links=416
+obj 416 GATE_DELAY x=343 y=967 dir=1 hp=6 state=2 ai=0 act=0 delay_time=1 links=0
+obj 417 SPRAY_GUN x=360 y=944 dir=1 hp=20 state=2 ai=2 act=0 spray.fire_delay=2 spray.bullet_speed=20 spray.start_angle=220 spray.end_angle=340 spray.angle_speed=10 spray.angle=340 links=416
+obj 418 GATE_DELAY x=96 y=943 dir=1 hp=6 state=2 ai=0 act=0 delay_time=20 links=316
+obj 419 ANT_CRACK x=56 y=944 dir=1 hp=6 state=2 ai=3 act=0 create_total=15 links=418
+obj 420 MARKER x=2570 y=567 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 421 TELE2 x=420 y=644 dir=1 hp=6 state=10 ai=0 act=0 links=420
+obj 422 START x=164 y=77 dir=1 hp=6 state=2 ai=0 act=1 links=
+obj 423 DARNEL x=164 y=77 dir=1 hp=100 state=2 ai=0 act=0 in_climbing_area=0 disable_top_draw=0 just_hit=0 ship_pan_x=0 special_power=0 used_special_power=0 last1_x=0 last1_y=0 last2_x=0 last2_y=0 has_saved_this_level=0 r_ramp=0 g_ramp=0 b_ramp=0 is_teleporting=0 just_fired=0 has_compass=0 links=
+obj 424 HEALTH x=795 y=966 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 425 HEALTH x=765 y=966 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 426 HEALTH x=825 y=966 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 427 HEALTH x=825 y=981 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 428 HEALTH x=765 y=981 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 429 HEALTH x=765 y=996 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 430 HEALTH x=795 y=996 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 431 HEALTH x=825 y=996 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 432 HIDDEN_WALL_2x2 x=930 y=149 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 433 HIDDEN_WALL_2x2 x=930 y=119 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 434 HIDDEN_WALL_2x2 x=990 y=119 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 435 HIDDEN_WALL_2x2 x=990 y=149 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 436 HIDDEN_WALL_2x2 x=930 y=179 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 437 HIDDEN_WALL_2x2 x=990 y=179 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 438 HIDDEN_WALL_2x2 x=1620 y=44 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 439 HIDDEN_WALL_2x2 x=1620 y=74 dir=1 hp=25 state=2 ai=0 act=0 links=
+obj 440 HIDDEN_WALL_2x2 x=1680 y=89 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 441 HIDDEN_WALL_2x2 x=1680 y=59 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 442 HIDDEN_WALL_2x2 x=1740 y=119 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 443 HIDDEN_WALL_2x2 x=1740 y=89 dir=1 hp=25 state=2 ai=0 act=0 links=191
+obj 444 POWER_FAST x=1949 y=215 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 445 ROCKET_ICON5 x=1360 y=586 dir=1 hp=5 state=2 ai=0 act=0 links=
+obj 446 POWER_FAST x=421 y=616 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 447 POWER_HEALTH x=795 y=983 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 448 ROCKET_ICON5 x=1386 y=586 dir=1 hp=5 state=2 ai=0 act=0 links=
+obj 449 FBOMB_ICON1 x=1213 y=1546 dir=1 hp=1 state=2 ai=0 act=0 links=
+obj 450 FBOMB_ICON1 x=1305 y=1546 dir=1 hp=1 state=2 ai=0 act=0 links=
