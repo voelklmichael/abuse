@@ -489,6 +489,9 @@ void menu_handler(event &ev, input_manager *inm)
 	  the_game->load_level(level_file);
 	  the_game->set_state(RUN_STATE);
 	  view *v;
+#ifdef HEADLESS
+	  if (getenv("ABUSE_HL_KEEPSAVE")) break;   // "-f <savegame>": keep the saved player state
+#endif
 	  for (v=player_list;v;v=v->next)
 	    if (v->focus)
 	      v->reset_player();

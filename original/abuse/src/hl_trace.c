@@ -66,11 +66,30 @@ static void hl_level_dump(const char *dir)
   fclose(f);
 }
 
+// ABUSE_HL_MAXSAVE=<dir>: once per loaded level, give the local player every
+// weapon at 999 ammo and write a full savegame <dir>/<levelname>.spe.  Start
+// from it with "-f <path>" (a savegame is an ordinary level file).
+static void hl_max_save(const char *dir)
+{
+  static level *last=NULL;
+  if (!current_level || current_level==last || !player_list || !player_list->focus) return;
+  last=current_level;
+  for (view *v=player_list;v;v=v->next)
+    for (int i=0;i<total_weapons;i++) { v->weapons[i]=999; v->last_weapons[i]=-2; }
+  const char *nm=current_level->name();
+  const char *base=strrchr(nm,'/'); base=base?base+1:nm;
+  char path[600];
+  sprintf(path,"%s/max-%s",dir,base);
+  current_level->save(path,1);
+}
+
 void hl_trace_step()
 {
   static int dump=getenv("ABUSE_HL_OBJDUMP")!=NULL;
   static const char *ldump=getenv("ABUSE_HL_LEVELDUMP");
+  static const char *msave=getenv("ABUSE_HL_MAXSAVE");
   if (ldump) hl_level_dump(ldump);
+  if (msave) hl_max_save(msave);
   char buf[600];
   unsigned oh=2166136261u;
   int n=0;
@@ -126,6 +145,8 @@ void hl_trace_step()
       game_object *p=player_list->focus;
       long vx=player_list->xoff(), vy=player_list->yoff();
       len+=sprintf(st+len," px=%ld py=%ld hp=%d dir=%d vx=%ld vy=%ld",p->x,p->y,(int)p->hp(),(int)p->direction,vx,vy);
+      len+=sprintf(st+len," w=");
+      for (int i=0;i<total_weapons;i++) len+=sprintf(st+len,"%s%ld",i?",":"",player_list->weapons[i]);
       // level exits, wherever they are: the driver's goal
       for (game_object *o=current_level->first_object();o && len<15000;o=o->next)
         if (!strncmp(object_names[o->otype],"NEXT_LEVEL",10))

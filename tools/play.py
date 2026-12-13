@@ -33,6 +33,7 @@ def parse(line):
         if tok.startswith("!"):
             n, x, y = tok[1:].split(",")
             st["goals"].append((n, int(x), int(y)))
+    if "w" in st: st["w"] = [int(x) for x in st["w"].split(",")]
     for k in ("tick", "state", "px", "py", "hp", "dir", "vx", "vy", "unit"):
         if k in st:
             st[k] = int(st[k])
@@ -47,8 +48,8 @@ def parse(line):
 
 
 class Game:
-    def __init__(self, level=1, data="abuse", extra_args=(), max_units=20000, seed=0):
-        self.level, self.data, self.max_units = level, data, max_units
+    def __init__(self, level=1, data="abuse", extra_args=(), max_units=20000, seed=0, save=None):
+        self.level, self.data, self.max_units, self.save = level, data, max_units, save
         self.extra = list(extra_args)
         self.tmp = tempfile.mkdtemp(prefix="play-")
         self.cwd = os.path.join(self.tmp, "cwd"); os.mkdir(self.cwd)
@@ -68,11 +69,11 @@ class Game:
         r, w = os.pipe(); a_r, self.cmd_w = hi(r), hi(w); os.close(r); os.close(w)   # driver -> game (fd 3)
         r, w = os.pipe(); self.st_r, a_w = hi(r), hi(w); os.close(r); os.close(w)    # game -> driver (fd 4)
         args = [BIN, "-script", os.path.join(self.tmp, "prefix.script"), "-trace", self.trace,
-                "-frames", str(max_units), "-live", "-f", "levels/level%02d.spe" % level] + self.extra
+                "-frames", str(max_units), "-live", "-f", (os.path.abspath(save) if save else "levels/level%02d.spe" % level)] + self.extra
         if data != "abuse":
             args.append("-nonet")
         env = dict(os.environ, ABUSE_SAVE_PATH=os.path.join(self.tmp, "save") + "/",
-                   ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED=str(seed))
+                   ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED=str(seed), **({"ABUSE_HL_KEEPSAVE": "1"} if save else {}))
 
         def pre():
             os.dup2(a_r, 3); os.dup2(a_w, 4)
@@ -133,7 +134,7 @@ class Game:
 
     def script_lines(self):
         out = ["# recorded by tools/play.py (closed-loop player)",
-               "# args: -f levels/level%02d.spe%s" % (self.level, " -nonet" if self.data != "abuse" else ""),
+               "# args: -f %s%s" % (self.save or "levels/level%02d.spe" % self.level, " -nonet" if self.data != "abuse" else ""),
                "# units: %d" % self.max_units]
         if self.data != "abuse":
             out.append("# data: " + self.data)
