@@ -51,5 +51,5 @@ Controlled, but opening it alone joins no areas in the model:
 | A11 | columns 52-91, rows 18-21 | **exit** | - |
 | A12 | columns 56-57, rows 11-11 | teleporter #13 | A11 (drop), A15 (teleport) |
 | A13 | columns 56-79, rows 110-110 | teleporter #15 | A9 (teleport) |
-| A14 | columns 63-74, rows 48-48 | switch_once #11 | A5 (lift), A5 (drop) |
+| A14 | columns 63-74, rows 48-48 | switch_once #11 | A5 (drop), A5 (lift) |
 | A15 | columns 71-72, rows 38-38 | teleporter #12 | A12 (teleport) |

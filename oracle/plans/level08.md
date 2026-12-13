@@ -67,6 +67,6 @@ Controlled, but opening it alone joins no areas in the model:
 | A12 | columns 11-18, rows 241-241 | - | A16 (spring) |
 | A13 | columns 12-20, rows 89-96 | - | A14 (drop) |
 | A14 | columns 12-18, rows 103-110 | - | - |
-| A15 | columns 12-15, rows 269-269 | switch_once #5, switch_once #7 | A8 (spring), A8 (drop) |
+| A15 | columns 12-15, rows 269-269 | switch_once #5, switch_once #7 | A8 (drop), A8 (spring) |
 | A16 | columns 17-18, rows 236-236 | switch #9 | A12 (drop) |
 | A17 | columns 19-19, rows 21-21 | teleporter #367 | - |

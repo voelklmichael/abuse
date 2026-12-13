@@ -38,14 +38,14 @@ Controlled, but opening it alone joins no areas in the model:
 | A1 | columns 2-11, rows 12-15 | - | A3 (drop) |
 | A2 | columns 10-30, rows 29-29 | - | - |
 | A3 | columns 12-29, rows 22-22 | - | A4 (lift) |
-| A4 | columns 22-29, rows 4-4 | switch #2 | A3 (lift), A3 (drop) |
+| A4 | columns 22-29, rows 4-4 | switch #2 | A3 (drop), A3 (lift) |
 | A5 | columns 32-43, rows 28-28 | - | A6 (drop) |
 | A6 | columns 44-49, rows 34-36 | switch #8 | - |
 | A7 | columns 51-69, rows 36-36 | - | A10 (lift) |
 | A8 | columns 59-67, rows 54-54 | teleporter #109, teleporter #112 | - |
 | A9 | columns 61-73, rows 70-75 | switch_once #0 | - |
-| A10 | columns 69-89, rows 18-27 | save station #13 | A7 (drop), A7 (lift) |
+| A10 | columns 69-89, rows 18-27 | save station #13 | A7 (lift), A7 (drop) |
 | A11 | columns 70-94, rows 48-54 | switch_once #1 | A12 (lift) |
-| A12 | columns 75-94, rows 41-42 | - | A11 (lift), A11 (drop) |
+| A12 | columns 75-94, rows 41-42 | - | A11 (drop), A11 (lift) |
 | A13 | columns 82-98, rows 75-75 | **exit** | - |
 | A14 | columns 91-93, rows 19-19 | teleporter #131 | A12 (teleport) |

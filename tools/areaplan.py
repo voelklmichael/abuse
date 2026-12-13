@@ -138,8 +138,7 @@ def main():
             for v, _, k in lv.moves(*u):
                 if k == "use": k = "teleport"
                 elif k == "ride": k = "lift"
-                elif k == "air": k = "spring and teleport"
-                elif v in springs: k = "spring"
+                elif v in springs and not k.endswith("teleport"): k = "spring"
                 out.append((v, k))
             g[u] = out
         return g
@@ -163,6 +162,10 @@ def main():
         if n == "START": feature[c].append("start")
         elif n.startswith("NEXT_LEVEL"): feature[c].append("**exit**")
         elif n in ("TP_DOOR", "TELE2") and o.get("links"): feature[c].append("teleporter #%d" % o["idx"])
+
+    for u in base:
+        for o, _, how in lv.air_uses(*u):
+            feature[u].append("teleporter #%d (in the air, by %s)" % (o["idx"], how))
 
     keep = [c for c in comps if len(c) >= BIG or any(u in feature for u in c)]
     keep.sort(key=lambda c: (start not in c, min(u[0] for u in c), min(u[1] for u in c)))

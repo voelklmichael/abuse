@@ -10,14 +10,14 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 | To get to | in | press first |
 |---|---|---|
 
-Never reached: #7 (A7), #17 (A4), #21 (A10), #22 (no floor found), #36 (no floor found), #271 (no floor found)
+Never reached: #7 (A9), #17 (A6), #21 (A12), #22 (no floor found), #36 (no floor found), #271 (no floor found)
 
 ## Barriers (condition: data; which areas: model)
 
 | Barrier | at | opens when | connects |
 |---|---|---|---|
-| door #1 | 30,71 | an odd number of (switch once #21, sensor #75) | A11→A9 |
-| door #20 | 29,71 | an odd number of (switch once #21, sensor #75) | A11→A9 |
+| door #1 | 30,71 | an odd number of (switch once #21, sensor #75) | A13→A11 |
+| door #20 | 29,71 | an odd number of (switch once #21, sensor #75) | A13→A11 |
 
 Controlled, but opening it alone joins no areas in the model:
 
@@ -45,17 +45,19 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-16, rows 79-89 | start | A9 (spring) |
+| A1 | columns 1-16, rows 79-89 | start | A11 (spring) |
 | A2 | columns 1-1, rows 28-28 | teleporter #273 | - |
-| A3 | columns 2-9, rows 20-20 | - | A2 (drop) |
-| A4 | columns 7-8, rows 39-39 | switch #17 | - |
-| A5 | columns 10-20, rows 61-61 | - | - |
-| A6 | columns 11-22, rows 6-10 | - | A3 (drop), A7 (drop) |
-| A7 | columns 17-22, rows 43-43 | switch_once #7 | - |
-| A8 | columns 19-45, rows 53-55 | - | A5 (drop), A13 (drop), A14 (spring) |
-| A9 | columns 21-29, rows 77-87 | - | - |
-| A10 | columns 21-21, rows 83-83 | switch_once #21 | A9 (drop) |
-| A11 | columns 31-38, rows 71-71 | **exit** | - |
-| A12 | columns 36-48, rows 95-95 | teleporter #66 | A9 (teleport) |
-| A13 | columns 41-47, rows 59-59 | teleporter #145 | A12 (teleport) |
-| A14 | columns 46-54, rows 43-43 | - | A8 (drop) |
+| A3 | columns 1-2, rows 39-39 | teleporter #15 (in the air, by jump) | A5 (jump and teleport) |
+| A4 | columns 2-9, rows 20-20 | - | A2 (drop) |
+| A5 | columns 4-7, rows 28-28 | teleporter #12 (in the air, by jump) | A3 (jump and teleport) |
+| A6 | columns 7-8, rows 39-39 | switch #17 | - |
+| A7 | columns 10-20, rows 61-61 | - | - |
+| A8 | columns 11-22, rows 6-10 | - | A4 (drop), A9 (drop) |
+| A9 | columns 17-22, rows 43-43 | switch_once #7 | - |
+| A10 | columns 19-45, rows 53-55 | - | A7 (drop), A15 (drop), A16 (spring) |
+| A11 | columns 21-29, rows 77-87 | - | - |
+| A12 | columns 21-21, rows 83-83 | switch_once #21 | A11 (drop) |
+| A13 | columns 31-38, rows 71-71 | **exit** | - |
+| A14 | columns 36-48, rows 95-95 | teleporter #66 | A11 (teleport) |
+| A15 | columns 41-47, rows 59-59 | teleporter #145 | A14 (teleport) |
+| A16 | columns 46-54, rows 43-43 | - | A10 (drop) |

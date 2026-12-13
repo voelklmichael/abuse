@@ -5,7 +5,7 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 
 ## Order of switches (model)
 
-**The exit is not reached** (469 states searched), so this order is incomplete.
+**The exit is not reached** (509 states searched), so this order is incomplete.
 
 | To get to | in | press first |
 |---|---|---|
@@ -28,7 +28,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 88-96, rows 7-7 | start | A18 (lift) |
+| A1 | columns 88-96, rows 7-7 | start | A22 (lift) |
 | A2 | columns 3-10, rows 34-34 | teleporter #623 | - |
 | A3 | columns 3-13, rows 51-53 | teleporter #20 | A4 (drop), A5 (teleport) |
 | A4 | columns 8-25, rows 101-106 | switch_once #14 | - |
@@ -36,24 +36,28 @@ Controlled, but opening it alone joins no areas in the model:
 | A6 | columns 27-49, rows 66-75 | teleporter #657 | A7 (teleport) |
 | A7 | columns 27-28, rows 106-106 | teleporter #658 | A6 (teleport) |
 | A8 | columns 35-47, rows 19-21 | - | A10 (drop) |
-| A9 | columns 41-52, rows 86-90 | teleporter #19, teleporter #40 | A17 (teleport) |
+| A9 | columns 41-52, rows 86-90 | teleporter #19, teleporter #40 | A20 (teleport) |
 | A10 | columns 44-53, rows 38-38 | teleporter #23 | A5 (teleport) |
-| A11 | columns 48-63, rows 7-14 | - | A8 (drop), A13 (drop), A16 (lift) |
+| A11 | columns 48-63, rows 7-14 | teleporter #741 (in the air, by jump) | A8 (drop), A13 (drop), A14 (jump and teleport), A16 (lift) |
 | A12 | columns 51-52, rows 69-69 | teleporter #656 | A9 (teleport) |
-| A13 | columns 60-68, rows 22-22 | teleporter #745 | - |
+| A13 | columns 60-68, rows 22-22 | teleporter #742 (in the air, by jump), teleporter #743 (in the air, by jump), teleporter #745 | - |
 | A14 | columns 60-71, rows 39-39 | teleporter #740 | A13 (teleport), A15 (drop) |
 | A15 | columns 63-68, rows 57-57 | teleporter #730 | A14 (teleport) |
-| A16 | columns 67-82, rows 7-7 | - | A11 (lift), A11 (drop), A13 (drop) |
-| A17 | columns 78-79, rows 107-107 | teleporter #387 | A19 (teleport) |
-| A18 | columns 88-96, rows 92-92 | - | A1 (lift) |
-| A19 | columns 101-143, rows 63-70 | teleporter #602 | A17 (teleport), A24 (lift) |
-| A20 | columns 108-120, rows 87-87 | - | A25 (drop), A27 (drop) |
-| A21 | columns 108-113, rows 101-101 | teleporter #17 | A22 (drop), A26 (teleport) |
-| A22 | columns 108-129, rows 111-111 | - | A23 (drop) |
-| A23 | columns 108-148, rows 113-118 | - | - |
-| A24 | columns 109-141, rows 18-26 | - | A19 (lift), A19 (drop) |
-| A25 | columns 119-131, rows 94-94 | - | A22 (drop), A23 (drop) |
-| A26 | columns 123-141, rows 44-52 | **exit**, teleporter #16 | A19 (drop), A21 (teleport) |
-| A27 | columns 125-144, rows 90-90 | - | A22 (drop), A25 (drop), A29 (drop) |
-| A28 | columns 126-151, rows 13-14 | - | - |
-| A29 | columns 133-148, rows 109-111 | - | A22 (drop), A23 (drop) |
+| A16 | columns 67-82, rows 7-7 | teleporter #741 (in the air, by jump) | A11 (drop), A11 (lift), A13 (drop), A14 (jump and teleport) |
+| A17 | columns 76-76, rows 97-97 | teleporter #39 (in the air, by jump) | A9 (jump and teleport), A18 (drop), A20 (drop) |
+| A18 | columns 76-81, rows 102-102 | teleporter #39 (in the air, by jump) | A9 (jump and teleport), A20 (drop) |
+| A19 | columns 77-80, rows 55-55 | teleporter #18 (in the air, by jump) | A9 (jump and teleport), A20 (drop) |
+| A20 | columns 78-79, rows 107-107 | teleporter #387, teleporter #39 (in the air, by jump) | A9 (jump and teleport), A23 (teleport) |
+| A21 | columns 81-81, rows 97-97 | teleporter #39 (in the air, by jump) | A9 (jump and teleport), A18 (drop), A20 (drop) |
+| A22 | columns 88-96, rows 92-92 | - | A1 (lift) |
+| A23 | columns 101-143, rows 63-70 | teleporter #602 | A20 (teleport), A28 (lift) |
+| A24 | columns 108-120, rows 87-87 | - | A29 (drop), A31 (drop) |
+| A25 | columns 108-113, rows 101-101 | teleporter #17 | A26 (drop), A30 (teleport) |
+| A26 | columns 108-129, rows 111-111 | - | A27 (drop) |
+| A27 | columns 108-148, rows 113-118 | - | - |
+| A28 | columns 109-141, rows 18-26 | - | A23 (lift), A23 (drop) |
+| A29 | columns 119-131, rows 94-94 | - | A26 (drop), A27 (drop) |
+| A30 | columns 123-141, rows 44-52 | **exit**, teleporter #16 | A23 (drop), A25 (teleport) |
+| A31 | columns 125-144, rows 90-90 | - | A26 (drop), A29 (drop), A33 (drop) |
+| A32 | columns 126-151, rows 13-14 | - | - |
+| A33 | columns 133-148, rows 109-111 | - | A26 (drop), A27 (drop) |

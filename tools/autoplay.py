@@ -143,12 +143,15 @@ class Level:
                     if self.ground(pc - d * k, rr):
                         self.spring.setdefault((pc - d * k, rr), []).extend(to)
         self.air = {}                      # ground cell under a spring -> [(object cell, door)] usable in flight
+        self.air_doors = []                # teleporters with no floor to stand on
         for o in self.objs:
             if o["name"] not in ("TP_DOOR", "TELE2"):
                 continue
             oc, orow = o["x"] // TW, o["y"] // TH
             if any(self.floor(oc, rr) for rr in range(orow, orow + 4)):
                 continue                                   # stands on a floor: used the normal way
+            if o.get("links"):
+                self.air_doors.append(o)
             for s_ in self.objs:
                 if s_["name"] == "SPRING" and abs(s_["x"] - o["x"]) <= 6 * TW and 0 < s_["y"] - o["y"] <= 15 * TH:
                     c, r = s_["x"] // TW, s_["y"] // TH
@@ -287,24 +290,25 @@ class Level:
     arcs = False                       # also offer jumps computed from the arc (planner only)
 
     def jump_arcs(self, c, r):
-        """Cells where a jump from (c, r) can land: a direction is held for the first n ticks."""
+        """(cells where a jump from (c, r) can land, indices of hanging doors it passes).
+        A direction is held for the first n ticks."""
         near = lambda cells: frozenset((a, b) for a, b in cells if -6 <= a - c <= 6 and -8 <= b - r <= 8)
         key = (c, r, near(self.blocked), near(self.holes))       # only barriers within reach matter
         if not hasattr(self, "_arcs"):
             self._arcs = {}
         if key in self._arcs:
             return self._arcs[key]
-        found = set()
+        found, passed = set(), set()
         for x0 in (c * TW + 5, c * TW + 15, c * TW + 25):
             for d in (-1, 1):
                 for n in range(0, len(ARC) + 1):
-                    cell = self._fly(x0, r * TH, d, n)
+                    cell = self._fly(x0, r * TH, d, n, passed)
                     if cell and cell != (c, r):
                         found.add(cell)
-        self._arcs[key] = found
-        return found
+        self._arcs[key] = found, passed
+        return found, passed
 
-    def _fly(self, x0, y0, d, n):
+    def _fly(self, x0, y0, d, n, passed):
         x, y = x0, y0
         for t, up in enumerate(ARC):
             nx, ny = x0 + d * ARC_DX * min(t + 1, n), y0 - up
@@ -319,14 +323,33 @@ class Level:
                 if any(self.solid(col, row) or self.hurt(col, row)
                        for row in range((py - BODY * TH) // TH, (py - 1) // TH + 1)):
                     return None                # hit a wall or a ceiling
+                for o in self.air_doors:       # close enough to press the action key
+                    if abs(px - o["x"]) < 20 and abs(py - o["y"]) < 30:
+                        passed.add(o["idx"])
             x, y = nx, ny
         return None
+
+    def air_uses(self, c, r):
+        """Hanging doors usable after taking off from (c, r): [(door, destination cell, how)]."""
+        ways = {o["idx"]: (o, "spring") for _, o, _ in self.air.get((c, r), ())}
+        if self.ground(c, r):
+            passed = self.jump_arcs(c, r)[1]
+            for o in self.air_doors:
+                if o["idx"] in passed:
+                    ways.setdefault(o["idx"], (o, "jump"))
+        out = []
+        for o, how in ways.values():
+            key = self._ground_below(o["x"], o["y"])
+            if key in self.tele:
+                out.append((o, self.tele[key][0], how))
+        return out
 
     def moves(self, c, r):
         out = []
         if self.arcs:
-            out += [(v, 4 + abs(v[0] - c) + abs(v[1] - r), "jump") for v in self.jump_arcs(c, r)]
-        for b, o, _ in getattr(self, "air", {}).get((c, r), ()):
+            out += [(v, 4 + abs(v[0] - c) + abs(v[1] - r), "jump") for v in self.jump_arcs(c, r)[0]]
+            out += [(v, 8, "%s and teleport" % how) for _, v, how in self.air_uses(c, r)]
+        for b, o, _ in () if self.arcs else getattr(self, "air", {}).get((c, r), ()):
             out.append((b, 8, "air"))                      # bounce, then press Down next to the door
         for lk in [self.tele[(c, r)]] if (c, r) in self.tele else []:
             out.append((lk[0], 3, "use"))                  # also leave a door that hangs in the air
