@@ -1046,7 +1046,12 @@ static void lv_dump_world(const char *tag, level *lev)
     printf("%s light %ld %ld %ld in=%ld out=%ld sh=%ld,%ld known=%d\n", tag, (long)l->type, (long)l->x, (long)l->y,
            (long)l->inner_radius, (long)l->outer_radius, (long)l->xshift, (long)l->yshift, (int)l->known);
   for (view *v = player_list; v; v = v->next)
-    printf("%s view num=%d focus=%d name=%s\n", tag, v->player_number, lv_idx(v->focus), v->name);
+  {
+    printf("%s view num=%d focus=%d name=%s cw=%d weapons:", tag, v->player_number, lv_idx(v->focus), v->name, (int)v->current_weapon);
+    for (int i = 0; i < total_weapons; i++) printf(" %ld/%ld", (long)v->weapons[i], (long)v->last_weapons[i]);
+    printf(" suggest %d,%d,%d\n", (int)v->suggest.send_weapon_change, v->suggest.send_weapon_change ? (int)v->suggest.new_weapon : -1,
+           (int)v->suggest.send_view);          // new_weapon is uninitialised until a change is suggested
+  }
 }
 
 static void lv_register_all(level *lev)
