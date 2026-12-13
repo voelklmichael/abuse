@@ -350,7 +350,9 @@ def main():
             ln = ln.split("#")[0].strip()
             if not ln: continue
             t = ln.split()
-            if t[0] == "ride":                         # prepared move: stand on lift IDX and wait to be carried
+            if t[0] == "drop":                         # prepared move: steer to X ignoring the planner until down at Y
+                mission.append(("drop", (int(t[1]), int(t[2]))))
+            elif t[0] == "ride":                         # prepared move: stand on lift IDX and wait to be carried
                 mission.append(("ride", (int(t[1]), int(t[2]) if len(t) > 2 else None)))
             elif t[0] in ("use", "touch"):
                 idx = int(t[1]); cell = None
@@ -386,6 +388,7 @@ def main():
     detour, press_left, tried, last_press, fail_streak, last_py = None, 0, set(), -999, 0, None
     climb = None                              # (goal cell, rect, start unit) while on a ladder
     ridex = None                              # (goal cell, plat x, start unit) while riding a platform
+    dropping = None                           # prepared "drop": (x, y, start unit)
     waiting = None                            # prepared "ride": walk onto the lift, keep still until carried
     post = None                               # (until unit, target x): step off a ladder after climbing
     SWITCHES = [o for o in lv.objs if re.fullmatch(r"SWITCH(_ONCE|_DELAY|_BALL|_MOVER|_DIMMER)?|SENSOR", o["name"])]
@@ -455,6 +458,24 @@ def main():
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
         if os.environ.get('AP_HP') and 410<=st['unit']<=640 and st['unit']%30==0: print('HP',st['unit'],px,py,hp,[(o['name'],o['x'],o['y'],o['hp']) for o in st['objs'] if o['hurtable'] and abs(o['x']-px)<250 and abs(o['y']-py)<150][:6])
+        if mission and dropping is None and waiting is None and act is None and detour is None and press_left == 0 and mission[0][0] == "drop":
+            tx_, ty_ = mission.pop(0)[1]
+            if py > ty_ - 40 or abs(px - tx_) > 700:
+                print("unit %d drop to (%d,%d) skipped at (%d,%d)" % (st["unit"], tx_, ty_, px, py))
+                g.go(); st = g.status(); continue
+            dropping = (tx_, ty_, st["unit"])
+            print("unit %d prepared move: drop to (%d,%d) from (%d,%d)" % (st["unit"], tx_, ty_, px, py))
+        if dropping:
+            tx_, ty_, t0 = dropping
+            landed = py >= ty_ - 20 and py == last_py
+            if landed or st["unit"] - t0 > 300:
+                print("unit %d drop %s at (%d,%d)" % (st["unit"], "done" if landed else "TIMEOUT", px, py))
+                dropping = None; path = None; stuck = 0
+            dx = tx_ - px
+            hold("JK_RIGHT", dx > 4); hold("JK_LEFT", dx < -4)
+            hold("JK_UP", stuck > 20 and stuck % 20 < 6)       # a lip in the way: hop it
+            hdown(False); last_py = py
+            g.mouse_to(160, 100, 0); g.go(); st = g.status(); continue
         if mission and waiting is None and act is None and detour is None and press_left == 0 and mission[0][0] == "ride":
             idx, sx = mission.pop(0)[1]
             lift = by_idx[idx]

@@ -41,6 +41,18 @@ for (t0, x0, y0), (t1, x1, y1) in zip(P, P[1:]):
     if lifts:
         steps.append((t0, "ride", "%d %d" % (lifts[0]["idx"], x0)))       # x0: where the human stood
 
+# drops: the human fell a long way down (no teleport): the planner may not know the hole
+i = 0
+while i < len(P) - 1:
+    j = i
+    while (j < len(P) - 1 and P[j+1][2] - P[j][2] >= 30 and abs(P[j+1][1] - P[j][1]) <= 80
+           and abs(P[j+1][1] - P[j][1]) + abs(P[j+1][2] - P[j][2]) <= 250
+           and not any(k == 256 and d == "down" and P[j][0] <= t <= P[j+1][0] for t, d, k in keys)):
+        j += 1
+    if P[j][2] - P[i][2] >= 150:
+        steps.append((P[i][0], "drop", "%d %d" % (P[j][1], P[j][2])))
+    i = max(j, i + 1)
+
 by = {o["idx"]: o for o in objs}
 
 def delayed(i, seen=()):
@@ -53,6 +65,9 @@ print("stand")
 prev = None
 for t, kind, i in sorted(steps):
     if (kind, i) != prev:
+        if kind == "drop":
+            print("drop %s    # t%d the human fell down here" % (i, t))
+            prev = (kind, i); continue
         o = by[int(str(i).split()[0])]
         print("%s %s    # t%d %s (%d,%d)" % (kind, i, t, o["name"], o["x"], o["y"]))
         if kind == "use" and delayed(o["idx"]):

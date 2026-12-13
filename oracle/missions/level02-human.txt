@@ -6,10 +6,12 @@ use 32    # t759 SWITCH_ONCE (118,285)
 use 35    # t925 TP_DOOR (960,674)
 use 15    # t1067 SWITCH_ONCE (1004,774)
 hold NONE 60    # prepared wait: doors open through a delay gate
+drop 1116 991    # t1080 the human fell down here
 use 279    # t1289 TELE2 (1261,966)
 use 34    # t1584 SWITCH_ONCE (1574,898)
 ride 142 2128    # t2085 SMART_PLAT_SMALL (2100,1034)
 use 17    # t2153 SWITCH (2267,914)
+drop 1798 1276    # t2910 the human fell down here
 ride 45 1870    # t2955 SMART_PLAT_SMALL (1860,1289)
 use 18    # t3126 SWITCH (2255,1168)
 use 19    # t3145 SWITCH (2293,1169)
@@ -17,15 +19,22 @@ use 18    # t3237 SWITCH (2255,1168)
 use 20    # t3273 SWITCH (2324,1168)
 use 19    # t3306 SWITCH (2293,1169)
 use 26    # t6343 SWITCH_ONCE (2743,1245)
+drop 3045 1122    # t6570 the human fell down here
 use 177    # t6627 TELE2 (3049,1138)
 use 7    # t8318 SWITCH_ONCE (1993,557)
 use 44    # t8489 TELE2 (1800,644)
 use 31    # t10567 SWITCH (1345,1290)
 use 37    # t10594 TP_DOOR (1290,1094)
+drop 1409 1306    # t10800 the human fell down here
+use 37    # t10909 TP_DOOR (1290,1094)
+drop 1199 1306    # t11070 the human fell down here
+use 37    # t11102 TP_DOOR (1290,1094)
 use 22    # t11210 SWITCH (766,890)
 use 38    # t11248 TP_DOOR (720,899)
+drop 1520 1336    # t11325 the human fell down here
 ride 166 932    # t11475 SMART_PLAT_SMALL (930,1409)
 use 29    # t11824 SWITCH (718,1287)
+drop 381 1261    # t12480 the human fell down here
 use 27    # t12634 SWITCH_ONCE (71,1326)
 ride 104 62    # t12645 SMART_PLAT_SMALL (90,1259)
 use 27    # t12918 SWITCH_ONCE (71,1326)
