@@ -2,9 +2,10 @@
 //! and the C++ forwarders (time_marker new/delete, game, window manager, events) live in
 //! shim/director.cc; the field mirrors are types/director.rs and types/time_marker.rs.
 //!
-//! x87 note (director.o: `fmuls .LC2`, `fistpl` with truncating rounding): `(int)(diff*1000)` is a
-//! product in x87 extended precision followed by a truncating integer store. The product of a double
-//! and 1000 is exact in 64-bit mantissa, so `trunc_mul1000` computes it exactly with integers.
+//! x87 note (director.o: `fmuls .LC2`, `fistpl` with truncating rounding): `(int)(diff*1000)` multiplies the
+//! double that time_marker::diff_time left in st(0) (unrounded) by 1000 in extended precision and truncates.
+//! `diff_mul1000_trunc` makes the diff_time call in asm for that reason (see its comment).
+use core::arch::asm;
 use core::ffi::c_void;
 use crate::types::director::director;
 use crate::types::fonts::JCFont;
@@ -55,36 +56,39 @@ const JK_DOWN: i32 = 257;
 const JK_LEFT: i32 = 258;
 const JK_RIGHT: i32 = 259;
 
-/// `(int)(d*1000)` as compiled in director.o (see the module note). NaN, infinities and values out of
-/// range give the x87 "integer indefinite" 0x80000000.
-fn trunc_mul1000(d: f64) -> i32 {
-    let bits = d.to_bits();
-    let neg = (bits >> 63) != 0;
-    let bexp = ((bits >> 52) & 0x7ff) as i32;
-    let frac = bits & ((1u64 << 52) - 1);
-    if bexp == 0x7ff {
-        return i32::MIN;
-    }
-    let (mant, e) = if bexp == 0 { (frac, -1074) } else { (frac | (1u64 << 52), bexp - 1075) };
-    let m = (mant as u128) * 1000;
-    let t: u128 = if mant == 0 {
-        0
-    } else if e >= 0 {
-        if e > 64 {
-            return i32::MIN;
-        }
-        m << e
-    } else {
-        let s = -e;
-        if s >= 128 { 0 } else { m >> s }
-    };
-    if neg {
-        if t <= 2147483648 { (-(t as i64)) as i32 } else { i32::MIN }
-    } else if t <= 2147483647 {
-        t as i32
-    } else {
-        i32::MIN
-    }
+/// Operands of diff_mul1000_trunc, in one block so the asm needs only two registers.
+#[repr(C)]
+struct DiffCtx {
+    this: *mut time_marker,
+    other: *mut time_marker,
+    k: f32,   // 1000.0f: `*1000` compiles to fmuls of 1000.0f (exact)
+    out: i32,
+}
+
+/// `(int)(cur_time.diff_time(other)*1000)`  // director.c:127 and :153
+/// diff_time (timing.c) returns its double in st(0) without rounding it to 64 bits, and director.o multiplies
+/// that extended value by 1000 (`fmuls`) and stores it truncated (`fistpl`, chop). A Rust `f64` return would
+/// round the diff to 64 bits first, which changes the result at exact millisecond diffs (review: 1 ms gives 0
+/// in C++, 1 in the f64 port), so the call is made in asm and the product stays on the x87 stack.
+/// NaN, infinities and out-of-range values give the integer indefinite 0x80000000 (fisttp, as fistpl).
+#[inline(always)]
+unsafe fn diff_mul1000_trunc(this: *mut time_marker, other: *mut time_marker) -> i32 {
+    let mut c = DiffCtx { this, other, k: 1000.0, out: 0 };
+    let f = time_marker_diff_time as *const ();
+    asm!(
+        "push dword ptr [{c}+4]",       // other
+        "push dword ptr [{c}]",         // this
+        "call {f}",                     // cdecl; st(0) = diff_time result, unrounded
+        "add esp, 8",
+        "fmul dword ptr [{c}+8]",
+        "fisttp dword ptr [{c}+12]",
+        c = in(reg) &mut c as *mut DiffCtx,
+        f = in(reg) f,
+        out("eax") _, out("ecx") _, out("edx") _,
+        out("st(0)") _, out("st(1)") _, out("st(2)") _, out("st(3)") _,
+        out("st(4)") _, out("st(5)") _, out("st(6)") _, out("st(7)") _,
+    );
+    c.out
 }
 
 /// `director::director()` body  // director.c:12 (called from the C++ ctor in shim/director.cc)
@@ -226,7 +230,7 @@ pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
 
         if (*d).pan_steps != 0 {
             if !(*d).pan_time.is_null() {
-                if trunc_mul1000(time_marker_diff_time(cur, (*d).pan_time)) > (*d).pan_speed {
+                if diff_mul1000_trunc(cur, (*d).pan_time) > (*d).pan_speed {
                     abuse_director_pan((*d).pan_xv, (*d).pan_yv);
                     (*d).pan_steps = (*d).pan_steps.wrapping_sub(1);
                     abuse_director_delete_time_marker((*d).pan_time);
@@ -257,7 +261,7 @@ pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
                 (*d).text = core::ptr::null_mut();
             }
             if !(*d).text_time.is_null() {
-                if trunc_mul1000(time_marker_diff_time(cur, (*d).text_time)) > (*d).scroll_speed {
+                if diff_mul1000_trunc(cur, (*d).text_time) > (*d).scroll_speed {
                     (*d).text_y = (*d).text_y.wrapping_add((*d).text_step);
                     abuse_director_delete_time_marker((*d).text_time);
                     if !(*d).text.is_null() {
