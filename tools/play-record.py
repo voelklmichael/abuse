@@ -27,10 +27,10 @@ def run_x11(level, data, seed, rec, xephyr=False):
     os.mkdir(os.path.join(tmp, "save")); os.mkdir(os.path.join(tmp, "tmp"))
     env = dict(os.environ, ABUSE_RECORD=rec, ABUSE_SEED=str(seed),
                ABUSE_SAVE_PATH=os.path.join(tmp, "save") + "/", ABUSE_TMP_PATH=os.path.join(tmp, "tmp") + "/")
-    args = [X11, "-f", "levels/level%02d.spe" % level] + (["-nonet"] if data != "abuse" else []) + (["-2"] if xephyr else [])
+    args = [X11, "-f", "levels/level%02d.spe" % level] + (["-nonet"] if data != "abuse" else []) + (["-pixel_scale", "2"] if xephyr else [])
     xeph = None
     if xephyr:            # the game needs an 8-bit PseudoColor display; modern desktops are 24-bit
-        xeph = subprocess.Popen(["Xephyr", ":42", "-screen", "960x600x8", "-title", "Abuse (recording)", "-ac"])
+        xeph = subprocess.Popen(["Xephyr", ":42", "-screen", "640x400x8", "-title", "Abuse (recording)", "-ac"])
         import time; time.sleep(1.5)
         env["DISPLAY"] = ":42"
     print("running", " ".join(args), "(cwd %s)" % cwd)
