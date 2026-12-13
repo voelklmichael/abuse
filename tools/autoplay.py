@@ -21,6 +21,7 @@ FLOOR = set("S=/")             # can be stood on (slopes included)
 
 class Level:
     def __init__(self, n):
+        self.n = n
         raw = os.path.join(ROOT, "oracle", "levels", "raw")
         rows = open(os.path.join(raw, "level%02d.spe.map" % n)).read().split("\n")
         m = re.match(r"tile (\d+)x(\d+) size (\d+)x(\d+)", rows[0])
@@ -38,6 +39,13 @@ class Level:
                     elif k == "links":
                         d["links"] = [int(x) for x in v.split(",") if x and x != "-1"]
                 self.objs.append(d)
+
+    def switch_cell(self, o):
+        """Cell to stand in to use object o: the ladder top if it hangs just above one."""
+        for x1, x2, y1, top in getattr(self, "ladder_tops", []):
+            if x1 - 15 <= o["x"] <= x2 + 15 and 0 <= y1 - o["y"] <= 70 and top in self.extra_floor:
+                return top
+        return self._ground_below(o["x"], o["y"])
 
     def _ground_below(self, x, y):
         c, r = x // TW, y // TH
@@ -141,6 +149,7 @@ class Level:
     def build_ladders(self):
         """LADDER area = its position .. linked object's position; inside it Up/Down climbs."""
         self.lad = {}                      # cell -> [(dest cell, cost)]
+        self.ladder_tops = []
         self.lad_rect = {}                 # (src, dst) -> (x1, x2)
         byi = {o["idx"]: o for o in self.objs}
         for o in self.objs:
@@ -153,6 +162,11 @@ class Level:
                 for r in range(y1 // TH - 3, y2 // TH + 5):
                     if self.ground(c, r):
                         cells.append((c, r))
+            top = (((x1 + x2) // 2) // TW, y1 // TH)         # hanging at the top of the ladder
+            if top not in cells and not self.solid(*top):
+                self.extra_floor = set(self.extra_floor) | {top}
+                cells.append(top)
+            self.ladder_tops.append((x1, x2, y1, top))
             for a in cells:
                 for b in cells:
                     if a != b and abs(a[1] - b[1]) >= 2:
@@ -164,11 +178,15 @@ class Level:
             return True
         if (c, r) in self.blocked:
             return True
-        if r >= self.H:
+        if r >= self.H or (c, r) in self.holes:
             return False          # below the map: open air (pit)
         return self.map[r][c] in SOLID
 
+    holes = frozenset()
+
     def floor(self, c, r):
+        if (c, r) in self.holes:
+            return False
         if (c, r) in self.extra_floor:
             return True
         if c < 0 or c >= self.W or r < 0:
@@ -362,7 +380,7 @@ def main():
     ridex = None                              # (goal cell, plat x, start unit) while riding a platform
     post = None                               # (until unit, target x): step off a ladder after climbing
     SWITCHES = [o for o in lv.objs if re.fullmatch(r"SWITCH(_ONCE|_DELAY|_BALL|_MOVER|_DIMMER)?|SENSOR", o["name"])]
-    swcell = {o["idx"]: lv._ground_below(o["x"], o["y"]) for o in SWITCHES}
+    swcell = {o["idx"]: lv.switch_cell(o) for o in SWITCHES}
     while st is not None and st["unit"] < a.units:
         n += 1
         if st["lvl"] != start_lvl and st["state"] == 0:
@@ -447,7 +465,7 @@ def main():
             detour = by_idx.get(midx) or {"idx": midx, "name": "GOTO", "x": mcell[0] * TW + TW // 2, "y": mcell[1] * TH}
             path = None
             if mcell: swcell[midx] = mcell
-            elif midx not in swcell: swcell[midx] = lv._ground_below(detour["x"], detour["y"])
+            elif midx not in swcell: swcell[midx] = lv.switch_cell(detour)
             print("unit %d mission step -> %s#%d @(%d,%d) cell %s" % (st["unit"], detour["name"], midx, detour["x"], detour["y"], swcell[midx]))
         at_goal = detour is not None and cur == swcell.get(detour["idx"])
         if path == [] and not at_goal and press_left == 0 and standing and n - last_plan >= 5:
