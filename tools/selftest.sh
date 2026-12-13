@@ -11,8 +11,8 @@ make -C "$ROOT/build" -j4 headless-rs PORTS="$PORTS" >/dev/null 2>&1 || { echo "
 T=$(mktemp -d); cd "$T"
 # 30 min cap per run, 1 GiB cap per file (see tools/guard.sh); the temp dir is removed on abnormal exit too
 trap '[ "${KEEP:-}" ] || rm -rf "$T"' EXIT
-ABUSE_SAVE_PATH=$T/ guard_run 1800 "$ROOT/build/out.headless-O2/abuse.headless" -selftest "$@" > cpp.out 2>cpp.err; echo "cpp exit $?" >> cpp.err
-ABUSE_SAVE_PATH=$T/ guard_run 1800 "$ROOT/build/out.headless-O2-rs/abuse.headless" -selftest "$@" > rs.out 2>rs.err; echo "rs exit $?" >> rs.err
+ABUSE_SAVE_PATH=$T/ ABUSE_TMP_PATH=$T/ guard_run 1800 "$ROOT/build/out.headless-O2/abuse.headless" -selftest "$@" > cpp.out 2>cpp.err; echo "cpp exit $?" >> cpp.err
+ABUSE_SAVE_PATH=$T/ ABUSE_TMP_PATH=$T/ guard_run 1800 "$ROOT/build/out.headless-O2-rs/abuse.headless" -selftest "$@" > rs.out 2>rs.err; echo "rs exit $?" >> rs.err
 lines=$(wc -l < cpp.out)
 for g in "$@"; do grep -q "^== $g" cpp.out || { echo "selftest: no such group: $g (output has: $(grep '^== [a-z]' cpp.out | head -5 | tr '\n' ' '))"; exit 2; }; done
 if cmp -s cpp.out rs.out && grep -q "^== done" cpp.out; then
