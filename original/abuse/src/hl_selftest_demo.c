@@ -44,6 +44,7 @@
 #include "image.hpp"
 #include "fonts.hpp"
 #include "palette.hpp"
+#include "objects.hpp"
 
 void lisp_init(long, long);
 void lisp_uninit();
@@ -52,6 +53,8 @@ void set_dgetter(void (*stat_fun)(char *, int));
 extern int idle_ticks;                   // game.c
 extern image *small_render;              // dev.c
 extern int dev;                          // game.hpp
+extern char **object_names;              // objects.hpp: level ctor walks object_names[0..total_objects)
+extern int total_objects;
 
 static void dm_print(char *s) { printf("%s", s); }
 static void dm_dget(char *buf, int size)
@@ -343,7 +346,22 @@ static void dm_transitions(const char *missing_level, const char *rec)
 ST_TEST(demo)
 {
   setvbuf(stdout, NULL, _IOLBF, 0);      // a crash must not lose the lines before it
+  // earlier groups leave globals behind (the level constructor walks object_names[0..total_objects)): save
+  // every global this group touches, and restore them at the end
+  char **saved_names = object_names;
+  int saved_total_objects = total_objects;
+  game *saved_game = the_game;
+  base_memory_struct *saved_base = base;
+  level *saved_level = current_level;
+  view *saved_players = player_list;
+  demo_manager saved_dm = demo_man;
+  int saved_dev = dev, saved_idle = idle_ticks;
+  image *saved_small = small_render;
+  unsigned short saved_rand = rand_on;
+  int saved_mx = last_demo_mx, saved_my = last_demo_my, saved_mbut = last_demo_mbut;
   lisp_init(0x40000, 0x40000);
+  void *saved_difficulty = symbol_value(l_difficulty);   // after lisp_init: the symbols exist
+  total_objects = 0;                     // no object names: the test levels have no objects
   set_dprinter(dm_print);
   set_dgetter(dm_dget);
   st_seed(0x6d65);
@@ -383,12 +401,23 @@ ST_TEST(demo)
   dm_transitions(missing, rec);
 
   unlink(rec);
-  demo_man.state = demo_manager::NORMAL;
-  current_level = NULL;
-  player_list = NULL;
   st_out("dm.done", 1);
-  free(base);
-  base = NULL;
+  // restore what the other groups left behind
+  demo_man = saved_dm;
+  object_names = saved_names;
+  total_objects = saved_total_objects;
+  the_game = saved_game;
+  base = saved_base;
+  current_level = saved_level;
+  player_list = saved_players;
+  dev = saved_dev;
+  idle_ticks = saved_idle;
+  small_render = saved_small;
+  rand_on = saved_rand;
+  last_demo_mx = saved_mx;
+  last_demo_my = saved_my;
+  last_demo_mbut = saved_mbut;
+  set_symbol_value(l_difficulty, saved_difficulty);
   eh = old_eh;
   screen = old_screen;
   lisp_uninit();
