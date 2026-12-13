@@ -35,5 +35,5 @@ hold JK_LEFT 2
 fire auto 150
 hold NONE 20
 hold JK_RIGHT 8
-hold NONE 60
+hold NONE 80
 exit

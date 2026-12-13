@@ -486,13 +486,13 @@ def main():
         at_goal = detour is not None and cur == swcell.get(detour["idx"])
         if path == [] and not at_goal and press_left == 0 and standing and n - last_plan >= 5:
             fail_streak += 1; path = None                      # retry the plan every few ticks
-        if fail_streak >= 8 and detour is None and press_left == 0 and not scripted:
+        if fail_streak >= 8 and detour is None and press_left == 0 and not (scripted and mission):
             fail_streak = 0
             d = choose_detour(cur, tried)
             if d:
                 detour = d; path = None
                 print("unit %d no route from %s -> detour to %s#%d @(%d,%d)" % (st["unit"], cur, d["name"], d["idx"], d["x"], d["y"]))
-        if stuck > 25 and detour is None and press_left == 0 and st["unit"] - last_press > 150 and not scripted:   # no progress: try a switch
+        if stuck > 25 and detour is None and press_left == 0 and st["unit"] - last_press > 150 and not (scripted and mission):   # no progress: try a switch
             stuck = 0
             d = choose_detour(cur, tried)
             if d:
