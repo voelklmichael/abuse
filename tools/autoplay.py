@@ -47,7 +47,7 @@ class Level:
                 d = dict(idx=int(t[1]), name=t[2])
                 for kv in t[3:]:
                     k, _, v = kv.partition("=")
-                    if k in ("x", "y", "dir"):
+                    if k in ("x", "y", "dir", "xv", "yv"):
                         d[k] = int(v)
                     elif k == "links":
                         d["links"] = [int(x) for x in v.split(",") if x and x != "-1"]
@@ -466,7 +466,7 @@ class Level:
 def snap(lv, px, py):
     """Ground cell under the player (search a few rows down)."""
     c, r = px // TW, py // TH
-    for rr in range(r, r + 4):
+    for rr in range(r, r + 8):
         if lv.floor(c, rr):
             return (c, rr)
     for d in range(1, 45):                       # hanging on a ladder: nearest ladder end cell

@@ -82,9 +82,10 @@ class Net:
             self._collect(j, seen)
 
     def active_sensors(self, cell):
-        px, py = cell[0] * TW + TW // 2, cell[1] * TH + TH // 2
+        px, py = cell[0] * TW + TW // 2, cell[1] * TH      # py: the feet line, like the player's y
+        # the box is per sensor (fields xvel/yvel in the level file); distance is strictly less
         return frozenset(o["idx"] for o in self.sensors if o["idx"] in self.relevant
-                         and abs(o["x"] - px) < SENSOR_DX and abs(o["y"] - py) < SENSOR_DY)
+                         and abs(o["x"] - px) < o.get("xv", SENSOR_DX) and abs(o["y"] - py) < o.get("yv", SENSOR_DY))
 
     def eval(self, S, act):
         """signals (set of idx that are on) for latched/delay set S and active sensors act."""

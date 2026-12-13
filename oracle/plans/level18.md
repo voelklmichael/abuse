@@ -5,7 +5,7 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 
 ## Order of switches (model)
 
-**The exit is not reached** (4816 states searched), so this order is incomplete.
+**The exit is not reached** (4784 states searched), so this order is incomplete.
 
 | To get to | in | press first |
 |---|---|---|
@@ -18,8 +18,8 @@ Never reached: #6 (A9)
 | Barrier | at | opens when | connects |
 |---|---|---|---|
 | door #4 | 144,81 | all of (enemies of #67 killed, switch once #6) | A10→A9, A9→A10 |
-| trap door #23 | 36,36 | save station #3 | A4→A3, A5→A3 |
-| lift #155 | 35,52 | enemies of #154 killed | A2→A3, A3→A2 |
+| trap door #23 | 36,36 | save station #3 | A1→A4, A5→A4 |
+| lift #155 | 35,52 | enemies of #154 killed | A3→A4, A4→A3 |
 
 Controlled, but opening it alone joins no areas in the model:
 
@@ -33,11 +33,11 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-13, rows 31-36 | - | A2 (drop) |
-| A2 | columns 1-35, rows 47-53 | - | A3 (drop) |
-| A3 | columns 2-68, rows 47-66 | - | A2 (jump and lift), A7 (drop) |
-| A4 | columns 24-52, rows 28-29 | - | A6 (drop) |
-| A5 | columns 32-42, rows 8-8 | - | A4 (drop), A6 (drop) |
+| A1 | columns 32-42, rows 8-8 | - | A5 (drop), A6 (drop) |
+| A2 | columns 1-13, rows 31-36 | - | A3 (drop) |
+| A3 | columns 1-35, rows 47-53 | - | A4 (drop) |
+| A4 | columns 2-68, rows 47-66 | - | A3 (jump and lift), A7 (drop) |
+| A5 | columns 24-52, rows 28-29 | - | A6 (drop) |
 | A6 | columns 36-36, rows 36-36 | save station #3 | - |
 | A7 | columns 69-81, rows 67-71 | - | - |
 | A8 | columns 84-140, rows 24-24 | - | A7 (drop), A9 (drop) |

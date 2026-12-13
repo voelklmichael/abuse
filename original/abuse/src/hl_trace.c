@@ -48,6 +48,7 @@ static void hl_level_dump(const char *dir)
     game_object *o=list[i];
     fprintf(f,"obj %d %s x=%ld y=%ld dir=%d hp=%d state=%d ai=%d act=%d",i,object_names[o->otype],
             o->x,o->y,(int)o->direction,(int)o->hp(),(int)o->state,(int)o->aitype(),(int)o->active);
+    fprintf(f," xv=%ld yv=%ld xa=%ld ya=%ld",(long)o->xvel(),(long)o->yvel(),(long)o->xacel(),(long)o->yacel());
     character_type *fg=figures[o->otype];
     for (int k=0;k<fg->tiv;k++)
       if (fg->vars[k])

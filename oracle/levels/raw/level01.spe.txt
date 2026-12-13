@@ -1,319 +1,319 @@
 level levels/level01.spe fg=100x120 bg=33x38
-obj 0 RESTART_POSITION x=841 y=828 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 1 RESTART_POSITION x=81 y=111 dir=1 hp=6 state=2 ai=0 act=1 links=
-obj 2 RESTART_POSITION x=1413 y=639 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 3 SWITCH_DOOR x=2100 y=584 dir=1 hp=6 state=2 ai=0 act=0 links=92
-obj 4 SWITCH_DOOR x=1980 y=584 dir=1 hp=6 state=2 ai=0 act=0 links=93
-obj 5 SWITCH_DOOR x=1860 y=584 dir=1 hp=6 state=2 ai=0 act=0 links=94
-obj 6 SWITCH_DOOR x=1740 y=584 dir=1 hp=6 state=2 ai=0 act=0 links=95
-obj 7 SWITCH_DOOR x=570 y=389 dir=1 hp=6 state=2 ai=0 act=0 links=261
-obj 8 SWITCH x=615 y=366 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 9 SWITCH x=525 y=366 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 10 SWITCH x=736 y=1094 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 11 SWITCH_ONCE x=1905 y=705 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 12 TP_DOOR x=2160 y=569 dir=1 hp=6 state=2 ai=0 act=0 is_opening=0 links=13
-obj 13 TP_DOOR x=1710 y=164 dir=1 hp=6 state=2 ai=0 act=0 is_opening=0 links=12
-obj 14 TP_DOOR x=1410 y=914 dir=1 hp=6 state=2 ai=0 act=0 is_opening=0 links=15
-obj 15 TP_DOOR x=2340 y=1649 dir=1 hp=6 state=2 ai=0 act=0 is_opening=0 links=14
-obj 16 SWITCH_DIMMER x=213 y=112 dir=1 hp=6 state=2 ai=0 act=1 links=33
-obj 17 NEXT_LEVEL x=2715 y=306 dir=1 hp=6 state=2 ai=0 act=0 links=120
-obj 18 TELE_BEAM x=2712 y=299 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 19 AMBIENT_SOUND x=2446 y=269 dir=1 hp=6 state=2 ai=14 act=0 links=122
-obj 20 AMBIENT_SOUND x=2546 y=262 dir=1 hp=6 state=2 ai=14 act=0 links=121
-obj 21 AMBIENT_SOUND x=2482 y=261 dir=1 hp=6 state=2 ai=14 act=0 links=125
-obj 22 AMBIENT_SOUND x=2612 y=270 dir=1 hp=6 state=2 ai=14 act=0 links=124
-obj 23 SENSOR x=1030 y=823 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=203,37,199,202,212,80,79,78
-obj 24 SENSOR x=1930 y=1056 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 25 SENSOR x=1926 y=894 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 26 SENSOR x=2033 y=705 dir=1 hp=0 state=12 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 27 SENSOR x=2165 y=799 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 28 SENSOR x=2161 y=969 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 29 SENSOR x=2164 y=1171 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 30 AMBIENT_SOUND x=1925 y=1406 dir=1 hp=6 state=2 ai=1 act=0 links=
-obj 31 AMBIENT_SOUND x=1061 y=818 dir=1 hp=6 state=2 ai=1 act=0 links=
-obj 32 AMBIENT_SOUND x=1134 y=383 dir=1 hp=6 state=2 ai=9 act=0 links=239
-obj 33 DEATH_SENSOR x=197 y=41 dir=1 hp=6 state=2 ai=0 act=1 links=257
-obj 34 AMBIENT_SOUND x=332 y=360 dir=1 hp=6 state=2 ai=6 act=1 links=
-obj 35 SENSOR x=2112 y=1393 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 36 SMART_PLAT_SMALL x=2160 y=1454 dir=1 hp=6 state=10 ai=1 act=0 links=163,164
-obj 37 HIDDEN_WALL4 x=900 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=203
-obj 38 SWITCH_DIMMER x=1749 y=1387 dir=-1 hp=6 state=2 ai=0 act=0 links=39
-obj 39 DEATH_SENSOR x=1717 y=1395 dir=1 hp=6 state=2 ai=0 act=0 links=50
-obj 40 SWITCH_DIMMER x=1183 y=336 dir=-1 hp=6 state=2 ai=0 act=0 links=240
-obj 41 SENSOR x=1417 y=1401 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 42 SENSOR x=1784 y=1398 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
-obj 43 HIDDEN_WALL_2x2 x=2040 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 44 HIDDEN_WALL_2x2 x=1980 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 45 HIDDEN_WALL_2x2 x=1920 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 46 HIDDEN_WALL_2x2 x=1860 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 47 HIDDEN_WALL_2x2 x=1800 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 48 TRAP_DOOR2 x=1680 y=1469 dir=1 hp=30 state=2 ai=0 act=0 links=153
-obj 49 HIDDEN_WALL_2x2 x=1740 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 50 HIDDEN_WALL_2x2 x=1680 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 51 HIDDEN_WALL_2x2 x=1620 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 52 HIDDEN_WALL_2x2 x=1560 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 53 HIDDEN_WALL_2x2 x=1500 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 54 HIDDEN_WALL_2x2 x=1440 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 55 HIDDEN_WALL_2x2 x=1380 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 56 HIDDEN_WALL_2x2 x=1320 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 57 HIDDEN_WALL4 x=2040 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 58 HIDDEN_WALL_3FLR x=1950 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 59 HIDDEN_WALL_3FLR x=1860 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 60 HIDDEN_WALL_3FLR x=1770 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 61 HIDDEN_WALL_3FLR x=1680 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 62 HIDDEN_WALL_3FLR x=1590 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 63 HIDDEN_WALL_3FLR x=1500 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 64 HIDDEN_WALL_3FLR x=1410 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 65 HIDDEN_WALL_3FLR x=1320 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 66 HIDDEN_WALL_2x2 x=1260 y=1484 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 67 HIDDEN_WALL_3FLR x=1230 y=1454 dir=1 hp=25 state=2 ai=0 act=0 links=160
-obj 68 HIDDEN_WALL_2x2 x=390 y=59 dir=1 hp=25 state=2 ai=0 act=1 links=33
-obj 69 HIDDEN_WALL_2x2 x=330 y=29 dir=1 hp=25 state=2 ai=0 act=1 links=
-obj 70 HIDDEN_WALL_2x2 x=330 y=59 dir=1 hp=25 state=2 ai=0 act=1 links=33
-obj 71 HIDDEN_WALL_2x2 x=270 y=59 dir=1 hp=5 state=2 ai=0 act=1 links=33
-obj 72 HIDDEN_WALL_2x2 x=390 y=29 dir=1 hp=25 state=2 ai=0 act=1 links=
-obj 73 HIDDEN_WALL_2x2 x=390 y=89 dir=1 hp=25 state=2 ai=0 act=1 links=
-obj 74 HIDDEN_WALL_2x2 x=330 y=89 dir=1 hp=25 state=2 ai=0 act=1 links=
-obj 75 HIDDEN_WALL_2x2 x=270 y=29 dir=1 hp=25 state=2 ai=0 act=1 links=
-obj 76 HIDDEN_WALL_2x2 x=270 y=89 dir=1 hp=5 state=2 ai=0 act=1 links=
-obj 77 HIDDEN_WALL_2x2 x=1140 y=884 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 78 HIDDEN_WALL_2x2 x=1080 y=884 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 79 HIDDEN_WALL_2x2 x=1020 y=884 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 80 HIDDEN_WALL_2x2 x=960 y=884 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 81 HIDDEN_WALL_2x2 x=690 y=1229 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 82 HIDDEN_WALL_2x2 x=690 y=1259 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 83 HIDDEN_WALL_2x2 x=630 y=1229 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 84 HIDDEN_WALL_2x2 x=630 y=1259 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 85 HIDDEN_WALL_3WAL x=570 y=1244 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 86 ANT_ROOF x=1644 y=554 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=88
-obj 87 ANT_ROOF x=2135 y=554 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=88
-obj 88 SENSOR x=1920 y=552 dir=1 hp=0 state=2 ai=2 act=0 unoffable=0 links=
-obj 89 SENSOR x=1954 y=624 dir=1 hp=0 state=12 ai=1 act=0 unoffable=0 links=95,94,93,92,91
-obj 90 SENSOR x=1625 y=562 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=95,94,93,92
-obj 91 GATE_PULSE x=1690 y=534 dir=1 hp=6 state=2 ai=0 act=0 time_left=0 pulse_speed=1 links=90
-obj 92 GATE_DELAY x=2115 y=606 dir=1 hp=6 state=2 ai=0 act=0 delay_time=30 links=93
-obj 93 GATE_DELAY x=1995 y=606 dir=1 hp=6 state=2 ai=0 act=0 delay_time=30 links=94
-obj 94 GATE_DELAY x=1875 y=606 dir=1 hp=6 state=2 ai=0 act=0 delay_time=30 links=95
-obj 95 GATE_DELAY x=1755 y=606 dir=1 hp=6 state=2 ai=0 act=0 delay_time=30 links=91
-obj 96 GATE_NOT x=1305 y=606 dir=1 hp=6 state=11 ai=0 act=0 links=99
-obj 97 SENSOR x=1317 y=629 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=98
-obj 98 SWITCH_MOVER x=1468 y=1271 dir=1 hp=6 state=2 ai=0 act=0 links=100,104
-obj 99 DEATH_SENSOR x=1275 y=606 dir=1 hp=6 state=2 ai=0 act=0 links=312
-obj 100 GATE_AND x=1365 y=606 dir=1 hp=6 state=2 ai=0 act=0 links=2,96
-obj 101 HIDDEN_ANT x=1401 y=646 dir=-1 hp=6 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=1 hide_flag=0 links=
-obj 102 HIDDEN_ANT x=1399 y=646 dir=-1 hp=6 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=1 hide_flag=0 links=
-obj 103 TELE2 x=1320 y=659 dir=1 hp=6 state=10 ai=0 act=0 links=104
-obj 104 TELE2 x=1470 y=1064 dir=1 hp=6 state=10 ai=0 act=0 links=103
-obj 105 SENSOR x=1490 y=894 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=109,115,113,112,111,110,108,107,106
-obj 106 SPRAY_GUN x=1560 y=914 dir=1 hp=10 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=150 spray.end_angle=170 spray.angle_speed=10 spray.angle=170 links=114
-obj 107 SPRAY_GUN x=1560 y=959 dir=1 hp=10 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=120 spray.end_angle=140 spray.angle_speed=10 spray.angle=140 links=114
-obj 108 SPRAY_GUN x=1560 y=1004 dir=1 hp=10 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=120 spray.end_angle=140 spray.angle_speed=10 spray.angle=140 links=114
-obj 109 SPRAY_GUN x=1395 y=1041 dir=1 hp=20 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=40 spray.end_angle=60 spray.angle_speed=10 spray.angle=60 links=114
-obj 110 SPRAY_GUN x=1545 y=1041 dir=1 hp=20 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=120 spray.end_angle=140 spray.angle_speed=10 spray.angle=140 links=114
-obj 111 SPRAY_GUN x=1515 y=1041 dir=1 hp=20 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=100 spray.end_angle=120 spray.angle_speed=10 spray.angle=120 links=114
-obj 112 SPRAY_GUN x=1485 y=1041 dir=1 hp=20 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=90 spray.end_angle=110 spray.angle_speed=10 spray.angle=110 links=114
-obj 113 SPRAY_GUN x=1455 y=1041 dir=1 hp=20 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=80 spray.end_angle=100 spray.angle_speed=10 spray.angle=100 links=114
-obj 114 SENSOR x=1465 y=888 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=115,113,112,111,110,109,108,107,106
-obj 115 SPRAY_GUN x=1425 y=1041 dir=1 hp=20 state=2 ai=1 act=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=50 spray.end_angle=70 spray.angle_speed=10 spray.angle=70 links=114
-obj 116 ANT_ROOF x=2164 y=270 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
-obj 117 ANT_ROOF x=2270 y=270 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
-obj 118 ANT_ROOF x=2242 y=270 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
-obj 119 ANT_ROOF x=2214 y=270 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
-obj 120 NEXT_LEVEL_TOP x=2715 y=261 dir=1 hp=6 state=2 ai=0 act=0 floor_yoff=40 links=17
-obj 121 SENSOR x=2520 y=284 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 122 SENSOR x=2400 y=284 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 123 ANT_ROOF x=2187 y=270 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
-obj 124 SENSOR x=2580 y=284 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 125 SENSOR x=2460 y=284 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 126 SENSOR x=2340 y=284 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 127 ANT_ROOF x=1922 y=316 dir=-1 hp=15 state=5 ai=0 act=0 need_to_dodge=0 no_see_time=44 hide_flag=0 links=
-obj 128 DEATH_SENSOR x=1592 y=243 dir=1 hp=6 state=2 ai=0 act=0 links=147
-obj 129 GRENADE_ICON10 x=1578 y=316 dir=1 hp=10 state=2 ai=0 act=0 links=
-obj 130 HIDDEN_WALL3 x=1530 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 131 HIDDEN_WALL3 x=1530 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 132 HIDDEN_WALL3 x=1530 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=128
-obj 133 HIDDEN_WALL3 x=1530 y=329 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 134 HIDDEN_WALL3 x=1560 y=329 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 135 HIDDEN_WALL3 x=1560 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 136 HIDDEN_WALL3 x=1560 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 137 HIDDEN_WALL3 x=1560 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 138 HIDDEN_WALL3 x=1620 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 139 HIDDEN_WALL3 x=1620 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 140 HIDDEN_WALL3 x=1590 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 141 HIDDEN_WALL3 x=1620 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 142 HIDDEN_WALL3 x=1590 y=329 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 143 HIDDEN_WALL3 x=1620 y=329 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 144 HIDDEN_WALL3 x=1620 y=314 dir=-1 hp=25 state=2 ai=0 act=0 links=
-obj 145 HIDDEN_WALL3 x=1620 y=299 dir=-1 hp=25 state=2 ai=0 act=0 links=128
-obj 146 HIDDEN_WALL5 x=1679 y=329 dir=-1 hp=20 state=2 ai=0 act=0 links=
-obj 147 HIDDEN_WALL1 x=1679 y=314 dir=-1 hp=20 state=2 ai=0 act=0 links=
-obj 148 HIDDEN_WALL1 x=1679 y=299 dir=-1 hp=22 state=2 ai=0 act=0 links=
-obj 149 HIDDEN_WALL1 x=1679 y=284 dir=-1 hp=40 state=2 ai=0 act=0 links=
-obj 150 ANT_ROOF x=1958 y=309 dir=-1 hp=15 state=4 ai=0 act=0 need_to_dodge=0 no_see_time=47 hide_flag=0 links=
-obj 151 ANT_ROOF x=1949 y=308 dir=-1 hp=15 state=4 ai=0 act=0 need_to_dodge=0 no_see_time=45 hide_flag=0 links=
-obj 152 SENSOR x=1938 y=1616 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 153 GATE_DELAY x=1943 y=1414 dir=1 hp=6 state=2 ai=0 act=0 delay_time=40 links=160
-obj 154 ANT_CRACK x=1886 y=1280 dir=1 hp=6 state=2 ai=0 act=0 create_total=2 links=156
-obj 155 ANT_CRACK x=1984 y=1303 dir=-1 hp=6 state=2 ai=0 act=0 create_total=2 links=156
-obj 156 SENSOR x=1939 y=1094 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 157 TRAP_DOOR3 x=1980 y=734 dir=-1 hp=30 state=2 ai=0 act=0 links=11
-obj 158 TRAP_DOOR3 x=1950 y=734 dir=-1 hp=30 state=2 ai=0 act=0 links=11
-obj 159 TRAP_DOOR2 x=1890 y=734 dir=1 hp=30 state=2 ai=0 act=0 links=11
-obj 160 GATE_DELAY x=1888 y=1402 dir=1 hp=6 state=2 ai=0 act=0 delay_time=20 links=11
-obj 161 SENSOR x=2100 y=1395 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 162 ANT_CRACK x=1887 y=1319 dir=1 hp=6 state=2 ai=0 act=0 create_total=5 links=161
-obj 163 SENSOR x=2160 y=1454 dir=1 hp=0 state=2 ai=2 act=0 unoffable=0 links=36
-obj 164 SENSOR x=2160 y=734 dir=1 hp=0 state=2 ai=3 act=0 unoffable=0 links=
-obj 165 ANT_ROOF x=825 y=1341 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
-obj 166 ANT_ROOF x=825 y=1371 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
-obj 167 ANT_ROOF x=855 y=1371 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
-obj 168 ANT_ROOF x=855 y=1341 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
-obj 169 SENSOR x=985 y=1422 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 170 ANT_CRACK x=416 y=1418 dir=1 hp=6 state=2 ai=1 act=0 create_total=2 links=176
-obj 171 FORCE_FIELD x=615 y=1431 dir=1 hp=6 state=2 ai=0 act=0 end_y=1456 links=174
-obj 172 FORCE_FIELD x=645 y=1431 dir=1 hp=6 state=2 ai=0 act=0 end_y=1456 links=173
-obj 173 GATE_DELAY x=645 y=1401 dir=1 hp=6 state=2 ai=0 act=0 delay_time=6 links=176
-obj 174 GATE_DELAY x=615 y=1401 dir=1 hp=6 state=2 ai=0 act=0 delay_time=6 links=173
-obj 175 FORCE_FIELD x=675 y=1431 dir=1 hp=6 state=2 ai=0 act=0 end_y=1456 links=176
-obj 176 SENSOR x=767 y=1427 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 177 SPRAY_GUN x=1170 y=944 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=180 spray.end_angle=180 spray.angle_speed=10 spray.angle=180 links=187
-obj 178 SPRAY_GUN x=930 y=959 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=0 spray.end_angle=0 spray.angle_speed=10 spray.angle=0 links=187
-obj 179 HIDDEN_WALL5 x=570 y=1259 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 180 SPRAY_GUN x=915 y=1026 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
-obj 181 SPRAY_GUN x=885 y=1026 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
-obj 182 SPRAY_GUN x=855 y=1026 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
-obj 183 SPRAY_GUN x=825 y=1026 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
-obj 184 ANT_CRACK x=1173 y=1098 dir=-1 hp=6 state=2 ai=0 act=0 create_total=2 links=186
-obj 185 SPRAY_GUN x=795 y=1026 dir=1 hp=20 state=2 ai=0 act=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
-obj 186 GATE_DELAY x=1013 y=1008 dir=1 hp=6 state=2 ai=0 act=0 delay_time=24 links=187
-obj 187 SENSOR x=1025 y=1100 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 188 ANT_CRACK x=1172 y=1064 dir=-1 hp=6 state=2 ai=0 act=0 create_total=2 links=186
-obj 189 ANT_CRACK x=924 y=997 dir=1 hp=6 state=2 ai=0 act=0 create_total=2 links=186
-obj 190 ANT_CRACK x=1174 y=1024 dir=-1 hp=6 state=2 ai=0 act=0 create_total=2 links=186
-obj 191 HIDDEN_ANT x=908 y=789 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 192 HIDDEN_ANT x=910 y=786 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 193 HIDDEN_ANT x=921 y=787 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 194 HIDDEN_ANT x=912 y=787 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 195 HIDDEN_ANT x=929 y=788 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 196 HIDDEN_ANT x=944 y=788 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 197 HIDDEN_ANT x=920 y=788 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 198 HIDDEN_ANT x=921 y=788 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
-obj 199 HIDDEN_WALL3 x=900 y=884 dir=1 hp=25 state=2 ai=0 act=0 links=203
-obj 200 HIDDEN_WALL3 x=1170 y=884 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 201 HIDDEN_WALL3 x=1170 y=869 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 202 HIDDEN_WALL3 x=900 y=869 dir=1 hp=25 state=2 ai=0 act=0 links=203
-obj 203 GATE_DELAY x=970 y=812 dir=1 hp=6 state=2 ai=0 act=0 delay_time=24 links=204
-obj 204 SENSOR x=1166 y=817 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=203,37,199,202,212,80,79,78
-obj 205 HIDDEN_WALL5 x=1170 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 206 HIDDEN_WALL4 x=1140 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 207 HIDDEN_WALL4 x=1110 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 208 HIDDEN_WALL4 x=1080 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 209 HIDDEN_WALL4 x=1050 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 210 HIDDEN_WALL4 x=1020 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 211 HIDDEN_WALL4 x=990 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 212 HIDDEN_WALL4 x=960 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 213 HIDDEN_WALL4 x=930 y=854 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 214 GATE_NOT x=466 y=819 dir=1 hp=6 state=11 ai=0 act=1 links=216
-obj 215 ANT_ROOF x=385 y=809 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=216
-obj 216 SENSOR x=540 y=809 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 217 SMART_PLAT_SMALL x=330 y=674 dir=1 hp=6 state=10 ai=1 act=1 links=219,218,214
-obj 218 SENSOR x=330 y=854 dir=1 hp=0 state=2 ai=2 act=1 unoffable=0 links=
-obj 219 SENSOR x=330 y=674 dir=1 hp=0 state=2 ai=2 act=1 unoffable=0 links=
-obj 220 HIDDEN_WALL3 x=1080 y=269 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 221 HIDDEN_WALL3 x=1080 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 222 HIDDEN_WALL3 x=1081 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 223 GRENADE_ICON2 x=1140 y=296 dir=1 hp=2 state=2 ai=0 act=0 links=240
-obj 224 GRENADE_ICON2 x=1155 y=306 dir=1 hp=2 state=2 ai=0 act=0 links=240
-obj 225 HIDDEN_WALL3 x=1140 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=240
-obj 226 HIDDEN_WALL3 x=1140 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 227 HIDDEN_WALL3 x=1140 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 228 HIDDEN_WALL3 x=1140 y=269 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 229 HIDDEN_WALL3 x=1170 y=269 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 230 HIDDEN_WALL3 x=1170 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=240
-obj 231 HIDDEN_WALL3 x=1170 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 232 GRENADE_ICON2 x=1125 y=306 dir=1 hp=2 state=2 ai=0 act=0 links=240
-obj 233 HIDDEN_WALL3 x=1170 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=240
-obj 234 HIDDEN_WALL3 x=1110 y=299 dir=1 hp=25 state=2 ai=0 act=0 links=240
-obj 235 HIDDEN_WALL3 x=1110 y=284 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 236 HIDDEN_WALL3 x=1080 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=240
-obj 237 HIDDEN_WALL3 x=1110 y=314 dir=1 hp=25 state=2 ai=0 act=0 links=240
-obj 238 HIDDEN_WALL3 x=1110 y=269 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 239 GATE_DELAY x=1172 y=364 dir=1 hp=6 state=2 ai=0 act=0 delay_time=24 links=240
-obj 240 DEATH_SENSOR x=1138 y=358 dir=1 hp=6 state=2 ai=0 act=0 links=245
-obj 241 ANT_CRACK x=1106 y=314 dir=1 hp=6 state=2 ai=0 act=0 create_total=2 links=239
-obj 242 ANT_CRACK x=1173 y=316 dir=-1 hp=6 state=2 ai=0 act=0 create_total=2 links=239
-obj 243 HIDDEN_WALL2 x=1080 y=329 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 244 HIDDEN_WALL2 x=1170 y=329 dir=1 hp=25 state=2 ai=0 act=0 links=
-obj 245 HIDDEN_WALL2 x=1140 y=329 dir=1 hp=15 state=2 ai=0 act=0 links=
-obj 246 HIDDEN_WALL2 x=1110 y=329 dir=1 hp=40 state=2 ai=0 act=0 links=
-obj 247 ANT_ROOF x=390 y=644 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=249
-obj 248 ANT_ROOF x=420 y=644 dir=1 hp=15 state=11 ai=0 act=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=249
-obj 249 SENSOR x=608 y=615 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 250 ANT_ROOF x=435 y=51 dir=1 hp=15 state=11 ai=0 act=1 need_to_dodge=0 no_see_time=300 hide_flag=0 links=252
-obj 251 ANT_ROOF x=435 y=51 dir=1 hp=15 state=11 ai=0 act=1 need_to_dodge=0 no_see_time=300 hide_flag=0 links=252
-obj 252 DEATH_SENSOR x=578 y=72 dir=1 hp=6 state=2 ai=0 act=1 links=267,268
-obj 253 START x=167 y=43 dir=1 hp=6 state=2 ai=0 act=1 links=
-obj 254 DARNEL x=167 y=43 dir=1 hp=100 state=2 ai=0 act=0 in_climbing_area=0 disable_top_draw=0 just_hit=0 ship_pan_x=0 special_power=0 used_special_power=0 last1_x=0 last1_y=0 last2_x=0 last2_y=0 has_saved_this_level=0 r_ramp=0 g_ramp=0 b_ramp=0 is_teleporting=0 just_fired=0 has_compass=0 links=
-obj 255 HIDDEN_WALL5 x=210 y=89 dir=1 hp=25 state=2 ai=0 act=1 links=
-obj 256 HIDDEN_WALL1 x=210 y=74 dir=1 hp=55 state=2 ai=0 act=1 links=
-obj 257 HIDDEN_WALL1 x=210 y=59 dir=1 hp=15 state=2 ai=0 act=1 links=
-obj 258 HIDDEN_WALL1 x=210 y=44 dir=1 hp=5 state=2 ai=0 act=1 links=
-obj 259 HIDDEN_WALL1 x=210 y=29 dir=1 hp=35 state=2 ai=0 act=1 links=
-obj 260 HIDDEN_ANT x=218 y=263 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=262
-obj 261 GATE_XOR x=564 y=332 dir=1 hp=6 state=2 ai=0 act=0 links=9,8
-obj 262 SENSOR x=498 y=334 dir=1 hp=0 state=2 ai=1 act=0 unoffable=0 links=
-obj 263 HIDDEN_ANT x=434 y=267 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=262
-obj 264 HIDDEN_ANT x=231 y=265 dir=1 hp=15 state=2 ai=0 act=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=262
-obj 265 MBULLET_ICON20 x=145 y=376 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 266 MBULLET_ICON20 x=171 y=376 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 267 GRENADE_ICON10 x=627 y=76 dir=1 hp=10 state=2 ai=0 act=0 links=
-obj 268 GRENADE_ICON10 x=648 y=76 dir=1 hp=10 state=2 ai=0 act=0 links=
-obj 269 MBULLET_ICON20 x=1248 y=376 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 270 HEALTH x=291 y=358 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 271 HEALTH x=360 y=359 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 272 HEALTH x=326 y=358 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 273 HEALTH x=541 y=825 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 274 HEALTH x=1247 y=349 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 275 HEALTH x=1248 y=363 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 276 MBULLET_ICON20 x=388 y=841 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 277 MBULLET_ICON5 x=1154 y=841 dir=1 hp=5 state=2 ai=0 act=0 links=
-obj 278 GRENADE_ICON2 x=993 y=1111 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 279 GRENADE_ICON2 x=837 y=1111 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 280 GRENADE_ICON2 x=909 y=1111 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 281 ROCKET_ICON2 x=764 y=1246 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 282 ROCKET_ICON2 x=782 y=1246 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 283 GRENADE_ICON2 x=536 y=1261 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 284 GRENADE_ICON2 x=523 y=1261 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 285 HEALTH x=2129 y=709 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 286 HEALTH x=2105 y=710 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 287 HEALTH x=2078 y=710 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 288 ROCKET_ICON2 x=799 y=1246 dir=1 hp=2 state=2 ai=0 act=0 links=
-obj 289 HEALTH x=2142 y=1615 dir=1 hp=6 state=2 ai=0 act=0 links=152
-obj 290 HEALTH x=2051 y=1620 dir=1 hp=6 state=2 ai=0 act=0 links=152
-obj 291 MBULLET_ICON20 x=2055 y=1572 dir=1 hp=20 state=2 ai=0 act=0 links=152
-obj 292 MBULLET_ICON20 x=2145 y=1572 dir=1 hp=20 state=2 ai=0 act=0 links=152
-obj 293 MBULLET_ICON20 x=2222 y=1572 dir=1 hp=20 state=2 ai=0 act=0 links=152
-obj 294 MBULLET_ICON20 x=1951 y=1571 dir=1 hp=20 state=2 ai=0 act=0 links=152
-obj 295 BOLDER x=2340 y=209 dir=1 hp=40 state=2 ai=0 act=0 links=126
-obj 296 BOLDER x=2460 y=209 dir=1 hp=40 state=2 ai=0 act=0 links=125
-obj 297 BOLDER x=2580 y=209 dir=1 hp=40 state=2 ai=0 act=0 links=124
-obj 298 BOLDER x=2400 y=209 dir=1 hp=40 state=2 ai=0 act=0 links=122
-obj 299 BOLDER x=2520 y=209 dir=1 hp=40 state=2 ai=0 act=0 links=121
-obj 300 HEALTH x=1215 y=1431 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 301 HEALTH x=1530 y=1434 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 302 HEALTH x=1833 y=1434 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 303 HEALTH x=2176 y=1428 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 304 HEALTH x=1464 y=897 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 305 HEALTH x=1489 y=898 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 306 HEALTH x=1513 y=898 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 307 HEALTH x=1485 y=994 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 308 HEALTH x=1514 y=994 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 309 HEALTH x=1456 y=991 dir=1 hp=6 state=2 ai=0 act=0 links=
-obj 310 MBULLET_ICON20 x=1185 y=646 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 311 MBULLET_ICON20 x=1133 y=646 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 312 MBULLET_ICON20 x=1249 y=646 dir=1 hp=20 state=2 ai=0 act=0 links=
-obj 313 FBOMB_ICON1 x=1432 y=1261 dir=1 hp=1 state=2 ai=0 act=0 links=
-obj 314 FBOMB_ICON1 x=1416 y=1261 dir=1 hp=1 state=2 ai=0 act=0 links=
-obj 315 FBOMB_ICON1 x=1504 y=1261 dir=1 hp=1 state=2 ai=0 act=0 links=
-obj 316 FBOMB_ICON1 x=1520 y=1261 dir=1 hp=1 state=2 ai=0 act=0 links=
-obj 317 HEALTH x=1921 y=559 dir=1 hp=6 state=2 ai=0 act=0 links=
+obj 0 RESTART_POSITION x=841 y=828 dir=1 hp=6 state=2 ai=0 act=0 xv=2 yv=0 xa=0 ya=0 links=
+obj 1 RESTART_POSITION x=81 y=111 dir=1 hp=6 state=2 ai=0 act=1 xv=1 yv=0 xa=0 ya=0 links=
+obj 2 RESTART_POSITION x=1413 y=639 dir=1 hp=6 state=2 ai=0 act=0 xv=3 yv=0 xa=0 ya=0 links=
+obj 3 SWITCH_DOOR x=2100 y=584 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=92
+obj 4 SWITCH_DOOR x=1980 y=584 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=93
+obj 5 SWITCH_DOOR x=1860 y=584 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=94
+obj 6 SWITCH_DOOR x=1740 y=584 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=95
+obj 7 SWITCH_DOOR x=570 y=389 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=261
+obj 8 SWITCH x=615 y=366 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 9 SWITCH x=525 y=366 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 10 SWITCH x=736 y=1094 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 11 SWITCH_ONCE x=1905 y=705 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 12 TP_DOOR x=2160 y=569 dir=1 hp=6 state=2 ai=0 act=0 xv=-1 yv=0 xa=0 ya=0 is_opening=0 links=13
+obj 13 TP_DOOR x=1710 y=164 dir=1 hp=6 state=2 ai=0 act=0 xv=-1 yv=0 xa=0 ya=0 is_opening=0 links=12
+obj 14 TP_DOOR x=1410 y=914 dir=1 hp=6 state=2 ai=0 act=0 xv=-1 yv=0 xa=0 ya=0 is_opening=0 links=15
+obj 15 TP_DOOR x=2340 y=1649 dir=1 hp=6 state=2 ai=0 act=0 xv=-1 yv=0 xa=0 ya=0 is_opening=0 links=14
+obj 16 SWITCH_DIMMER x=213 y=112 dir=1 hp=6 state=2 ai=0 act=1 xv=20 yv=5 xa=0 ya=0 links=33
+obj 17 NEXT_LEVEL x=2715 y=306 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=120
+obj 18 TELE_BEAM x=2712 y=299 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 19 AMBIENT_SOUND x=2446 y=269 dir=1 hp=6 state=2 ai=14 act=0 xv=100 yv=127 xa=0 ya=0 links=122
+obj 20 AMBIENT_SOUND x=2546 y=262 dir=1 hp=6 state=2 ai=14 act=0 xv=100 yv=127 xa=0 ya=0 links=121
+obj 21 AMBIENT_SOUND x=2482 y=261 dir=1 hp=6 state=2 ai=14 act=0 xv=100 yv=127 xa=0 ya=0 links=125
+obj 22 AMBIENT_SOUND x=2612 y=270 dir=1 hp=6 state=2 ai=14 act=0 xv=100 yv=127 xa=0 ya=0 links=124
+obj 23 SENSOR x=1030 y=823 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=203,37,199,202,212,80,79,78
+obj 24 SENSOR x=1930 y=1056 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 25 SENSOR x=1926 y=894 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 26 SENSOR x=2033 y=705 dir=1 hp=0 state=12 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 27 SENSOR x=2165 y=799 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 28 SENSOR x=2161 y=969 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 29 SENSOR x=2164 y=1171 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 30 AMBIENT_SOUND x=1925 y=1406 dir=1 hp=6 state=2 ai=1 act=0 xv=13 yv=127 xa=0 ya=0 links=
+obj 31 AMBIENT_SOUND x=1061 y=818 dir=1 hp=6 state=2 ai=1 act=0 xv=10 yv=127 xa=0 ya=0 links=
+obj 32 AMBIENT_SOUND x=1134 y=383 dir=1 hp=6 state=2 ai=9 act=0 xv=100 yv=127 xa=0 ya=0 links=239
+obj 33 DEATH_SENSOR x=197 y=41 dir=1 hp=6 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=257
+obj 34 AMBIENT_SOUND x=332 y=360 dir=1 hp=6 state=2 ai=6 act=1 xv=8 yv=127 xa=0 ya=0 links=
+obj 35 SENSOR x=2112 y=1393 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 36 SMART_PLAT_SMALL x=2160 y=1454 dir=1 hp=6 state=10 ai=1 act=0 xv=0 yv=50 xa=20 ya=0 links=163,164
+obj 37 HIDDEN_WALL4 x=900 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=203
+obj 38 SWITCH_DIMMER x=1749 y=1387 dir=-1 hp=6 state=2 ai=0 act=0 xv=20 yv=5 xa=0 ya=0 links=39
+obj 39 DEATH_SENSOR x=1717 y=1395 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=50
+obj 40 SWITCH_DIMMER x=1183 y=336 dir=-1 hp=6 state=2 ai=0 act=0 xv=25 yv=4 xa=0 ya=0 links=240
+obj 41 SENSOR x=1417 y=1401 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 42 SENSOR x=1784 y=1398 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=67,66,65,64,56,55,54,63,53,52,62,51,61,50,60,49,47,46,59,58,45,57,43,44
+obj 43 HIDDEN_WALL_2x2 x=2040 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 44 HIDDEN_WALL_2x2 x=1980 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 45 HIDDEN_WALL_2x2 x=1920 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 46 HIDDEN_WALL_2x2 x=1860 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 47 HIDDEN_WALL_2x2 x=1800 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 48 TRAP_DOOR2 x=1680 y=1469 dir=1 hp=30 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=153
+obj 49 HIDDEN_WALL_2x2 x=1740 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 50 HIDDEN_WALL_2x2 x=1680 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 51 HIDDEN_WALL_2x2 x=1620 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 52 HIDDEN_WALL_2x2 x=1560 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 53 HIDDEN_WALL_2x2 x=1500 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 54 HIDDEN_WALL_2x2 x=1440 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 55 HIDDEN_WALL_2x2 x=1380 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 56 HIDDEN_WALL_2x2 x=1320 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 57 HIDDEN_WALL4 x=2040 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 58 HIDDEN_WALL_3FLR x=1950 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 59 HIDDEN_WALL_3FLR x=1860 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 60 HIDDEN_WALL_3FLR x=1770 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 61 HIDDEN_WALL_3FLR x=1680 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 62 HIDDEN_WALL_3FLR x=1590 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 63 HIDDEN_WALL_3FLR x=1500 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 64 HIDDEN_WALL_3FLR x=1410 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 65 HIDDEN_WALL_3FLR x=1320 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 66 HIDDEN_WALL_2x2 x=1260 y=1484 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 67 HIDDEN_WALL_3FLR x=1230 y=1454 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=160
+obj 68 HIDDEN_WALL_2x2 x=390 y=59 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=33
+obj 69 HIDDEN_WALL_2x2 x=330 y=29 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 70 HIDDEN_WALL_2x2 x=330 y=59 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=33
+obj 71 HIDDEN_WALL_2x2 x=270 y=59 dir=1 hp=5 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=33
+obj 72 HIDDEN_WALL_2x2 x=390 y=29 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 73 HIDDEN_WALL_2x2 x=390 y=89 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 74 HIDDEN_WALL_2x2 x=330 y=89 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 75 HIDDEN_WALL_2x2 x=270 y=29 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 76 HIDDEN_WALL_2x2 x=270 y=89 dir=1 hp=5 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 77 HIDDEN_WALL_2x2 x=1140 y=884 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 78 HIDDEN_WALL_2x2 x=1080 y=884 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 79 HIDDEN_WALL_2x2 x=1020 y=884 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 80 HIDDEN_WALL_2x2 x=960 y=884 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 81 HIDDEN_WALL_2x2 x=690 y=1229 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 82 HIDDEN_WALL_2x2 x=690 y=1259 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 83 HIDDEN_WALL_2x2 x=630 y=1229 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 84 HIDDEN_WALL_2x2 x=630 y=1259 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 85 HIDDEN_WALL_3WAL x=570 y=1244 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 86 ANT_ROOF x=1644 y=554 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=88
+obj 87 ANT_ROOF x=2135 y=554 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=88
+obj 88 SENSOR x=1920 y=552 dir=1 hp=0 state=2 ai=2 act=0 xv=50 yv=30 xa=100 ya=50 unoffable=0 links=
+obj 89 SENSOR x=1954 y=624 dir=1 hp=0 state=12 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=95,94,93,92,91
+obj 90 SENSOR x=1625 y=562 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=95,94,93,92
+obj 91 GATE_PULSE x=1690 y=534 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 time_left=0 pulse_speed=1 links=90
+obj 92 GATE_DELAY x=2115 y=606 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=30 links=93
+obj 93 GATE_DELAY x=1995 y=606 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=30 links=94
+obj 94 GATE_DELAY x=1875 y=606 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=30 links=95
+obj 95 GATE_DELAY x=1755 y=606 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=30 links=91
+obj 96 GATE_NOT x=1305 y=606 dir=1 hp=6 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=99
+obj 97 SENSOR x=1317 y=629 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=98
+obj 98 SWITCH_MOVER x=1468 y=1271 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=100,104
+obj 99 DEATH_SENSOR x=1275 y=606 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=312
+obj 100 GATE_AND x=1365 y=606 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=2,96
+obj 101 HIDDEN_ANT x=1401 y=646 dir=-1 hp=6 state=2 ai=0 act=0 xv=-6 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=1 hide_flag=0 links=
+obj 102 HIDDEN_ANT x=1399 y=646 dir=-1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=1 hide_flag=0 links=
+obj 103 TELE2 x=1320 y=659 dir=1 hp=6 state=10 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=104
+obj 104 TELE2 x=1470 y=1064 dir=1 hp=6 state=10 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=103
+obj 105 SENSOR x=1490 y=894 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=109,115,113,112,111,110,108,107,106
+obj 106 SPRAY_GUN x=1560 y=914 dir=1 hp=10 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=150 spray.end_angle=170 spray.angle_speed=10 spray.angle=170 links=114
+obj 107 SPRAY_GUN x=1560 y=959 dir=1 hp=10 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=120 spray.end_angle=140 spray.angle_speed=10 spray.angle=140 links=114
+obj 108 SPRAY_GUN x=1560 y=1004 dir=1 hp=10 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=120 spray.end_angle=140 spray.angle_speed=10 spray.angle=140 links=114
+obj 109 SPRAY_GUN x=1395 y=1041 dir=1 hp=20 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=40 spray.end_angle=60 spray.angle_speed=10 spray.angle=60 links=114
+obj 110 SPRAY_GUN x=1545 y=1041 dir=1 hp=20 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=120 spray.end_angle=140 spray.angle_speed=10 spray.angle=140 links=114
+obj 111 SPRAY_GUN x=1515 y=1041 dir=1 hp=20 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=100 spray.end_angle=120 spray.angle_speed=10 spray.angle=120 links=114
+obj 112 SPRAY_GUN x=1485 y=1041 dir=1 hp=20 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=90 spray.end_angle=110 spray.angle_speed=10 spray.angle=110 links=114
+obj 113 SPRAY_GUN x=1455 y=1041 dir=1 hp=20 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=80 spray.end_angle=100 spray.angle_speed=10 spray.angle=100 links=114
+obj 114 SENSOR x=1465 y=888 dir=1 hp=0 state=2 ai=1 act=0 xv=100 yv=50 xa=1000 ya=1000 unoffable=0 links=115,113,112,111,110,109,108,107,106
+obj 115 SPRAY_GUN x=1425 y=1041 dir=1 hp=20 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=4 spray.bullet_speed=20 spray.start_angle=50 spray.end_angle=70 spray.angle_speed=10 spray.angle=70 links=114
+obj 116 ANT_ROOF x=2164 y=270 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
+obj 117 ANT_ROOF x=2270 y=270 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
+obj 118 ANT_ROOF x=2242 y=270 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
+obj 119 ANT_ROOF x=2214 y=270 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
+obj 120 NEXT_LEVEL_TOP x=2715 y=261 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 floor_yoff=40 links=17
+obj 121 SENSOR x=2520 y=284 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 122 SENSOR x=2400 y=284 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 123 ANT_ROOF x=2187 y=270 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=126
+obj 124 SENSOR x=2580 y=284 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 125 SENSOR x=2460 y=284 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 126 SENSOR x=2340 y=284 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 127 ANT_ROOF x=1922 y=316 dir=-1 hp=15 state=5 ai=0 act=0 xv=-15 yv=6 xa=-3 ya=3 need_to_dodge=0 no_see_time=44 hide_flag=0 links=
+obj 128 DEATH_SENSOR x=1592 y=243 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=147
+obj 129 GRENADE_ICON10 x=1578 y=316 dir=1 hp=10 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 130 HIDDEN_WALL3 x=1530 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 131 HIDDEN_WALL3 x=1530 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 132 HIDDEN_WALL3 x=1530 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=128
+obj 133 HIDDEN_WALL3 x=1530 y=329 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 134 HIDDEN_WALL3 x=1560 y=329 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 135 HIDDEN_WALL3 x=1560 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 136 HIDDEN_WALL3 x=1560 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 137 HIDDEN_WALL3 x=1560 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 138 HIDDEN_WALL3 x=1620 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 139 HIDDEN_WALL3 x=1620 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 140 HIDDEN_WALL3 x=1590 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 141 HIDDEN_WALL3 x=1620 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 142 HIDDEN_WALL3 x=1590 y=329 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 143 HIDDEN_WALL3 x=1620 y=329 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 144 HIDDEN_WALL3 x=1620 y=314 dir=-1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 145 HIDDEN_WALL3 x=1620 y=299 dir=-1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=128
+obj 146 HIDDEN_WALL5 x=1679 y=329 dir=-1 hp=20 state=2 ai=0 act=0 xv=-19 yv=9 xa=0 ya=0 links=
+obj 147 HIDDEN_WALL1 x=1679 y=314 dir=-1 hp=20 state=2 ai=0 act=0 xv=-19 yv=16 xa=0 ya=0 links=
+obj 148 HIDDEN_WALL1 x=1679 y=299 dir=-1 hp=22 state=2 ai=0 act=0 xv=-19 yv=-16 xa=0 ya=0 links=
+obj 149 HIDDEN_WALL1 x=1679 y=284 dir=-1 hp=40 state=2 ai=0 act=0 xv=-19 yv=-8 xa=0 ya=0 links=
+obj 150 ANT_ROOF x=1958 y=309 dir=-1 hp=15 state=4 ai=0 act=0 xv=-6 yv=-3 xa=-3 ya=1 need_to_dodge=0 no_see_time=47 hide_flag=0 links=
+obj 151 ANT_ROOF x=1949 y=308 dir=-1 hp=15 state=4 ai=0 act=0 xv=-9 yv=-1 xa=-3 ya=2 need_to_dodge=0 no_see_time=45 hide_flag=0 links=
+obj 152 SENSOR x=1938 y=1616 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 153 GATE_DELAY x=1943 y=1414 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=40 links=160
+obj 154 ANT_CRACK x=1886 y=1280 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=156
+obj 155 ANT_CRACK x=1984 y=1303 dir=-1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=156
+obj 156 SENSOR x=1939 y=1094 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 157 TRAP_DOOR3 x=1980 y=734 dir=-1 hp=30 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=11
+obj 158 TRAP_DOOR3 x=1950 y=734 dir=-1 hp=30 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=11
+obj 159 TRAP_DOOR2 x=1890 y=734 dir=1 hp=30 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=11
+obj 160 GATE_DELAY x=1888 y=1402 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=20 links=11
+obj 161 SENSOR x=2100 y=1395 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=
+obj 162 ANT_CRACK x=1887 y=1319 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=5 links=161
+obj 163 SENSOR x=2160 y=1454 dir=1 hp=0 state=2 ai=2 act=0 xv=100 yv=40 xa=150 ya=50 unoffable=0 links=36
+obj 164 SENSOR x=2160 y=734 dir=1 hp=0 state=2 ai=3 act=0 xv=50 yv=15 xa=100 ya=30 unoffable=0 links=
+obj 165 ANT_ROOF x=825 y=1341 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
+obj 166 ANT_ROOF x=825 y=1371 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
+obj 167 ANT_ROOF x=855 y=1371 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
+obj 168 ANT_ROOF x=855 y=1341 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=169
+obj 169 SENSOR x=985 y=1422 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=
+obj 170 ANT_CRACK x=416 y=1418 dir=1 hp=6 state=2 ai=1 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=176
+obj 171 FORCE_FIELD x=615 y=1431 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 end_y=1456 links=174
+obj 172 FORCE_FIELD x=645 y=1431 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 end_y=1456 links=173
+obj 173 GATE_DELAY x=645 y=1401 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=6 links=176
+obj 174 GATE_DELAY x=615 y=1401 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=6 links=173
+obj 175 FORCE_FIELD x=675 y=1431 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 end_y=1456 links=176
+obj 176 SENSOR x=767 y=1427 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 177 SPRAY_GUN x=1170 y=944 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=180 spray.end_angle=180 spray.angle_speed=10 spray.angle=180 links=187
+obj 178 SPRAY_GUN x=930 y=959 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=0 spray.end_angle=0 spray.angle_speed=10 spray.angle=0 links=187
+obj 179 HIDDEN_WALL5 x=570 y=1259 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 180 SPRAY_GUN x=915 y=1026 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
+obj 181 SPRAY_GUN x=885 y=1026 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
+obj 182 SPRAY_GUN x=855 y=1026 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
+obj 183 SPRAY_GUN x=825 y=1026 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
+obj 184 ANT_CRACK x=1173 y=1098 dir=-1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=186
+obj 185 SPRAY_GUN x=795 y=1026 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 spray.fire_delay=1 spray.bullet_speed=20 spray.start_angle=260 spray.end_angle=280 spray.angle_speed=10 spray.angle=280 links=10
+obj 186 GATE_DELAY x=1013 y=1008 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=24 links=187
+obj 187 SENSOR x=1025 y=1100 dir=1 hp=0 state=2 ai=1 act=0 xv=200 yv=25 xa=1000 ya=1000 unoffable=0 links=
+obj 188 ANT_CRACK x=1172 y=1064 dir=-1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=186
+obj 189 ANT_CRACK x=924 y=997 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=186
+obj 190 ANT_CRACK x=1174 y=1024 dir=-1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=186
+obj 191 HIDDEN_ANT x=908 y=789 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 192 HIDDEN_ANT x=910 y=786 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 193 HIDDEN_ANT x=921 y=787 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 194 HIDDEN_ANT x=912 y=787 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 195 HIDDEN_ANT x=929 y=788 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 196 HIDDEN_ANT x=944 y=788 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 197 HIDDEN_ANT x=920 y=788 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 198 HIDDEN_ANT x=921 y=788 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=204
+obj 199 HIDDEN_WALL3 x=900 y=884 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=203
+obj 200 HIDDEN_WALL3 x=1170 y=884 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 201 HIDDEN_WALL3 x=1170 y=869 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 202 HIDDEN_WALL3 x=900 y=869 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=203
+obj 203 GATE_DELAY x=970 y=812 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=24 links=204
+obj 204 SENSOR x=1166 y=817 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=203,37,199,202,212,80,79,78
+obj 205 HIDDEN_WALL5 x=1170 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 206 HIDDEN_WALL4 x=1140 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 207 HIDDEN_WALL4 x=1110 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 208 HIDDEN_WALL4 x=1080 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 209 HIDDEN_WALL4 x=1050 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 210 HIDDEN_WALL4 x=1020 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 211 HIDDEN_WALL4 x=990 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 212 HIDDEN_WALL4 x=960 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 213 HIDDEN_WALL4 x=930 y=854 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 214 GATE_NOT x=466 y=819 dir=1 hp=6 state=11 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=216
+obj 215 ANT_ROOF x=385 y=809 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=216
+obj 216 SENSOR x=540 y=809 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=1000 ya=1000 unoffable=0 links=
+obj 217 SMART_PLAT_SMALL x=330 y=674 dir=1 hp=6 state=10 ai=1 act=1 xv=0 yv=50 xa=20 ya=0 links=219,218,214
+obj 218 SENSOR x=330 y=854 dir=1 hp=0 state=2 ai=2 act=1 xv=50 yv=30 xa=100 ya=50 unoffable=0 links=
+obj 219 SENSOR x=330 y=674 dir=1 hp=0 state=2 ai=2 act=1 xv=50 yv=30 xa=100 ya=50 unoffable=0 links=
+obj 220 HIDDEN_WALL3 x=1080 y=269 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 221 HIDDEN_WALL3 x=1080 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 222 HIDDEN_WALL3 x=1081 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 223 GRENADE_ICON2 x=1140 y=296 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 224 GRENADE_ICON2 x=1155 y=306 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 225 HIDDEN_WALL3 x=1140 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 226 HIDDEN_WALL3 x=1140 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 227 HIDDEN_WALL3 x=1140 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 228 HIDDEN_WALL3 x=1140 y=269 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 229 HIDDEN_WALL3 x=1170 y=269 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 230 HIDDEN_WALL3 x=1170 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 231 HIDDEN_WALL3 x=1170 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 232 GRENADE_ICON2 x=1125 y=306 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 233 HIDDEN_WALL3 x=1170 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 234 HIDDEN_WALL3 x=1110 y=299 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 235 HIDDEN_WALL3 x=1110 y=284 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 236 HIDDEN_WALL3 x=1080 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 237 HIDDEN_WALL3 x=1110 y=314 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=240
+obj 238 HIDDEN_WALL3 x=1110 y=269 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 239 GATE_DELAY x=1172 y=364 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 delay_time=24 links=240
+obj 240 DEATH_SENSOR x=1138 y=358 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=245
+obj 241 ANT_CRACK x=1106 y=314 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=239
+obj 242 ANT_CRACK x=1173 y=316 dir=-1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 create_total=2 links=239
+obj 243 HIDDEN_WALL2 x=1080 y=329 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 244 HIDDEN_WALL2 x=1170 y=329 dir=1 hp=25 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 245 HIDDEN_WALL2 x=1140 y=329 dir=1 hp=15 state=2 ai=0 act=0 xv=-36 yv=46 xa=0 ya=0 links=
+obj 246 HIDDEN_WALL2 x=1110 y=329 dir=1 hp=40 state=2 ai=0 act=0 xv=-70 yv=14 xa=0 ya=0 links=
+obj 247 ANT_ROOF x=390 y=644 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=249
+obj 248 ANT_ROOF x=420 y=644 dir=1 hp=15 state=11 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=249
+obj 249 SENSOR x=608 y=615 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=
+obj 250 ANT_ROOF x=435 y=51 dir=1 hp=15 state=11 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=252
+obj 251 ANT_ROOF x=435 y=51 dir=1 hp=15 state=11 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=300 hide_flag=0 links=252
+obj 252 DEATH_SENSOR x=578 y=72 dir=1 hp=6 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=267,268
+obj 253 START x=167 y=43 dir=1 hp=6 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 254 DARNEL x=167 y=43 dir=1 hp=100 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 in_climbing_area=0 disable_top_draw=0 just_hit=0 ship_pan_x=0 special_power=0 used_special_power=0 last1_x=0 last1_y=0 last2_x=0 last2_y=0 has_saved_this_level=0 r_ramp=0 g_ramp=0 b_ramp=0 is_teleporting=0 just_fired=0 has_compass=0 links=
+obj 255 HIDDEN_WALL5 x=210 y=89 dir=1 hp=25 state=2 ai=0 act=1 xv=0 yv=0 xa=0 ya=0 links=
+obj 256 HIDDEN_WALL1 x=210 y=74 dir=1 hp=55 state=2 ai=0 act=1 xv=9 yv=0 xa=0 ya=0 links=
+obj 257 HIDDEN_WALL1 x=210 y=59 dir=1 hp=15 state=2 ai=0 act=1 xv=81 yv=10 xa=0 ya=0 links=
+obj 258 HIDDEN_WALL1 x=210 y=44 dir=1 hp=5 state=2 ai=0 act=1 xv=89 yv=44 xa=0 ya=0 links=
+obj 259 HIDDEN_WALL1 x=210 y=29 dir=1 hp=35 state=2 ai=0 act=1 xv=30 yv=35 xa=0 ya=0 links=
+obj 260 HIDDEN_ANT x=218 y=263 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=262
+obj 261 GATE_XOR x=564 y=332 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=9,8
+obj 262 SENSOR x=498 y=334 dir=1 hp=0 state=2 ai=1 act=0 xv=50 yv=50 xa=100 ya=100 unoffable=0 links=
+obj 263 HIDDEN_ANT x=434 y=267 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=262
+obj 264 HIDDEN_ANT x=231 y=265 dir=1 hp=15 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 need_to_dodge=0 no_see_time=0 hide_flag=0 links=262
+obj 265 MBULLET_ICON20 x=145 y=376 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 266 MBULLET_ICON20 x=171 y=376 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 267 GRENADE_ICON10 x=627 y=76 dir=1 hp=10 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 268 GRENADE_ICON10 x=648 y=76 dir=1 hp=10 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 269 MBULLET_ICON20 x=1248 y=376 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 270 HEALTH x=291 y=358 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 271 HEALTH x=360 y=359 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 272 HEALTH x=326 y=358 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 273 HEALTH x=541 y=825 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 274 HEALTH x=1247 y=349 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 275 HEALTH x=1248 y=363 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 276 MBULLET_ICON20 x=388 y=841 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 277 MBULLET_ICON5 x=1154 y=841 dir=1 hp=5 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 278 GRENADE_ICON2 x=993 y=1111 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 279 GRENADE_ICON2 x=837 y=1111 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 280 GRENADE_ICON2 x=909 y=1111 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 281 ROCKET_ICON2 x=764 y=1246 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 282 ROCKET_ICON2 x=782 y=1246 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 283 GRENADE_ICON2 x=536 y=1261 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 284 GRENADE_ICON2 x=523 y=1261 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 285 HEALTH x=2129 y=709 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 286 HEALTH x=2105 y=710 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 287 HEALTH x=2078 y=710 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 288 ROCKET_ICON2 x=799 y=1246 dir=1 hp=2 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 289 HEALTH x=2142 y=1615 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=152
+obj 290 HEALTH x=2051 y=1620 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=152
+obj 291 MBULLET_ICON20 x=2055 y=1572 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=152
+obj 292 MBULLET_ICON20 x=2145 y=1572 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=152
+obj 293 MBULLET_ICON20 x=2222 y=1572 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=152
+obj 294 MBULLET_ICON20 x=1951 y=1571 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=152
+obj 295 BOLDER x=2340 y=209 dir=1 hp=40 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=126
+obj 296 BOLDER x=2460 y=209 dir=1 hp=40 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=125
+obj 297 BOLDER x=2580 y=209 dir=1 hp=40 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=124
+obj 298 BOLDER x=2400 y=209 dir=1 hp=40 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=122
+obj 299 BOLDER x=2520 y=209 dir=1 hp=40 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=121
+obj 300 HEALTH x=1215 y=1431 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 301 HEALTH x=1530 y=1434 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 302 HEALTH x=1833 y=1434 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 303 HEALTH x=2176 y=1428 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 304 HEALTH x=1464 y=897 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 305 HEALTH x=1489 y=898 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 306 HEALTH x=1513 y=898 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 307 HEALTH x=1485 y=994 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 308 HEALTH x=1514 y=994 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 309 HEALTH x=1456 y=991 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 310 MBULLET_ICON20 x=1185 y=646 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 311 MBULLET_ICON20 x=1133 y=646 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 312 MBULLET_ICON20 x=1249 y=646 dir=1 hp=20 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 313 FBOMB_ICON1 x=1432 y=1261 dir=1 hp=1 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 314 FBOMB_ICON1 x=1416 y=1261 dir=1 hp=1 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 315 FBOMB_ICON1 x=1504 y=1261 dir=1 hp=1 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 316 FBOMB_ICON1 x=1520 y=1261 dir=1 hp=1 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=
+obj 317 HEALTH x=1921 y=559 dir=1 hp=6 state=2 ai=0 act=0 xv=0 yv=0 xa=0 ya=0 links=

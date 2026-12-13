@@ -79,7 +79,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A22 | columns 32-36, rows 75-75 | switch_once #14 | - |
 | A23 | columns 36-65, rows 8-8 | - | A29 (drop) |
 | A24 | columns 36-69, rows 75-90 | switch_once #0 | - |
-| A25 | columns 38-48, rows 40-48 | - | A1 (lift), A1 (spring), A1 (drop), A26 (spring) |
+| A25 | columns 38-48, rows 40-48 | - | A1 (lift), A1 (drop), A1 (spring), A26 (spring) |
 | A26 | columns 49-64, rows 27-34 | teleporter #66 | A25 (drop), A27 (teleport), A29 (drop) |
 | A27 | columns 51-61, rows 42-49 | switch_once #17, teleporter #67 | A26 (teleport) |
 | A28 | columns 56-66, rows 61-65 | - | - |

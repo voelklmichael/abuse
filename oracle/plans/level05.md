@@ -5,7 +5,7 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 
 ## Order of switches (model)
 
-**The exit is not reached** (872 states searched), so this order is incomplete.
+**The exit is not reached** (884 states searched), so this order is incomplete.
 
 | To get to | in | press first |
 |---|---|---|
