@@ -855,7 +855,8 @@ pub unsafe extern "C" fn light_screen(sc: *mut image, screenx: i32, screeny: i32
         MEDIUM_DETAIL => { lx_run = 3; }     // 8 x 4 patches  (default)
         LOW_DETAIL => { lx_run = 4; }        // 16 x 8 patches
         POOR_DETAIL => return,               // poor detail is no lighting
-        _ => { lx_run = 0; }                 // uninitialised in C++
+        // uninitialised in C++; light.o gives 2 for light_detail < 0 (the HIGH path), caller garbage above 3
+        _ => { lx_run = if light_detail < 0 { 2 } else { 0 }; }
     }
     if (ambient as i32).wrapping_add(ambient_ramp as i32) < 0 {
         min_light_level = 0;
@@ -973,7 +974,7 @@ pub unsafe extern "C" fn double_light_screen(sc: *mut image, screenx: i32, scree
         MEDIUM_DETAIL => { lx_run = 3; }
         LOW_DETAIL => { lx_run = 4; }
         POOR_DETAIL => return,
-        _ => { lx_run = 0; }
+        _ => { lx_run = if light_detail < 0 { 2 } else { 0 }; }   // see light_screen
     }
     if (ambient as i32).wrapping_add(ambient_ramp as i32) < 0 {
         min_light_level = 0;
