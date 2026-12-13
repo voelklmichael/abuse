@@ -160,9 +160,9 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
 
-$(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_DEP)
+$(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_DEP)
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) \
-	  -Wl,--start-group $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
+	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
