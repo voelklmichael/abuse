@@ -6,8 +6,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/tools/guard.sh"
 guard_space 10
 PORTS=${PORTS-$(cat "$ROOT/abuse-rs/PORTS_DONE")}
-make -C "$ROOT/build" -j8 headless-O2 >/dev/null 2>&1 || { echo "baseline build failed"; exit 2; }
-make -C "$ROOT/build" -j8 headless-rs PORTS="$PORTS" >/dev/null 2>&1 || { echo "rs build failed"; exit 2; }
+make -C "$ROOT/build" -j4 headless-O2 >/dev/null 2>&1 || { echo "baseline build failed"; exit 2; }
+make -C "$ROOT/build" -j4 headless-rs PORTS="$PORTS" >/dev/null 2>&1 || { echo "rs build failed"; exit 2; }
 T=$(mktemp -d); cd "$T"
 # 30 min cap per run, 1 GiB cap per file (see tools/guard.sh); the temp dir is removed on abnormal exit too
 trap '[ "${KEEP:-}" ] || rm -rf "$T"' EXIT

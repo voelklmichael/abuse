@@ -46,7 +46,7 @@ run_case() {
 }
 export -f run_case guard_run; export ROOT BIN DIFF UPDATE T
 # each case writes its report to its own file so multi-line failures stay together
-printf '%s\n' "${cases[@]}" | xargs -P "${JOBS:-8}" -I{} bash -c 'run_case {} > "$T/{}.result" 2>&1'
+printf '%s\n' "${cases[@]}" | xargs -P "${JOBS:-2}" -I{} bash -c 'run_case {} > "$T/{}.result" 2>&1'
 rc=0
 for c in "${cases[@]}"; do cat "$T/$c.result"; grep -q "^\(FAIL\)" "$T/$c.result" && rc=1; done
 [ -z "$ORACLE_TMP" ] && rm -rf "$T"
