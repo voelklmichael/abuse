@@ -79,3 +79,33 @@ pub struct view {
 
 layout_check!(abuse_layout_view, view,
     [suggest, cx1, cy1, cx2, cy2, god, weapons, current_weapon, focus, pointer_x, pointer_y, ambient, pan_x, last_type, tkills, next]);
+
+/// objects.hpp: class object_node { game_object *me; object_node *next; } (view.c keeps its own
+/// minimal mirror; the game_object itself is only used through pointers / trampolines).
+#[repr(C)]
+pub struct view_object_node {
+    pub me: *mut c_void,
+    pub next: *mut view_object_node,
+}
+
+/// level.hpp: class area_controller { long x,y,w,h,active, ambient,view_xoff,view_yoff,
+/// ambient_speed,view_xoff_speed,view_yoff_speed; area_controller *next; }
+#[repr(C)]
+pub struct view_area_controller {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub active: i32,
+    pub ambient: i32,
+    pub view_xoff: i32,
+    pub view_yoff: i32,
+    pub ambient_speed: i32,
+    pub view_xoff_speed: i32,
+    pub view_yoff_speed: i32,
+    pub next: *mut view_area_controller,
+}
+
+layout_check!(abuse_layout_view_object_node, view_object_node, [me, next]);
+layout_check!(abuse_layout_view_area_controller, view_area_controller,
+    [ambient, view_xoff, view_yoff, ambient_speed, view_xoff_speed, view_yoff_speed, next]);
