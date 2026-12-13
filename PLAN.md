@@ -236,6 +236,25 @@ Generate the graph with `nm` over every `.o` (`tools/depgraph`), then port in to
 
 **Exit criterion:** `cargo build` produces a playable binary with no C/C++ in the tree, and the whole oracle corpus matches the C++ goldens bit for bit.
 
+### Step 4 status and staged plan (session 2026-12-14, branch `step4` from `integ` f37335f)
+
+**Starting state (verified by running):** `make -C build -j8 oracle-rs PORTS="$(tr -s '\n ' ' ' < abuse-rs/PORTS_DONE)"` builds, abi-check ok, oracle 32/32 (73 s). Still C++ in the linked headless binary: `src/dev.c` (editor, 3,658 lines; the game calls `dev_cont` in every run), `src/hl_trace.c` (oracle trace writer, 94 lines), `src/hl_selftest.c` and the `hl_selftest_*.c` drivers, and the 56 `shim/*.cc` (1,693 lines) plus `shim/common/tramp_*.cc` and `layout_*.cc` (847 lines). `main` is already Rust (`game.rs`, `#[export_name = "main"]`). Counts: 1,052 `export_name`, 112 `extern "C" {` blocks, 1,446 `link_name`.
+
+Every stage below must leave a build that passes the oracle (32/32 against the frozen goldens, never regenerated) and, while the C++ harness still links, `tools/selftest.sh` identical. Each green stage is one commit.
+
+1. **4.1 `hl_trace` in Rust.** Port `hl_trace.c` to `ports/hl_trace.rs`. Gate: oracle 32/32, selftest identical.
+2. **4.2 `dev.c` without the editor.** Port the paths the game runs outside edit mode (`dev_controll` construction and `load_stuff`, `dev_init` option parsing, `dev_console`/`dev_term`, the F2/F3/F5 keys, `ok_to_scroll`, `need_arrows`, `need_plus_minus`, `set_state`, `dev_draw` with `EDIT_MODE` off, the globals `dev_cont`, `dev_console`, `disable_autolight`, `scale_mult/div`, `small_render`, `sshot_fcount`, `symbol_str`). Editor-only paths (`EDIT_MODE`, `pal_win`, the lisp `edit.lsp` load, the object/light/area/AI windows, `dev_menu`, `do_command` editor verbs) are stubbed: `-edit` prints the existing `no_edit` message and is not accepted, so `EDIT_MODE` is never set. Gate: oracle, selftest identical.
+3. **4.3 Rust binary.** The crate gets `src/main.rs` (`fn main` calls `game_main`, which is no longer exported); the library builds as `rlib` + `staticlib`. The C++ headless link gets a one-line `shim/main.cc` that calls the Rust entry. Gate: oracle green with the C++ link, and oracle green with `BIN=` the cargo-built binary.
+4. **4.4 Frozen layouts.** Generate `src/layout_frozen.rs` once from the C++ layout tables (`tools/freeze-layout`, output committed). `layout_check!` compares against the frozen constants instead of the C++ `extern static`. `cargo test` checks every mirror. Gate: oracle, selftest identical.
+5. **4.5 Shims to Rust.** Per class, the constructors, destructors, vtables (`#[repr(C)]` struct with `fn` pointers, one static per class), `new`/`delete` (`jmalloc`/`jfree`), and the header inline accessors that the shims and trampolines provide are rewritten in Rust. Rust callers switch to the direct Rust function. **The differential selftest stops working at the first commit that removes a shim that the C++ harness links against; that point is recorded in this section when it happens.** The oracle stays green throughout.
+6. **4.6 Ordinary paths.** Remove every `#[export_name]` and every `extern "C"` block that declares a game symbol; calls become `crate::ports::<file>::<name>` (or `crate::types`). The C library declarations stay in one module (`src/sys.rs`). Mechanical, done with a script, checked by the build and the oracle.
+7. **4.7 No C++ in the Rust build.** `build.rs` does not use `cc`; `cargo build` must succeed with `g++` removed from `PATH`. The C++ baseline stays in `build/` as the golden generator (frozen goldens are not regenerated).
+8. **4.8 Oracle as a Rust test.** `abuse-rs/tests/oracle.rs` runs `cargo test --release oracle`: it runs the cargo-built binary on every `oracle/cases/*.script` and compares the output byte-for-byte with `oracle/golden/*.trace.gz` (gzip via `std::process::Command`).
+9. **4.9 SDL2 frontend.** `video`/`event`/`mouse`/`sound`/`timing` get a second backend (SDL2, `sdl2-sys` 0.38 linked to the i386 `libSDL2-2.0.so.0` by path). Selection at run time: headless is the default (oracle, selftests); `--sdl` or no `-headless` picks SDL2. Gate: oracle still green; SDL2 run smoke-tested with `SDL_VIDEODRIVER=dummy` for a bounded number of frames.
+10. **4.10 Close-out.** Update this section, record what is verified by running and what only by reading, remove the dead C++ build options that no longer apply, and keep `build/` as the baseline golden generator.
+
+**Exit criterion** (from above): `cargo build` produces a playable binary, the oracle corpus matches the frozen goldens byte for byte, and no C/C++ is compiled by the Rust build.
+
 ---
 
 ## Risks and mitigations
