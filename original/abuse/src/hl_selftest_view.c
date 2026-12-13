@@ -750,6 +750,17 @@ ST_TEST(view_draw)
     }
     delete v;
   }
+  // no weapons: draw_health is a no-op even for amount 0 (focus NULL draws health 0)
+  total_weapons = 0;
+  for (int k = 0; k < 2; k++)
+  {
+    local_client_number = 0;
+    view *v = vw_newview(k ? go : NULL, NULL, 0);
+    v->draw_hp();
+    v->draw_character_damage();
+    vw_obs("nw", v);
+    delete v;
+  }
   delete fake;
   vw_free_obj(go);
   vw_restore();
