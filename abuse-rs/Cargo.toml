@@ -6,7 +6,11 @@ build = "build.rs"
 
 [lib]
 name = "abuse_rs"
-crate-type = ["staticlib"]
+crate-type = ["rlib", "staticlib"]
+
+[[bin]]
+name = "abuse"
+path = "src/main.rs"
 
 # No features: build.rs reads ABUSE_PORTS (set by build/Makefile PORTS=...) and
 # includes src/ports/<name>.rs for each.  See CONVENTIONS.md.

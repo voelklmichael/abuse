@@ -89,7 +89,7 @@ CXXFLAGS += --coverage -DHL_COVERAGE
 LDLIBS   += --coverage
 endif
 
-.PHONY: selftest oracle-rs headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
+.PHONY: selftest oracle-rs oracle-cargo headless-cargo headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
 all: $(OUT)/abuse.x11
 
 headless:
@@ -147,7 +147,7 @@ $(OUT)/libwinman_x11.a: $(X11_OBJS) $(OUT)/ports.stamp
 # FORCE: cargo decides whether the Rust staticlib is stale
 $(RSLIB): FORCE
 	ABUSE_PORTS="$(PORTS)" cargo build --release --target i686-unknown-linux-gnu \
-	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --lib
 FORCE:
 
 SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
@@ -167,6 +167,24 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 $(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_DEP)
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) $(if $(PORTS),,-Wl,--allow-multiple-definition) \
 	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
+
+# the cargo-built bin (PLAN.md 4.3): rustc links the Rust library with the C/C++ objects of the mixed link
+CARGO_BIN := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/abuse
+CARGO_LINK_LIBS := -no-pie -lstdc++ -ldl -lpthread -lm
+ifneq ($(COV),)
+CARGO_LINK_LIBS += --coverage
+endif
+headless-cargo:
+	$(MAKE) BACKEND=headless OPT=-O2 PORTS="$(PORTS)" $(CARGO_BIN)
+$(CARGO_BIN): FORCE $(GAME_OBJS) $(SHIM_OBJS) $(OUT)/libimlib.a $(RSLIB)
+	ABUSE_PORTS="$(PORTS)" ABUSE_LINK_OBJS="-Wl,--start-group $(GAME_OBJS) $(filter-out %/main.o,$(SHIM_OBJS)) $(OUT)/libimlib.a $(RSLIB) -Wl,--end-group" \
+	  ABUSE_LINK_LIBS="$(CARGO_LINK_LIBS)" cargo build --release --target i686-unknown-linux-gnu \
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --bin abuse
+
+# the same oracle corpus, against the cargo-built bin
+oracle-cargo: headless-cargo $(ORACLE_DIFF)
+	$(ROOT)/tools/abi-check $(PORTS)
+	BIN=$(CARGO_BIN) $(ROOT)/oracle/run.sh
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
