@@ -1,8 +1,7 @@
-//! extend.hpp: class simple_object (no virtuals, so no vptr). game_object, light_source,
-//! view and morph_char are only used through pointers here (opaque).
+//! extend.hpp: class simple_object (no virtuals, so no vptr), objects.hpp: class game_object (derives from
+//! simple_object, no virtuals). light_source, view and morph_char are only used through pointers here (opaque).
 #![allow(non_snake_case, non_camel_case_types, dead_code)]
 
-pub enum game_object {}
 pub enum light_source {}
 pub enum view {}
 pub enum morph_char {}
@@ -59,3 +58,22 @@ layout_check!(
         direction, active, otype, state, current_frame
     ]
 );
+
+/// objects.hpp: class game_object : public simple_object (the base is the first member; simple_object
+/// has no tail padding that a 4-aligned member could reuse, checked by the layout table).
+#[repr(C)]
+pub struct game_object {
+    pub base: simple_object,
+    pub next: *mut game_object,
+    pub next_active: *mut game_object,
+    pub lvars: *mut i32,
+}
+layout_check!(abuse_layout_game_object, game_object, [next, next_active, lvars]);
+
+/// objects.hpp: class object_node { game_object *me; object_node *next; }
+#[repr(C)]
+pub struct object_node {
+    pub me: *mut game_object,
+    pub next: *mut object_node,
+}
+layout_check!(abuse_layout_object_node, object_node, [me, next]);
