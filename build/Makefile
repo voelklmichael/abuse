@@ -123,6 +123,7 @@ headless-O2:
 # run the oracle against the mixed C++/Rust binary, after checking the ABI
 oracle-rs: headless-O2 headless-rs $(ORACLE_DIFF)
 	$(ROOT)/tools/abi-check $(PORTS)
+	$(ROOT)/tools/freeze-layout --check
 	BIN=$(ROOT)/build/out.headless-O2-rs/abuse.headless $(ROOT)/oracle/run.sh
 
 selftest:
