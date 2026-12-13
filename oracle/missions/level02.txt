@@ -1,5 +1,6 @@
 # Level 2 walkthrough (hand-written).  Object indices are from oracle/levels/raw/level02.spe.txt.
 # Steps: use|touch IDX [at COL ROW] | goto COL ROW | hold KEY[,KEY]|NONE TICKS | fire SX SY TICKS | exit
+stand             # option: stop and shoot approaching enemies
 use 28            # SWITCH_ONCE up the ladder from the spawn: opens the two doors in the first corridor
 touch 77          # sensor at the top of the elevator shaft (ride the platform at (21,49) up)
 use 32            # SWITCH_ONCE far up-left; with #77 satisfies GATE_AND #78 -> door #6 opens
@@ -7,8 +8,13 @@ goto 33 66        # room at the bottom of the (33,53..61) ladder
 hold JK_UP 52     # climb to the top of the shaft; passes sensor #264 on the way
 hold JK_DOWN 2    # action key on the ladder top: fires SWITCH_ONCE #15 (confirmed: state flips)
 hold NONE 40      # the delay-gate chain (#262/#260) opens hatch #259 and doors #13/#14
-hold JK_DOWN 60   # climb back down
+fire auto 20 JK_DOWN
+fire auto 60 JK_DOWN
+fire auto 60
 # --- TODO from here: reach the chamber at the bottom-left (rows 80-91) and the exit (3,58).
 # Unexplored: floor doors #9/#16 at (37..38,66) (GATE_XOR #198 of #254 and #15), TELE2 #279,
 # doors #13/#14 at (35,61)/(32,61), save-station door #12 at (11,84).
+hold JK_RIGHT 14
+hold JK_RIGHT 14
+hold NONE 60
 exit

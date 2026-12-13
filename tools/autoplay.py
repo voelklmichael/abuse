@@ -342,6 +342,7 @@ def main():
         return best[1] if best else None
 
     mission = []
+    STAND = False
     mpath = a.mission or os.path.join(ROOT, "oracle", "missions", "level%02d.txt" % a.level)
     if os.path.exists(mpath) and a.mission != "none":
         for ln in open(mpath):
@@ -354,10 +355,14 @@ def main():
                 mission.append((idx, cell))
             elif t[0] == "hold":                       # hold KEY[,KEY] TICKS
                 mission.append(("act", {"keys": t[1].split(","), "ticks": int(t[2]), "mouse": None}))
+            elif t[0] == "fire" and t[1] == "auto":    # fire auto TICKS [KEY,KEY]: aim at the nearest enemy
+                mission.append(("act", {"keys": t[3].split(",") if len(t) > 3 else [], "ticks": int(t[2]), "mouse": "auto"}))
             elif t[0] == "fire":                       # fire SX SY TICKS [KEY,KEY]  (screen coords 0..319,0..199)
                 mission.append(("act", {"keys": t[4].split(",") if len(t) > 4 else [], "ticks": int(t[3]), "mouse": (int(t[1]), int(t[2]))}))
             elif t[0] == "goto":                       # walk to a ground cell: goto COL ROW
                 mission.append((-1 - len(mission), (int(t[1]), int(t[2]))))
+            elif t[0] == "stand":                      # option: stop and shoot enemies in the same row instead of walking into them
+                STAND = True
             elif t[0] == "exit":
                 break
         print("mission %s: %d steps" % (mpath, len(mission)))
@@ -444,12 +449,21 @@ def main():
                 hdown(abs(dx) <= 10 and not moving and (st["unit"] - t0) % 12 < 4)
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
+        if os.environ.get('AP_HP') and 410<=st['unit']<=640 and st['unit']%30==0: print('HP',st['unit'],px,py,hp,[(o['name'],o['x'],o['y'],o['hp']) for o in st['objs'] if o['hurtable'] and abs(o['x']-px)<250 and abs(o['y']-py)<150][:6])
         if act:
             if os.environ.get("AP_DBG5"):
-                print("DBG5", st["unit"], px, py, sorted(act["keys"]), [(o["name"], o["x"], o["y"], o["ai"], o["state"]) for o in st["objs"] if o["name"].startswith(("SWITCH", "SENSOR", "TRAP", "SWITCH_DOOR")) and abs(o["x"] - px) < 80 and abs(o["y"] - py) < 80])
+                print("DBG5", st["unit"], px, py, sorted(act["keys"]), [(o["name"], o["x"], o["y"], o["ai"], o["state"]) for o in st["objs"] if (o["name"].startswith(("SWITCH", "SENSOR", "TRAP", "SWITCH_DOOR")) or os.environ.get("AP_DBG5") == "2") and abs(o["x"] - px) < 200 and abs(o["y"] - py) < 150], st.get("hp"))
             for k in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"):
                 hold(k, k in act["keys"])
-            if act["mouse"]: g.mouse_to(act["mouse"][0], act["mouse"][1], 1)
+            if act["mouse"] == "auto":
+                best, bd = None, 9999
+                for o in st["objs"]:
+                    if o["hurtable"] and o["hp"] > 0 and not o["name"].startswith(("RESTART", "SWITCH", "HIDDEN", "DEATH")):
+                        dd = abs(o["x"] - px) + abs(o["y"] - py)
+                        if dd < bd: bd, best = dd, o
+                if best: g.mouse_to(best["x"] - st["vx"], best["y"] - st["vy"] - 8, 1)
+                else: g.mouse_to(160, 100, 0)
+            elif act["mouse"]: g.mouse_to(act["mouse"][0], act["mouse"][1], 1)
             else: g.mouse_to(160, 100, 0)
             act["ticks"] -= 1
             if act["ticks"] <= 0:
@@ -466,7 +480,7 @@ def main():
             path = None
             if mcell: swcell[midx] = mcell
             elif midx not in swcell: swcell[midx] = lv.switch_cell(detour)
-            print("unit %d mission step -> %s#%d @(%d,%d) cell %s" % (st["unit"], detour["name"], midx, detour["x"], detour["y"], swcell[midx]))
+            print("unit %d hp=%d mission step -> %s#%d @(%d,%d) cell %s" % (st["unit"], hp, detour["name"], midx, detour["x"], detour["y"], swcell[midx]))
         at_goal = detour is not None and cur == swcell.get(detour["idx"])
         if path == [] and not at_goal and press_left == 0 and standing and n - last_plan >= 5:
             fail_streak += 1; path = None                      # retry the plan every few ticks
@@ -552,6 +566,10 @@ def main():
         near_use = any(o["name"].startswith(("SWITCH", "LEVER", "TELE", "TP_DOOR", "LIFT", "SMART_PLAT")) and abs(o["x"] - px) < 40 and abs(o["y"] - py) < 40 for o in st["objs"])
         hdown(bool(use_now or (near_use and n % 10 < 3)))
         if tgt and td < 300:
+            stand_cnt = globals().get("_sc", 0) + 1; globals()["_sc"] = stand_cnt % 220
+            if STAND and td < 260 and abs(tgt["y"] - py) < 40 and stand_cnt < 110:
+                for k in ("JK_RIGHT", "JK_LEFT", "JK_UP"): hold(k, False)       # stand and shoot
+                stuck = 0
             g.mouse_to(tgt["x"] - st["vx"], tgt["y"] - st["vy"] - 8, 1)
         else:
             g.mouse_to(160 + (40 if "JK_RIGHT" in g.held else -40), 100, 0)

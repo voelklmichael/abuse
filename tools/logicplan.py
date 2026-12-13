@@ -24,7 +24,7 @@ TOGGLE = re.compile(r"SWITCH(_DELAY|_BALL|_MOVER|_DIMMER)?$")
 SENSOR_DX, SENSOR_DY = 70, 60                # more generous than the 50x30 box: optimistic
 
 
-FLOOR_DOORS = {2: {9, 16}}      # doors lying in the floor (open = hole); found by inspection
+FLOOR_DOORS = {}      # doors lying in the floor (open = hole); found by inspection
 FLOORS=set('S=/'); SOLIDS=set('S=')
 
 class Net:
