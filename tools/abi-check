@@ -12,7 +12,9 @@ for f in "$@"; do
   [ -f "$o" ] || { echo "no baseline object for $f (build make headless-O2)"; rc=1; continue; }
   want=$(nm --defined-only "$o" | awk '$2 ~ /^[TDBRV]$/ {print $3}' | grep -v '^__x86\.' | sort -u)
   have=$(nm --defined-only "$RS" "$ROOT"/build/out.headless-O2-rs/shim/common/*.o "$ROOT"/build/out.headless-O2-rs/shim/$f.o 2>/dev/null | awk '$2 ~ /^[TDBRV]$/ {print $3}' | sort -u)
-  missing=$(comm -23 <(echo "$want") <(echo "$have"))
+  # symbols the original defines that the port deliberately does not (see abuse-rs/abi-exempt)
+  exempt=$(awk -v f="$f" '$1==f {print $2}' "$ROOT/abuse-rs/abi-exempt" 2>/dev/null | sort -u)
+  missing=$(comm -23 <(echo "$want") <(echo "$have") | grep -vxF "${exempt:-__none__}")
   if [ -n "$missing" ]; then echo "abi-check $f: MISSING in Rust:"; echo "$missing" | sed 's/^/    /'; rc=1
   else echo "abi-check $f: ok ($(echo "$want" | wc -l) symbols)"; fi
 done
