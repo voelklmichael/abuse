@@ -341,6 +341,7 @@ def main():
                 best = (key, o)
         return best[1] if best else None
 
+    TRACK = open(os.environ["AP_TRACK"], "w") if os.environ.get("AP_TRACK") else None
     mission = []
     STAND = False
     mpath = a.mission or os.path.join(ROOT, "oracle", "missions", "level%02d.txt" % a.level)
@@ -393,6 +394,7 @@ def main():
         if st["state"] != 0 or "px" not in st:
             g.go(); st = g.status(); continue
         px, py, hp = st["px"], st["py"], st["hp"]
+        if TRACK: TRACK.write("%d %d %d %d\n" % (st["unit"], px, py, hp))
         last_info = (st["unit"], px, py, hp, st["lvl"], [(o["name"], o["x"], o["y"]) for o in st["objs"][:8]])
         if hp <= 0:
             deaths += 1; path = None

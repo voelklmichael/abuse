@@ -48,6 +48,7 @@ def main():
     ap.add_argument("level", type=int)
     ap.add_argument("--crop", nargs=4, type=int, metavar=("C0", "R0", "C1", "R1"))
     ap.add_argument("--out")
+    ap.add_argument("--route", help="track file (unit px py hp per line, from AP_TRACK=... autoplay.py): draw the walked route")
     ap.add_argument("--scale", type=float, default=1.0)
     a = ap.parse_args()
     lv = Level(a.level)
@@ -97,6 +98,26 @@ def main():
         if kind(o["name"]) == "health":
             x, y = o["x"] / TW, o["y"] / TH
             if c0 <= x <= c1 and r0 <= y <= r1: ax.scatter([x], [y], c="#e377c2", marker="+", s=14 * a.scale, zorder=4)
+    if a.route:
+        import numpy as np
+        pts = [tuple(map(int, l.split())) for l in open(a.route) if l.strip()]
+        cmap = plt.get_cmap("plasma")
+        n = len(pts)
+        for i in range(1, n):
+            (u0, x0, y0, h0), (u1, x1, y1, h1) = pts[i - 1], pts[i]
+            jump = abs(x1 - x0) + abs(y1 - y0) > 150          # teleport / death
+            if (x0, y0) == (x1, y1): continue
+            ax.plot([x0 / TW, x1 / TW], [(y0 - 8) / TH, (y1 - 8) / TH], color=cmap(i / n), lw=1.6 if not jump else 0.8,
+                    ls="--" if jump else "-", alpha=0.95, zorder=7)
+        last = None
+        for i, (u, x, y, h) in enumerate(pts):
+            if u % 250 < 1 and (last is None or u - last >= 200):
+                ax.text(x / TW + .3, (y - 8) / TH + .9, "t%d" % u, fontsize=5 * a.scale, color="#fff", zorder=8,
+                        bbox=dict(fc="#000", ec="none", alpha=.5, pad=.5)); last = u
+        u, x, y, h = pts[-1]
+        ax.scatter([x / TW], [(y - 8) / TH], c="#ffffff", marker="o", s=60 * a.scale, zorder=9, edgecolors="#000")
+        ax.annotate("route ends here (t%d)" % u, (x / TW, (y - 8) / TH), (x / TW - 14, (y - 8) / TH - 6), color="#fff",
+                    fontsize=7 * a.scale, arrowprops=dict(color="#fff", arrowstyle="->"), zorder=9)
     ax.set_xlim(c0, c1); ax.set_ylim(r1, r0); ax.set_aspect("equal")
     ax.set_facecolor("#101018"); fig.patch.set_facecolor("#101018")
     ax.tick_params(colors="#999", labelsize=6 * a.scale)
