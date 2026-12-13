@@ -94,3 +94,4 @@ A looping selftest once wrote a 50 GB `cpp.out` and filled the root disk, which 
 - Use a bounded loop in new selftests (fixed iteration counts, no `while(1)`/reading until EOF on interactive input), and test a new `hl_selftest_<name>.c` alone first: `tools/selftest.sh <group>`.
 - Do not leave build output behind: when your port is merged, the integrator removes the worktree (`git worktree remove --force`), including its `abuse-rs/target` and `build/out.*`.
 - If a run is killed by the guard (exit 124 = timeout, 153 = file size cap), treat it as a bug in your test or port and report it. Do not raise the limits.
+- **Lisp tests and `lbreak`:** in headless, any Lisp error enters the Break loop (`lisp.c:112-116`), whose `dgets` never ends on EOF and floods stdout until the guard cap. Every selftest that evaluates Lisp must install a `dgets` hook that `exit(3)`s with a marker (see `hl_selftest_lisp.c`), use only well-typed, bounded programs, and never read stdin.
