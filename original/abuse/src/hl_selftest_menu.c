@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 #include <new>
 #include "hl_selftest.hpp"
+#define class struct      // cache_list::list/total are private: the fixture forgets the icon files
 #include "jwindow.hpp"
 #include "event.hpp"
 #include "fonts.hpp"
@@ -45,6 +46,7 @@
 #include "menu.hpp"
 #include "loader2.hpp"
 #include "cache.hpp"
+#include "specache.hpp"
 
 // lisp (lisp.c / clisp.c) entry points used to build menu arguments; no header is included for them
 void lisp_init(long, long);
@@ -68,7 +70,7 @@ static void mn_dget(char *buf, int size)
 extern void *l_difficulty, *l_extreme, *l_hard, *l_easy, *l_medium, *l_undefined;
 extern int current_space;
 extern void *prot;                 // netcfg.c: net_protocol *prot (type not visible here)
-extern int c_normal;
+extern int c_normal, c_target;     // cursor cache ids (loader2.c): set by earlier groups, so pinned here
 extern int title_screen;
 extern int registered;
 extern int sound_avail;
@@ -165,6 +167,29 @@ static void mn_write_fixtures(void)
   }
   mn_write_spec("art/icons.spe",36,mn_icon_names);
   mn_write_spec("art/frame.spe",8,mn_frame_names);
+}
+
+// Global state left by earlier groups (loadgame writes its own art/icons.spe and registers its icons in cash; sd_cache
+// keys spec directories by file name): forget every entry of the icon files so that this group's fixture is the one
+// read. Only this group's own registrations are kept by the cache: the file handles of the earlier group are dropped. Entries are freed as cache_list::unreg frees them, but without its file_number 0 test (the first file of the
+// process is number 0 and unreg would treat the entry as free).
+static void mn_forget_files(void)
+{
+  const char *names[]={"art/icons.spe","art/frame.spe"};
+  for (int k=0;k<2;k++)
+  {
+    int fn=crc_man.get_filenumber((char *)names[k]);
+    for (long i=0;i<cash.total;i++)
+      if (cash.list[i].file_number==fn)
+      {
+        cash.unmalloc(&cash.list[i]);
+        cash.list[i].file_number=-1;
+      }
+  }
+  // cache_list keeps the open file of the last locate() (last_file, fp, last_dir, last_offset): without this reset the
+  // next access of an icon would seek in the old file (an unlinked or rewritten one) instead of the fixture
+  cash.last_file=-1;
+  sd_cache.clear();
 }
 
 // the border tile game::draw paints: a registered image of the icon file
@@ -307,7 +332,7 @@ ST_TEST(menu)
   jwindow *s_vw=volume_window;
   void *s_cd=current_demo;
   int s_border=border_tile, s_title=title_screen, s_reg=registered, s_sfx=sfx_volume, s_mus=music_volume;
-  int s_snd=sound_avail, s_cn=c_normal, s_space=current_space;
+  int s_snd=sound_avail, s_cn=c_normal, s_ct_id=c_target, s_space=current_space;
   level *s_level=current_level;
   song *s_song=current_song;
   void *s_prot=prot;
@@ -336,6 +361,7 @@ ST_TEST(menu)
                                "ic_networking","ic_sell","ic_quit","ic_return","ic_load",NULL};
     for (int i=0;keys[i];i++) set_symbol_value(make_find_symbol((char *)keys[i]),mn_str(keys[i]));
   }
+  mn_forget_files();
   mn_write_fixtures();
 
   // ================= tint_area / darken_area / dark_wiget =================
@@ -471,6 +497,10 @@ ST_TEST(menu)
   the_game=g;
   // border_tile: a registered image (game::draw draws it); the status bar of a zeroed game draws nothing
   border_tile=mn_border_tile();
+  // the cursor ids are the border tile too (game::set_state and the menu copy cash.img(c_normal/c_target) as the mouse
+  // shape); an earlier group may have left them at ids of its own, which this group has forgotten
+  c_normal=border_tile;
+  c_target=border_tile;
   g->state=3;                      // not RUN_STATE: main_menu keeps going until ID_RETURN
 
   // ================= create_volume_window through menu_handler(ID_VOLUME) =================
@@ -584,6 +614,7 @@ ST_TEST(menu)
 
   // ---- restore ----
   mn_drain();
+  mn_forget_files();
   screen=s_screen;
   eh=s_eh;
   pal=s_pal;
@@ -593,7 +624,7 @@ ST_TEST(menu)
   volume_window=s_vw;
   current_demo=s_cd;
   border_tile=s_border; title_screen=s_title; registered=s_reg; sfx_volume=s_sfx; music_volume=s_mus;
-  sound_avail=s_snd; c_normal=s_cn; current_space=s_space;
+  sound_avail=s_snd; c_normal=s_cn; c_target=s_ct_id; current_space=s_space;
   current_level=s_level; current_song=s_song; prot=s_prot; main_net_cfg=s_net; player_list=s_pl;
   set_symbol_value(l_difficulty,s_diff);
   xres=s_xres; yres=s_yres;

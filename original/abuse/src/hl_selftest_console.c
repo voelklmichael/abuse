@@ -146,6 +146,10 @@ ST_TEST(console)
     }
     delete sh;
     st_bytes("console.root",scr->scan_line(0),CS_SW*CS_SH);
+    // free this round's objects (the window manager, its windows and its event handler go with it; the global
+    // eh must not point at the object being deleted)
+    eh=saved_eh;
+    delete wm; delete f; delete letters; delete scr; delete pal;
   }
   xres=saved_xres; yres=saved_yres; eh=saved_eh;
 }
