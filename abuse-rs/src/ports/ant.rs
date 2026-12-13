@@ -477,8 +477,9 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                     } else if absdiff(gx(o), gx(b)) > 140 && ant_congestion(o) == 0 {
                         abuse_ant_set_aistate(o, ANT_JUMP);
                     } else {
+                        // ant.c:266 re-reads o->direction live (next_picture() may run a Lisp hook that changes it)
                         let speed = get_ability(abuse_ant_otype(o) as i32, RUN_TOP_SPEED);
-                        let xm: i32 = if dir > 0 { speed } else { speed.wrapping_neg() };
+                        let xm: i32 = if *abuse_ant_direction(o) > 0 { speed } else { speed.wrapping_neg() };
                         let mut ym: i32 = 0;
                         let mut new_xm: i32 = xm;
                         if abuse_ant_state(o) != RUNNING_STATE {
@@ -500,7 +501,8 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                                 *abuse_ant_x(o) = gx(o).wrapping_add(new_xm);
                                 *abuse_ant_y(o) = gy(o).wrapping_add(ym);
                             } else {
-                                *abuse_ant_direction(o) = 0i32.wrapping_sub(dir) as i8;
+                                // ant.c:287 `o->direction=0-o->direction` (live read)
+                                *abuse_ant_direction(o) = 0i32.wrapping_sub(*abuse_ant_direction(o) as i32) as i8;
                                 abuse_ant_set_aistate(o, ANT_JUMP);
                             }
                         } else {
