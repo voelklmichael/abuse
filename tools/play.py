@@ -92,6 +92,24 @@ class Game:
         self.held = set()
         self.mouse = (0, 0, 0)
 
+    def fork(self):
+        """A second game in exactly this state (headless "fork" command).  It records its own events
+        on top of these; its trace is not written, so verify() is for the original only."""
+        import copy
+        d = tempfile.mkdtemp(prefix="fork-", dir=self.tmp)
+        cmd, st = os.path.join(d, "cmd"), os.path.join(d, "status")
+        os.mkfifo(cmd); os.mkfifo(st)
+        self._send("fork %s %s" % (cmd, st)); self.wf.flush()
+        g = copy.copy(self)
+        g.wf = open(cmd, "w"); g.rf = open(st, "r")      # each open waits for the copy's end
+        g.p, g.events, g.held = None, list(self.events), set(self.held)
+        shutil.rmtree(d)
+        return g
+
+    def warp(self, x, y):
+        """Test aid: move the player at the next go().  Not recorded, so the script will not replay it."""
+        self._send("warp %d %d" % (x, y))
+
     # ---- protocol ----
     def status(self):
         """Wait for the next game-step status line (None if the game ended)."""
@@ -131,13 +149,23 @@ class Game:
         self.events.append((self.cur["unit"], "mouse %d %d buttons=%d" % (x, y, buttons)))
 
     def go(self):
-        self._send("go"); self.wf.flush()
+        try:
+            self._send("go"); self.wf.flush()
+        except BrokenPipeError:            # the game is gone: status() reports it
+            pass
 
     def close(self):
         try:
             self._send("quit"); self.wf.flush()
         except Exception:
             pass
+        if self.p is None:                 # a fork: nothing to wait for
+            for f in (self.wf, self.rf):
+                try:
+                    f.close()
+                except OSError:
+                    pass
+            return
         try:
             self.p.wait(timeout=10)
         except Exception:

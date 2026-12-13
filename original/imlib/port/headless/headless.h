@@ -20,6 +20,7 @@ int  hl_script_next_event(struct event &ev);   // fills ev, returns 1 if one was
 void hl_trace_line(const char *line);   // raw line into the trace
 int hl_live_active();
 void hl_live_sync(const char *status);  // -live: status out, commands in
+int hl_live_warp(int *x, int *y);        // the driver asked to move the player: 1 and the spot
 void hl_trace_step();                   // game side (abuse/src/hl_trace.c)
 void hl_trace_sound(const char *what, const char *name, int a, int b, int c);
 

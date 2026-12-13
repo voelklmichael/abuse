@@ -14,6 +14,9 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/stat.h>
 #include "system.h"
 #include "image.hpp"
 #include "palette.hpp"
@@ -224,6 +227,64 @@ static void maybe_dump()
 
 int hl_live_active() { return live; }
 
+// "fork CMD STATUS": the game copies itself, so a driver can try several inputs from one state
+// without replaying up to it (tools/runplan.py).  The copy talks over the two named pipes.
+// A forked process shares its parent's file offsets, so every open file is replaced first:
+// read-only files are opened again, read/write ones copied, write-only ones (trace) dropped.
+static void own_files()
+{
+  int fds[256],n=0;
+  DIR *d=opendir("/proc/self/fd");
+  if (!d) _exit(1);
+  while (struct dirent *e=readdir(d))
+    if (e->d_name[0]!='.' && atoi(e->d_name)!=dirfd(d) && n<256) fds[n++]=atoi(e->d_name);
+  closedir(d);
+  for (int i=0;i<n;i++)
+  {
+    struct stat sb;
+    int fd=fds[i];
+    if (fstat(fd,&sb) || !S_ISREG(sb.st_mode)) continue;
+    int mode=fcntl(fd,F_GETFL)&O_ACCMODE;
+    long pos=lseek(fd,0,SEEK_CUR);
+    int own;
+    if (mode==O_WRONLY) own=open("/dev/null",O_WRONLY);
+    else if (mode==O_RDONLY)
+    { char name[64]; sprintf(name,"/proc/self/fd/%d",fd); own=open(name,O_RDONLY); }
+    else
+    {
+      FILE *t=tmpfile();
+      own=t ? dup(fileno(t)) : -1;
+      char buf[65536]; long at=0,k;
+      while (own>=0 && (k=pread(fd,buf,sizeof(buf),at))>0)
+      { if (write(own,buf,k)!=k) _exit(1); at+=k; }
+      if (t) fclose(t);
+    }
+    if (own<0) _exit(1);
+    if (mode!=O_WRONLY) lseek(own,pos,SEEK_SET);
+    dup2(own,fd); close(own);
+  }
+}
+
+static void fork_live(const char *cmd, const char *status)
+{
+  fflush(NULL);
+  signal(SIGCHLD,SIG_IGN);              // copies are reaped by the kernel
+  if (fork()) return;
+  trace_fp=NULL;
+  close(fileno(live_in)); close(fileno(live_out));
+  own_files();
+  live_in=fopen(cmd,"r"); live_out=fopen(status,"w");
+  if (!live_in || !live_out) _exit(1);
+}
+
+static int warp_x,warp_y,warp_set=0;
+int hl_live_warp(int *x, int *y)
+{
+  if (!warp_set) return 0;
+  *x=warp_x; *y=warp_y; warp_set=0;
+  return 1;
+}
+
 // Called once per game step with a status line; returns when the driver says "go".
 void hl_live_sync(const char *status)
 {
@@ -238,6 +299,8 @@ void hl_live_sync(const char *status)
     if (!strncmp(line,"quit",4)) hl_exit();
     char a[32]="",b[64]="",c[64]="",d[64]="";
     int n=sscanf(line,"%31s %63s %63s %63s",a,b,c,d);
+    if (!strcmp(a,"fork") && n>=3) { fork_live(b,c); continue; }
+    if (!strcmp(a,"warp") && n>=3) { warp_x=atoi(b); warp_y=atoi(c); warp_set=1; continue; }   // test aid
     if (lq_n>=4096) continue;
     sev e; e.frame=hl_clock_us/hl_frame_us+1; e.a=e.b=e.c=0;
     if (!strcmp(a,"key") && n>=3) { e.kind=!strcmp(b,"up")?1:0; e.a=parse_key(c); if (n>=4) e.frame+=atoi(d); }

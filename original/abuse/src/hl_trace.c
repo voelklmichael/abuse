@@ -202,5 +202,8 @@ void hl_trace_step()
       }
     }
     hl_live_sync(st);
+    int wx,wy;
+    if (hl_live_warp(&wx,&wy) && player_list && player_list->focus)
+    { player_list->focus->x=wx; player_list->focus->y=wy; }
   }
 }
