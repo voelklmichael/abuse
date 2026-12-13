@@ -166,7 +166,7 @@ extern "C" {
     static mut last_demo_mbut: i32;
     static mut last_demo_mx: i32;
     static mut last_demo_my: i32;
-    static mut music_volume: u8;
+    static mut music_volume: i32; // loader2.hpp: extern int music_volume
     static mut sound_avail: i32;
     static mut true_symbol: Ptr;
     #[link_name = "cash"] static mut CASH: u8;
@@ -1140,15 +1140,18 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             }
         }
         5 => {
+            // clisp.c:607 -- g++ -m32 evaluates the call arguments right to left: eval(CAR(args)) runs
+            // before current_object->x/y are read (review/clisp, hl_selftest_review_clisp.c)
+            let n = lnumber_value(eval(CAR(args)));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            let n = lnumber_value(eval(CAR(args)));
             new_lisp_pointer(lv_find_closest(current_level, x, y, n, cur()))
         }
         6 => {
+            // clisp.c:611 -- same right-to-left argument order as case 5
+            let n = lnumber_value(eval(CAR(args)));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            let n = lnumber_value(eval(CAR(args)));
             new_lisp_pointer(lv_find_xclosest(current_level, x, y, n, cur()))
         }
         7 => {
@@ -2940,8 +2943,8 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                     abuse_clisp_delete_song(current_song);
                 }
                 current_song = abuse_clisp_new_song(fnp);
-                song_play(current_song, music_volume);
-                dprintf(b"Playing %s at volume %d\n\0".as_ptr(), fnp, music_volume as i32);
+                song_play(current_song, music_volume as u8); // int -> unsigned char (clisp.c:2026)
+                dprintf(b"Playing %s at volume %d\n\0".as_ptr(), fnp, music_volume);
             }
             0
         }
