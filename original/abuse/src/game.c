@@ -1981,6 +1981,8 @@ void net_receive()
   }
 }
 
+long hl_rec_tick=0;      // game steps run so far (used by the X11 input recorder, ABUSE_RECORD)
+
 void game::step()
 {
   clear_tmp();
@@ -2022,6 +2024,10 @@ void game::step()
 	set_key_down(JK_ESC,0);
       }
       ambient_ramp=0;
+      hl_rec_tick++;
+      if (hl_rec_tick%15==0 && player_list && player_list->focus && getenv("ABUSE_RECORD"))     // checkpoint for replay verification
+      { static FILE *pf=NULL; if (!pf) { char n[512]; snprintf(n,sizeof(n),"%s.pos",getenv("ABUSE_RECORD")); pf=fopen(n,"w"); }
+        if (pf) { fprintf(pf,"%ld %d %d\n",hl_rec_tick,(int)player_list->focus->x,(int)player_list->focus->y); fflush(pf); } }
       view *v;
       for (v=first_view;v;v=v->next)
         v->update_scroll();

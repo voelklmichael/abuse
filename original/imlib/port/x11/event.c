@@ -20,6 +20,25 @@ extern int pixel_scale;
 
 int showkeys = 0;
 
+// Human-play recorder: with ABUSE_RECORD=<file> every key / mouse event is logged as a headless
+// script line "<tick> key down|up <code>" / "<tick> mouse x y buttons=b", where <tick> counts game
+// steps (hl_rec_tick, bumped by game::step).  tools/play-record.py turns it into an oracle case.
+extern long hl_rec_tick;
+static void hl_rec(event &ev)
+{
+  static FILE *f=NULL; static int init=0; static int lx=-1,ly=-1,lb=-1;
+  if (!init) { init=1; const char *p=getenv("ABUSE_RECORD"); if (p && *p) f=fopen(p,"w"); }
+  if (!f) return;
+  if (ev.type==EV_KEY || ev.type==EV_KEYRELEASE)
+    fprintf(f,"%ld key %s %d\n",hl_rec_tick,ev.type==EV_KEY?"down":"up",(int)ev.key);
+  else if (ev.type==EV_MOUSE_MOVE || ev.type==EV_MOUSE_BUTTON)
+  { if (ev.mouse_move.x==lx && ev.mouse_move.y==ly && ev.mouse_button==lb) return;
+    lx=ev.mouse_move.x; ly=ev.mouse_move.y; lb=ev.mouse_button;
+    fprintf(f,"%ld mouse %d %d buttons=%d\n",hl_rec_tick,lx,ly,lb); }
+  else return;
+  fflush(f);
+}
+
 void event_handler::flush_screen()
 {
   update_dirty(screen);
@@ -229,6 +248,7 @@ void event_handler::get_event(event &ev)
     }
     ewaiting=0;
   }
+  hl_rec(ev);
 }
 
 
