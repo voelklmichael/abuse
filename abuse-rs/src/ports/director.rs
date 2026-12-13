@@ -1,0 +1,322 @@
+//! abuse/src/director.c -- literal port. The class director's ctor, the global `scene_director`
+//! and the C++ forwarders (time_marker new/delete, game, window manager, events) live in
+//! shim/director.cc; the field mirrors are types/director.rs and types/time_marker.rs.
+//!
+//! x87 note (director.o: `fmuls .LC2`, `fistpl` with truncating rounding): `(int)(diff*1000)` is a
+//! product in x87 extended precision followed by a truncating integer store. The product of a double
+//! and 1000 is exact in 64-bit mantissa, so `trunc_mul1000` computes it exactly with integers.
+use core::ffi::c_void;
+use crate::types::director::director;
+use crate::types::fonts::JCFont;
+use crate::types::image::image;
+use crate::types::time_marker::time_marker;
+use crate::types::view::view;
+
+extern "C" {
+    static mut screen: *mut image;        // headless video.c
+    static mut white_light: *mut u8;      // light.c
+
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut u8) -> *mut c_void;
+
+    #[link_name = "_ZN11time_markerC1Ev"]
+    fn time_marker_ctor(this: *mut time_marker);
+    #[link_name = "_ZN11time_marker9diff_timeEPS_"]
+    fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
+
+    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
+    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
+    #[link_name = "_ZN5image7in_clipEssss"]
+    fn image_in_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
+    #[link_name = "_ZN5image8set_clipEssss"]
+    fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
+    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
+    fn jcfont_put_char(this: *mut JCFont, screen: *mut image, x: i32, y: i32, ch: i8, color: i32);
+
+    // shim/director.cc
+    fn abuse_director_new_time_marker() -> *mut time_marker;
+    fn abuse_director_delete_time_marker(t: *mut time_marker);
+    fn abuse_director_first_view() -> *mut view;
+    fn abuse_director_draw_map();
+    fn abuse_director_pan(xv: i32, yv: i32);
+    fn abuse_director_eh_font() -> *mut JCFont;
+    fn abuse_director_eh_bright_color() -> i32;
+    fn abuse_director_eh_flush_screen();
+    fn abuse_director_eh_event_waiting() -> i32;
+    fn abuse_director_get_event(ty: *mut i32, key: *mut i32);
+}
+
+// keys.hpp, event.hpp
+const EV_KEY: i32 = 4;
+const JK_ENTER: i32 = 13;
+const JK_ESC: i32 = 27;
+const JK_UP: i32 = 256;
+const JK_DOWN: i32 = 257;
+const JK_LEFT: i32 = 258;
+const JK_RIGHT: i32 = 259;
+
+/// `(int)(d*1000)` as compiled in director.o (see the module note). NaN, infinities and values out of
+/// range give the x87 "integer indefinite" 0x80000000.
+fn trunc_mul1000(d: f64) -> i32 {
+    let bits = d.to_bits();
+    let neg = (bits >> 63) != 0;
+    let bexp = ((bits >> 52) & 0x7ff) as i32;
+    let frac = bits & ((1u64 << 52) - 1);
+    if bexp == 0x7ff {
+        return i32::MIN;
+    }
+    let (mant, e) = if bexp == 0 { (frac, -1074) } else { (frac | (1u64 << 52), bexp - 1075) };
+    let m = (mant as u128) * 1000;
+    let t: u128 = if mant == 0 {
+        0
+    } else if e >= 0 {
+        if e > 64 {
+            return i32::MIN;
+        }
+        m << e
+    } else {
+        let s = -e;
+        if s >= 128 { 0 } else { m >> s }
+    };
+    if neg {
+        if t <= 2147483648 { (-(t as i64)) as i32 } else { i32::MIN }
+    } else if t <= 2147483647 {
+        t as i32
+    } else {
+        i32::MIN
+    }
+}
+
+/// `director::director()` body  // director.c:12 (called from the C++ ctor in shim/director.cc)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_director_ctor(this: *mut director) {
+    let d = &mut *this;
+    d.tleft = 0;
+    d.ttop = 0;
+    d.tright = 0;
+    d.tbottom = 0;
+    d.pan_xv = 0;
+    d.pan_yv = 0;
+    d.text_step = -2;
+    d.frame_speed = 100;
+    d.scroll_speed = 60;
+    d.pan_speed = 60;
+    d.scene_abort = 0;
+}
+
+/// `void director::scroll_text(char*)`  // director.c:4
+#[export_name = "_ZN8director11scroll_textEPc"]
+pub unsafe extern "C" fn director_scroll_text(this: *mut director, text: *mut i8) {
+    (*this).text = text;
+    let v = abuse_director_first_view();
+    (*this).text_y = (*v).cy2.wrapping_sub((*v).cy1).wrapping_add(1);
+}
+
+/// `int text_draw(int y, int x1, int y1, int x2, int y2, char *buf, JCFont *font, uchar *cmap, char color)`
+/// // director.c:30. `color` is not used by the C++ body.
+#[export_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
+pub unsafe extern "C" fn text_draw(mut y: i32, x1: i32, y1: i32, x2: i32, y2: i32, mut buf: *mut i8,
+                                   font: *mut JCFont, cmap: *mut u8, _color: i8) -> i32 {
+    let mut cx1: i16 = 0;
+    let mut cy1: i16 = 0;
+    let mut cx2: i16 = 0;
+    let mut cy2: i16 = 0;
+    let mut word_size: i16;
+    let mut word_len: i16;
+    image_get_clip(screen, &mut cx1, &mut cy1, &mut cx2, &mut cy2);
+    image_in_clip(screen, x1 as i16, y1 as i16, x2 as i16, y2 as i16);
+    let h = (*font).th.wrapping_add(2);       // font->height()+2
+    let w = (*font).tl;                        // font->width()
+    let mut x = x1;
+    let mut dist: i32;
+    let mut word_start: *mut i8;
+    y = y.wrapping_add(y1);
+
+    while !buf.is_null() && *buf != 0 {
+        loop {
+            if *buf == b'\\' as i8 && *buf.add(1) == b'n' as i8 {
+                x = x1;
+                y = y.wrapping_add(h.wrapping_mul(2));
+                buf = buf.add(2);
+            }
+
+            // skip space
+            if *buf == b' ' as i8 || *buf == b'\r' as i8 || *buf == b'\n' as i8 || *buf == b'\t' as i8 {
+                x = x.wrapping_add(w);
+                while *buf == b' ' as i8 || *buf == b'\r' as i8 || *buf == b'\n' as i8 || *buf == b'\t' as i8 {
+                    buf = buf.add(1);
+                }
+            }
+
+            word_start = buf;
+            word_len = 0;
+            word_size = 0;
+            while *buf != 0 && *buf != b' ' as i8 && *buf != b'\r' as i8 && *buf != b'\n' as i8
+                && *buf != b'\t' as i8 && (*buf != b'\\' as i8 || *buf.add(1) != b'n' as i8)
+            {
+                buf = buf.add(1);
+                word_size = (word_size as i32).wrapping_add(w) as i16;
+                word_len = word_len.wrapping_add(1);
+            }
+
+            if (word_size as i32) < x2.wrapping_sub(x1) {   // make sure the word can fit on the screen
+                if (word_size as i32).wrapping_add(x) > x2 {  // does word not fit on line?
+                    y = y.wrapping_add(h);                  // go to next line
+                    x = x1;
+                }
+            }
+
+            if y.wrapping_add(h) < y1 {   // word on screen yet?
+                x = x.wrapping_add(word_size as i32);
+            }
+
+            if !(*buf != 0 && y.wrapping_add(h) < y1) {   // if not on screen yet, fetch next word
+                break;
+            }
+        }
+
+        dist = 31;
+        if y.wrapping_sub(y1) < dist {
+            if y.wrapping_sub(y1) < 1 { dist = 0; } else { dist = y.wrapping_sub(y1); }
+        }
+
+        if y2.wrapping_sub(y) < dist {
+            if y2.wrapping_sub(y) < 1 { dist = 0; } else { dist = y2.wrapping_sub(y); }
+        }
+
+        let c = *cmap.offset(dist as isize) as i32;
+        if y > y2 {
+            buf = core::ptr::null_mut();
+        } else {
+            // while (word_len--)
+            while word_len != 0 {
+                word_len = word_len.wrapping_sub(1);
+                jcfont_put_char(font, screen, x.wrapping_add(1), y.wrapping_add(1), *word_start, 0);
+                jcfont_put_char(font, screen, x, y, *word_start, c);
+                word_start = word_start.add(1);
+                x = x.wrapping_add(w);
+            }
+        }
+    }
+    image_set_clip(screen, cx1, cy1, cx2, cy2);
+    (y <= y1) as i32
+}
+
+/// `void director::wait(void*)`  // director.c:78
+#[export_name = "_ZN8director4waitEPv"]
+pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
+    let d = this;
+    if (*d).scene_abort != 0 {
+        return;
+    }
+    (*d).pan_time = core::ptr::null_mut();
+    (*d).frame_time = core::ptr::null_mut();
+    (*d).text_time = core::ptr::null_mut();
+    let mut done: i32 = 0;
+    let pan_symbol = make_find_symbol(b"pan\0".as_ptr() as *mut u8);
+    let text_symbol = make_find_symbol(b"text\0".as_ptr() as *mut u8);
+
+    let font = abuse_director_eh_font();
+
+    loop {
+        abuse_director_draw_map();
+        let mut cur_time = core::mem::MaybeUninit::<time_marker>::uninit();
+        let cur = cur_time.as_mut_ptr();
+        time_marker_ctor(cur);
+
+        if (*d).pan_steps != 0 {
+            if !(*d).pan_time.is_null() {
+                if trunc_mul1000(time_marker_diff_time(cur, (*d).pan_time)) > (*d).pan_speed {
+                    abuse_director_pan((*d).pan_xv, (*d).pan_yv);
+                    (*d).pan_steps = (*d).pan_steps.wrapping_sub(1);
+                    abuse_director_delete_time_marker((*d).pan_time);
+                    if (*d).pan_steps != 0 {
+                        (*d).pan_time = abuse_director_new_time_marker();
+                    } else {
+                        (*d).pan_time = core::ptr::null_mut();
+                    }
+                }
+            } else {
+                (*d).pan_time = abuse_director_new_time_marker();
+            }
+        } else if arg == pan_symbol {
+            done = 1;
+        }
+
+        if !(*d).text.is_null() {
+            let v = abuse_director_first_view();
+            if text_draw((*d).text_y,
+                         (*v).cx1.wrapping_add((*d).tleft),
+                         (*v).cy1.wrapping_add((*d).ttop),
+                         (*v).cx2.wrapping_sub((*d).tright),
+                         (*v).cy2.wrapping_sub((*d).tbottom),
+                         (*d).text, font,
+                         white_light.add(32 * 256),
+                         abuse_director_eh_bright_color() as i8) != 0
+            {
+                (*d).text = core::ptr::null_mut();
+            }
+            if !(*d).text_time.is_null() {
+                if trunc_mul1000(time_marker_diff_time(cur, (*d).text_time)) > (*d).scroll_speed {
+                    (*d).text_y = (*d).text_y.wrapping_add((*d).text_step);
+                    abuse_director_delete_time_marker((*d).text_time);
+                    if !(*d).text.is_null() {
+                        (*d).text_time = abuse_director_new_time_marker();
+                    } else {
+                        (*d).text_time = core::ptr::null_mut();
+                    }
+                }
+            } else {
+                (*d).text_time = abuse_director_new_time_marker();
+            }
+        } else if arg == text_symbol {
+            done = 1;
+        }
+
+        abuse_director_eh_flush_screen();
+        while abuse_director_eh_event_waiting() != 0 {
+            let mut ev_type: i32 = 0;
+            let mut ev_key: i32 = 0;
+            abuse_director_get_event(&mut ev_type, &mut ev_key);
+            if ev_type == EV_KEY {
+                match ev_key {
+                    JK_UP | JK_LEFT => {
+                        if (*d).scroll_speed >= 20 {
+                            (*d).scroll_speed -= 20;
+                        } else {
+                            (*d).text_step = (*d).text_step.wrapping_sub(1);
+                        }
+                    }
+                    JK_RIGHT | JK_DOWN => {
+                        if (*d).text_step < -2 {
+                            (*d).text_step = (*d).text_step.wrapping_add(1);
+                        } else if (*d).scroll_speed < 200 {
+                            (*d).scroll_speed += 20;
+                        }
+                    }
+                    // these two labels sit inside the JK_RIGHT/JK_DOWN block in director.c:124-126
+                    JK_ESC => {
+                        (*d).scene_abort = 1;
+                        done = 1;
+                    }
+                    JK_ENTER => {
+                        done = 1;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if done != 0 {
+            break;
+        }
+    }
+    if !(*d).pan_time.is_null() {
+        abuse_director_delete_time_marker((*d).pan_time);
+    }
+    if !(*d).frame_time.is_null() {
+        abuse_director_delete_time_marker((*d).frame_time);
+    }
+    if !(*d).text_time.is_null() {
+        abuse_director_delete_time_marker((*d).text_time);
+    }
+}
