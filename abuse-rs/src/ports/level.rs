@@ -294,6 +294,8 @@ extern "C" {
     fn view_get_view_var_value(v: *mut view, n: i32) -> i32;
     #[link_name = "_ZN4view18set_view_var_valueEil"]
     fn view_set_view_var_value(v: *mut view, n: i32, x: i32) -> i32;
+    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
+    fn view_ctor(v: *mut view, focus: *mut go, next: *mut view, number: i32);
     #[link_name = "_ZN4view8x_centerEv"]
     fn view_x_center(v: *mut view) -> i32;
     #[link_name = "_ZN4view8y_centerEv"]
@@ -800,9 +802,12 @@ pub unsafe extern "C" fn level_make_view_list(this: *mut level, nplayers: i32) -
     o = (*this).first;
     while !o.is_null() && j < nplayers {
         if strcmp(*object_names.add((*o).base.otype as usize), cs!("START")) == 0 {
-            // `new view(create(use_type,o->x,o->y),f,num)`: create() is the only side effect
+            // `new view(create(use_type,o->x,o->y),f,num)`: g++ -m32 calls operator new(sizeof(view))
+            // first, then create() (argument), then the constructor (checked in the disassembly)
+            let vm = operator_new(core::mem::size_of::<view>() as u32) as *mut view;
             let fo = create(use_type, (*o).base.x, (*o).base.y, 0, 0);
-            f = abuse_level_view_new(fo, f, num);
+            view_ctor(vm, fo, f, num);
+            f = vm;
             num += 1;
             (*vfocus(f)).base.Controller = f as *mut _;
             level_add_object_after(this, vfocus(f), o);
@@ -1122,7 +1127,7 @@ pub unsafe extern "C" fn level_tick(this: *mut level) -> i32 {
             let mut name = [0i8; 100];
             let n = screen_shot_on;
             screen_shot_on = n + 1;
-            __sprintf_chk(name.as_mut_ptr(), 1, 100, cs!("shot%04d.pcx"), n);
+            __sprintf_chk(name.as_mut_ptr(), 2, 100, cs!("shot%04d.pcx"), n);
             write_PCX(screen, pal, name.as_mut_ptr());
         }
     }
@@ -1246,7 +1251,7 @@ pub unsafe extern "C" fn level_set_size(this: *mut level, w: i32, h: i32) {
     let mut msg = [0i8; 80];
     __sprintf_chk(
         msg.as_mut_ptr(),
-        1,
+        2,
         80,
         cs!("Level %s size now %d %d\n"),
         (*this).Name,
@@ -1692,7 +1697,7 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
     abuse_level_game_need_refresh();
 
     let mut cmd = [0i8; 100];
-    __sprintf_chk(cmd.as_mut_ptr(), 1, 100, symbol_str(cs!("loading")), lev_name);
+    __sprintf_chk(cmd.as_mut_ptr(), 2, 100, symbol_str(cs!("loading")), lev_name);
     abuse_level_stat_push(cmd.as_mut_ptr()); // stack_stat stat(cmd)
     (*this).Name = strcpy(jmalloc(strlen(lev_name) as i32 + 1, cs!("lev name")) as CS, lev_name);
 
@@ -1881,7 +1886,7 @@ pub unsafe extern "C" fn level_level_loaded_notify(this: *mut level) {
     }
     if !strstr(n, cs!("levels/level")).is_null() {
         let mut nm = [0i8; 100];
-        __sprintf_chk(nm.as_mut_ptr(), 1, 100, cs!("music/abuse%c%c.hmi"), *n.add(12) as i32, *n.add(13) as i32);
+        __sprintf_chk(nm.as_mut_ptr(), 2, 100, cs!("music/abuse%c%c.hmi"), *n.add(12) as i32, *n.add(13) as i32);
         let fp = open_file(nm.as_mut_ptr(), cs!("rb"));
         if abuse_bfile_open_failure(fp) != 0 {
             abuse_bfile_delete(fp);
@@ -3368,13 +3373,16 @@ pub unsafe extern "C" fn level_push_characters(this: *mut level, by_who: *mut go
     let mut xv: i32;
     let mut yv: i32;
     let mut failed: i32 = 0;
+    // C++: `long tvx,tvy;` live in one stack slot each for the whole call (checked in the disassembly of
+    // level.o), so tvy keeps its value from the previous iteration; at entry it is uninitialised stack
+    // garbage, which the Rust cannot reproduce (0 here). It is never assigned when yamount>0 (see below).
+    let mut tvy: i32 = TVY_UNINIT;
     let mut o = (*this).first_active;
     while !o.is_null() {
         if (is_playable(o) != 0 || pushable(o) != 0) && state_of(o) != dieing && state_of(o) != dead {
             xv = xamount.wrapping_neg();
             yv = yamount.wrapping_neg();
             let mut tvx: i32;
-            let mut tvy: i32 = TVY_UNINIT;
             if xv > 0 {
                 tvx = xv.wrapping_add(1);
             } else if xv < 0 {
@@ -3792,7 +3800,7 @@ pub unsafe extern "C" fn level_write_object_info(this: *mut level, filename: CS)
             i += 1;
             __fprintf_chk(
                 fp,
-                1,
+                2,
                 cs!("%3d %s %4d %4d %4d %4d %04d\n"),
                 n,
                 *object_names.add((*o).base.otype as usize),
