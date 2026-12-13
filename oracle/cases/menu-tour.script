@@ -1,0 +1,30 @@
+# Main-menu tour: hover/click each icon, close any window with ESC.
+# args: 
+# units: 1500
+60 key down JK_ENTER
+62 key up JK_ENTER
+300 mouse 300 37
+302 mouse 300 37 buttons=1
+305 mouse 300 37 buttons=0
+360 key down JK_ESC
+361 key up JK_ESC
+400 mouse 300 62
+402 mouse 300 62 buttons=1
+405 mouse 300 62 buttons=0
+460 key down JK_ESC
+461 key up JK_ESC
+500 mouse 300 87
+502 mouse 300 87 buttons=1
+505 mouse 300 87 buttons=0
+560 key down JK_ESC
+561 key up JK_ESC
+600 mouse 300 112
+602 mouse 300 112 buttons=1
+605 mouse 300 112 buttons=0
+660 key down JK_ESC
+661 key up JK_ESC
+700 mouse 300 137
+702 mouse 300 137 buttons=1
+705 mouse 300 137 buttons=0
+760 key down JK_ESC
+761 key up JK_ESC

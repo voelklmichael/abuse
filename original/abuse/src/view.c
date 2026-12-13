@@ -179,7 +179,13 @@ char *get_login()
 
 #else
 char *get_login()
-{  if (cur_user_name[0]) return cur_user_name; else return (getlogin() ? getlogin() : "unknown"); }
+{
+#ifdef HEADLESS
+  return "headless";
+#else
+  if (cur_user_name[0]) return cur_user_name; else return (getlogin() ? getlogin() : "unknown");
+#endif
+}
 
 #endif
 

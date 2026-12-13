@@ -1,0 +1,19 @@
+#!/bin/bash
+# abi-check FILE...  -- for each ported file, the symbols the original object
+# defines (nm, i686, excluding compiler-generated thunks) must all be defined
+# by libabuse_rs.a or by the port's C++ shims (shim/common/*.o, shim/<file>.o).
+# Usage: tools/abi-check jrand [other ...]   (run after `make headless-rs`)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+RS=$ROOT/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
+OBJDIR=$ROOT/build/out.headless-O2
+rc=0
+for f in "$@"; do
+  o=$(ls "$OBJDIR/imlib/$f.o" "$OBJDIR/abuse/src/$f.o" 2>/dev/null | head -1)
+  [ -f "$o" ] || { echo "no baseline object for $f (build make headless-O2)"; rc=1; continue; }
+  want=$(nm --defined-only "$o" | awk '$2 ~ /^[TDBRV]$/ {print $3}' | grep -v '^__x86\.' | sort -u)
+  have=$(nm --defined-only "$RS" "$ROOT"/build/out.headless-O2-rs/shim/common/*.o "$ROOT"/build/out.headless-O2-rs/shim/$f.o 2>/dev/null | awk '$2 ~ /^[TDBRV]$/ {print $3}' | sort -u)
+  missing=$(comm -23 <(echo "$want") <(echo "$have"))
+  if [ -n "$missing" ]; then echo "abi-check $f: MISSING in Rust:"; echo "$missing" | sed 's/^/    /'; rc=1
+  else echo "abi-check $f: ok ($(echo "$want" | wc -l) symbols)"; fi
+done
+exit $rc

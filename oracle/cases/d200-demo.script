@@ -1,0 +1,4 @@
+# Idle in the main menu: after 10 s the game plays levels/demo1.dat (demo playback path).
+# args: -nonet
+# units: 4000
+# data: abuse-200

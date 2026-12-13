@@ -1,0 +1,19 @@
+[package]
+name = "abuse-rs"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+[lib]
+name = "abuse_rs"
+crate-type = ["staticlib"]
+
+# No features: build.rs reads ABUSE_PORTS (set by build/Makefile PORTS=...) and
+# includes src/ports/<name>.rs for each.  See CONVENTIONS.md.
+
+[profile.dev]
+panic = "abort"
+[profile.release]
+panic = "abort"
+opt-level = 2
+debug = true

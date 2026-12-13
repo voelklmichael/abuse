@@ -1,0 +1,532 @@
+# bot script seed=203 units=3000 level=3
+# args: -f levels/level03.spe -nonet
+# units: 3050
+# data: abuse-200
+60 key down JK_ENTER
+62 key up JK_ENTER
+300 mouse 300 12
+302 mouse 300 12 buttons=1
+305 mouse 300 12 buttons=0
+452 key down JK_RIGHT
+453 mouse 313 60 buttons=1
+465 key down JK_LEFT
+477 key down JK_INSERT
+478 key up JK_INSERT
+489 key down m
+490 key up m
+494 mouse 53 76 buttons=1
+496 mouse 91 30 buttons=2
+497 key down p
+498 key up p
+502 key down JK_SPACE
+503 key up JK_SPACE
+512 key down JK_UP
+514 mouse 144 172 buttons=1
+521 mouse 117 44 buttons=0
+533 key down 3
+534 key up 3
+535 mouse 110 66 buttons=1
+540 mouse 258 18 buttons=3
+541 key down p
+542 key up p
+546 key down JK_SPACE
+547 key up JK_SPACE
+557 mouse 264 8 buttons=1
+563 key down m
+564 key up m
+569 mouse 29 100 buttons=2
+581 key down 3
+582 key up 3
+589 key down JK_DOWN
+601 key up JK_RIGHT
+609 key down JK_RIGHT
+618 key down JK_SPACE
+619 key up JK_SPACE
+618 key up JK_RIGHT
+620 key up JK_UP
+625 mouse 144 141 buttons=1
+628 key down 2
+629 key up 2
+639 key up JK_LEFT
+646 mouse 216 95 buttons=0
+652 key down JK_UP
+656 mouse 73 22 buttons=1
+664 mouse 127 0 buttons=3
+675 key up JK_UP
+682 mouse 206 108 buttons=0
+683 mouse 187 176 buttons=1
+688 key down m
+689 key up m
+695 key down JK_UP
+698 key down JK_LEFT
+704 key up JK_DOWN
+713 mouse 182 51 buttons=1
+723 key up JK_LEFT
+730 key up JK_UP
+735 mouse 223 127 buttons=0
+742 key down m
+743 key up m
+743 mouse 164 71 buttons=1
+752 key down JK_SPACE
+753 key up JK_SPACE
+752 key down JK_DOWN
+760 mouse 244 57 buttons=0
+770 key down JK_UP
+780 key down 3
+781 key up 3
+783 key down JK_RIGHT
+789 key down JK_LEFT
+792 key up JK_RIGHT
+803 key down JK_RIGHT
+804 mouse 33 0 buttons=1
+808 key up JK_LEFT
+809 key up JK_UP
+819 mouse 173 155 buttons=1
+829 mouse 17 115 buttons=1
+833 key down m
+834 key up m
+835 mouse 283 7 buttons=1
+839 key down JK_UP
+842 key down m
+843 key up m
+849 mouse 180 120 buttons=3
+851 key down m
+852 key up m
+862 key down m
+863 key up m
+864 key up JK_DOWN
+867 mouse 187 38 buttons=1
+870 mouse 211 21 buttons=3
+880 key down JK_DOWN
+892 key down m
+893 key up m
+900 mouse 84 124 buttons=0
+902 key down m
+903 key up m
+913 mouse 260 88 buttons=0
+919 key up JK_UP
+928 mouse 114 81 buttons=1
+940 key down JK_SPACE
+941 key up JK_SPACE
+940 key down JK_LEFT
+942 key up JK_RIGHT
+949 key down p
+950 key up p
+954 key down JK_SPACE
+955 key up JK_SPACE
+961 key down JK_UP
+973 key down p
+974 key up p
+978 key down JK_SPACE
+979 key up JK_SPACE
+988 key down 7
+989 key up 7
+996 key up JK_LEFT
+1005 key up JK_UP
+1017 mouse 55 101 buttons=2
+1028 mouse 28 47 buttons=1
+1033 key down JK_SPACE
+1034 key up JK_SPACE
+1033 mouse 183 155 buttons=1
+1039 mouse 143 49 buttons=2
+1045 mouse 60 196 buttons=1
+1052 mouse 61 110 buttons=2
+1060 key down m
+1061 key up m
+1066 key down JK_CTRL_R
+1067 key up JK_CTRL_R
+1068 key up JK_DOWN
+1069 key down m
+1070 key up m
+1072 mouse 73 98 buttons=1
+1082 mouse 303 130 buttons=1
+1089 mouse 116 7 buttons=2
+1100 key down 2
+1101 key up 2
+1110 key down JK_CTRL_R
+1111 key up JK_CTRL_R
+1118 key down JK_DOWN
+1128 key down 1
+1129 key up 1
+1140 key down JK_RIGHT
+1150 key down JK_UP
+1159 key up JK_RIGHT
+1163 key down JK_SPACE
+1164 key up JK_SPACE
+1163 key up JK_UP
+1170 mouse 223 34 buttons=3
+1180 key down 1
+1181 key up 1
+1184 key down JK_UP
+1192 key down JK_CTRL_R
+1193 key up JK_CTRL_R
+1202 mouse 126 17 buttons=0
+1209 key down JK_RIGHT
+1213 key down m
+1214 key up m
+1215 key up JK_RIGHT
+1227 mouse 58 170 buttons=1
+1233 key down m
+1234 key up m
+1238 key down JK_RIGHT
+1241 mouse 170 192 buttons=2
+1249 key up JK_RIGHT
+1260 key down JK_LEFT
+1262 mouse 288 3 buttons=1
+1265 mouse 1 22 buttons=1
+1275 key up JK_LEFT
+1283 mouse 83 74 buttons=1
+1294 mouse 50 17 buttons=3
+1296 mouse 222 152 buttons=1
+1302 key down JK_LEFT
+1310 mouse 93 119 buttons=0
+1314 mouse 286 137 buttons=3
+1315 key up JK_DOWN
+1316 key down JK_DOWN
+1324 mouse 103 25 buttons=1
+1325 mouse 315 143 buttons=1
+1326 mouse 84 198 buttons=3
+1327 key down p
+1328 key up p
+1332 key down JK_SPACE
+1333 key up JK_SPACE
+1335 key down JK_RIGHT
+1342 mouse 85 17 buttons=0
+1346 key up JK_RIGHT
+1353 key up JK_UP
+1361 key down JK_UP
+1370 mouse 302 73 buttons=2
+1372 key up JK_DOWN
+1379 key down p
+1380 key up p
+1384 key down JK_SPACE
+1385 key up JK_SPACE
+1390 key down JK_DOWN
+1393 key down JK_RIGHT
+1401 mouse 317 170 buttons=1
+1407 key down JK_SPACE
+1408 key up JK_SPACE
+1407 mouse 111 194 buttons=0
+1418 key up JK_LEFT
+1423 key down 2
+1424 key up 2
+1428 key up JK_DOWN
+1431 key down JK_LEFT
+1434 key up JK_RIGHT
+1446 mouse 104 0 buttons=1
+1458 key up JK_UP
+1460 key down JK_SPACE
+1461 key up JK_SPACE
+1460 key down JK_RIGHT
+1463 key down 4
+1464 key up 4
+1468 key up JK_LEFT
+1469 mouse 143 133 buttons=2
+1470 key down JK_LEFT
+1480 key up JK_RIGHT
+1491 key down JK_DOWN
+1493 mouse 256 63 buttons=2
+1498 key down JK_RIGHT
+1499 mouse 308 31 buttons=0
+1510 key up JK_LEFT
+1517 mouse 98 188 buttons=1
+1520 mouse 263 166 buttons=3
+1524 key up JK_RIGHT
+1534 key down 3
+1535 key up 3
+1541 mouse 181 153 buttons=2
+1542 key down JK_UP
+1548 key down JK_RIGHT
+1554 mouse 237 177 buttons=1
+1565 key up JK_RIGHT
+1566 key down JK_RIGHT
+1577 key up JK_DOWN
+1583 key down JK_CTRL_R
+1584 key up JK_CTRL_R
+1587 key down JK_SPACE
+1588 key up JK_SPACE
+1587 mouse 186 79 buttons=1
+1599 key down 7
+1600 key up 7
+1611 mouse 16 18 buttons=1
+1613 key down m
+1614 key up m
+1620 mouse 161 72 buttons=0
+1624 key down JK_DOWN
+1625 mouse 7 42 buttons=1
+1628 mouse 70 72 buttons=0
+1637 key up JK_DOWN
+1643 key down 4
+1644 key up 4
+1646 key down JK_DOWN
+1654 key down 2
+1655 key up 2
+1658 key up JK_RIGHT
+1670 key down JK_LEFT
+1677 mouse 85 16 buttons=2
+1683 key down p
+1684 key up p
+1688 key down JK_SPACE
+1689 key up JK_SPACE
+1699 mouse 192 144 buttons=0
+1701 key down JK_RIGHT
+1708 mouse 182 9 buttons=2
+1716 mouse 176 63 buttons=1
+1726 key up JK_UP
+1728 key up JK_RIGHT
+1734 key down JK_UP
+1744 mouse 181 116 buttons=1
+1750 mouse 205 199 buttons=1
+1758 key down JK_SPACE
+1759 key up JK_SPACE
+1758 key down p
+1759 key up p
+1763 key down JK_SPACE
+1764 key up JK_SPACE
+1775 key down JK_RIGHT
+1785 key up JK_UP
+1795 mouse 177 35 buttons=1
+1799 key up JK_LEFT
+1804 key up JK_DOWN
+1812 mouse 197 134 buttons=3
+1815 key down 5
+1816 key up 5
+1818 key down JK_LEFT
+1823 key down JK_DOWN
+1831 key down p
+1832 key up p
+1836 key down JK_SPACE
+1837 key up JK_SPACE
+1844 mouse 163 134 buttons=1
+1851 mouse 74 57 buttons=1
+1859 mouse 277 169 buttons=1
+1866 mouse 5 48 buttons=1
+1873 mouse 253 116 buttons=1
+1885 key down m
+1886 key up m
+1887 key down m
+1888 key up m
+1899 mouse 7 117 buttons=1
+1904 key down m
+1905 key up m
+1911 key down JK_UP
+1920 mouse 200 83 buttons=0
+1924 mouse 57 69 buttons=2
+1934 mouse 257 22 buttons=1
+1939 mouse 90 193 buttons=1
+1947 key up JK_DOWN
+1958 mouse 140 133 buttons=1
+1965 mouse 65 13 buttons=1
+1967 key down m
+1968 key up m
+1973 key down JK_SPACE
+1974 key up JK_SPACE
+1973 key up JK_UP
+1984 key down m
+1985 key up m
+1992 key down 4
+1993 key up 4
+1999 key down JK_CTRL_R
+2000 key up JK_CTRL_R
+2003 key up JK_RIGHT
+2004 mouse 288 122 buttons=1
+2013 key up JK_LEFT
+2023 key down JK_LEFT
+2029 mouse 62 131 buttons=1
+2036 key down JK_UP
+2037 key down JK_RIGHT
+2047 key up JK_RIGHT
+2052 mouse 221 190 buttons=2
+2054 key up JK_LEFT
+2062 mouse 86 168 buttons=1
+2073 mouse 240 120 buttons=0
+2077 key down JK_CTRL_R
+2078 key up JK_CTRL_R
+2085 key down JK_LEFT
+2095 key up JK_UP
+2107 mouse 42 170 buttons=1
+2113 key down p
+2114 key up p
+2118 key down JK_SPACE
+2119 key up JK_SPACE
+2129 mouse 232 29 buttons=1
+2140 key down p
+2141 key up p
+2145 key down JK_SPACE
+2146 key up JK_SPACE
+2157 key down JK_DOWN
+2166 key down JK_INSERT
+2167 key up JK_INSERT
+2172 mouse 274 167 buttons=3
+2177 key down m
+2178 key up m
+2186 mouse 119 111 buttons=1
+2189 mouse 249 191 buttons=1
+2194 key down p
+2195 key up p
+2199 key down JK_SPACE
+2200 key up JK_SPACE
+2203 key down JK_UP
+2208 key up JK_LEFT
+2212 mouse 22 116 buttons=2
+2215 key up JK_UP
+2226 key down m
+2227 key up m
+2238 key down JK_UP
+2244 key down JK_SPACE
+2245 key up JK_SPACE
+2244 key down JK_LEFT
+2246 key down JK_SPACE
+2247 key up JK_SPACE
+2246 mouse 206 53 buttons=2
+2248 key up JK_DOWN
+2254 mouse 285 176 buttons=1
+2256 mouse 88 188 buttons=3
+2265 key down 5
+2266 key up 5
+2276 key down m
+2277 key up m
+2288 key down m
+2289 key up m
+2294 mouse 81 136 buttons=3
+2305 mouse 69 41 buttons=0
+2307 mouse 69 156 buttons=2
+2313 key down JK_RIGHT
+2320 mouse 60 143 buttons=2
+2329 key up JK_RIGHT
+2341 key down JK_SPACE
+2342 key up JK_SPACE
+2341 key down 7
+2342 key up 7
+2343 key down m
+2344 key up m
+2351 key up JK_UP
+2358 mouse 226 80 buttons=1
+2367 key up JK_LEFT
+2376 key down JK_SPACE
+2377 key up JK_SPACE
+2376 key down 7
+2377 key up 7
+2383 mouse 115 160 buttons=1
+2388 mouse 286 86 buttons=3
+2395 mouse 30 162 buttons=2
+2402 key down JK_LEFT
+2408 mouse 72 33 buttons=1
+2420 key down JK_RIGHT
+2424 mouse 159 54 buttons=0
+2427 key up JK_LEFT
+2438 key down JK_DOWN
+2447 key down 2
+2448 key up 2
+2453 key up JK_RIGHT
+2459 mouse 106 28 buttons=3
+2467 key up JK_DOWN
+2468 key down JK_UP
+2479 key down JK_RIGHT
+2485 key up JK_RIGHT
+2487 mouse 250 13 buttons=1
+2496 mouse 97 17 buttons=1
+2500 key down 1
+2501 key up 1
+2509 mouse 109 31 buttons=1
+2513 key down JK_RIGHT
+2524 key up JK_RIGHT
+2527 key down JK_LEFT
+2534 key up JK_UP
+2535 key down JK_UP
+2547 key up JK_UP
+2552 key down JK_RIGHT
+2561 mouse 244 31 buttons=1
+2570 key down m
+2571 key up m
+2576 key down JK_DOWN
+2586 key up JK_LEFT
+2596 key up JK_DOWN
+2607 key up JK_RIGHT
+2612 key down JK_UP
+2621 key down JK_DOWN
+2632 key down JK_LEFT
+2636 key down JK_SPACE
+2637 key up JK_SPACE
+2636 mouse 278 140 buttons=0
+2645 key up JK_UP
+2654 mouse 108 117 buttons=3
+2659 key down JK_UP
+2666 key down p
+2667 key up p
+2671 key down JK_SPACE
+2672 key up JK_SPACE
+2678 key down 7
+2679 key up 7
+2681 mouse 317 115 buttons=1
+2682 key up JK_LEFT
+2693 mouse 44 6 buttons=1
+2694 key up JK_DOWN
+2704 mouse 80 51 buttons=3
+2705 key down p
+2706 key up p
+2710 key down JK_SPACE
+2711 key up JK_SPACE
+2711 key down JK_LEFT
+2717 mouse 297 180 buttons=1
+2719 key down 7
+2720 key up 7
+2722 key up JK_UP
+2731 mouse 229 75 buttons=2
+2735 key up JK_LEFT
+2746 mouse 173 193 buttons=0
+2758 key down m
+2759 key up m
+2764 key down JK_DOWN
+2773 mouse 250 128 buttons=0
+2776 mouse 190 194 buttons=1
+2778 mouse 318 5 buttons=0
+2786 key up JK_DOWN
+2789 key down m
+2790 key up m
+2790 key down 6
+2791 key up 6
+2791 key down 4
+2792 key up 4
+2801 mouse 5 82 buttons=0
+2811 key down JK_RIGHT
+2817 key up JK_RIGHT
+2819 key down 4
+2820 key up 4
+2829 key down JK_DOWN
+2834 mouse 243 124 buttons=1
+2840 mouse 262 159 buttons=1
+2852 mouse 146 33 buttons=1
+2854 mouse 25 118 buttons=1
+2857 key down JK_UP
+2866 mouse 129 138 buttons=1
+2868 key up JK_DOWN
+2878 key up JK_UP
+2882 key down JK_SPACE
+2883 key up JK_SPACE
+2882 mouse 304 149 buttons=3
+2891 key down p
+2892 key up p
+2896 key down JK_SPACE
+2897 key up JK_SPACE
+2900 key down p
+2901 key up p
+2905 key down JK_SPACE
+2906 key up JK_SPACE
+2911 key down JK_LEFT
+2913 mouse 206 6 buttons=2
+2923 key down JK_UP
+2932 key up JK_LEFT
+2942 key down JK_RIGHT
+2948 mouse 82 169 buttons=1
+2953 mouse 235 31 buttons=1
+2961 mouse 166 52 buttons=0
+2966 mouse 130 188 buttons=1
+2978 key up JK_RIGHT
+2980 key down JK_LEFT
+2985 mouse 176 148 buttons=1
+2987 key down m
+2988 key up m
+2999 key down m
+3000 key up m
+3007 mouse 40 154 buttons=1

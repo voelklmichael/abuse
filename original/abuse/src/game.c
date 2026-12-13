@@ -1,4 +1,7 @@
 #include "game.hpp"
+#ifdef HEADLESS
+#include "headless.h"
+#endif
 #include "dev.hpp"
 #include "id.hpp"
 #include "joy.hpp"
@@ -2460,6 +2463,9 @@ void GetArgs(int &argc, char **(&argv))
 
 #endif
 
+#ifdef HEADLESS
+#include "hl_selftest.hpp"
+#endif
 int main(int argc, char **argv)
 {
 #ifdef __POWERPC__
@@ -2560,6 +2566,9 @@ int main(int argc, char **argv)
 
   jrand_init();
   jrand();  // so compiler doesn't complain
+#ifdef HEADLESS
+  { for (int i=1;i<argc;i++) if (!strcmp(argv[i],"-selftest")) hl_selftest_run(argc,argv); }
+#endif
 
 
   set_spec_main_file("abuse.spe");
@@ -2581,7 +2590,10 @@ int main(int argc, char **argv)
     }
 
     game_net_init(argc,argv);
-    lisp_init(0x16000,0x94000);
+    // step0: perm space 0x16000 -> 0x100000. Collecting perm space is unsafe
+    // (C++ locals hold unrooted pointers into it); 1.05 data + 2.00 strings
+    // overflow 0x16000 during load and crash.
+    lisp_init(0x100000,0x94000);
     //  lisp_init(0x100000,0x10000);
 
     dev_init(argc,argv);
@@ -2663,6 +2675,9 @@ int main(int argc, char **argv)
       service_net_request();
 
       g->step();                        // process all the objects in the 
+#ifdef HEADLESS
+      hl_trace_step();
+#endif
 
       server_check();
 

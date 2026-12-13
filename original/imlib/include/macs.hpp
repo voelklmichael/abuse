@@ -23,10 +23,11 @@
 #define max(x,y) (x>y ? x:y)
 #endif
 
-#define uchar  unsigned char
-#define schar  signed char
-#define ushort unsigned short
-#define sshort signed short
-#define ulong  unsigned long
+/* step0: typedefs instead of macros (macros clash with glibc's sys/types.h) */
+typedef unsigned char  uchar;
+typedef signed char    schar;
+typedef unsigned short ushort;
+typedef signed short   sshort;
+typedef unsigned long  ulong;
 
 #endif

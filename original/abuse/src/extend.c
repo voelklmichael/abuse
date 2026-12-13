@@ -92,6 +92,8 @@ simple_object::simple_object()
 {
   
   x=y=0;
+  last_x=last_y=0;
+  active=0;      // was uninitialised: heap garbage leaked into object state
   direction=1;
   otype=0;
   state=stopped;

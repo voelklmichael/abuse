@@ -1,0 +1,15 @@
+# frame = virtual time in units of 1/15 s.   frame kind args
+# Skip the intro, wait for the main menu to settle (~18 s virtual), then click
+# the "start game" button (top of the icon column at the right edge).
+60   key down JK_ENTER
+62   key up   JK_ENTER
+300  mouse 300 12
+302  mouse 300 12 buttons=1
+305  mouse 300 12 buttons=0
+# level 1: walk right, jump, shoot
+450  key down JK_RIGHT
+520  key down JK_UP
+530  key up   JK_UP
+600  key down JK_SPACE
+620  key up   JK_SPACE
+700  key up   JK_RIGHT

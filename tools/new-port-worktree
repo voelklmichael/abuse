@@ -1,0 +1,7 @@
+#!/bin/bash
+# tools/new-port-worktree NAME  -> ../abuse-wt/NAME on branch port/NAME, with data/ linked.
+set -e
+ROOT=$(cd "$(dirname "$0")/.." && pwd); N=$1
+git -C "$ROOT" worktree add -q "$ROOT/../abuse-wt/$N" -b "port/$N" ${2:-master}
+ln -s "$ROOT/data" "$ROOT/../abuse-wt/$N/data"
+echo "$ROOT/../abuse-wt/$N"
