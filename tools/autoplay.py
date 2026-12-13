@@ -23,11 +23,15 @@ FLOOR = set("S=/")             # can be stood on (slopes included)
 ARC = (15, 29, 41, 50, 55, 55, 50, 41, 29, 15, 0, -15, -30, -45, -60)
 ARC_DX = 10                    # px sideways per tick while a direction is held
 LIFT_TOP = 14                  # a lift is stood on this far above its position (measured)
-SPRING_ROWS, BOUNCE_ROWS = 15, 25  # reach of one spring bounce, and of bouncing again and again
-KICK_ROWS = 9                  # jumping into a spring from below only gives a small kick
+SPRING_ROWS = 15               # reach of a spring as the bot sees it
 # free fall, px per tick after walking off an edge (measured; then 16), and steering sideways per tick
 FALL_DY = (2, 4, 7, 11, 12, 12, 13, 13, 12, 13, 13, 14, 14, 14, 15, 15, 15, 15)
 FALL_DX = 9
+# SPRING (lisp/general.lsp adds its own yvel, the object's "yv" field, to the player's).  Jumping into
+# one launches at about yv + 14 px per tick; the climb then slows by these amounts (measured, springs
+# of 15 to 50).  It is touched from the floor only if it hangs at most SPRING_TOUCH px above it.
+SPRING_KICK, SPRING_TOUCH = 14, 75
+SPRING_SLOW = (2, 3, 4, 5, 6, 7, 7, 7, 8, 9, 10, 11)
 # PUSHER (lisp/general.lsp): moves whoever touches it 10 px per tick (measured), inside this box around it
 PUSH, PUSH_X, PUSH_UP, PUSH_DOWN = 10, 55, 10, 30
 STEP_TOP = 19                  # a STEP platform is stood on this far above its position (measured)
@@ -124,24 +128,22 @@ class Level:
 
     def build_springs(self):
         """A spring throws whoever touches it upwards (yvel -15): roughly 15 rows up, 6 columns sideways."""
-        self.spring = {}                   # ground cell under the spring -> [(dest cell, cost)]
-        self.spring_high = {}              # ... and what only repeated bouncing reaches (planner only)
-        self.spring_below = set()          # takeoff cells that only jump into a spring from below
+        self.spring = {}                   # ground cell under the spring -> [(dest cell, cost)]  (bot)
+        self.spring_src = {}               # ground cell -> springs touched from there (planner)
+        self.pushed = {}                   # ground cell -> [(dest cell, cost)] by a pusher
         for o in self.objs:
             if o["name"] != "SPRING":
                 continue
             c, r = o["x"] // TW, o["y"] // TH                 # springs sit a few rows above the floor
             r = next((rr for rr in range(r, r + 8) if self.floor(c, rr)), r)
             src = (c, r)
+            for cc in range(c - 2, c + 3):
+                floor = next((rr for rr in range(o["y"] // TH, o["y"] // TH + 7) if self.floor(cc, rr)), None)
+                if floor is not None and floor * TH - o["y"] <= SPRING_TOUCH:
+                    self.spring_src.setdefault((cc, floor), []).append(o)
             top = r - 1
             while r - top < SPRING_ROWS and not self.solid(c, top - 2):
                 top -= 1
-            high = top                     # bouncing higher goes about straight up
-            while r - high < BOUNCE_ROWS and not self.solid(c, high - 2):
-                high -= 1
-            self.spring_high.setdefault(src, []).extend(
-                ((cc, rr), 6 + (r - rr) * 0.2) for rr in range(high, top) for cc in range(c - 1, c + 2)
-                if self.ground(cc, rr))
             dests = [((cc, rr), 4 + (r - rr) * 0.2) for rr in range(top, r - 2) for cc in range(c - 6, c + 7)
                      if self.ground(cc, rr)]
             self.spring.setdefault(src, []).extend(dests)
@@ -149,8 +151,6 @@ class Level:
                 for rr in range(o["y"] // TH, o["y"] // TH + 7):
                     if self.ground(cc, rr):
                         self.spring.setdefault((cc, rr), []).extend(dests)
-                        if rr > r:
-                            self.spring_below.add((cc, rr))
                         break
         for o in self.objs:                # a pusher carries you sideways over a gap
             if o["name"] != "PUSHER":
@@ -162,6 +162,7 @@ class Level:
                 for rr in rows:
                     if self.ground(pc - d * k, rr):
                         self.spring.setdefault((pc - d * k, rr), []).extend(to)
+                        self.pushed.setdefault((pc - d * k, rr), []).extend(to)
         self.air = {}                      # ground cell under a spring -> [(object cell, door)] usable in flight
         self.air_doors = []                # teleporters with no floor to stand on
         for o in self.objs:
@@ -365,6 +366,61 @@ class Level:
                              for o in self.objs if o["name"] == "PUSHER" and not o.get("links")]
         return sum(d for x, y, d in self._pushers if abs(px - x) < PUSH_X and -PUSH_UP <= py - y < PUSH_DOWN)
 
+    def _steer(self, xs, y, dys, first_row, last_row):
+        """Follow a flight tick by tick from positions xs at height y, trying left / none / right in
+        every tick; dys = px down per tick.  Returns the set of landing cells."""
+        found = set()
+        bumped = {}                                     # y -> positions whose rise ended at a ceiling
+        for dy in dys:
+            ny = y + dy
+            nxt = {}
+            for x in xs:
+                for dx in (-FALL_DX, 0, FALL_DX):
+                    px, py, shift = x, y, dx + self.push(x, y)
+                    for k in (1, 2, 3):                 # in thirds, so that no cell is skipped
+                        prev, px, py = py, x + shift * k // 3, y + dy * k // 3
+                        col = px // TW
+                        floor = None if dy < 0 else next((row for row in range(prev // TH, py // TH + 1)
+                                                          if prev <= row * TH <= py and row >= first_row
+                                                          and self.ground(col, row)), None)
+                        if floor is not None:
+                            found.add((col, floor))
+                            break
+                        if any(self.solid(col, row) or self.hurt(col, row)
+                               for row in range((py - BODY * TH) // TH, (py - 1) // TH + 1)):
+                            if dy < 0 and dx == 0:
+                                bumped.setdefault(y, set()).add(x)
+                            break
+                    else:
+                        nxt[px // 3] = px               # one position per 3 px is enough
+            xs, y = list(nxt.values()), ny
+            if not xs or y > last_row * TH:
+                break
+        for y0, x0s in bumped.items():                  # from a ceiling it is an ordinary fall
+            found |= self._steer(x0s, y0, [FALL_DY[t] if t < len(FALL_DY) else 16 for t in range(80)],
+                                 first_row, last_row)
+        return found
+
+    def spring_flights(self, c, r):
+        """Landing cells, with cost, of the springs touched from ground cell (c, r)."""
+        near = lambda cells: frozenset((a, b) for a, b in cells if -14 <= a - c <= 14 and -36 <= b - r <= 20)
+        key = (c, r, near(self.blocked), near(self.holes))
+        if not hasattr(self, "_flights"):
+            self._flights = {}
+        if key in self._flights:
+            return self._flights[key]
+        out = {}
+        for o in self.spring_src.get((c, r), ()):
+            v, dys = abs(o.get("yv", -15)) + SPRING_KICK, []
+            for t in range(80):
+                dys.append(-v)
+                v = max(v - (SPRING_SLOW[t] if t < len(SPRING_SLOW) else 11), -16)
+            for cell in self._steer({o["x"] - 8, o["x"], o["x"] + 8}, o["y"], dys, 0, r + 20):
+                if cell != (c, r):
+                    out[cell] = 4 + abs(r - cell[1]) * 0.2 + abs(c - cell[0]) * 0.2
+        self._flights[key] = list(out.items())
+        return self._flights[key]
+
     def steered_falls(self, c, r, nc):
         """Where walking off ground cell (c, r) into column nc can end, steering freely in the air:
         the fall is followed tick by tick over every left / none / right choice. [(cell, cost, "fall")]."""
@@ -374,32 +430,9 @@ class Level:
             self._falls = {}
         if key in self._falls:
             return self._falls[key]
-        d = nc - c
-        y = r * TH
-        xs = {(c + 1) * TW + k if d > 0 else c * TW - 1 - k for k in (1, 7, 13, 19)}
-        found = {}
-        for t in range(80):
-            ny = y + (FALL_DY[t] if t < len(FALL_DY) else 16)
-            nxt = {}
-            for x in xs:
-                for dx in (-FALL_DX, 0, FALL_DX):
-                    px, py, shift = x, y, dx + self.push(x, y)
-                    for k in (1, 2, 3):
-                        prev, px, py = py, x + shift * k // 3, y + (ny - y) * k // 3
-                        col = px // TW
-                        floor = next((row for row in range(prev // TH, py // TH + 1)
-                                      if prev <= row * TH <= py and row > r and self.ground(col, row)), None)
-                        if floor is not None:
-                            found.setdefault((col, floor), t)
-                            break
-                        if any(self.solid(col, row) or self.hurt(col, row)
-                               for row in range((py - BODY * TH) // TH, (py - 1) // TH + 1)):
-                            break
-                    else:
-                        nxt[px // 3] = px               # one position per 3 px is enough
-            xs, y = list(nxt.values()), ny
-            if not xs or y > min(r + 50, self.H) * TH:
-                break
+        xs = {(c + 1) * TW + k if nc > c else c * TW - 1 - k for k in (1, 7, 13, 19)}
+        dys = (FALL_DY[t] if t < len(FALL_DY) else 16 for t in range(80))
+        found = self._steer(xs, r * TH, dys, r + 1, min(r + 50, self.H))
         out = [(cell, 3 + (cell[1] - r) * 0.2 + abs(cell[0] - nc), "fall")
                for cell in found if cell[1] >= r + 2]
         self._falls[key] = out
@@ -431,7 +464,7 @@ class Level:
         if self.arcs:
             out += [(v, 4 + abs(v[0] - c) + abs(v[1] - r), "jump") for v in self.jump_arcs(c, r)[0]]
             out += [(v, 8, "%s and teleport" % how) for _, v, how in self.air_uses(c, r)]
-            out += [(v, cost, "spring") for v, cost in getattr(self, "spring_high", {}).get((c, r), ())]
+            out += [(v, cost, "spring") for v, cost in self.spring_flights(c, r)]
             if self.ground(c, r):          # jump at a lift that hangs above, press the action key
                 for a in self.jump_arcs(c, r)[1]:
                     if isinstance(a, tuple) and r >= a[1] + 2 and a in self.ride:
@@ -440,10 +473,7 @@ class Level:
             out.append((b, 8, "air"))                      # bounce, then press Down next to the door
         for lk in [self.tele[(c, r)]] if (c, r) in self.tele else []:
             out.append((lk[0], 3, "use"))                  # also leave a door that hangs in the air
-        kick = self.arcs and (c, r) in getattr(self, "spring_below", ())
-        for b, cost in getattr(self, "spring", {}).get((c, r), ()):
-            if kick and r - b[1] > KICK_ROWS:
-                continue
+        for b, cost in getattr(self, "pushed" if self.arcs else "spring", {}).get((c, r), ()):
             out.append((b, cost, "jump"))
         for tc in (c - 1, c, c + 1):       # drop through an opened trap door
             if (tc, r) in self.traps:

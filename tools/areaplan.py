@@ -134,11 +134,9 @@ def main():
             if not lv.ground(*u):
                 continue
             out = []
-            springs = {v for v, _ in lv.spring.get(u, []) + lv.spring_high.get(u, [])}
             for v, _, k in lv.moves(*u):
                 if k == "use": k = "teleport"
                 elif k == "ride": k = "lift"
-                elif v in springs and k == "jump": k = "spring"
                 out.append((v, k))
             g[u] = out
         return g
