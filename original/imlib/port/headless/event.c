@@ -240,7 +240,7 @@ void hl_live_sync(const char *status)
     int n=sscanf(line,"%31s %63s %63s %63s",a,b,c,d);
     if (lq_n>=4096) continue;
     sev e; e.frame=hl_clock_us/hl_frame_us+1; e.a=e.b=e.c=0;
-    if (!strcmp(a,"key") && n>=3) { e.kind=!strcmp(b,"up")?1:0; e.a=parse_key(c); }
+    if (!strcmp(a,"key") && n>=3) { e.kind=!strcmp(b,"up")?1:0; e.a=parse_key(c); if (n>=4) e.frame+=atoi(d); }
     else if (!strcmp(a,"mouse") && n>=3)
     { e.kind=2; e.a=atoi(b); e.b=atoi(c); e.c=0; if (n>=4 && !strncmp(d,"buttons=",8)) e.c=atoi(d+8); }
     else continue;

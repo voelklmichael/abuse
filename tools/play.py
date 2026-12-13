@@ -113,6 +113,11 @@ class Game:
         self.events.append((self.cur["unit"], "key %s %s" % ("down" if down else "up", name)))
         (self.held.add if down else self.held.discard)(name)
 
+    def key_later(self, name, down, delay):
+        """Queue a key event `delay` units ahead: reaches a modal dialog, which stops the status lines."""
+        self._send("key %s %s %d" % ("down" if down else "up", name, delay))
+        self.events.append((self.cur["unit"] + delay, "key %s %s" % ("down" if down else "up", name)))
+
     def tap(self, name):
         """key down now, key up on the next unit (needs two go()s)."""
         self.key(name, True)

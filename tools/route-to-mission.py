@@ -91,6 +91,17 @@ for t, kind, arg in list(steps):
             if under and by[sw]["name"].startswith("SWITCH") and not any(k == "use" and i == sw and u <= t for u, k, i in steps):
                 steps.append((max(u for u, k, _ in steps if k == "use" and u < t) + 1, "use", sw))
 
+# a STEP only exists while its switch is on: press it before following a path that goes over the step
+for t, kind, arg in list(steps):
+    if kind != "follow":
+        continue
+    pts = [tuple(map(int, p.split(","))) for p in arg.split(";")]
+    for st_ in objs:
+        if st_["name"] == "STEP" and any(abs(x - st_["x"]) <= 60 and abs(y - st_["y"]) <= 60 for x, y in pts):
+            for sw in st_.get("links", []):
+                if by[sw]["name"].startswith("SWITCH") and not any(k == "use" and i == sw and u <= t for u, k, i in steps):
+                    steps.append((max(u for u, k, _ in steps if u < t and k != "follow"), "use", sw))
+
 # a door behind several switches: don't copy the human's presses (trial and error), solve the gates
 for door in objs:
     if not door["name"].startswith(("TRAP_DOOR", "SWITCH_DOOR")) or not door.get("links"):

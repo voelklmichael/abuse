@@ -429,7 +429,13 @@ def main():
             ln = ln.split("#")[0].strip()
             if not ln: continue
             t = ln.split()
-            if t[0] == "open":                         # press whatever it takes to open door IDX
+            if t[0] == "save":                         # use save station IDX (some doors want it) and close its dialog
+                o_ = next(o for o in lv.objs if o["idx"] == int(t[1]))
+                mission.append((-1 - len(mission), lv.switch_cell(o_)))
+                mission.append(("save", int(t[1])))
+            elif t[0] == "moves":                        # moves X D:UP:N;...  key sequence found by tools/jumpsearch.py
+                mission.append(("moves", (int(t[1]), [(m.split(":")[0], int(m.split(":")[1]), int(m.split(":")[2])) for m in t[2].split(";")], tuple(map(int, t[3].split(","))) if len(t) > 3 else None)))
+            elif t[0] == "open":                         # press whatever it takes to open door IDX
                 mission.append(("open", int(t[1])))
             elif t[0] == "follow":                       # prepared move: steer along recorded positions x,y;x,y;...
                 mission.append(("follow", [tuple(map(int, p.split(","))) for p in t[1].split(";")]))
@@ -471,6 +477,8 @@ def main():
     detour, press_left, tried, last_press, fail_streak, last_py = None, 0, set(), -999, 0, None
     climb = None                              # (goal cell, rect, start unit) while on a ladder
     ridex = None                              # (goal cell, plat x, start unit) while riding a platform
+    saving = None                             # [station, ticks]
+    movesq = None                             # prepared "moves"
     flying = None                             # (spring, door, start unit, px, py): door used in mid-air
     following = None                          # prepared "follow": {pts, k, t0, tk}
     dropping = None                           # prepared "drop": (x, y, start unit)
@@ -560,6 +568,56 @@ def main():
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
         if os.environ.get('AP_HP') and 410<=st['unit']<=640 and st['unit']%30==0: print('HP',st['unit'],px,py,hp,[(o['name'],o['x'],o['y'],o['hp']) for o in st['objs'] if o['hurtable'] and abs(o['x']-px)<250 and abs(o['y']-py)<150][:6])
+        if saving is None and mission and mission[0][0] == "save" and detour is None and press_left == 0:
+            saving = [by_idx[mission.pop(0)[1]], 0]
+        if saving:
+            o_, k_ = saving
+            for q in ("JK_LEFT", "JK_RIGHT", "JK_UP"): hold(q, False)
+            if k_ == 0 and abs(px - o_["x"]) > 12:
+                hold("JK_RIGHT", px < o_["x"]); hold("JK_LEFT", px > o_["x"])
+            else:
+                if k_ == 0:
+                    print("unit %d save at station#%d from (%d,%d)" % (st["unit"], o_["idx"], px, py))
+                    g.key("JK_DOWN", True)
+                    g.key_later("JK_DOWN", False, 3)
+                    g.key_later("JK_ESC", True, 20); g.key_later("JK_ESC", False, 22)
+                saving[1] = k_ + 1
+                if saving[1] > 40:
+                    tried.add(o_["idx"]); lv.update_doors(tried); saving = None; path = None; stuck = 0
+                    print("unit %d saved, at (%d,%d)" % (st["unit"], px, py))
+            g.go(); st = g.status(); continue
+        if movesq is None and mission and mission[0][0] == "moves" and detour is None and press_left == 0 and act is None and following is None and waiting is None:
+            x_, seq_, end_ = mission.pop(0)[1]
+            movesq = {"end": end_, "x0": x_, "try": 0, "x": x_, "seq": list(seq_), "i": -1, "still": 0, "last": None, "t": 0, "walk": True}
+            print("unit %d moves: %d from x=%d" % (st["unit"], len(seq_), x_))
+        if movesq:                                  # same timing as jumpsearch.run: walk, rest, then each move and rest
+            m = movesq
+            keys_ = ()
+            if m["walk"] and abs(px - m["x"]) >= 7 and m["t"] < 80:
+                keys_ = ("JK_RIGHT",) if px < m["x"] else ("JK_LEFT",); m["t"] += 1
+            else:
+                m["walk"] = False
+                d_, up_, n_ = m["seq"][m["i"]] if m["i"] >= 0 else (None, 0, 0)
+                if m["i"] >= 0 and m["t"] < (up_ + n_ if d_ == "HOP" else max(up_, n_)):
+                    if d_ == "HOP": keys_ = ["JK_UP"] if m["t"] < up_ else ["JK_DOWN"]
+                    else: keys_ = ([d_] if d_ != "None" and m["t"] < n_ else []) + (["JK_UP"] if m["t"] < up_ else [])
+                    m["t"] += 1
+                else:
+                    m["still"] = m["still"] + 1 if (px, py) == m["last"] else 0
+                    m["last"] = (px, py); m["t"] += 1
+                    if m["still"] >= 3 or m["t"] > 50 + (up_ + n_ if d_ == "HOP" else max(up_, n_)):
+                        m["i"] += 1; m["t"] = 0; m["still"] = 0; m["last"] = None
+                        if m["i"] >= len(m["seq"]) and m["end"] and abs(px - m["end"][0]) + abs(py - m["end"][1]) > 30 and m["try"] < 8:
+                            m["try"] += 1
+                            nudge = (0, -4, 4, -8, 8, -12, 12, 2, -2)[m["try"]]
+                            print("unit %d moves missed at (%d,%d), try %d from x=%d" % (st["unit"], px, py, m["try"], m["x0"] + nudge))
+                            m.update(x=m["x0"] + nudge, i=-1, walk=True)
+                        elif m["i"] >= len(m["seq"]):
+                            print("unit %d moves done at (%d,%d)" % (st["unit"], px, py)); movesq = None; path = None; stuck = 0
+            for k_ in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"):
+                hold(k_, k_ in keys_)
+            if movesq:
+                g.mouse_to(160, 100, 0); g.go(); st = g.status(); continue
         if mission and mission[0][0] == "open" and detour is None and press_left == 0 and act is None:
             door = mission.pop(0)[1]
             on = {o["idx"] for o in SWITCHES if any(q["name"] == o["name"] and abs(q["x"] - o["x"]) < 3 and abs(q["y"] - o["y"]) < 3
@@ -670,7 +728,7 @@ def main():
             act = mission.pop(0)[1]
             print("unit %d mission action %s" % (st["unit"], act))
             g.go(); st = g.status(); continue
-        if mission and detour is None and press_left == 0:
+        if mission and detour is None and press_left == 0 and not isinstance(mission[0][0], str):   # named steps have their own blocks
             midx, mcell = mission.pop(0)
             detour = by_idx.get(midx) or {"idx": midx, "name": "GOTO", "x": mcell[0] * TW + TW // 2, "y": mcell[1] * TH}
             path = None
