@@ -21,6 +21,7 @@ from play import Game, BIN
 KEYS = ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN")
 MAX_UNITS = 60000
 FORKING = threading.Lock()              # one fork command at a time on a game's pipe
+LIFT_STOPS = set()                      # cells where a lift stops
 
 
 def route(n):
@@ -35,6 +36,7 @@ def route(n):
     goal = lambda c: any(abs(c[0] - e[0]) <= 1 and abs(c[1] - e[1]) <= 3 for e in ec)
     sw = {o["idx"]: lv.switch_cell(o) for o in net.switches}
     path, _ = logicplan.search(lv, net, start, goal, sw)
+    LIFT_STOPS.update(net.all_ride)
     if path is None:
         return None
     legs, prev = [], start
@@ -89,6 +91,12 @@ class Play:
     """A running game at some point of the route."""
     def __init__(self, g, st, lvl):
         self.g, self.st, self.lvl = g, st, lvl
+        self.stop, self.rode = None, False      # a lift stop to watch for, and: were we on the lift there?
+
+    def on_lift(self):
+        px, py = self.pos()
+        return any(o["name"].startswith("SMART_PLAT") and abs(o["x"] - (self.stop[0] * TW + TW // 2)) < TW
+                   and abs(o["x"] - px) < 40 and abs(o["y"] - py) < 25 for o in self.st["objs"])
 
     @classmethod
     def start(cls, level):
@@ -170,6 +178,9 @@ class Play:
         self.st = self.g.status()
         if self.st is None or self.st["lvl"] != self.lvl:
             raise StopIteration
+        if self.stop and not self.rode:
+            c, r = self.cell()
+            self.rode = abs(c - self.stop[0]) <= 1 and abs(r - self.stop[1]) <= 1 and self.on_lift()
 
     def pos(self):
         return self.st["px"], self.st["py"]
@@ -211,7 +222,13 @@ def attempt(base, leg, p):
     kind, src, dst, obj = leg
     r = base.fork()
     before = None
-    arrived = lambda: abs(r.cell()[0] - dst[0]) <= 1 and abs(r.cell()[1] - dst[1]) <= 1
+    if dst in LIFT_STOPS:
+        r.stop = dst
+    def arrived():
+        if abs(r.cell()[0] - dst[0]) > 1:
+            return False
+        # ... or the target is a lift stop, we stood on the lift there and it has taken us on
+        return abs(r.cell()[1] - dst[1]) <= 1 or (r.rode and r.on_lift())
     tx = dst[0] * TW + TW // 2
     changed = lambda: before is not None and r.obj(obj) is not None and r.obj(obj) != before
     ok = False

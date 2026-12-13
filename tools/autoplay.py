@@ -477,7 +477,8 @@ class Level:
                     else:
                         continue
             # steer in the air while falling past the edge: land up to a few columns to either side
-            if self.arcs and not self.floor(nc, r) and self.free_body(nc, r):
+            # (not past a step down: there you walk down the stairs instead of falling)
+            if self.arcs and not self.floor(nc, r) and not self.floor(nc, r + 1) and self.free_body(nc, r):
                 out += self.steered_falls(c, r, nc)
             # jumps: gap crossing / climbing up to 2 cells
             for dc in (1, 2, 3):
