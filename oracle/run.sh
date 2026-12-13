@@ -44,7 +44,7 @@ run_case() {
   if out=$("$DIFF" "$T/$c.golden" "$T/$c.trace"); then echo "ok    $c"; else
     echo "FAIL  $c"; echo "$out" | sed 's/^/        /'; return 1; fi
 }
-export -f run_case; export ROOT BIN DIFF UPDATE T
+export -f run_case guard_run; export ROOT BIN DIFF UPDATE T
 # each case writes its report to its own file so multi-line failures stay together
 printf '%s\n' "${cases[@]}" | xargs -P "${JOBS:-8}" -I{} bash -c 'run_case {} > "$T/{}.result" 2>&1'
 rc=0
