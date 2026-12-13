@@ -44,8 +44,8 @@ Controlled, but opening it alone joins no areas in the model:
 | A7 | columns 51-69, rows 36-36 | - | A10 (lift) |
 | A8 | columns 59-67, rows 54-54 | teleporter #109, teleporter #112 | - |
 | A9 | columns 61-73, rows 70-75 | switch_once #0 | - |
-| A10 | columns 69-89, rows 18-27 | save station #13 | A7 (lift), A7 (drop) |
+| A10 | columns 69-89, rows 18-27 | save station #13 | A7 (drop), A7 (lift) |
 | A11 | columns 70-94, rows 48-54 | switch_once #1 | A12 (lift) |
-| A12 | columns 75-94, rows 41-42 | - | A11 (drop), A11 (lift) |
+| A12 | columns 75-94, rows 41-42 | - | A11 (lift), A11 (drop) |
 | A13 | columns 82-98, rows 75-75 | **exit** | - |
 | A14 | columns 91-93, rows 19-19 | teleporter #131 | A12 (teleport) |

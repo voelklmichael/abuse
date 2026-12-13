@@ -39,7 +39,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 50-53, rows 49-49 | start | A8 (lift) |
+| A1 | columns 50-53, rows 49-49 | start | A8 (jump and lift), A8 (lift) |
 | A2 | columns 1-13, rows 55-55 | teleporter #0 | A5 (teleport) |
 | A3 | columns 14-36, rows 28-34 | teleporter #385 | A2 (drop), A14 (teleport) |
 | A4 | columns 20-47, rows 49-49 | teleporter #450 | A7 (teleport) |

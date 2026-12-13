@@ -5,7 +5,7 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 
 ## Order of switches (model)
 
-**The exit is not reached** (4320 states searched), so this order is incomplete.
+**The exit is not reached** (4816 states searched), so this order is incomplete.
 
 | To get to | in | press first |
 |---|---|---|
@@ -35,7 +35,7 @@ Controlled, but opening it alone joins no areas in the model:
 |---|---|---|---|
 | A1 | columns 1-13, rows 31-36 | - | A2 (drop) |
 | A2 | columns 1-35, rows 47-53 | - | A3 (drop) |
-| A3 | columns 2-68, rows 47-66 | - | A7 (drop) |
+| A3 | columns 2-68, rows 47-66 | - | A2 (jump and lift), A7 (drop) |
 | A4 | columns 24-52, rows 28-29 | - | A6 (drop) |
 | A5 | columns 32-42, rows 8-8 | - | A4 (drop), A6 (drop) |
 | A6 | columns 36-36, rows 36-36 | save station #3 | - |

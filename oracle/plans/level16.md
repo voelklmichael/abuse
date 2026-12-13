@@ -53,7 +53,7 @@ Controlled, but opening it alone joins no areas in the model:
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
 | A1 | columns 50-55, rows 12-12 | start, teleporter #14 | A13 (teleport) |
-| A2 | columns 1-23, rows 12-20 | - | A3 (lift), A10 (lift) |
+| A2 | columns 1-23, rows 12-20 | - | A3 (lift), A10 (lift), A10 (jump and lift) |
 | A3 | columns 1-15, rows 29-29 | - | A2 (lift), A11 (lift) |
 | A4 | columns 1-15, rows 43-49 | - | A5 (drop) |
 | A5 | columns 2-12, rows 56-56 | - | A6 (drop) |
@@ -61,7 +61,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A7 | columns 2-8, rows 85-87 | teleporter #17 (in the air, by jump) | A8 (drop), A17 (jump and teleport) |
 | A8 | columns 2-105, rows 86-110 | - | A9 (drop) |
 | A9 | columns 2-76, rows 114-117 | - | - |
-| A10 | columns 3-19, rows 7-7 | - | A2 (lift), A2 (drop) |
+| A10 | columns 3-19, rows 7-7 | - | A2 (drop), A2 (lift) |
 | A11 | columns 4-15, rows 37-37 | - | A3 (lift), A4 (drop), A5 (drop) |
 | A12 | columns 9-35, rows 102-102 | - | A8 (drop) |
 | A13 | columns 13-43, rows 23-25 | - | A3 (drop), A15 (lift) |

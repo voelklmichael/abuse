@@ -22,6 +22,9 @@ FLOOR = set("S=/")             # can be stood on (slopes included)
 # height above the takeoff point, per tick of a jump (measured; it then falls the same way)
 ARC = (15, 29, 41, 50, 55, 55, 50, 41, 29, 15, 0, -15, -30, -45, -60)
 ARC_DX = 10                    # px sideways per tick while a direction is held
+LIFT_TOP = 14                  # a lift is stood on this far above its position (measured)
+SPRING_ROWS, BOUNCE_ROWS = 15, 25  # reach of one spring bounce, and of bouncing again and again
+KICK_ROWS = 9                  # jumping into a spring from below only gives a small kick
 STEP_TOP = 19                  # a STEP platform is stood on this far above its position (measured)
 
 
@@ -89,6 +92,7 @@ class Level:
             elif o["name"] == "STEP":
                 self.extra_floor.add(step_cell(o))
         self.ride = {}                     # cell -> [(dest cell, cost, plat x)]
+        self.lift_ends = set()
         byi = {o["idx"]: o for o in self.objs}
         for o in self.objs:
             if not o["name"].startswith("SMART_PLAT"):
@@ -104,6 +108,7 @@ class Level:
                 continue
             a, b = ends[0], ends[1]
             self.extra_floor.update((a, b))
+            self.lift_ends.update((a, b))
             cx = a[0] * TW + TW // 2                 # centre of the shaft cell (the body must fit through it)
             self.ride.setdefault(a, []).append((b, 3 + abs(a[1] - b[1]) * 0.2, cx))
             self.ride.setdefault(b, []).append((a, 3 + abs(a[1] - b[1]) * 0.2, cx))
@@ -115,6 +120,8 @@ class Level:
     def build_springs(self):
         """A spring throws whoever touches it upwards (yvel -15): roughly 15 rows up, 6 columns sideways."""
         self.spring = {}                   # ground cell under the spring -> [(dest cell, cost)]
+        self.spring_high = {}              # ... and what only repeated bouncing reaches (planner only)
+        self.spring_below = set()          # takeoff cells that only jump into a spring from below
         for o in self.objs:
             if o["name"] != "SPRING":
                 continue
@@ -122,8 +129,14 @@ class Level:
             r = next((rr for rr in range(r, r + 8) if self.floor(c, rr)), r)
             src = (c, r)
             top = r - 1
-            while r - top < 15 and not self.solid(c, top - 2):
+            while r - top < SPRING_ROWS and not self.solid(c, top - 2):
                 top -= 1
+            high = top                     # bouncing higher goes about straight up
+            while r - high < BOUNCE_ROWS and not self.solid(c, high - 2):
+                high -= 1
+            self.spring_high.setdefault(src, []).extend(
+                ((cc, rr), 6 + (r - rr) * 0.2) for rr in range(high, top) for cc in range(c - 1, c + 2)
+                if self.ground(cc, rr))
             dests = [((cc, rr), 4 + (r - rr) * 0.2) for rr in range(top, r - 2) for cc in range(c - 6, c + 7)
                      if self.ground(cc, rr)]
             self.spring.setdefault(src, []).extend(dests)
@@ -131,6 +144,8 @@ class Level:
                 for rr in range(o["y"] // TH, o["y"] // TH + 7):
                     if self.ground(cc, rr):
                         self.spring.setdefault((cc, rr), []).extend(dests)
+                        if rr > r:
+                            self.spring_below.add((cc, rr))
                         break
         for o in self.objs:                # a pusher carries you sideways over a gap
             if o["name"] != "PUSHER":
@@ -290,7 +305,7 @@ class Level:
     arcs = False                       # also offer jumps computed from the arc (planner only)
 
     def jump_arcs(self, c, r):
-        """(cells where a jump from (c, r) can land, indices of hanging doors it passes).
+        """(cells where a jump from (c, r) can land, hanging doors and lift stops it touches).
         A direction is held for the first n ticks."""
         near = lambda cells: frozenset((a, b) for a, b in cells if -6 <= a - c <= 6 and -8 <= b - r <= 8)
         key = (c, r, near(self.blocked), near(self.holes))       # only barriers within reach matter
@@ -326,6 +341,10 @@ class Level:
                 for o in self.air_doors:       # close enough to press the action key
                     if abs(px - o["x"]) < 20 and abs(py - o["y"]) < 30:
                         passed.add(o["idx"])
+                for a in self.lift_ends:       # body overlaps a lift waiting at a stop
+                    top = a[1] * TH
+                    if abs(px - (a[0] * TW + TW // 2)) < 25 and py - BODY * TH <= top + LIFT_TOP and py >= top:
+                        passed.add(a)
             x, y = nx, ny
         return None
 
@@ -349,11 +368,19 @@ class Level:
         if self.arcs:
             out += [(v, 4 + abs(v[0] - c) + abs(v[1] - r), "jump") for v in self.jump_arcs(c, r)[0]]
             out += [(v, 8, "%s and teleport" % how) for _, v, how in self.air_uses(c, r)]
+            out += [(v, cost, "spring") for v, cost in getattr(self, "spring_high", {}).get((c, r), ())]
+            if self.ground(c, r):          # jump at a lift that hangs above, press the action key
+                for a in self.jump_arcs(c, r)[1]:
+                    if isinstance(a, tuple) and r >= a[1] + 2 and a in self.ride:
+                        out += [(v, 8, "jump and lift") for v in [a] + [b for b, _, _ in self.ride[a]]]
         for b, o, _ in () if self.arcs else getattr(self, "air", {}).get((c, r), ()):
             out.append((b, 8, "air"))                      # bounce, then press Down next to the door
         for lk in [self.tele[(c, r)]] if (c, r) in self.tele else []:
             out.append((lk[0], 3, "use"))                  # also leave a door that hangs in the air
+        kick = self.arcs and (c, r) in getattr(self, "spring_below", ())
         for b, cost in getattr(self, "spring", {}).get((c, r), ()):
+            if kick and r - b[1] > KICK_ROWS:
+                continue
             out.append((b, cost, "jump"))
         for tc in (c - 1, c, c + 1):       # drop through an opened trap door
             if (tc, r) in self.traps:

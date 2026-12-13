@@ -39,14 +39,14 @@ Controlled, but opening it alone joins no areas in the model:
 | A4 | columns 7-34, rows 34-35 | - | A3 (drop) |
 | A5 | columns 12-31, rows 11-23 | - | A4 (drop), A7 (lift) |
 | A6 | columns 20-20, rows 27-27 | teleporter #229 | A4 (drop) |
-| A7 | columns 27-36, rows 11-11 | - | A5 (lift), A5 (drop), A8 (drop) |
+| A7 | columns 27-36, rows 11-11 | - | A5 (drop), A5 (lift), A8 (drop) |
 | A8 | columns 37-60, rows 34-34 | - | A9 (drop) |
 | A9 | columns 46-59, rows 58-58 | teleporter #135 | A8 (teleport) |
 | A10 | columns 61-78, rows 24-24 | - | A8 (drop), A11 (drop), A15 (drop) |
 | A11 | columns 62-79, rows 34-34 | teleporter #111 | A14 (teleport), A15 (drop) |
 | A12 | columns 68-68, rows 19-19 | teleporter #110 | A10 (drop), A11 (teleport) |
 | A13 | columns 76-85, rows 4-5 | - | A10 (drop), A16 (drop) |
-| A14 | columns 77-77, rows 15-15 | teleporter #109 | A10 (drop), A12 (teleport) |
+| A14 | columns 77-77, rows 15-15 | teleporter #109 | A10 (jump and lift), A10 (drop), A10 (lift), A12 (teleport) |
 | A15 | columns 80-95, rows 52-52 | - | - |
 | A16 | columns 86-96, rows 34-34 | - | A15 (drop), A17 (lift) |
 | A17 | columns 92-96, rows 13-13 | **exit** | A16 (lift) |
