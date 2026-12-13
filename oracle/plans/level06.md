@@ -55,7 +55,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 33-51, rows 58-66 | start | A27 (lift), A27 (jump and lift) |
+| A1 | columns 33-51, rows 58-66 | start | A27 (jump and lift), A27 (lift) |
 | A2 | columns 1-9, rows 16-16 | - | - |
 | A3 | columns 1-11, rows 59-59 | - | - |
 | A4 | columns 1-30, rows 75-75 | - | A9 (drop), A10 (drop), A13 (drop), A16 (drop), A20 (drop), A21 (drop), A22 (drop) |
@@ -81,7 +81,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A24 | columns 32-36, rows 75-75 | switch_once #14 | - |
 | A25 | columns 36-65, rows 8-8 | - | A28 (drop), A31 (drop), A33 (drop), A34 (drop) |
 | A26 | columns 36-69, rows 75-90 | switch_once #0 | - |
-| A27 | columns 38-48, rows 40-48 | - | A1 (lift), A1 (spring), A1 (drop), A28 (spring) |
+| A27 | columns 38-48, rows 40-48 | - | A1 (drop), A1 (lift), A1 (spring), A28 (spring) |
 | A28 | columns 49-64, rows 27-34 | teleporter #66 | A27 (drop), A29 (teleport), A31 (drop) |
 | A29 | columns 51-61, rows 42-49 | switch_once #17, teleporter #67 | A28 (teleport) |
 | A30 | columns 56-66, rows 61-65 | - | - |

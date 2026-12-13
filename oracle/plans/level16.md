@@ -61,14 +61,14 @@ Controlled, but opening it alone joins no areas in the model:
 | A7 | columns 2-8, rows 85-87 | teleporter #17 (in the air, by jump) | A8 (drop), A17 (jump and teleport) |
 | A8 | columns 2-105, rows 86-110 | - | A9 (drop) |
 | A9 | columns 2-76, rows 114-117 | - | - |
-| A10 | columns 3-19, rows 7-7 | - | A2 (lift), A2 (drop), A3 (drop) |
+| A10 | columns 3-19, rows 7-7 | - | A2 (drop), A2 (lift), A3 (drop) |
 | A11 | columns 4-15, rows 37-37 | - | A3 (lift), A4 (drop), A5 (drop) |
 | A12 | columns 9-35, rows 102-102 | - | A8 (drop) |
 | A13 | columns 13-43, rows 23-25 | - | A3 (drop), A15 (drop), A15 (lift) |
 | A14 | columns 16-16, rows 90-90 | teleporter #357 | A18 (teleport) |
 | A15 | columns 20-38, rows 40-44 | - | A13 (lift), A16 (drop) |
 | A16 | columns 20-38, rows 48-56 | - | A6 (drop) |
-| A17 | columns 24-70, rows 32-60 | teleporter #16, teleporter #16 (in the air, by jump) | A8 (teleport), A8 (jump and teleport) |
+| A17 | columns 24-70, rows 32-60 | teleporter #16, teleporter #16 (in the air, by jump) | A8 (jump and teleport), A8 (teleport) |
 | A18 | columns 24-49, rows 81-90 | teleporter #356 | A14 (teleport), A20 (drop) |
 | A19 | columns 28-31, rows 8-8 | **exit**, teleporter #15 (in the air, by jump) | A1 (jump and teleport), A13 (drop) |
 | A20 | columns 37-62, rows 90-93 | switch_once #11 | - |

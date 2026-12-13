@@ -70,10 +70,10 @@ Controlled, but opening it alone joins no areas in the model:
 | A12 | columns 31-32, rows 45-45 | teleporter #35 | A10 (teleport), A11 (drop) |
 | A13 | columns 31-66, rows 93-93 | teleporter #43 | A17 (spring), A20 (teleport) |
 | A14 | columns 35-40, rows 78-78 | teleporter #37 (in the air, by jump) | A8 (jump and teleport), A17 (drop) |
-| A15 | columns 36-46, rows 27-27 | - | A18 (lift), A18 (drop), A18 (jump and lift) |
+| A15 | columns 36-46, rows 27-27 | - | A18 (drop), A18 (jump and lift), A18 (lift) |
 | A16 | columns 39-45, rows 66-66 | teleporter #279 | A19 (teleport) |
 | A17 | columns 39-49, rows 87-87 | switch #31, teleporter #37 (in the air, by spring) | A8 (spring and teleport), A13 (drop), A13 (lift), A14 (spring) |
-| A18 | columns 45-103, rows 31-42 | - | A15 (lift), A15 (jump and lift), A23 (lift), A23 (drop), A23 (jump and lift) |
+| A18 | columns 45-103, rows 31-42 | - | A15 (jump and lift), A15 (lift), A23 (drop), A23 (jump and lift), A23 (lift) |
 | A19 | columns 52-58, rows 61-61 | switch_once #34 | A21 (drop) |
 | A20 | columns 55-63, rows 42-42 | teleporter #44 | A13 (teleport) |
 | A21 | columns 56-65, rows 68-68 | - | A19 (spring), A24 (spring) |

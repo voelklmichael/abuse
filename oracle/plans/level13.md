@@ -48,7 +48,7 @@ Controlled, but opening it alone joins no areas in the model:
 |---|---|---|---|
 | A1 | columns 1-16, rows 79-89 | start | A11 (spring), A12 (spring) |
 | A2 | columns 1-1, rows 28-28 | teleporter #273 | - |
-| A3 | columns 1-2, rows 39-39 | teleporter #15, teleporter #15 (in the air, by jump) | A5 (teleport), A5 (jump and teleport) |
+| A3 | columns 1-2, rows 39-39 | teleporter #15, teleporter #15 (in the air, by jump) | A5 (jump and teleport), A5 (teleport) |
 | A4 | columns 2-9, rows 20-20 | - | A2 (drop) |
 | A5 | columns 4-7, rows 28-28 | teleporter #12, teleporter #12 (in the air, by jump) | A3 (jump and teleport), A3 (teleport) |
 | A6 | columns 7-8, rows 39-39 | switch #17 | - |

@@ -238,7 +238,7 @@ def main():
     for n, comp in enumerate(keep, 1):
         here = sorted({f for u in comp for f in feature.get(u, ())})
         to = sorted({"%s (%s)" % (y, h) for x, y, h in open_links if x == "A%d" % n},
-                    key=lambda t: int(t[1:].split()[0]))
+                    key=lambda t: (int(t[1:].split()[0]), t))
         out.append("| A%d | %s | %s | %s |" % (n, box(comp), ", ".join(here) or "-", ", ".join(to) or "-"))
 
     path = a.out or os.path.join(ROOT, "oracle", "plans", "level%02d.md" % a.level)

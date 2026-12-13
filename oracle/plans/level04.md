@@ -42,7 +42,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A1 | columns 1-4, rows 7-7 | start | A5 (drop) |
 | A2 | columns 1-17, rows 34-46 | teleporter #211, teleporter #212, teleporter #213 | A3 (teleport), A7 (lift), A16 (teleport) |
 | A3 | columns 1-34, rows 46-63 | teleporter #210 | A2 (teleport), A13 (drop) |
-| A4 | columns 1-14, rows 75-77 | - | A6 (drop), A6 (lift), A6 (jump and lift) |
+| A4 | columns 1-14, rows 75-77 | - | A6 (drop), A6 (jump and lift), A6 (lift) |
 | A5 | columns 5-24, rows 21-26 | teleporter #21 | A7 (teleport) |
 | A6 | columns 11-24, rows 81-85 | switch_once #20 | A4 (jump and lift), A4 (lift) |
 | A7 | columns 12-24, rows 38-38 | teleporter #22 | A2 (drop), A2 (lift), A5 (teleport) |
@@ -55,7 +55,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A14 | columns 42-93, rows 47-60 | switch #7, teleporter #187 | A2 (teleport) |
 | A15 | columns 48-51, rows 65-65 | teleporter #207 | A2 (teleport) |
 | A16 | columns 59-67, rows 74-75 | teleporter #206 | A2 (teleport) |
-| A17 | columns 65-90, rows 16-22 | - | A11 (jump and lift), A11 (drop), A11 (lift) |
+| A17 | columns 65-90, rows 16-22 | - | A11 (drop), A11 (jump and lift), A11 (lift) |
 | A18 | columns 70-85, rows 69-75 | - | A20 (drop) |
 | A19 | columns 72-72, rows 86-86 | teleporter #309 | A2 (teleport) |
 | A20 | columns 74-92, rows 92-92 | switch_once #10 | - |

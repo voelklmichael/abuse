@@ -48,7 +48,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-67, rows 5-44 | start | A11 (lift), A11 (drop) |
+| A1 | columns 1-67, rows 5-44 | start | A11 (drop), A11 (lift) |
 | A2 | columns 1-22, rows 39-43 | - | - |
 | A3 | columns 1-25, rows 49-50 | switch_once #16 | - |
 | A4 | columns 1-26, rows 55-55 | switch_once #6 | - |
