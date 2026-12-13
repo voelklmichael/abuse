@@ -470,7 +470,7 @@ def main():
             act["ticks"] -= 1
             if act["ticks"] <= 0:
                 for k in ["JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"] + [x for x in act["keys"] if x != "NONE"]: hold(k, False)
-                g.mouse_to(160, 100, 0); act = None
+                g.mouse_to(160, 100, 0); act = None; stuck = 0
             g.go(); st = g.status(); continue
         if mission and detour is None and press_left == 0 and mission[0][0] == "act":
             act = mission.pop(0)[1]
