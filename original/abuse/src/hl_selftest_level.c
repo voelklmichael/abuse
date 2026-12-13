@@ -1549,7 +1549,7 @@ ST_TEST(level_files)
       lev->unactivate_all();
       lev->add_actives(0, 0, w * TL, h * TH);
       lv_dump_obj("xclosest tie", lev->find_xclosest(100, 30, 2, NULL));
-      lv_dump_obj("xclosest tie2", lev->find_xclosest(100, 80, 2, NULL));
+      lv_dump_obj("xclosest tie2", lev->find_xclosest(100, 70, 2, NULL));
     }
     lev->unactivate_all();
     int t1 = lev->add_actives(0, 0, w * TL / 2, h * TH);
