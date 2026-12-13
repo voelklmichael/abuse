@@ -1140,15 +1140,18 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             }
         }
         5 => {
+            // clisp.c:607 -- g++ -m32 evaluates the call arguments right to left: eval(CAR(args)) runs
+            // before current_object->x/y are read (review/clisp, hl_selftest_review_clisp.c)
+            let n = lnumber_value(eval(CAR(args)));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            let n = lnumber_value(eval(CAR(args)));
             new_lisp_pointer(lv_find_closest(current_level, x, y, n, cur()))
         }
         6 => {
+            // clisp.c:611 -- same right-to-left argument order as case 5
+            let n = lnumber_value(eval(CAR(args)));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            let n = lnumber_value(eval(CAR(args)));
             new_lisp_pointer(lv_find_xclosest(current_level, x, y, n, cur()))
         }
         7 => {
