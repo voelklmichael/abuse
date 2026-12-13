@@ -62,7 +62,7 @@ class Level:
 
     def _ground_below(self, x, y):
         c, r = x // TW, y // TH
-        for rr in range(r, r + 4):
+        for rr in range(r, r + 8):
             if self.floor(c, rr):
                 return (c, rr)
         return (c, r)
@@ -80,7 +80,7 @@ class Level:
                     d = byi.get(i)
                     if d:                                  # any linked object: often a plain MARKER
                         c, r = d["x"] // TW, d["y"] // TH
-                        r = next((rr for rr in range(r, min(r + 60, self.H)) if self.floor(c, rr)), r)
+                        r = next((rr for rr in range(r, self.H) if self.floor(c, rr)), r)
                         self.tele[self._ground_below(o["x"], o["y"])] = ((c, r), o["x"])
 
     def build_platforms(self):

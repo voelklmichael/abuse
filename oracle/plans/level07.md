@@ -12,7 +12,7 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 | switch_once #8 | A10 | nothing |
 | switch_once #9 | A14 | #8 |
 
-Never reached: #1 (no floor found), #2 (no floor found), #3 (no floor found), #4 (no floor found), #5 (no floor found), #6 (A4), #12 (A9), #15 (A6), #16 (A3), #21 (no floor found)
+Never reached: #1 (no floor found), #2 (no floor found), #3 (no floor found), #4 (no floor found), #5 (A5), #6 (A4), #12 (A9), #15 (A6), #16 (A3), #21 (A8)
 
 ## Barriers (condition: data; which areas: model)
 
@@ -48,14 +48,14 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-67, rows 5-44 | - | A11 (lift), A11 (drop) |
+| A1 | columns 1-67, rows 5-44 | start | A11 (drop), A11 (lift) |
 | A2 | columns 1-22, rows 39-43 | - | - |
 | A3 | columns 1-25, rows 49-50 | switch_once #16 | - |
 | A4 | columns 1-26, rows 55-55 | switch_once #6 | - |
-| A5 | columns 1-52, rows 61-64 | - | - |
+| A5 | columns 1-52, rows 61-64 | switch_once #5 | - |
 | A6 | columns 27-31, rows 39-39 | switch_once #15 | - |
 | A7 | columns 32-56, rows 79-79 | **exit** | - |
-| A8 | columns 42-64, rows 10-11 | - | A1 (drop) |
+| A8 | columns 42-64, rows 10-11 | switch_once #21 | A1 (drop) |
 | A9 | columns 61-64, rows 25-26 | switch_once #12 | A1 (drop) |
 | A10 | columns 62-64, rows 46-46 | switch_once #8 | A11 (lift) |
 | A11 | columns 64-87, rows 43-57 | - | A1 (lift), A10 (lift) |

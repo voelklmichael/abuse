@@ -119,7 +119,7 @@ def main():
     first = {}                                   # switch -> path that first gets there
     def visit(cell, S, on, path):
         for i, c in swcell.items():
-            if c == cell and i not in first:
+            if i not in first and logicplan.can_press(lv, by[i], c, cell):
                 first[i] = path()
     exit_path, explored = logicplan.search(lv, net, start, at_exit, swcell, a.max_states, visit)
     presses = lambda path: [("#%d" if act[0] == "press" else "kill #%d") % act[1]

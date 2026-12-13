@@ -170,6 +170,27 @@ def path_to(prev, k):
     return path
 
 
+BALL_RANGE = 360                    # px: how far the player shoots at a SWITCH_BALL
+
+
+def can_press(lv, o, spot, cell):
+    """Can the player standing in `cell` operate switch o (whose standing spot is `spot`)?
+    A SWITCH_BALL is shot (hurtable, lisp/general.lsp): any cell with a free line to it will do."""
+    if o["name"] != "SWITCH_BALL":
+        return spot == cell
+    px, py = cell[0] * TW + TW // 2, cell[1] * TH - 20          # about the gun's height
+    bx, by = o["x"], o["y"] - 8
+    dx, dy = bx - px, by - py
+    dist = max(abs(dx), abs(dy))
+    if dist > BALL_RANGE:
+        return False
+    for k in range(1, dist // 6):
+        x, y = px + dx * k * 6 // dist, py + dy * k * 6 // dist
+        if lv.solid(x // TW, y // TH):
+            return False
+    return True
+
+
 def search(lv, net, start, goal_fn, swcell, max_states=400000, visit=None):
     S0 = frozenset()
     pq = [(0, 0, start, S0)]
@@ -205,7 +226,7 @@ def search(lv, net, start, goal_fn, swcell, max_states=400000, visit=None):
         net.apply(on)
         nxt = [((v, S), cost, kind) for v, cost, kind in lv.moves(*cell)]
         for o in net.switches:                  # use a switch standing at its cell
-            if swcell[o["idx"]] == cell:
+            if can_press(lv, o, swcell[o["idx"]], cell):
                 i = o["idx"]
                 if o["name"] in LATCH_ONCE:
                     if i not in S: nxt.append(((cell, S | {i}), 6, ("press", i)))
