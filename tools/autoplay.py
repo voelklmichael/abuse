@@ -46,6 +46,9 @@ class Level:
                 return (c, rr)
         return (c, r)
 
+    extra_floor = frozenset()
+    ride = {}
+
     def build_teleports(self):
         """TP_DOOR/TELE2 objects linked to another one: stepping in and 'use' moves you there."""
         self.tele = {}
@@ -57,14 +60,117 @@ class Level:
                     if d and d["name"] in ("TP_DOOR", "TELE2"):
                         self.tele[self._ground_below(o["x"], o["y"])] = (self._ground_below(d["x"], d["y"]), o["x"])
 
+    def build_platforms(self):
+        """SMART_PLAT_*: shuttles between its own spot and the linked sensor's spot (Down while on it)."""
+        self.extra_floor = set()
+        self.ride = {}                     # cell -> [(dest cell, cost, plat x)]
+        byi = {o["idx"]: o for o in self.objs}
+        for o in self.objs:
+            if not o["name"].startswith("SMART_PLAT"):
+                continue
+            ends = [(o["x"] // TW, o["y"] // TH)]
+            for i in o.get("links", []):
+                e = byi.get(i)
+                if e and e["name"] == "SENSOR":
+                    cell = (e["x"] // TW, e["y"] // TH)
+                    if cell not in ends:
+                        ends.append(cell)
+            if len(ends) < 2:
+                continue
+            a, b = ends[0], ends[1]
+            self.extra_floor.update((a, b))
+            cx = a[0] * TW + TW // 2                 # centre of the shaft cell (the body must fit through it)
+            self.ride.setdefault(a, []).append((b, 3 + abs(a[1] - b[1]) * 0.2, cx))
+            self.ride.setdefault(b, []).append((a, 3 + abs(a[1] - b[1]) * 0.2, cx))
+
+    blocked = frozenset()
+
+    def build_doors(self):
+        self.door_objs = [o for o in self.objs if o["name"] == "SWITCH_DOOR"]
+        self.by_idx = {o["idx"]: o for o in self.objs}
+        self.update_doors(set())
+
+    def _reach(self, start, depth=4):
+        seen, frontier = set(), [start]
+        for _ in range(depth):
+            nxt = []
+            for i in frontier:
+                for j in self.by_idx.get(i, {}).get("links", []):
+                    if j not in seen:
+                        seen.add(j); nxt.append(j)
+            frontier = nxt
+        return seen
+
+    def is_on(self, idx, used, depth=6):
+        """Is the signal of object idx active, given the set of switches/sensors we've triggered?"""
+        o = self.by_idx.get(idx)
+        if o is None or depth == 0:
+            return False
+        ins = o.get("links", [])
+        n = o["name"]
+        if n.startswith("GATE_"):
+            vals = [self.is_on(j, used, depth - 1) for j in ins]
+            if n == "GATE_AND": return bool(vals) and all(vals)
+            if n == "GATE_OR": return any(vals)
+            if n == "GATE_XOR": return sum(vals) % 2 == 1
+            if n == "GATE_NOT": return not any(vals)
+            return any(vals)                       # GATE_DELAY / PULSE: passes its input on
+        return idx in used
+
+    def update_doors(self, used):
+        """A SWITCH_DOOR blocks its cells until the signal it listens to is on."""
+        blocked, targets = set(), set()
+        for o in self.door_objs:
+            if any(self.is_on(j, used) for j in o.get("links", [])):
+                continue
+            c, r = o["x"] // TW, o["y"] // TH
+            for rr in range(r - 2, r + 1):
+                blocked.add((c, rr))
+            targets |= self._reach(o["idx"])
+        self.blocked, self.door_targets = frozenset(blocked), targets
+
+    def reach(self, start, limit=20000):
+        seen = {start}; stack = [start]
+        while stack and len(seen) < limit:
+            u = stack.pop()
+            for v, _, _ in self.moves(*u):
+                if v not in seen:
+                    seen.add(v); stack.append(v)
+        return seen
+
+    def build_ladders(self):
+        """LADDER area = its position .. linked object's position; inside it Up/Down climbs."""
+        self.lad = {}                      # cell -> [(dest cell, cost)]
+        self.lad_rect = {}                 # (src, dst) -> (x1, x2)
+        byi = {o["idx"]: o for o in self.objs}
+        for o in self.objs:
+            if o["name"] != "LADDER" or not o.get("links") or o["links"][0] not in byi:
+                continue
+            e = byi[o["links"][0]]
+            x1, x2 = sorted((o["x"], e["x"])); y1, y2 = sorted((o["y"], e["y"]))
+            cells = []
+            for c in range(x1 // TW, x2 // TW + 1):
+                for r in range(y1 // TH - 3, y2 // TH + 5):
+                    if self.ground(c, r):
+                        cells.append((c, r))
+            for a in cells:
+                for b in cells:
+                    if a != b and abs(a[1] - b[1]) >= 2:
+                        self.lad.setdefault(a, []).append((b, 2 + abs(a[1] - b[1]) * 0.5))
+                        self.lad_rect[(a, b)] = (x1, x2)
+
     def solid(self, c, r):
         if c < 0 or c >= self.W or r < 0:
+            return True
+        if (c, r) in self.blocked:
             return True
         if r >= self.H:
             return False          # below the map: open air (pit)
         return self.map[r][c] in SOLID
 
     def floor(self, c, r):
+        if (c, r) in self.extra_floor:
+            return True
         if c < 0 or c >= self.W or r < 0:
             return True
         return r < self.H and self.map[r][c] in FLOOR
@@ -81,6 +187,10 @@ class Level:
     # ---- moves: (dest cell, cost, kind) ----
     def moves(self, c, r):
         out = []
+        for b, cost, _ in self.ride.get((c, r), ()):
+            out.append((b, cost, "ride"))
+        for b, cost in self.lad.get((c, r), ()):
+            out.append((b, cost, "climb"))
         if (c, r) in self.tele:
             out.append((self.tele[(c, r)][0], 3, "use"))
         for d in (-1, 1):
@@ -160,6 +270,10 @@ def snap(lv, px, py):
     for rr in range(r, r + 4):
         if lv.floor(c, rr):
             return (c, rr)
+    for d in range(1, 45):                       # hanging on a ladder: nearest ladder end cell
+        for rr in (r - d, r + d):
+            if (c, rr) in lv.lad:
+                return (c, rr)
     return (c, r)
 
 
@@ -173,7 +287,7 @@ def main():
     ap.add_argument("--out")
     a = ap.parse_args()
     lv = Level(a.level)
-    lv.build_teleports()
+    lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_doors()
     save = None if a.nosave else os.path.join(ROOT, "oracle", "saves", "max-level%02d.spe" % a.level)
     g = Game(level=a.level, data=a.data, max_units=a.units + 400, seed=a.seed, save=save)
     st = g.status()
@@ -189,9 +303,38 @@ def main():
         if (k in g.held) != down:
             g.key(k, down)
 
+    last_info = None
+    def choose_detour(cur, tried):
+        """Pick the switch/sensor whose use opens the most new area (or the exit)."""
+        base = lv.reach(cur)
+        best = None
+        for o in SWITCHES:
+            if o["idx"] in tried: continue
+            pp = lv.plan(cur, lambda u, t=swcell[o["idx"]]: u == t)
+            if pp is None: continue
+            lv.update_doors(tried | {o["idx"]})
+            r2 = lv.reach(cur)
+            gain = len(r2 - base)
+            exit_ok = any(near_exit(c) for c in r2)
+            lv.update_doors(tried)
+            key = (0 if exit_ok else 1, -gain, 0 if o["idx"] in lv.door_targets else 1, len(pp))
+            if best is None or key < best[0]:
+                best = (key, o)
+        return best[1] if best else None
+
+    saves = [(o["x"], o["y"]) for o in lv.objs if o["name"] == "RESTART_POSITION"]
+
+    def hdown(want):                      # Down = action key; near a save station it opens the save dialog
+        if want and any(abs(sx - st["px"]) < 30 and abs(sy - st["py"]) < 40 for sx, sy in saves):
+            want = False
+        hold("JK_DOWN", want)
+
     path, pi, last_plan, stuck, last_pos, deaths, n = None, 0, -999, 0, None, 0, 0
     blocked = set()                       # edges that failed
-    detour, press_left, tried, last_press = None, 0, set(), -999
+    detour, press_left, tried, last_press, fail_streak, last_py = None, 0, set(), -999, 0, None
+    climb = None                              # (goal cell, rect, start unit) while on a ladder
+    ridex = None                              # (goal cell, plat x, start unit) while riding a platform
+    post = None                               # (until unit, target x): step off a ladder after climbing
     SWITCHES = [o for o in lv.objs if re.fullmatch(r"SWITCH(_ONCE|_DELAY|_BALL|_MOVER|_DIMMER)?|SENSOR", o["name"])]
     swcell = {o["idx"]: lv._ground_below(o["x"], o["y"]) for o in SWITCHES}
     while st is not None and st["unit"] < a.units:
@@ -201,6 +344,7 @@ def main():
         if st["state"] != 0 or "px" not in st:
             g.go(); st = g.status(); continue
         px, py, hp = st["px"], st["py"], st["hp"]
+        last_info = (st["unit"], px, py, hp, st["lvl"], [(o["name"], o["x"], o["y"]) for o in st["objs"][:8]])
         if hp <= 0:
             deaths += 1; path = None
             for k in list(g.held): g.key(k, False)
@@ -214,25 +358,71 @@ def main():
         if stuck > 40 and detour is not None and press_left == 0:      # detour itself is blocked: give up on it
             print("unit %d detour %s#%d blocked at %s, giving up" % (st["unit"], detour["name"], detour["idx"], cur))
             tried.add(detour["idx"]); detour = None; path = None; stuck = 0
+        if os.environ.get("AP_DBG2") and 379 <= st["unit"] < 400:
+            print("DBG2", st["unit"], px, py, cur, "climb", climb, "ridex", ridex, "detour", detour and detour["idx"], "press", press_left, "path", path and path[pi:pi+2], sorted(g.held), st["state"])
+        if post and st["unit"] < post[0]:
+            dx = post[1] - px
+            hold("JK_RIGHT", dx > 4); hold("JK_LEFT", dx < -4); hold("JK_UP", False); hdown(False)
+            g.go(); st = g.status(); continue
+        if climb:
+            goal, rect, t0, nxt, up0 = climb
+            if os.environ.get("AP_DBG3") and st["unit"] % 6 == 0: print("DBG3 climb", st["unit"], px, py, goal, rect, sorted(g.held))
+            going_up = up0
+            if (((py // TH <= goal[1]) if going_up else (py // TH >= goal[1])) and abs(px // TW - goal[0]) <= 1) or st["unit"] - t0 > 200:
+                if os.environ.get("AP_DBG3"): print("DBG3 climb END", st["unit"], px, py, goal)
+                climb = None
+                for k in ("JK_UP", "JK_DOWN"): hold(k, False)
+                path = None; stuck = 0
+                if nxt is not None:
+                    post = (st["unit"] + 10, nxt[0] * TW + TW // 2)
+            else:
+                tx = (rect[0] + rect[1]) // 2; dx = tx - px
+                inside = rect[0] <= px <= rect[1]
+                if abs(dx) > 6 and not inside or abs(dx) > 14:
+                    hold("JK_RIGHT", dx > 0); hold("JK_LEFT", dx < 0); hold("JK_UP", False); hdown(False)
+                else:
+                    hold("JK_RIGHT", False); hold("JK_LEFT", False)
+                    hold("JK_UP", up0); hdown(not up0)
+                g.go(); st = g.status(); continue
+        if ridex:
+            goal, platx, t0 = ridex
+            if os.environ.get("AP_DBG"): print("DBG ride", st["unit"], px, py, cur, goal, platx, sorted(g.held), [(o["name"], o["x"], o["y"]) for o in st["objs"] if o["name"].startswith("SMART")])
+            if (py // TH == goal[1] and abs(px // TW - goal[0]) <= 1) or st["unit"] - t0 > 260:
+                ridex = None; hdown(False); path = None; stuck = 0
+            else:
+                dx = platx - px
+                moving = abs(py - last_py) > 1 if last_py is not None else False
+                last_py = py
+                if abs(dx) > 10 and not moving:
+                    hold("JK_RIGHT", dx > 0); hold("JK_LEFT", dx < 0)
+                else:
+                    hold("JK_RIGHT", False); hold("JK_LEFT", False)
+                hdown(abs(dx) <= 10 and not moving and (st["unit"] - t0) % 12 < 4)
+                g.go(); st = g.status(); continue
+        standing = (py == last_py); last_py = py
+        if path == [] and detour is None and press_left == 0 and standing and n - last_plan >= 5:
+            fail_streak += 1; path = None                      # retry the plan every few ticks
+        if fail_streak >= 8 and detour is None and press_left == 0:
+            fail_streak = 0
+            d = choose_detour(cur, tried)
+            if d:
+                detour = d; path = None
+                print("unit %d no route from %s -> detour to %s#%d @(%d,%d)" % (st["unit"], cur, d["name"], d["idx"], d["x"], d["y"]))
         if stuck > 25 and detour is None and press_left == 0 and st["unit"] - last_press > 150:   # no progress: try a switch
-            best = None
-            for o in SWITCHES:
-                if o["idx"] in tried: continue
-                pp = lv.plan(cur, lambda u, t=swcell[o["idx"]]: u == t)
-                if pp is not None and (best is None or len(pp) < best[0]):
-                    best = (len(pp), o)
             stuck = 0
-            if best:
-                detour = best[1]; path = None
-                print("unit %d stuck at %s -> detour to %s#%d @(%d,%d)" % (st["unit"], cur, detour["name"], detour["idx"], detour["x"], detour["y"]))
+            d = choose_detour(cur, tried)
+            if d:
+                detour = d; path = None
+                print("unit %d stuck at %s -> detour to %s#%d @(%d,%d)" % (st["unit"], cur, d["name"], d["idx"], d["x"], d["y"]))
         if detour is not None and press_left == 0 and abs(px - detour["x"]) < 10 and cur == swcell[detour["idx"]]:
             press_left = 8
         if press_left:
             press_left -= 1
             for k in ("JK_LEFT", "JK_RIGHT", "JK_UP"): hold(k, False)
-            hold("JK_DOWN", press_left in (6, 5, 4))        # action key = Down; release before it ends
+            hdown(press_left in (6, 5, 4))        # action key = Down; release before it ends
             if press_left == 0:
-                tried.add(detour["idx"]); detour = None; path = None; stuck = 0; last_press = st["unit"]
+                print("unit %d pressed/touched %s#%d at %s" % (st["unit"], detour["name"], detour["idx"], cur))
+                tried.add(detour["idx"]); lv.update_doors(tried); detour = None; path = None; stuck = 0; last_press = st["unit"]
             g.go(); st = g.status(); continue
         goal_fn = (lambda u, t=swcell[detour["idx"]]: u == t) if detour else near_exit
         if path is None or n - last_plan > 150:
@@ -253,6 +443,19 @@ def main():
                 dx = tx - px
                 want_r, want_l = dx > 6, dx < -6
                 jump = False
+                if kind == "climb":
+                    rect = lv.lad_rect.get((cur, (tc, tr)))
+                    if rect is None:
+                        path = None; g.go(); st = g.status(); continue
+                    nxt = path[pi + 1][0] if pi + 1 < len(path) else None
+                    climb = ((tc, tr), rect, st["unit"], nxt, tr < py // TH)
+                    g.go(); st = g.status(); continue
+                if kind == "ride":
+                    px_ = next((pxx for b, c_, pxx in lv.ride.get(cur, ()) if b == (tc, tr)), None)
+                    if px_ is None:
+                        path = None; g.go(); st = g.status(); continue
+                    ridex = ((tc, tr), px_, st["unit"])
+                    g.go(); st = g.status(); continue
                 if kind == "use" and cur not in lv.tele:      # knocked off the path: replan
                     path = None; continue_ = True
                     g.go(); st = g.status(); continue
@@ -270,8 +473,7 @@ def main():
                 dx = (detour["x"] - px) if detour else 0
                 hold("JK_RIGHT", dx > 6); hold("JK_LEFT", dx < -6); hold("JK_UP", False)
         else:
-            ex = exits[0]["x"] if exits else px + 300
-            hold("JK_RIGHT", ex > px); hold("JK_LEFT", ex <= px); hold("JK_UP", n % 8 < 3)
+            for k in ("JK_RIGHT", "JK_LEFT", "JK_UP"): hold(k, False)       # no route yet: wait for a detour
         # combat / use
         tgt, td = None, 9999
         for o in st["objs"]:
@@ -279,7 +481,7 @@ def main():
                 dd = abs(o["x"] - px) + abs(o["y"] - py)
                 if dd < td: td, tgt = dd, o
         near_use = any(o["name"].startswith(("SWITCH", "LEVER", "TELE", "TP_DOOR", "LIFT", "SMART_PLAT")) and abs(o["x"] - px) < 40 and abs(o["y"] - py) < 40 for o in st["objs"])
-        hold("JK_DOWN", bool(use_now or (near_use and n % 10 < 3)))
+        hdown(bool(use_now or (near_use and n % 10 < 3)))
         if tgt and td < 300:
             g.mouse_to(tgt["x"] - st["vx"], tgt["y"] - st["vy"] - 8, 1)
         else:
@@ -287,6 +489,12 @@ def main():
         if n % 100 == 0:
             print("unit %d pos=(%d,%d) cell=%s hp=%d plan=%s deaths=%d" % (st["unit"], px, py, cur, hp, (len(path) - pi) if path else None, deaths))
         g.go(); st = g.status()
+    if st is None:
+        try:
+            tail = open(os.path.join(g.tmp, "out")).read().replace("\r", "\n").splitlines()[-6:]
+            print("STDOUT", open(os.path.join(g.tmp, "stdout")).read().replace("\r", "\n").splitlines()[-8:]); print("game ended; exit code %s; last status %s; last output:\n  %s" % (g.p.poll(), last_info, "\n  ".join(tail)))
+        except Exception as ex:
+            print("game ended:", ex)
     done = st is not None and st["lvl"] != start_lvl
     print("finished: unit=%s level_changed=%s deaths=%d" % (st and st["unit"], done, deaths))
     out = a.out or os.path.join(ROOT, "oracle/cases", "autoplay-level%02d.script" % a.level)

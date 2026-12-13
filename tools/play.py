@@ -78,7 +78,7 @@ class Game:
         def pre():
             os.dup2(a_r, 3); os.dup2(a_w, 4)
         self.args = args
-        self.p = subprocess.Popen(args, cwd=self.cwd, env=env, stdout=subprocess.DEVNULL,
+        self.p = subprocess.Popen(args, cwd=self.cwd, env=env, stdout=open(os.path.join(self.tmp, "stdout"), "w"),
                                   stderr=open(os.path.join(self.tmp, "out"), "w"),
                                   preexec_fn=pre, close_fds=False)
         os.close(a_r); os.close(a_w)
@@ -92,6 +92,9 @@ class Game:
     # ---- protocol ----
     def status(self):
         """Wait for the next game-step status line (None if the game ended)."""
+        import select
+        if not select.select([self.rf], [], [], 30)[0]:      # lock-step protocol: no readahead to miss
+            self.hung = True; self.cur = None; return None     # game blocked in a modal dialog
         line = self.rf.readline()
         if not line:
             self.cur = None
