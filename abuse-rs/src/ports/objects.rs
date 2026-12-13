@@ -429,7 +429,7 @@ unsafe fn alive(s: *mut simple_object) -> bool {
 }
 /// game_object::hurtable() / stoppable() / hurt_all()
 #[inline(always)]
-unsafe fn hurtable(o: GO) -> i32 {
+pub unsafe fn hurtable(o: GO) -> i32 {
     get_cflag(fig_of(o), CFLAG_HURTABLE)
 }
 #[inline(always)]
