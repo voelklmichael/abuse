@@ -455,6 +455,8 @@ def main():
                 print("DBG5", st["unit"], px, py, sorted(act["keys"]), [(o["name"], o["x"], o["y"], o["ai"], o["state"]) for o in st["objs"] if (o["name"].startswith(("SWITCH", "SENSOR", "TRAP", "SWITCH_DOOR")) or os.environ.get("AP_DBG5") == "2") and abs(o["x"] - px) < 200 and abs(o["y"] - py) < 150], st.get("hp"))
             for k in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"):
                 hold(k, k in act["keys"])
+            for k in act["keys"]:
+                if k not in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN", "NONE"): hold(k, True)       # any other key, e.g. a weapon number
             if act["mouse"] == "auto":
                 best, bd = None, 9999
                 for o in st["objs"]:
@@ -467,7 +469,7 @@ def main():
             else: g.mouse_to(160, 100, 0)
             act["ticks"] -= 1
             if act["ticks"] <= 0:
-                for k in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"): hold(k, False)
+                for k in ["JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"] + [x for x in act["keys"] if x != "NONE"]: hold(k, False)
                 g.mouse_to(160, 100, 0); act = None
             g.go(); st = g.status(); continue
         if mission and detour is None and press_left == 0 and mission[0][0] == "act":

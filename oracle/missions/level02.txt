@@ -14,7 +14,26 @@ fire auto 60
 # --- TODO from here: reach the chamber at the bottom-left (rows 80-91) and the exit (3,58).
 # Unexplored: floor doors #9/#16 at (37..38,66) (GATE_XOR #198 of #254 and #15), TELE2 #279,
 # doors #13/#14 at (35,61)/(32,61), save-station door #12 at (11,84).
-hold JK_RIGHT 14
-hold JK_RIGHT 14
+fire auto 40
+hold JK_RIGHT 8
+fire auto 60
+hold JK_RIGHT 8
+fire auto 60
+hold NONE 30
+hold JK_RIGHT 7
+hold JK_UP 12
+hold NONE 10
+hold JK_RIGHT 3
+hold JK_UP 12
+hold NONE 10
+hold JK_RIGHT 3
+hold JK_UP 12
+hold NONE 10
+hold JK_LEFT 2
+hold 4 3
+hold JK_LEFT 2
+fire auto 150
+hold NONE 20
+hold JK_RIGHT 8
 hold NONE 60
 exit
