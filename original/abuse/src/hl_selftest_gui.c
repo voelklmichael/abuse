@@ -382,9 +382,14 @@ ST_TEST(gui)
   gui_wm->fnt=font;
   gui_wm->eh=(event_handler *)calloc(1,sizeof(event_handler));   // only push/event_waiting/get_event are used
 
+  // earlier groups may leave a non-zero sound id here, and then ico_button::handle_event plays a
+  // sound that does not exist (crash in both builds): pin it to the headless value 0
+  long old_snd=S_BUTTON_PRESS_SND;
+  S_BUTTON_PRESS_SND=0;
   st_out("snd",(unsigned long)S_BUTTON_PRESS_SND);
   gui_ico_button_test();
   gui_ico_switch_test();
+  S_BUTTON_PRESS_SND=old_snd;
   color_table=old_ct;
 }
 #endif
