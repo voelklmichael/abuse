@@ -44,6 +44,7 @@
 
 void calc_bgsize(unsigned short fgw, unsigned short fgh, unsigned short &bgw, unsigned short &bgh);
 void get_prof_assoc_filename(char *filename, char *prof_filename);
+int locate_var(bFILE *fp, spec_directory *sd, char *str, int size);
 extern window_manager *eh;             // game.c
 extern palette *pal;                   // loader2.c
 extern color_filter *color_table;
@@ -1056,6 +1057,7 @@ static void lv_register_all(level *lev)
 
 static void lv_set_players(int np)
 {
+  // (views get their weapon arrays from total_weapons at construction)
   view *f = NULL;
   for (int i = 0; i < np; i++)
   {
@@ -1063,6 +1065,9 @@ static void lv_set_players(int np)
     f = new view(p, f, i);
     p->set_controller(f);
     sprintf(f->name, "player%d", i);
+    f->god = 0;
+    f->current_weapon = st_range(3);
+    for (int k = 0; k < total_weapons; k++) { f->weapons[k] = -1; f->last_weapons[k] = -1; }
   }
   player_list = f;
   the_game->first_view = player_list;
@@ -1179,6 +1184,12 @@ static void lv_io_round(int round, int mode, int variant)
     for (int i = 0; i < total_weapons; i++) { v->weapons[i] = (long)st_range(6) - 1; v->last_weapons[i] = v->weapons[i]; }
   }
   lv_register_all(lev);
+  for (int i = 0; i < lv_nobj; i++)                // states without a sequence in the type they are remapped to, frames past the end
+  {
+    game_object *o = lv_objs[i];
+    if (o->otype != 1 && st_range(2)) o->state = st_range(2) ? running : run_jump;
+    if (st_range(3) == 0) o->current_frame = st_range(6);
+  }
   if (variant & 1)                                 // objects at negative positions are deleted by the loader
     for (int i = 0; i < lv_nobj; i++)
       if (lv_objs[i]->otype != 0 && st_range(3) == 0) { lv_objs[i]->x = -3 - st_range(20); }
@@ -1233,6 +1244,8 @@ static void lv_io_round(int round, int mode, int variant)
     if (off >= 0 && lv_peek_long(fn, off + 1) > 0) { long bad = 100000; lv_patch_bytes(fn, off + 5, &bad, 4); }
     off = lv_entry_offset(fn, "light_links");
     if (off >= 0 && lv_peek_long(fn, off + 1) > 0) { long bad = 100000; lv_patch_bytes(fn, off + 5, &bad, 4); }
+    if (st_range(2)) { lv_rename_entry(fn, "targetable"); printf("renamed targetable\n"); }
+    if (st_range(4) == 0) { lv_rename_entry(fn, "describe_names"); printf("renamed describe_names\n"); }
     unsigned char zero = 0;
     off = lv_entry_offset(fn, "bg_scroll_rate");
     if (off >= 0 && st_range(2)) lv_patch_bytes(fn, off, &zero, 1);
@@ -1442,6 +1455,7 @@ static void lv_handmade(int kind, int round)
           int v = st_range(3);
           if (!strcmp(object_descriptions[j].name, "x")) v = TL + st_range(TL * 6);
           if (!strcmp(object_descriptions[j].name, "y")) v = TH + st_range(TH * 4);
+          if (!strcmp(object_descriptions[j].name, "cur_frame")) v = st_range(6);       // past the sequence end: reset to 0
           if (t == RC_C) lv_bb(bv, v); else if (t == RC_S) lv_bs(bv, v); else lv_bl(bv, v);
         }
       }
@@ -1458,6 +1472,13 @@ static void lv_handmade(int kind, int round)
     lv_register_all(nl);
     printf("handmade kind=%d round=%d\n", kind, round);
     lv_dump_world("hand", nl);
+    if (kind == 3)
+    {
+      for (int j = 0; j < TOTAL_OBJECT_VARS; j++)
+        printf(" locate_var %s: %d %d %d\n", object_descriptions[j].name, locate_var(fp, &sd, object_descriptions[j].name, 1),
+               locate_var(fp, &sd, object_descriptions[j].name, 2), locate_var(fp, &sd, object_descriptions[j].name, 4));
+      printf(" locate_var none: %d\n", locate_var(fp, &sd, (char *)"no_such_entry", 4));
+    }
     delete fp;
     delete_all_lights();
     lv_free_level(nl);
@@ -1490,7 +1511,7 @@ ST_TEST(level_files)
   // round trips with damaged files, permuted names, negative positions, weapons, backups, defaults
   for (int round = 0; round < 40; round++)
   {
-    int variant = round < 7 ? (round == 5 ? 64 : (1 << round)) : st_range(128) & ~32;
+    int variant = round < 7 ? (round == 5 ? 64 : (1 << round)) : st_range(128) & ~32;   // bit 32 is unused
     int mode = (variant & 4) ? 1 : (variant & 16) ? 0 : st_range(2);
     lv_io_round(round, mode, variant);
   }
@@ -1516,6 +1537,15 @@ ST_TEST(level_files)
     lv_print_text_file("object_info", "lvobj.txt");
     unlink("lvobj.txt");
     lev->write_object_info((char *)"no_such_dir/lvobj.txt");
+    {
+      // find_xclosest: equal x distance, the nearer y wins
+      game_object *a = lv_new_object(2, 100, 50), *b = lv_new_object(2, 100, 20), *c = lv_new_object(2, 100, 90);
+      lev->add_object(a); lev->add_object(b); lev->add_object(c);
+      lev->unactivate_all();
+      lev->add_actives(0, 0, w * TL, h * TH);
+      lv_dump_obj("xclosest tie", lev->find_xclosest(100, 30, 2, NULL));
+      lv_dump_obj("xclosest tie2", lev->find_xclosest(100, 80, 2, NULL));
+    }
     lev->unactivate_all();
     int t1 = lev->add_actives(0, 0, w * TL / 2, h * TH);
     int t2 = lev->add_actives(w * TL / 3, 0, w * TL, h * TH);
