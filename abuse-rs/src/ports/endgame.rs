@@ -557,9 +557,10 @@ pub unsafe extern "C" fn show_end2() {
 
             i += 1;
             if i < 150 || (i < 170 && ((i - 149) % 2) == 0) || (i < 180 && ((i - 149) % 4) == 0) || (i < 190 && ((i - 149) % 8) == 0) {
-                // ex + jrand() is evaluated before ey + jrand() (the order of the emitted code)
-                let x = ex + (jrand() as i32) % (width(img(mask)) - width(img(mask)) / 3);
+                // g++ -m32 evaluates the call arguments right to left (verified in endgame.o show_end2):
+                // the FIRST jrand() feeds y (mod height), the second feeds x (mod width).
                 let y = ey + (jrand() as i32) % (height(img(mask)) - height(img(mask)) / 3);
+                let x = ex + (jrand() as i32) % (width(img(mask)) - width(img(mask)) / 3);
                 let e = operator_new(size_of::<ex_char>() as u32) as *mut ex_char;
                 (*e).frame = 0;
                 (*e).char_num = 1;

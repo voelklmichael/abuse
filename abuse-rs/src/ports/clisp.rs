@@ -1213,12 +1213,14 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             }
         }
         11 => {
+            let o = cur(); // clisp.o reads current_object before calling eval
             let n = lnumber_value(eval(CAR(args)));
-            new_lisp_pointer(abuse_clisp_o_get_object(cur(), n))
+            new_lisp_pointer(abuse_clisp_o_get_object(o, n))
         }
         12 => {
+            let o = cur(); // clisp.o reads current_object before calling eval
             let n = lnumber_value(eval(CAR(args)));
-            new_lisp_pointer(abuse_clisp_o_get_light(cur(), n))
+            new_lisp_pointer(abuse_clisp_o_get_light(o, n))
         }
         13 => {
             // clisp.c:673-684

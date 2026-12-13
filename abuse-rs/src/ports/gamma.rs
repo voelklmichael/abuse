@@ -276,7 +276,10 @@ pub unsafe extern "C" fn gamma_correct(pal: *mut *mut palette, force_menu: i32) 
                 fclose(fp);
                 let sp = current_space;
                 current_space = PERM_SPACE;
-                set_symbol_value(make_find_symbol(b"darkest_gray\0".as_ptr() as *mut u8), new_lisp_number(dg));
+                // args evaluated right to left in gamma.o: new_lisp_number, make_find_symbol, set_symbol_value
+                let v = new_lisp_number(dg);
+                let sym = make_find_symbol(b"darkest_gray\0".as_ptr() as *mut u8);
+                set_symbol_value(sym, v);
                 current_space = sp;
             } else {
                 dprintf(b"Unable to write to file gamma.lsp\n\0".as_ptr());
