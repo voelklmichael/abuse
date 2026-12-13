@@ -21,6 +21,12 @@
 #include "lisp_gc.hpp"
 #include "clisp.hpp"
 #define class struct      // level, cache_list, trans_image, sequence: members are private by default
+#include "jwindow.hpp"
+#include "event.hpp"
+#include "palette.hpp"
+#include "filter.hpp"
+#include "fonts.hpp"
+#include "video.hpp"
 #include "objects.hpp"
 #include "level.hpp"
 #include "view.hpp"
@@ -37,6 +43,9 @@
 
 void calc_bgsize(unsigned short fgw, unsigned short fgh, unsigned short &bgw, unsigned short &bgh);
 void get_prof_assoc_filename(char *filename, char *prof_filename);
+extern window_manager *eh;             // game.c
+extern palette *pal;                   // loader2.c
+extern color_filter *color_table;
 extern void *l_max_hp, *l_empty_cache, *l_keep_backup, *l_undefined, *true_symbol;
 extern int sshot_fcount;
 void *set_symbol_value(void *symbol, void *value);
@@ -74,6 +83,7 @@ static level *lv_save_level;
 static ushort lv_save_start, lv_save_startpos;
 static int lv_save_dev;
 static int lv_save_total_weapons;
+static void *lv_save_keep_backup, *lv_save_empty_cache;
 
 struct lv_stat : public status_manager
 {
@@ -182,6 +192,11 @@ static void lv_install(void)
   dev = 0;
   stat_man = &lv_status;
   player_list = NULL;
+  lv_save_keep_backup = l_keep_backup;
+  lv_save_empty_cache = l_empty_cache;
+  l_keep_backup = make_find_symbol("keep_backup");      // left undefined: save() makes no backup
+  l_empty_cache = make_find_symbol("empty_cache");
+  set_symbol_value(l_empty_cache, new_lisp_number(1));   // skips the cache profile loading (needs the real cache)
   l_max_hp = make_find_symbol("max_hp");
   set_symbol_value(l_max_hp, new_lisp_number(100));
   {
@@ -253,7 +268,7 @@ static void lv_install(void)
   {
     character_type *c = (character_type *)calloc(1, sizeof(character_type));
     c->ts = MAX_STATE;
-    c->tiv = 2;
+    c->tiv = 3;
     c->tv = 3;
     c->seq = (sequence **)calloc(MAX_STATE, sizeof(sequence *));
     c->seq_syms = (void **)calloc(MAX_STATE, sizeof(void *));
@@ -279,6 +294,9 @@ static void lv_install(void)
     sprintf(vn, "lv_var_b%d", t);
     c->vars[1] = make_find_symbol(vn);
     c->var_index[1] = 2;
+    sprintf(vn, "lv_var_c%d", t);                   // tv = 3: every lvar slot 0..tv-1 has a name (save() relies on it)
+    c->vars[2] = make_find_symbol(vn);
+    c->var_index[2] = 1;
     c->cflags = lv_cflags[t];
     c->rangex = 40 + 10 * t;
     c->rangey = 30 + 8 * t;
@@ -339,6 +357,8 @@ static void lv_uninstall(void)
   start_position_type = lv_save_startpos;
   dev = lv_save_dev;
   total_weapons = lv_save_total_weapons;
+  l_keep_backup = lv_save_keep_backup;
+  l_empty_cache = lv_save_empty_cache;
   the_game = NULL;
   lisp_uninit();
   lv_up = 0;
@@ -918,21 +938,38 @@ ST_TEST(level_tick)
 // ------------------------------------------------------------------------------------------------
 // group 4: size, files, helpers
 
-static void lv_file_dump(const char *tag, const char *name)
+// the spec directory is parsed (entries printed) and only the data after it is hashed: the C++ directory writer
+// emits uninitialised bytes (address-like) in the directory itself, which differ from run to run
+static void lv_file_dump(const char *tag, const char *name, long tail = 0)
 {
+  long start = 0;
+  bFILE *bf = open_file((char *)name, (char *)"rb");
+  if (!bf->open_failure())
+  {
+    spec_directory sd(bf);
+    start = sd.data_start_offset();
+    printf("%s: directory %d entries, data at %ld:", tag, sd.total, start);
+    for (int i = 0; i < sd.total; i++)
+      printf(" %s/%d/%lu/%lu", sd.entries[i]->name, (int)sd.entries[i]->type, sd.entries[i]->size, sd.entries[i]->offset);
+    printf("\n");
+  }
+  delete bf;
   FILE *f = fopen(name, "rb");
   if (!f) { printf("%s: no file\n", tag); return; }
-  unsigned char buf[4096];
-  unsigned h = 2166136261u;
-  long n = 0;
-  size_t r;
-  while ((r = fread(buf, 1, sizeof(buf), f)) > 0)
+  fseek(f, 0, SEEK_END);
+  long size = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  unsigned h = 2166136261u, ht = 2166136261u;
+  for (long i = 0; i < size; i++)
   {
-    for (size_t i = 0; i < r; i++) { h ^= buf[i]; h *= 16777619u; }
-    n += (long)r;
+    int c = fgetc(f);
+    if (i < start) continue;
+    if (i < size - tail) { h ^= (unsigned)c; h *= 16777619u; }
+    else { ht ^= (unsigned)c; ht *= 16777619u; }
   }
   fclose(f);
-  printf("%s: file %s size=%ld h=%08x\n", tag, name, n, h);
+  if (tail) printf("%s: file %s size=%ld body=%08x tail(%ld)=%08x\n", tag, name, size, h, tail, ht);
+  else printf("%s: file %s size=%ld body=%08x\n", tag, name, size, h);
 }
 
 static void lv_dump_vars(const char *tag, game_object *o)
@@ -940,6 +977,155 @@ static void lv_dump_vars(const char *tag, game_object *o)
   printf("%s #%d lvars:", tag, lv_idx(o));
   for (int i = 0; i < figures[o->otype]->tv; i++) printf(" %ld", (long)o->lvars[i]);
   printf("\n");
+}
+
+
+// everything observable about a level: map hashes, options, areas, objects with lvars and links, lights, views
+static void lv_dump_world(const char *tag, level *lev)
+{
+  unsigned fnv = 2166136261u, bnv = 2166136261u;
+  for (int i = 0; i < lev->fg_width * lev->fg_height; i++) { fnv ^= lev->map_fg[i]; fnv *= 16777619u; }
+  for (int i = 0; i < lev->bg_width * lev->bg_height; i++) { bnv ^= lev->map_bg[i]; bnv *= 16777619u; }
+  printf("%s map %08x %08x scroll %ld/%ld %ld/%ld\n", tag, fnv, bnv, (long)bg_xmul, (long)bg_xdiv,
+         (long)bg_ymul, (long)bg_ydiv);
+  int na = 0;
+  for (area_controller *a = lev->area_list; a && na < 50; a = a->next, na++)
+    printf("%s area %ld %ld %ld %ld act=%ld amb=%ld off=%ld,%ld spd=%ld,%ld,%ld\n", tag, (long)a->x, (long)a->y, (long)a->w,
+           (long)a->h, (long)a->active, (long)a->ambient, (long)a->view_xoff, (long)a->view_yoff, (long)a->ambient_speed,
+           (long)a->view_xoff_speed, (long)a->view_yoff_speed);
+  lv_dump_level(tag, lev, 1);
+  for (game_object *o = lev->first; o; o = o->next)
+  {
+    lv_dump_vars(" vars", o);
+    printf("  links %d:", o->tobjs);
+    for (int j = 0; j < o->tobjs; j++) printf(" %d", lv_idx(o->objs[j]));
+    printf("  lights %d:", o->tlights);
+    for (int j = 0; j < o->tlights; j++) printf(" (%ld,%ld,%ld,%ld)", (long)o->lights[j]->type, (long)o->lights[j]->x,
+                                                 (long)o->lights[j]->inner_radius, (long)o->lights[j]->outer_radius);
+    printf("\n");
+  }
+  int nl = 0;
+  for (light_source *l = first_light_source; l && nl < 50; l = l->next, nl++)
+    printf("%s light %ld %ld %ld in=%ld out=%ld sh=%ld,%ld known=%d\n", tag, (long)l->type, (long)l->x, (long)l->y,
+           (long)l->inner_radius, (long)l->outer_radius, (long)l->xshift, (long)l->yshift, (int)l->known);
+  for (view *v = player_list; v; v = v->next)
+    printf("%s view num=%d focus=%d name=%s\n", tag, v->player_number, lv_idx(v->focus), v->name);
+}
+
+static void lv_register_all(level *lev)
+{
+  lv_forget();
+  for (game_object *o = lev->first; o && lv_nobj < LV_MAXOBJ; o = o->next) lv_objs[lv_nobj++] = o;
+}
+
+static void lv_set_players(int np)
+{
+  view *f = NULL;
+  for (int i = 0; i < np; i++)
+  {
+    game_object *p = lv_new_object(0, 40 + 30 * i, 50 + 10 * i);
+    f = new view(p, f, i);
+    p->set_controller(f);
+    sprintf(f->name, "player%d", i);
+  }
+  player_list = f;
+  the_game->first_view = player_list;
+}
+
+static void lv_io_round(int round, int mode)
+{
+  lv_forget();
+  int w = 10 + st_range(10), h = 8 + st_range(8);
+  level *lev = lv_make_level(w, h, w * h / 4);
+  for (int i = 0; i < w * h / 4; i++)
+    lev->put_fg(st_range(w), st_range(h), st_range(2) ? st_range(LV_NTILES) | (st_range(3) == 0 ? 0x8000 : 0) : 0);
+  for (int i = 0; i < lev->bg_width * lev->bg_height / 3; i++) lev->put_bg(st_range(lev->bg_width), st_range(lev->bg_height), st_range(3));
+  bg_xmul = 1 + st_range(4); bg_xdiv = 1 + st_range(9); bg_ymul = 1 + st_range(4); bg_ydiv = 1 + st_range(9);
+  lev->ctick = st_range(100000);
+  int nareas = st_range(4);
+  for (int i = 0; i < nareas; i++)
+  {
+    area_controller *a = new area_controller(st_range(300), st_range(300), 1 + st_range(200), 1 + st_range(200), lev->area_list);
+    a->active = st_range(2); a->ambient = (long)st_range(100) - 1; a->view_xoff = (long)st_range(50) - 1;
+    a->view_yoff = (long)st_range(50) - 1; a->ambient_speed = 1 + st_range(5); a->view_xoff_speed = 1 + st_range(5);
+    a->view_yoff_speed = 1 + st_range(5);
+    lev->area_list = a;
+  }
+  lv_populate(lev, 6 + st_range(12), w, h);
+  lv_set_players(1 + st_range(3));
+  for (view *v = player_list; v; v = v->next)
+  {
+    lev->add_object(v->focus);
+    // the view ctor leaves some of the saved view variables uninitialised (they would be written to the file)
+    for (int i = 0; i < total_view_vars(); i++) v->set_view_var_value(i, st_range(60));
+  }
+  lv_register_all(lev);
+  for (int i = 0; i < lv_nobj; i++)
+  {
+    game_object *o = lv_objs[i];
+    for (int j = 0; j < figures[o->otype]->tv; j++) o->lvars[j] = (long)st_range(2000) - 1000;
+  }
+  // links: object to object, light to object
+  for (int k = 0; k < 8 && lv_nobj > 2; k++)
+  {
+    int a = st_range(lv_nobj), b = st_range(lv_nobj);
+    if (a != b) lv_objs[a]->add_object(lv_objs[b]);
+  }
+  int nlights = st_range(4);
+  for (int k = 0; k < nlights; k++)
+  {
+    light_source *ls = add_light_source(1 + st_range(3), st_range(400), st_range(300), 1 + st_range(5), 6 + st_range(20),
+                                         st_range(5), st_range(5));
+    int nl = st_range(3);
+    for (int j = 0; j < nl; j++) lv_objs[st_range(lv_nobj)]->add_light(ls);
+  }
+  lv_dump_world("before", lev);
+
+  char fn[40];
+  sprintf(fn, "lvio_%d_%d.lvl", mode, round);
+  if (mode)    // a level loaded from a file always has a first_name; without one save(f,1) writes 2 bytes the directory does not count (C++ bug)
+  {
+    lev->first_name = (char *)jmalloc(strlen("lvorigin.lvl") + 1, "level first name");
+    strcpy(lev->first_name, "lvorigin.lvl");
+  }
+  int sr = lev->save(fn, mode);
+  printf("save mode=%d -> %d first_name=%s\n", mode, sr, lev->first_name ? lev->first_name : "(null)");
+  lv_file_dump(" saved", fn, mode ? 4 + 160 * (100 + eh->font()->height() * 2) : 0);
+  lv_dump_world("after_save", lev);
+
+  // throw the world away and load it back
+  delete_all_lights();
+  lv_free_level(lev);
+  lv_forget();
+  lv_set_players(1 + st_range(2));
+  bFILE *fp = open_file(fn, "rb");
+  printf("open %s -> %d\n", fn, fp->open_failure());
+  if (!fp->open_failure())
+  {
+    spec_directory sd(fp);
+    level *nl = new level(&sd, fp, (char *)"lvloaded");
+    current_level = nl;
+    lv_register_all(nl);
+    lv_dump_world("loaded", nl);
+    delete fp;
+    delete_all_lights();
+    lv_free_level(nl);
+  } else delete fp;
+  lv_forget();
+  if (!getenv("LV_KEEP")) unlink(fn);
+}
+
+// a window manager with a small font and a screen: save(file,1) writes a thumb nail through eh->font() and screen
+static JCFont *lv_font(void)
+{
+  int tl = 6 + st_range(4), th = 8 + st_range(4);
+  image *letters = new image((short)(tl * 32 - 1), (short)(th * 8 - 1));
+  for (int y = 0; y < letters->height(); y++)
+    for (int x = 0; x < letters->width(); x++)
+      letters->putpixel((short)x, (short)y, st_range(3) == 0 ? 0 : 1 + st_range(255));
+  JCFont *f = new JCFont(letters);
+  delete letters;
+  return f;
 }
 
 ST_TEST(level_io)
@@ -986,6 +1172,29 @@ ST_TEST(level_io)
              lev->bg_width, lev->bg_height, fnv, bnv);
     }
     lv_free_level(lev);
+  }
+  {
+    palette *p = new palette(256);
+    for (int i = 0; i < 256; i++) p->set(i, st_range(101), st_range(101), st_range(101));
+    color_filter *cf = new color_filter(p);
+    palette *old_pal = pal;
+    color_filter *old_ct = color_table;
+    pal = p;
+    color_table = cf;
+    JCFont *font = lv_font();
+    image *scr = new image((short)(60 + st_range(300)), (short)(40 + st_range(200)));
+    for (int y = 0; y < scr->height(); y++)
+      for (int x = 0; x < scr->width(); x++) scr->putpixel((short)x, (short)y, st_range(256));
+    window_manager *wm = new window_manager(scr, p, 1 + st_range(255), 1 + st_range(255), 1 + st_range(255), font);
+    window_manager *old_eh = eh;
+    image *old_screen = screen;
+    eh = wm;
+    screen = scr;
+    for (int round = 0; round < 10; round++) lv_io_round(round, round & 1);
+    eh = old_eh;
+    screen = old_screen;
+    pal = old_pal;
+    color_table = old_ct;                  // wm, font, screen, palette and filter are leaked on purpose (test only)
   }
   lv_uninstall();
 }
