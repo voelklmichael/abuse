@@ -6,8 +6,10 @@
 //! event and p_ref objects of endgame.c are kept as stack objects with their C++ ctor/dtor calls.
 //! Review-only: show_end2/share_end/show_end spin on wall-clock time (time_marker::diff_time > 0.1s) and
 //! on the event queue, so no selftest drives them; the selftest covers make_mask_lines and scan_map.
-//! Floating point: the C++ is i386 x87 (extended intermediates); sqrt and the scale in make_mask_lines use
-//! f64 here. The selftest checks that this agrees with the C++ on the inputs it drives.
+//! Floating point: the C++ is i386 x87 (extended intermediates). make_mask_lines' sqrt expression is
+//! reproduced with x87 asm (mask_remap_scale), since f64 rounding changes the truncated remap (e.g. size 49,
+//! x 18, map_width 14: C++ 2, f64 3).
+use core::arch::asm;
 use crate::types::event::event;
 use crate::types::figure::figure;
 use crate::types::filter::color_filter;
@@ -146,7 +148,6 @@ extern "C" {
     fn abuse_endgame_pref_pop();
 
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;
-    fn sqrt(x: f64) -> f64;
 }
 
 #[inline]
@@ -237,6 +238,35 @@ unsafe fn tick(old: *mut time_marker) -> bool {
     time_marker_diff_time(new_time.as_mut_ptr(), old) > 0.1
 }
 
+/// `(int)(sqrt(num/(double)(size*2.0))*map_width/2.0)`  // endgame.c:53 and :58
+/// Compiled into endgame.o as x87 code: the quotient, the inline fsqrt and the product stay in extended
+/// precision (no rounding to double in between), and the int store truncates (fisttp = fistp with chop).
+/// num is never negative here (num >= 0 and size >= num), so the C++ libm fallback is not taken.
+#[inline(always)]
+unsafe fn mask_remap_scale(num: i32, size: i32, map_width: i32) -> i32 {
+    let half: f32 = 0.5; // `/2.0` compiles to fmuls of 0.5f
+    let mut out: i32 = 0;
+    asm!(
+        "fild dword ptr [{n}]",       // st0 = num
+        "fild dword ptr [{s}]",       // st0 = size, st1 = num
+        "fadd st(0), st(0)",          // st0 = size*2.0 (exact)
+        "fdivp st(1), st(0)",         // st0 = num/(size*2.0), extended
+        "fsqrt",
+        "fild dword ptr [{m}]",       // st0 = map_width
+        "fmulp st(1), st(0)",         // st0 = sqrt(...)*map_width
+        "fmul dword ptr [{h}]",       // st0 *= 0.5
+        "fisttp dword ptr [{o}]",
+        n = in(reg) &num as *const i32,
+        s = in(reg) &size as *const i32,
+        m = in(reg) &map_width as *const i32,
+        h = in(reg) &half as *const f32,
+        o = in(reg) &mut out as *mut i32,
+        out("st(0)") _, out("st(1)") _, out("st(2)") _, out("st(3)") _,
+        out("st(4)") _, out("st(5)") _, out("st(6)") _, out("st(7)") _,
+    );
+    out
+}
+
 // endgame.c:33
 #[export_name = "_Z15make_mask_linesP5imagei"]
 pub unsafe extern "C" fn make_mask_lines(mask: *mut image, map_width: i32) -> *mut mask_line {
@@ -275,11 +305,9 @@ pub unsafe extern "C" fn make_mask_lines(mask: *mut image, map_width: i32) -> *m
             lrem = lrem.add(1);
             sl_start = sl_start.add(1);
             if x <= size / 2 {
-                let t = (x as f64 / (size as f64 * 2.0)).sqrt() * map_width as f64 / 2.0;
-                *rem = t as i32 as u16;
+                *rem = mask_remap_scale(x, size, map_width) as u16;
             } else {
-                let t = ((size - x) as f64 / (size as f64 * 2.0)).sqrt() * map_width as f64 / 2.0;
-                *rem = (map_width / 2 - t as i32) as u16;
+                *rem = (map_width / 2 - mask_remap_scale(size - x, size, map_width)) as u16;
             }
             x += 1;
             rem = rem.add(1);
