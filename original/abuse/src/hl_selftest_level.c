@@ -1,0 +1,992 @@
+#ifdef HEADLESS
+// level.c (port level): the level class. A fixture world is fabricated in memory (no game data): fake
+// character types with sequences, a fake figure/foretile cache (cash.list filled by hand), a map with
+// solid tiles, real game_objects and real views. The real C++ objects.c physics (try_move, mover, tick) and
+// the already ported extend/collide/intsect code run on top of it, so the level code is observed through
+// positions, lists and file bytes only (never pointers).
+//   level_lists : ctor(w,h), add_object(_after), remove/delete_object, to_front/back, find_*, make_not_list,
+//                 insert_players, restart, get_random_start, attacker, active lists, remove_light
+//   level_geom  : foreground_intersect, vforeground_intersect, boundary_setback, all_boundary_setback,
+//                 try_pushback, crush, platform_push, push_characters, wall_push, hurt_radius, send_signal
+//   level_tick  : level::tick() with controllers, areas, lighting shutdown, deletion by decide()
+//   level_io    : set_size, save()/ctor(spec_directory) round trips, write_*, load_*, helpers
+// Not reached here (oracle or review only): draw_objects / draw_areas / interpolate_draw_objects (need a
+// screen and window manager), level_loaded_notify music branch, write_cache_prof_info with profiling on.
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "hl_selftest.hpp"
+#include "lisp.hpp"
+#include "lisp_gc.hpp"
+#include "clisp.hpp"
+#define class struct      // level, cache_list, trans_image, sequence: members are private by default
+#include "objects.hpp"
+#include "level.hpp"
+#include "view.hpp"
+#include "game.hpp"
+#include "chars.hpp"
+#include "items.hpp"
+#include "cache.hpp"
+#include "timage.hpp"
+#include "loader2.hpp"
+#include "light.hpp"
+#include "status.hpp"
+#include "sbar.hpp"
+#include "jrand.hpp"
+
+void calc_bgsize(unsigned short fgw, unsigned short fgh, unsigned short &bgw, unsigned short &bgh);
+void get_prof_assoc_filename(char *filename, char *prof_filename);
+extern void *l_max_hp, *l_empty_cache, *l_keep_backup, *l_undefined, *true_symbol;
+extern int sshot_fcount;
+void *set_symbol_value(void *symbol, void *value);
+extern char **object_names;
+extern int total_objects;
+extern game *the_game;
+extern level *current_level;
+extern game_object *current_object;
+extern view *current_view;
+extern view *player_list;
+
+#define LV_NT 6                                  // object types
+#define LV_NF 14                                 // figures in the fake cache
+#define LV_NTILES 5                              // foreground tiles (0 = BLACK)
+#define TL 24                                    // f_wid
+#define TH 20                                    // f_hi
+
+static char *lv_names[LV_NT] = { (char *)"PLAYER", (char *)"START", (char *)"BOX", (char *)"PLAT", (char *)"MON", (char *)"FLOAT" };
+
+// cflags: HURT_ALL 1, STOPPABLE 4, CAN_BLOCK 8, HURTABLE 16, PUSHABLE 32, ADD_FRONT 128
+static const int lv_cflags[LV_NT] = { 16 | 32 | 128, 0, 8, 8 | 4 | 128, 16 | 32 | 1, 16 };
+
+static character_type *lv_types[LV_NT];
+static character_type **lv_save_figures;
+static char **lv_save_names;
+static int lv_save_total;
+static cache_item *lv_save_list;
+static long lv_save_total_c, lv_save_last_access;
+static int *lv_save_foretiles, lv_save_nfore, lv_save_f_wid, lv_save_f_hi;
+static int *lv_save_backtiles, lv_save_nback;
+static game *lv_game;
+static status_manager *lv_save_stat;
+static view *lv_save_player_list;
+static level *lv_save_level;
+static ushort lv_save_start, lv_save_startpos;
+static int lv_save_dev;
+static int lv_save_total_weapons;
+
+struct lv_stat : public status_manager
+{
+  int pushes, pops, updates;
+  lv_stat() { pushes = pops = updates = 0; }
+  virtual void push(char *name, visual_object *show) { pushes++; }
+  virtual void update(int percentage) { updates += percentage; }
+  virtual void pop() { pops++; }
+};
+static lv_stat lv_status;
+
+static boundary *lv_boundary(int tot, unsigned char *pts, int inside_mode)
+{
+  boundary *b = (boundary *)calloc(1, sizeof(boundary));
+  b->tot = tot;
+  b->data = (unsigned char *)calloc(2 * tot + 2, 1);
+  memcpy(b->data, pts, 2 * tot);
+  b->inside = (unsigned char *)calloc(tot + 1, 1);
+  for (int i = 0; i < tot; i++)
+    b->inside[i] = inside_mode == 0 ? 1 : inside_mode == 1 ? 0 : (st_range(2));
+  return b;
+}
+
+static trans_image *lv_timage(int w, int h)
+{
+  trans_image *t = (trans_image *)calloc(1, sizeof(trans_image));
+  t->w = w;
+  t->h = h;
+  return t;
+}
+
+// the figure pool: sizes, centres, advance, attack frames and damage boundaries
+static void lv_make_figure(figure *f, int w, int h, int mode)
+{
+  f->forward = lv_timage(w, h);
+  f->backward = lv_timage(w, h);
+  f->hit_damage = st_range(8);
+  f->xcfg = st_range(w);
+  f->advance = (mode % 5 == 1) ? 1 : (mode % 5 == 2) ? -1 : 0;
+  if (mode % 3 == 0) f->hit = NULL;
+  else
+  {
+    unsigned char hp_[8] = { 0, 0, (unsigned char)(w - 1), 0, (unsigned char)(w - 1), (unsigned char)(h - 1), 0, 0 };
+    f->hit = (point_list *)calloc(1, sizeof(point_list));
+    f->hit->tot = (mode % 3 == 1) ? 3 : 0;
+    f->hit->data = (unsigned char *)calloc(16, 1);
+    memcpy(f->hit->data, hp_, 8);
+  }
+  unsigned char box[10] = { 0, 0, (unsigned char)(w - 1), 0, (unsigned char)(w - 1), (unsigned char)(h - 1),
+                            0, (unsigned char)(h - 1), 0, 0 };
+  unsigned char tri[8] = { 0, (unsigned char)(h - 1), (unsigned char)(w - 1), 0, (unsigned char)(w / 2), (unsigned char)(h - 1), 0, (unsigned char)(h - 1) };
+  if (mode % 4 == 3)
+  {
+    f->f_damage = lv_boundary(4, tri, 0);
+    f->b_damage = lv_boundary(4, tri, 1);
+  } else
+  {
+    f->f_damage = lv_boundary(5, box, 0);
+    f->b_damage = lv_boundary(5, box, mode % 2 ? 1 : 0);
+  }
+}
+
+static void lv_free_boundary(boundary *b)
+{
+  if (!b) return;
+  free(b->data);
+  free(b->inside);
+  free(b);
+}
+
+static foretile *lv_tiles[LV_NTILES];
+static figure *lv_figs[LV_NF];
+static int lv_up;                                  // fixture installed
+
+// the world: figures, character types (with sequences), foretile boundaries, cache list, globals
+static void lv_install(void)
+{
+  lisp_init(0xf000, 0x400000);
+  lv_save_figures = figures;
+  lv_save_names = object_names;
+  lv_save_total = total_objects;
+  lv_save_list = cash.list;
+  lv_save_total_c = cash.total;
+  lv_save_last_access = cash.last_access;
+  lv_save_foretiles = foretiles;
+  lv_save_nfore = nforetiles;
+  lv_save_backtiles = backtiles;
+  lv_save_nback = nbacktiles;
+  lv_save_f_wid = f_wid;
+  lv_save_f_hi = f_hi;
+  lv_save_stat = stat_man;
+  lv_save_player_list = player_list;
+  lv_save_level = current_level;
+  lv_save_start = current_start_type;
+  lv_save_startpos = start_position_type;
+  lv_save_dev = dev;
+  lv_save_total_weapons = total_weapons;
+  total_weapons = 0;
+
+  f_wid = TL;
+  f_hi = TH;
+  object_names = lv_names;
+  total_objects = LV_NT;
+  current_start_type = 0;
+  start_position_type = 1;
+  dev = 0;
+  stat_man = &lv_status;
+  player_list = NULL;
+  l_max_hp = make_find_symbol("max_hp");
+  set_symbol_value(l_max_hp, new_lisp_number(100));
+  {
+    // symbol_str() would otherwise try to load lisp/english.lsp
+    int sp = current_space;
+    current_space = PERM_SPACE;
+    set_symbol_value(make_find_symbol("too_big"), new_lisp_string((char *)"level too big"));
+    set_symbol_value(make_find_symbol("loading"), new_lisp_string((char *)"loading %s"));
+    current_space = sp;
+  }
+
+  lv_game = (game *)calloc(1, sizeof(game));
+  the_game = lv_game;
+
+  // cache: ids 0..LV_NF-1 figures, LV_NF..LV_NF+LV_NTILES-1 foretiles
+  int nitems = LV_NF + LV_NTILES;
+  cash.list = (cache_item *)calloc(nitems, sizeof(cache_item));
+  cash.total = nitems;
+  cash.last_access = 1;
+  for (int i = 0; i < nitems; i++) { cash.list[i].last_access = 1; cash.list[i].file_number = 0; }
+
+  for (int i = 0; i < LV_NF; i++)
+  {
+    lv_figs[i] = (figure *)calloc(1, sizeof(figure));
+    lv_make_figure(lv_figs[i], 4 + st_range(20), 6 + st_range(18), i);
+    cash.list[i].data = lv_figs[i];
+  }
+
+  // tiles: 0 BLACK (no points), 1 solid block, 2 floor slab, 3 slope, 4 random polygon
+  for (int t = 0; t < LV_NTILES; t++)
+  {
+    foretile *ft = (foretile *)calloc(1, sizeof(foretile));
+    unsigned char pts[12];
+    int n = 0;
+    if (t == 1)
+    {
+      unsigned char p[10] = { 0, 0, TL - 1, 0, TL - 1, TH - 1, 0, TH - 1, 0, 0 };
+      memcpy(pts, p, 10); n = 5;
+    } else if (t == 2)
+    {
+      unsigned char p[10] = { 0, TH / 2, TL - 1, TH / 2, TL - 1, TH - 1, 0, TH - 1, 0, TH / 2 };
+      memcpy(pts, p, 10); n = 5;
+    } else if (t == 3)
+    {
+      unsigned char p[8] = { 0, TH - 1, TL - 1, 0, TL - 1, TH - 1, 0, TH - 1 };
+      memcpy(pts, p, 8); n = 4;
+    } else if (t == 4)
+    {
+      n = 6;
+      for (int i = 0; i < n - 1; i++) { pts[2 * i] = st_range(TL); pts[2 * i + 1] = st_range(TH); }
+      pts[2 * (n - 1)] = pts[0]; pts[2 * (n - 1) + 1] = pts[1];
+    }
+    ft->points = n ? lv_boundary(n, pts, t == 4 ? 2 : 0) : lv_boundary(0, pts, 0);
+    ft->next = 0;
+    ft->damage = 0;
+    ft->ylevel = 255;
+    lv_tiles[t] = ft;
+    cash.list[LV_NF + t].data = ft;
+  }
+  foretiles = (int *)calloc(LV_NTILES + 1, sizeof(int));
+  for (int t = 0; t < LV_NTILES; t++) foretiles[t] = LV_NF + t;
+  nforetiles = LV_NTILES;
+  backtiles = (int *)calloc(4, sizeof(int));
+  nbacktiles = 2;
+
+  // character types: states stopped(2) running(10) run_jump(4) run_jump_fall(5) start_run_jump(3)
+  // end_run_jump(6) dieing(1) dead(0)
+  for (int t = 0; t < LV_NT; t++)
+  {
+    character_type *c = (character_type *)calloc(1, sizeof(character_type));
+    c->ts = MAX_STATE;
+    c->tiv = 2;
+    c->tv = 3;
+    c->seq = (sequence **)calloc(MAX_STATE, sizeof(sequence *));
+    c->seq_syms = (void **)calloc(MAX_STATE, sizeof(void *));
+    c->vars = (void **)calloc(c->tiv, sizeof(void *));
+    c->var_index = (short *)calloc(c->tiv, sizeof(short));
+    static const int states[8] = { stopped, running, run_jump, run_jump_fall, start_run_jump, end_run_jump, dieing, dead };
+    int nst = (t == 1) ? 1 : 8;                    // START has only a stopped state
+    for (int k = 0; k < nst; k++)
+    {
+      int s = states[k];
+      int total = 1 + st_range(3);
+      int *ids = (int *)jmalloc(total * sizeof(int), "lv ids");   // ~sequence() jfrees it
+      for (int f = 0; f < total; f++) ids[f] = (t * 2 + (k + f) % 2 + k) % LV_NF;
+      c->seq[s] = new sequence(ids, total);
+      char nm[40];
+      sprintf(nm, "state_%d", s);
+      c->seq_syms[s] = make_find_symbol(nm);
+    }
+    char vn[40];
+    sprintf(vn, "lv_var_a%d", t);
+    c->vars[0] = make_find_symbol(vn);
+    c->var_index[0] = 0;
+    sprintf(vn, "lv_var_b%d", t);
+    c->vars[1] = make_find_symbol(vn);
+    c->var_index[1] = 2;
+    c->cflags = lv_cflags[t];
+    c->rangex = 40 + 10 * t;
+    c->rangey = 30 + 8 * t;
+    c->draw_rangex = 80 + 20 * t;
+    c->draw_rangey = 70 + 5 * t;
+    c->morph_power = 0;
+    // abilities: start_hp start_accel stop_accel jump_xvel jump_yvel run_top jump_top tint push_xrange walk_top
+    int ab[TOTAL_ABILITIES] = { 20 + 3 * t, 2 + t, 3, 6 + t, -12 - 2 * t, 5 + t, 6, 0, 3 + 2 * t, 4 };
+    for (int a = 0; a < TOTAL_ABILITIES; a++) c->abil[a] = ab[a];
+    lv_types[t] = c;
+  }
+  figures = (character_type **)calloc(LV_NT, sizeof(character_type *));
+  for (int t = 0; t < LV_NT; t++) figures[t] = lv_types[t];
+  lv_up = 1;
+}
+
+static void lv_uninstall(void)
+{
+  for (int t = 0; t < LV_NT; t++)
+  {
+    character_type *c = lv_types[t];
+    for (int s = 0; s < MAX_STATE; s++)
+      if (c->seq[s]) delete c->seq[s];
+    free(c->seq); free(c->seq_syms); free(c->vars); free(c->var_index);
+    free(c);
+  }
+  free(figures);
+  for (int i = 0; i < LV_NF; i++)
+  {
+    figure *f = lv_figs[i];
+    free(f->forward); free(f->backward);
+    if (f->hit) { free(f->hit->data); free(f->hit); }
+    lv_free_boundary((boundary *)f->f_damage);
+    lv_free_boundary((boundary *)f->b_damage);
+    free(f);
+  }
+  for (int t = 0; t < LV_NTILES; t++) { lv_free_boundary(lv_tiles[t]->points); free(lv_tiles[t]); }
+  free(foretiles);
+  free(backtiles);
+  free(cash.list);
+  free(lv_game);
+  figures = lv_save_figures;
+  object_names = lv_save_names;
+  total_objects = lv_save_total;
+  cash.list = lv_save_list;
+  cash.total = lv_save_total_c;
+  cash.last_access = lv_save_last_access;
+  foretiles = lv_save_foretiles;
+  nforetiles = lv_save_nfore;
+  backtiles = lv_save_backtiles;
+  nbacktiles = lv_save_nback;
+  f_wid = lv_save_f_wid;
+  f_hi = lv_save_f_hi;
+  stat_man = lv_save_stat;
+  player_list = lv_save_player_list;
+  current_level = lv_save_level;
+  current_start_type = lv_save_start;
+  start_position_type = lv_save_startpos;
+  dev = lv_save_dev;
+  total_weapons = lv_save_total_weapons;
+  the_game = NULL;
+  lisp_uninit();
+  lv_up = 0;
+}
+
+// ------------------------------------------------------------------------------------------------
+// objects and observation
+
+#define LV_MAXOBJ 40
+static game_object *lv_objs[LV_MAXOBJ];
+static int lv_nobj;
+
+static int lv_idx(game_object *o)
+{
+  if (!o) return -1;
+  for (int i = 0; i < lv_nobj; i++) if (lv_objs[i] == o) return i;
+  return 99;
+}
+
+static game_object *lv_new_object(int type, long x, long y)
+{
+  game_object *o = new game_object(type, 1);
+  o->x = x; o->y = y; o->last_x = x; o->last_y = y;
+  o->direction = st_range(2) ? 1 : -1;
+  o->state = stopped;
+  o->current_frame = 0;
+  o->set_hp(5 + st_range(30));
+  if (lv_nobj < LV_MAXOBJ) lv_objs[lv_nobj++] = o;
+  return o;
+}
+
+static void lv_dump_obj(const char *tag, game_object *o)
+{
+  if (!o) { printf("%s NULL\n", tag); return; }
+  printf("%s #%d t=%u x=%ld y=%ld lx=%ld ly=%ld st=%d fr=%d dir=%d act=%d hp=%u fl=%u xv=%ld yv=%ld xa=%ld ya=%ld fx=%u,%u g=%u ai=%u,%u\n",
+         tag, lv_idx(o), (unsigned)o->otype, (long)o->x, (long)o->y, (long)o->last_x, (long)o->last_y, (int)o->state,
+         (int)o->current_frame, (int)o->direction, (int)o->active, (unsigned)o->hp(), (unsigned)o->flags(),
+         (long)o->xvel(), (long)o->yvel(), (long)o->xacel(), (long)o->yacel(), (unsigned)o->fx(), (unsigned)o->fy(),
+         (unsigned)o->gravity(), (unsigned)o->aistate(), (unsigned)o->aistate_time());
+}
+
+static void lv_dump_list(const char *tag, game_object **l, int total)
+{
+  printf("%s n=%d:", tag, total);
+  for (int i = 0; i < total; i++) printf(" %d", lv_idx(l[i]));
+  printf("\n");
+}
+
+static void lv_dump_level(const char *tag, level *lev, int full)
+{
+  printf("%s LEVEL tot=%ld ctick=%lu fg=%ux%u bg=%ux%u name=%s first=%s", tag, (long)lev->total_objs,
+         (unsigned long)lev->tick_counter(), lev->fg_width, lev->fg_height, lev->bg_width, lev->bg_height,
+         lev->Name ? lev->Name : "(null)", lev->first_name ? lev->first_name : "(null)");
+  printf(" order:");
+  int n = 0;
+  for (game_object *o = lev->first; o && n < 100; o = o->next, n++) printf(" %d", lv_idx(o));
+  printf(" last=%d active:", lv_idx(lev->last));
+  n = 0;
+  for (game_object *o = lev->first_active; o && n < 100; o = o->next_active, n++) printf(" %d", lv_idx(o));
+  printf("\n");
+  lv_dump_list("  attack", lev->attack_list, lev->attack_total);
+  lv_dump_list("  target", lev->target_list, lev->target_total);
+  lv_dump_list("  block", lev->block_list, lev->block_total);
+  lv_dump_list("  allblk", lev->all_block_list, lev->all_block_total);
+  if (full)
+    for (game_object *o = lev->first; o; o = o->next) lv_dump_obj("   obj", o);
+}
+
+static void lv_forget(void) { lv_nobj = 0; }
+
+// a fresh level: the ctor puts solid tiles (1) on the border; some random tiles inside
+static level *lv_make_level(int w, int h, int fill)
+{
+  level *lev = new level(w, h, (char *)"lvtest");
+  current_level = lev;
+  for (int i = 0; i < fill; i++)
+  {
+    int x = 1 + st_range(w - 2), y = 1 + st_range(h - 2);
+    lev->put_fg(x, y, 1 + st_range(LV_NTILES - 1));
+  }
+  return lev;
+}
+
+static void lv_free_level(level *lev)
+{
+  while (player_list)
+  {
+    view *v = player_list;
+    player_list = player_list->next;
+    delete v;
+  }
+  delete lev;
+  current_level = NULL;
+  lv_forget();
+}
+
+// objects scattered in a level, appended through the real add_object paths
+static void lv_populate(level *lev, int n, int w, int h)
+{
+  for (int i = 0; i < n; i++)
+  {
+    int type = st_range(LV_NT);
+    game_object *o = lv_new_object(type, TL + st_range((w - 2) * TL), TH + st_range((h - 2) * TH));
+    if (st_range(3) == 0 && lev->first) lev->add_object_after(o, lv_objs[st_range(lv_nobj - 1)]);
+    else lev->add_object(o);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// group 1: lists, searches, players
+
+static void lv_lisp_type_list(void **list, int n, int *types)
+{
+  void *l = NULL;
+  for (int i = n - 1; i >= 0; i--) push_onto_list(new_lisp_number(types[i]), l);
+  *list = l;
+}
+
+ST_TEST(level_lists)
+{
+  st_seed(0x1e5a11);
+  lv_install();
+  for (int round = 0; round < 60; round++)
+  {
+    lv_forget();
+    int w = 8 + st_range(10), h = 6 + st_range(8);
+    level *lev = lv_make_level(w, h, 0);
+    printf("round %d new level %d %d: fg=%u,%u bg=%u,%u map:", round, w, h, lev->foreground_width(), lev->foreground_height(),
+           lev->background_width(), lev->background_height());
+    unsigned fnv = 2166136261u;
+    for (int i = 0; i < w * h; i++) { fnv ^= lev->map_fg[i]; fnv *= 16777619u; }
+    printf(" %08x name=%s first=%d\n", fnv, lev->name(), lev->first_name == NULL);
+
+    int n = 6 + st_range(14);
+    lv_populate(lev, n, w, h);
+    lv_dump_level("pop", lev, 1);
+
+    // find_* over the whole list
+    for (int k = 0; k < 6; k++)
+    {
+      int t = st_range(LV_NT), skip = st_range(4);
+      lv_dump_obj("find_type", lev->find_type(t, skip));
+      long x = st_range(w * TL), y = st_range(h * TH);
+      lv_dump_obj("find_object", lev->find_object(x, y));
+    }
+
+    // active lists: unactivate, add_actives (with pull_actives through links), add_drawables
+    for (int k = 0; k < 4; k++)
+    {
+      // links between objects (pull_actives) and one linked light
+      if (lv_nobj > 2)
+      {
+        int a = st_range(lv_nobj), b = st_range(lv_nobj);
+        if (a != b) { lv_objs[a]->add_object(lv_objs[b]); }
+        if (st_range(4) == 0) { int c = st_range(lv_nobj); if (c != a) lv_objs[a]->add_object(lv_objs[c]); }
+      }
+      lev->unactivate_all();
+      long x1 = st_range(w * TL), y1 = st_range(h * TH);
+      long x2 = x1 + st_range(w * TL), y2 = y1 + st_range(h * TH);
+      int t = lev->add_actives(x1, y1, x2, y2);
+      printf("add_actives (%ld %ld %ld %ld) = %d\n", x1, y1, x2, y2, t);
+      lv_dump_level(" after", lev, 0);
+      long dx1 = st_range(w * TL), dy1 = st_range(h * TH);
+      int dt = lev->add_drawables(dx1, dy1, dx1 + st_range(w * TL), dy1 + st_range(h * TH));
+      printf("add_drawables = %d\n", dt);
+      lv_dump_level(" drawn", lev, 0);
+      if (st_range(3) == 0)
+      {
+        lev->clear_active_list();
+        int dt2 = lev->add_drawables(0, 0, w * TL, h * TH);
+        printf("add_drawables(first pass) = %d\n", dt2);
+        lv_dump_level(" firstpass", lev, 0);
+      }
+    }
+
+    // closest / xclosest / xrange among active objects
+    lev->unactivate_all();
+    lev->add_actives(0, 0, w * TL, h * TH);
+    for (int k = 0; k < 8; k++)
+    {
+      int t = st_range(LV_NT);
+      int x = st_range(w * TL), y = st_range(h * TH);
+      game_object *who = lv_nobj && st_range(2) ? lv_objs[st_range(lv_nobj)] : NULL;
+      lv_dump_obj("find_closest", lev->find_closest(x, y, t, who));
+      lv_dump_obj("find_xclosest", lev->find_xclosest(x, y, t, who));
+      lv_dump_obj("find_xrange", lev->find_xrange(x, y, t, 1 + st_range(200)));
+      lv_dump_obj("find_self", lev->find_self(who));
+    }
+
+    // find_object_in_area / in_angle with a lisp list of types (the Lisp heap is the tmp space; mark/restore)
+    {
+      void *m = mark_heap(TMP_SPACE);
+      for (int k = 0; k < 6; k++)
+      {
+        int ntypes = 1 + st_range(3), types[3];
+        for (int i = 0; i < ntypes; i++) types[i] = st_range(LV_NT);
+        void *list = NULL;
+        p_ref r1(list);
+        lv_lisp_type_list(&list, ntypes, types);
+        long x = st_range(w * TL), y = st_range(h * TH);
+        game_object *who = lv_nobj && st_range(2) ? lv_objs[st_range(lv_nobj)] : NULL;
+        long ax1 = st_range(w * TL / 2), ay1 = st_range(h * TH / 2);
+        lv_dump_obj("in_area", lev->find_object_in_area(x, y, ax1, ay1, ax1 + st_range(w * TL), ay1 + st_range(h * TH),
+                                                        list, who));
+        long a1 = (long)st_range(360) - 180, a2 = (long)st_range(360) - 180;
+        lv_dump_obj("in_angle", lev->find_object_in_angle(x, y, a1, a2, list, who));
+        lv_dump_obj("in_angle_all", lev->find_object_in_angle(x, y, -400, 400, list, NULL));
+      }
+      restore_heap(m, TMP_SPACE);
+    }
+
+    // object lists: make_not_list against a random subset
+    {
+      object_node *sub = NULL, *tail = NULL;
+      for (int i = 0; i < lv_nobj; i++)
+        if (st_range(3) == 0)
+        {
+          object_node *q = new object_node(lv_objs[i], NULL);
+          if (sub) tail->next = q; else sub = q;
+          tail = q;
+        }
+      object_node *nl = lev->make_not_list(sub);
+      printf("not_list:");
+      for (object_node *q = nl; q; q = q->next) printf(" %d", lv_idx(q->me));
+      printf("\n");
+      delete_object_list(nl);
+      delete_object_list(sub);
+      object_node *all = lev->make_not_list(NULL);
+      int cnt = 0;
+      for (object_node *q = all; q; q = q->next) cnt++;
+      printf("not_list(NULL) count=%d\n", cnt);
+      delete_object_list(all);
+    }
+
+    // to_front / to_back / remove / delete / add_object_after
+    for (int k = 0; k < 8 && lv_nobj; k++)
+    {
+      game_object *o = lv_objs[st_range(lv_nobj)];
+      int op = st_range(5);
+      if (op == 0) lev->to_front(o);
+      else if (op == 1) lev->to_back(o);
+      else if (op == 2)
+      {
+        lev->remove_object(o);
+        printf("removed %d\n", lv_idx(o));
+        game_object *aft = st_range(2) ? NULL : lv_objs[st_range(lv_nobj)];
+        if (aft == o) aft = NULL;          // adding an object after itself would build a cycle (C++ does the same)
+        lev->add_object_after(o, aft);
+      } else if (op == 3)
+      {
+        // remove with the KNOWN flag: links to it disappear
+        o->set_flags(o->flags() | KNOWN_FLAG);
+        for (int i = 0; i < lv_nobj; i++)
+          if (lv_objs[i] != o && st_range(3) == 0 && lv_objs[i]->tobjs < 200) lv_objs[i]->add_object(o);
+        lev->remove_object(o);
+        int still = 0;
+        for (int i = 0; i < lv_nobj; i++)
+          for (int j = 0; j < lv_objs[i]->tobjs; j++) if (lv_objs[i]->objs[j] == o) still++;
+        printf("remove known: links to it left=%d\n", still);
+        lev->add_object(o);
+      } else lev->remove_object(o), lev->add_object_after(o, NULL), lev->remove_object(o), lev->add_object(o);
+      lv_dump_level(" mut", lev, 0);
+    }
+
+    // delete some objects through the level (also removes them from the block lists)
+    lev->unactivate_all();
+    lev->add_actives(0, 0, w * TL, h * TH);
+    for (int k = 0; k < 3 && lev->first; k++)
+    {
+      game_object *o = lev->first;
+      if (st_range(2)) o = lev->last;
+      int idx = lv_idx(o);
+      lev->delete_object(o);
+      for (int i = 0; i < lv_nobj; i++) if (lv_objs[i] == o) { lv_objs[i] = lv_objs[lv_nobj - 1]; lv_nobj--; break; }
+      printf("deleted %d\n", idx);
+      lv_dump_level(" del", lev, 0);
+    }
+    // removing an object that is not in the level changes nothing
+    {
+      game_object *stray = lv_new_object(0, 5, 5);
+      lev->remove_object(stray);
+      lv_dump_level(" stray", lev, 0);
+      lv_nobj--;
+      delete stray;
+    }
+
+    // lights: remove_light of a known light unlinks it from every object
+    {
+      light_source *ls = add_light_source(1, 10, 10, 2, 8, 0, 0);
+      light_source *ls2 = add_light_source(2, 20, 20, 3, 9, 0, 0);
+      for (int i = 0; i < lv_nobj; i++)
+        if (st_range(2))
+        {
+          // ls goes last: the C++ loop does not refresh its count after a removal, so a light followed by another
+          // one would read past the list and lbreak (preserved bug, avoided here, noted in the report)
+          if (st_range(2)) lv_objs[i]->add_light(ls2);
+          lv_objs[i]->add_light(ls);
+        }
+      int linked = 0;
+      for (int i = 0; i < lv_nobj; i++) linked += lv_objs[i]->tlights;
+      lev->remove_light(ls);
+      int left = 0;
+      for (int i = 0; i < lv_nobj; i++) left += lv_objs[i]->tlights;
+      printf("remove_light linked=%d left=%d known=%d\n", linked, left, ls2->known);
+      delete_all_lights();
+      for (int i = 0; i < lv_nobj; i++)
+        while (lv_objs[i]->tlights) lv_objs[i]->remove_light(lv_objs[i]->lights[0]);
+    }
+
+    // players: views with focus objects, then insert_players / restart / attacker / random start
+    {
+      int np = 1 + st_range(3);
+      int nstarts = st_range(4);
+      for (int i = 0; i < nstarts; i++)
+      {
+        game_object *s = lv_new_object(1, TL + st_range((w - 2) * TL), TH + st_range((h - 2) * TH));
+        lev->add_object(s);
+      }
+      view *f = NULL;
+      for (int i = 0; i < np; i++)
+      {
+        game_object *p = lv_new_object(0, 3 + i, 4 + i);
+        f = new view(p, f, i);
+        p->set_controller(f);
+      }
+      player_list = f;
+      the_game->first_view = player_list;
+      lev->insert_players();
+      lv_dump_level(" players", lev, 0);
+      lv_dump_obj(" main", lev->main_character());
+      for (int k = 0; k < 3; k++)
+      {
+        game_object *who = lv_objs[st_range(lv_nobj)];
+        lv_dump_obj(" attacker", lev->attacker(who));
+        printf(" is_attacker=%d\n", lev->is_attacker(who));
+      }
+      if (nstarts)                       // restart() with views left over and no START object derefs NULL (C++ bug)
+        lev->restart();
+      for (view *v = player_list; v; v = v->next) lv_dump_obj(" restarted", v->focus);
+      for (int k = 0; k < 6; k++)
+      {
+        int dist = st_range(6) == 0 ? 100000 : st_range(300);
+        view *ex = st_range(2) ? player_list : NULL;
+        game_object *g = lev->get_random_start(dist, ex);
+        lv_dump_obj(" random_start", g);
+        printf(" rand_on=%u\n", (unsigned)rand_on);
+      }
+      // make_view_list (the ctor of views goes through the real create())
+      view *vl = lev->make_view_list(1 + st_range(3));
+      int nv = 0;
+      for (view *v = vl; v; v = v->next, nv++)
+        printf(" view_list #%d focus=%d num=%d\n", nv, lv_idx(v->focus), v->player_number);
+      for (view *v = vl; v;)
+      {
+        view *nx = v->next;
+        if (v->focus) { lev->remove_object(v->focus); v->focus->set_controller(NULL); delete v->focus; }
+        delete v;
+        v = nx;
+      }
+    }
+    lv_free_level(lev);
+    st_out("round", round);
+  }
+  lv_uninstall();
+}
+
+// ------------------------------------------------------------------------------------------------
+// group 2: geometry
+
+static void lv_dump_xy(const char *tag, long a, long b)
+{
+  printf("%s %ld %ld hit=%ld,%ld\n", tag, a, b, last_tile_hit_x, last_tile_hit_y);
+}
+
+ST_TEST(level_geom)
+{
+  st_seed(0x6e0a);
+  lv_install();
+  for (int round = 0; round < 40; round++)
+  {
+    lv_forget();
+    int w = 8 + st_range(12), h = 6 + st_range(10);
+    level *lev = lv_make_level(w, h, w * h / 3);
+    printf("geom round %d %dx%d\n", round, w, h);
+
+    // foreground_intersect / vforeground_intersect on random segments (some slightly outside the map)
+    for (int k = 0; k < 160; k++)
+    {
+      long span = st_range(4) == 0 ? 3 * TL : 10 * TL;
+      long x1 = (long)st_range(w * TL + 40) - 20, y1 = (long)st_range(h * TH + 40) - 20;
+      long x2 = x1 + (long)st_range(2 * span) - span, y2 = y1 + (long)st_range(2 * span) - span;
+      if (st_range(6) == 0) x2 = x1;
+      if (st_range(6) == 0) y2 = y1;
+      if (x1 < 0) x1 = 0;
+      if (y1 < 0) y1 = 0;
+      if (x2 < -10) x2 = -10;
+      if (y2 < -10) y2 = -10;
+      last_tile_hit_x = last_tile_hit_y = -7;
+      long ox2 = x2, oy2 = y2;
+      lev->foreground_intersect(x1, y1, x2, y2);
+      printf("fi (%ld,%ld)->(%ld,%ld) = ", x1, y1, ox2, oy2);
+      lv_dump_xy("", x2, y2);
+      long vy2 = y2 = oy2;
+      if (x1 >= 0 && y1 >= 0)
+      {
+        last_tile_hit_x = last_tile_hit_y = -7;
+        lev->vforeground_intersect(x1, y1, vy2);
+        printf("vfi (%ld,%ld)->%ld = ", x1, y1, oy2);
+        lv_dump_xy("", x1, vy2);
+      }
+    }
+    // an all-clear level region: segment fully inside empty space returns unchanged
+    lv_free_level(lev);
+    st_out("round", round);
+  }
+
+  // setback functions and object interactions
+  for (int round = 0; round < 80; round++)
+  {
+    lv_forget();
+    int w = 10 + st_range(8), h = 8 + st_range(6);
+    level *lev = lv_make_level(w, h, w * h / 8);
+    lv_populate(lev, 10 + st_range(10), w, h);
+    for (game_object *o = lev->first; o; o = o->next)
+    {
+      o->state = st_range(8) == 0 ? dieing : st_range(10) == 0 ? dead : stopped;
+      if (st_range(3) == 0) o->state = running;
+      o->current_frame = st_range(lv_types[o->otype]->seq[o->state] ? lv_types[o->otype]->seq[o->state]->length() : 1);
+      if (!lv_types[o->otype]->seq[o->state]) { o->state = stopped; o->current_frame = 0; }
+      if (o->current_frame >= lv_types[o->otype]->seq[o->state]->length()) o->current_frame = 0;
+    }
+    lev->unactivate_all();
+    lev->add_actives(0, 0, w * TL, h * TH);
+    lv_dump_level("geom", lev, 1);
+
+    for (int k = 0; k < 30; k++)
+    {
+      game_object *subject = lv_objs[st_range(lv_nobj)];
+      long x1 = subject->x, y1 = subject->y - st_range(10);
+      long x2 = x1 + (long)st_range(120) - 60, y2 = y1 + (long)st_range(120) - 60;
+      long ax2 = x2, ay2 = y2;
+      game_object *a = lev->boundary_setback(subject, x1, y1, ax2, ay2);
+      long bx2 = x2, by2 = y2;
+      game_object *b = lev->all_boundary_setback(subject, x1, y1, bx2, by2);
+      printf("setback #%d (%ld,%ld)->(%ld,%ld): block=%d (%ld,%ld) all=%d (%ld,%ld)\n", lv_idx(subject), x1, y1, x2, y2,
+             lv_idx(a), ax2, ay2, lv_idx(b), bx2, by2);
+      // try_move uses both lists and the foreground
+      long xv = (long)st_range(40) - 20, yv = (long)st_range(40) - 20;
+      int checks = 1 + st_range(3);
+      game_object *h2 = subject->try_move(subject->x, subject->y, xv, yv, checks);
+      printf("try_move #%d checks=%d -> %d v=(%ld,%ld)\n", lv_idx(subject), checks, lv_idx(h2), xv, yv);
+    }
+
+    for (int k = 0; k < 12; k++)
+    {
+      game_object *a = lv_objs[st_range(lv_nobj)], *b = lv_objs[st_range(lv_nobj)];
+      if (a != b)
+      {
+        lev->try_pushback(a, b);
+        lv_dump_obj("pushback a", a);
+        lv_dump_obj("pushback b", b);
+      }
+    }
+    for (int k = 0; k < 6; k++)
+    {
+      game_object *by = lv_objs[st_range(lv_nobj)];
+      int xa = (int)st_range(9) - 4, ya = (int)st_range(9) - 4;
+      int r = lev->crush(by, xa, ya);
+      printf("crush by #%d (%d,%d) = %d\n", lv_idx(by), xa, ya, r);
+      r = lev->platform_push(by, xa, ya);
+      printf("platform_push by #%d (%d,%d) = %d\n", lv_idx(by), xa, ya, r);
+      // yamount > 0 reads the never assigned tvy (stack garbage in C++): not comparable, review-only
+      int pya = ya > 0 ? -ya : ya;
+      r = lev->push_characters(by, xa, pya);
+      printf("push_characters by #%d (%d,%d) = %d\n", lv_idx(by), xa, pya, r);
+      lev->wall_push();
+      lev->send_signal(st_range(3));
+    }
+    lv_dump_level("geom after", lev, 1);
+
+    // hurt_radius
+    for (int k = 0; k < 8; k++)
+    {
+      long x = st_range(w * TL), y = st_range(h * TH), r = (long)st_range(130) - 5, m = (long)st_range(40) - 5;
+      game_object *from = lv_objs[st_range(lv_nobj)], *ex = st_range(2) ? lv_objs[st_range(lv_nobj)] : NULL;
+      lev->hurt_radius(x, y, r, m, from, ex, st_range(12));
+      printf("hurt_radius (%ld,%ld,%ld,%ld)\n", x, y, r, m);
+      lv_dump_level(" hurt", lev, 1);
+    }
+    lv_free_level(lev);
+    st_out("round", round);
+  }
+  lv_uninstall();
+}
+
+// ------------------------------------------------------------------------------------------------
+// group 3: tick
+
+ST_TEST(level_tick)
+{
+  st_seed(0x71c4);
+  lv_install();
+  sshot_fcount = -1;
+  for (int round = 0; round < 30; round++)
+  {
+    lv_forget();
+    int w = 12 + st_range(10), h = 8 + st_range(6);
+    level *lev = lv_make_level(w, h, w * h / 10);
+    lv_populate(lev, 6 + st_range(8), w, h);
+    // controllers: player objects with views in a few areas
+    int nv = st_range(3);
+    view *f = NULL;
+    for (int i = 0; i < nv; i++)
+    {
+      game_object *p = lv_new_object(0, TL * (2 + i), TH * 3);
+      lev->add_object(p);
+      f = new view(p, f, i);
+      f->ambient = 20 + st_range(30);
+      p->set_controller(f);
+    }
+    player_list = f;
+    the_game->first_view = f;
+    int na = st_range(3);
+    for (int i = 0; i < na; i++)
+    {
+      area_controller *a = new area_controller(st_range(w * TL / 2), st_range(h * TH / 2), 30 + st_range(w * TL),
+                                               30 + st_range(h * TH), lev->area_list);
+      a->ambient = st_range(3) ? (long)st_range(60) : -1;
+      a->view_xoff = st_range(3) ? (long)st_range(50) : -1;
+      a->view_yoff = st_range(3) ? (long)st_range(50) : -1;
+      a->active = st_range(2);
+      lev->area_list = a;
+    }
+    shutdown_lighting = st_range(3) ? 0 : 3;
+    shutdown_lighting_value = st_range(64);
+    massive_frame_panic = st_range(4) == 0 ? 40 : 0;
+    // some objects given velocities / flags / hp so they fall, collide and die
+    for (game_object *o = lev->first; o; o = o->next)
+    {
+      if (st_range(3) == 0) o->set_xvel((long)st_range(9) - 4);
+      if (st_range(3) == 0) o->set_gravity(1);
+      if (st_range(5) == 0) o->set_hp(0);
+      if (st_range(6) == 0) o->set_flags(o->flags() | FLAG_JUST_HIT | FLAG_JUST_BLOCKED | FLOATING_FLAG);
+    }
+    printf("tick round %d %dx%d nv=%d na=%d\n", round, w, h, nv, na);
+    for (int step = 0; step < 40; step++)
+    {
+      for (view *v = player_list; v; v = v->next)
+      {
+        v->x_suggestion = (int)st_range(3) - 1;
+        v->y_suggestion = (int)st_range(3) - 1;
+        v->b1_suggestion = st_range(2);
+        v->b2_suggestion = st_range(3) == 0;
+        v->b3_suggestion = st_range(5) == 0;
+      }
+      if (step % 7 == 0) massive_frame_panic = st_range(5) == 0 ? 40 : (st_range(2) ? 1 : 0);
+      lev->unactivate_all();
+      lev->add_actives(0, 0, w * TL, h * TH);
+      int ret = lev->tick();
+      if (step % 5 == 0 || step == 39)
+      {
+        printf("step %d ret=%d lights=%d,%d panic=%d\n", step, ret, (int)shutdown_lighting, (int)shutdown_lighting_value,
+               massive_frame_panic);
+        lv_dump_level(" tick", lev, 1);
+        for (view *v = player_list; v; v = v->next)
+          printf("  view #%d ambient=%d pan=%ld,%ld\n", v->player_number, (int)v->ambient, (long)v->pan_x, (long)v->pan_y);
+      }
+    }
+    lv_free_level(lev);
+    st_out("round", round);
+  }
+  massive_frame_panic = 0;
+  shutdown_lighting = shutdown_lighting_value = 0;
+  lv_uninstall();
+}
+
+// ------------------------------------------------------------------------------------------------
+// group 4: size, files, helpers
+
+static void lv_file_dump(const char *tag, const char *name)
+{
+  FILE *f = fopen(name, "rb");
+  if (!f) { printf("%s: no file\n", tag); return; }
+  unsigned char buf[4096];
+  unsigned h = 2166136261u;
+  long n = 0;
+  size_t r;
+  while ((r = fread(buf, 1, sizeof(buf), f)) > 0)
+  {
+    for (size_t i = 0; i < r; i++) { h ^= buf[i]; h *= 16777619u; }
+    n += (long)r;
+  }
+  fclose(f);
+  printf("%s: file %s size=%ld h=%08x\n", tag, name, n, h);
+}
+
+static void lv_dump_vars(const char *tag, game_object *o)
+{
+  printf("%s #%d lvars:", tag, lv_idx(o));
+  for (int i = 0; i < figures[o->otype]->tv; i++) printf(" %ld", (long)o->lvars[i]);
+  printf("\n");
+}
+
+ST_TEST(level_io)
+{
+  st_seed(0x10a7);
+  lv_install();
+  // helper functions
+  {
+    const char *names[] = { "levels/level01.spe", "noext", "a.b.c", "dir.x/file", "", ".hidden" };
+    for (int i = 0; i < 6; i++)
+    {
+      char out[100];
+      memset(out, 'Z', sizeof(out));
+      get_prof_assoc_filename((char *)names[i], out);
+      printf("prof_assoc '%s' -> '%s'\n", names[i], out);
+    }
+    unsigned short bw = 0, bh = 0;
+    for (int i = 0; i < 40; i++)
+    {
+      unsigned short fw = st_range(2) ? st_range(65536) : st_range(100), fh = st_range(100);
+      calc_bgsize(fw, fh, bw, bh);
+      printf("calc_bgsize %u %u -> %u %u\n", fw, fh, bw, bh);
+    }
+  }
+
+  for (int round = 0; round < 24; round++)
+  {
+    lv_forget();
+    int w = 10 + st_range(10), h = 8 + st_range(8);
+    level *lev = lv_make_level(w, h, w * h / 4);
+    for (int i = 0; i < w * h / 4; i++) lev->put_fg(st_range(w), st_range(h), st_range(2) ? st_range(LV_NTILES) | (st_range(2) ? 0x4000 : 0) | (st_range(2) ? 0x8000 : 0) : 0);
+    for (int i = 0; i < lev->bg_width * lev->bg_height / 3; i++) lev->put_bg(st_range(lev->bg_width), st_range(lev->bg_height), st_range(2));
+
+    // set_size: shrink and grow, content copied (the C++ drops the high bits through get_fg())
+    for (int k = 0; k < 3; k++)
+    {
+      int nw = 4 + st_range(14), nh = 4 + st_range(12);
+      if (st_range(5) == 0) { nw = 500; nh = 500; }             // too big: only a help message
+      lev->set_size(nw, nh);
+      unsigned fnv = 2166136261u, bnv = 2166136261u;
+      for (int i = 0; i < lev->fg_width * lev->fg_height; i++) { fnv ^= lev->map_fg[i]; fnv *= 16777619u; }
+      for (int i = 0; i < lev->bg_width * lev->bg_height; i++) { bnv ^= lev->map_bg[i]; bnv *= 16777619u; }
+      printf("set_size %dx%d -> fg %ux%u bg %ux%u hash %08x %08x\n", nw, nh, lev->fg_width, lev->fg_height,
+             lev->bg_width, lev->bg_height, fnv, bnv);
+    }
+    lv_free_level(lev);
+  }
+  lv_uninstall();
+}
+#endif
