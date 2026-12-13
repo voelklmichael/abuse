@@ -77,6 +77,7 @@ endif
 # drop the C++ objects of every ported file (matched by basename)
 GAME_SRCS  := $(filter-out $(foreach p,$(PORTS),%/$(p).c),$(GAME_SRCS))
 IMLIB_SRCS := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(IMLIB_SRCS))
+X11_SRCS  := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(X11_SRCS))
 RSLIB := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
 
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
