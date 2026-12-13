@@ -47,6 +47,8 @@ def route(n):
                 legs.append((act[0], prev, cell, dict(name=o["name"], x=o["x"], y=o["y"], idx=o["idx"])))
         elif legs and act == "walk" and legs[-1][0] == "walk" and (cell[0] - prev[0]) * (prev[0] - legs[-1][1][0]) > 0:
             legs[-1] = ("walk", legs[-1][1], cell, None)          # one long walk in one direction
+        elif legs and act == "climb" and legs[-1][0] == "climb" and (cell[1] - prev[1]) * (prev[1] - legs[-1][1][1]) > 0:
+            legs[-1] = ("climb", legs[-1][1], cell, legs[-1][3])  # one climb: the ladder's top carries you on
         else:
             lift_x = next((cx for b, _, cx in net.all_ride.get(prev, ()) if b == cell), None)
             if act == "climb" and (prev, cell) in lv.lad_rect:
@@ -72,8 +74,8 @@ def policies(kind, src, dst, obj):
         yield dict(type="kill")
         return
     if kind == "climb":
-        for off in (0, -12, 12):
-            yield dict(type="climb", off=off)
+        for off, extra in itertools.product((None, 0, -12, 12), (0, 8, 20, 40)):  # None: climb from where we stand
+            yield dict(type="climb", off=off, extra=extra)      # extra: ticks Up stays held at the top
     if kind in ("ride", "jump and lift"):
         for wait in (0, 40, 100, 200):
             yield dict(type="ride", wait=wait, jump=kind != "ride")
@@ -109,13 +111,25 @@ class Play:
     def replay(self, events, warps, unit):
         """Bring a fresh game to a state saved with --keep."""
         todo = sorted([(u, 0, e) for u, e in events] + [(u, 1, (x, y)) for u, x, y in warps], key=lambda t: t[:2])
-        for u, warp, what in todo + [(unit, 2, None)]:
+        sent = set()
+        for i, (u, warp, what) in enumerate(todo + [(unit, 2, None)]):
+            if i in sent:
+                continue
             while self.st["unit"] < u:
                 self.g.go(); self.st = self.g.status()
             if warp == 1:
                 self.g.warp(*what)
                 self.g.go(); self.st = self.g.status()
             elif warp == 0:
+                # a save dialog stops the status lines: queue everything up to its Esc at once
+                esc = next((j for j in range(i, len(todo)) if todo[j][0] - u < 40 and todo[j][2] == "key up JK_ESC"), None)
+                if what == "key down JK_DOWN" and esc is not None:
+                    for j in range(i, esc + 1):
+                        if todo[j][1] == 0 and todo[j][2].startswith("key"):
+                            w = todo[j][2].split()
+                            self.g.key_later(w[2], w[1] == "down", todo[j][0] - u)
+                            sent.add(j)
+                    continue
                 w = what.split()
                 if w[0] == "key":
                     self.g.key(w[2], w[1] == "down")
@@ -148,6 +162,7 @@ class Play:
         """Down on a save station opens a dialog, which stops the status lines: close it with Esc."""
         self.g.key("JK_DOWN", True)
         self.g.key_later("JK_DOWN", False, 3)
+        self.g.held.discard("JK_DOWN")             # or step() releases it a second time, at once
         self.g.key_later("JK_ESC", True, 20)
         self.g.key_later("JK_ESC", False, 22)
         for _ in range(40):
@@ -268,11 +283,14 @@ def attempt(base, leg, p):
             r.rest()
             ok = True                       # cannot be seen from here: the barrier's move tells
         elif t == "climb":
-            r.walk((tx if obj is None else obj) + p["off"])
+            if p["off"] is not None:
+                r.walk((tx if obj is None else obj) + p["off"])
             key = "JK_UP" if dst[1] < src[1] else "JK_DOWN"
             for _ in range(150):
                 if (r.pos()[1] <= dst[1] * TH) if key == "JK_UP" else (r.pos()[1] >= dst[1] * TH):
                     break
+                r.step([key])
+            for _ in range(p["extra"]):
                 r.step([key])
             for _ in range(10):
                 px = r.pos()[0]
@@ -324,6 +342,10 @@ def attempt(base, leg, p):
                 if i > 12 and r.pos() == (px, py) and not keys:
                     break
             r.rest()
+            # landed on the right floor a little off: walk the rest
+            if kind != "press" and abs(r.cell()[1] - dst[1]) <= 1 and 1 < abs(r.cell()[0] - dst[0]) <= 3:
+                r.walk(tx, 30)
+                r.rest()
         if kind not in ("exit", "kill"):          # accept only what still holds with every key released
             for _ in range(20):
                 r.step()

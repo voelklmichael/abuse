@@ -117,7 +117,7 @@ class Level:
                 continue
             a, b = ends[0], ends[1]
             self.extra_floor.update((a, b))
-            self.lift_ends.update((a, b))
+            self.lift_ends.update((a, b))   # it waits at a, and its sensor at b calls it (platform_ai)
             cx = a[0] * TW + TW // 2                 # centre of the shaft cell (the body must fit through it)
             self.ride.setdefault(a, []).append((b, 3 + abs(a[1] - b[1]) * 0.2, cx))
             self.ride.setdefault(b, []).append((a, 3 + abs(a[1] - b[1]) * 0.2, cx))

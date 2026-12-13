@@ -24,7 +24,7 @@ elevator edges the planner already knows, timing.
 """
 import argparse, heapq, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from autoplay import Level, TW, TH, SOLID, snap, step_cell, ROOT
+from autoplay import Level, TW, TH, SOLID, FLOOR, snap, step_cell, ROOT
 
 LATCH_ONCE = {"SWITCH_ONCE", "SWITCH_BALL", "RESTART_POSITION"}   # a used save station stays "activated"
 TOGGLE = re.compile(r"SWITCH(_DELAY)?$")
@@ -180,6 +180,14 @@ class Net:
         if dead:                                    # a lift that is switched off carries nobody
             stopped = {o["x"] // TW * TW + TW // 2 for o in dead}
             ride = {k: [e for e in v if e[2] not in stopped] for k, v in ride.items()}
+            ride = {k: v for k, v in ride.items() if v}
+            for o in dead:                          # ... and it stays at its own spot: the other stop is air
+                for i in o.get("links", [])[:2]:
+                    e = lv.by_idx.get(i)
+                    if e:
+                        c, r = e["x"] // TW, e["y"] // TH
+                        if (c, r) != (o["x"] // TW, o["y"] // TH) and lv.map[r][c] not in FLOOR:
+                            holes.add((c, r))
         return frozenset(solid), frozenset(holes), frozenset(traps), ride
 
 
