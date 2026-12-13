@@ -87,7 +87,14 @@ static void hl_level_dump(const char *dir)
           if (px<mnx) mnx=px; if (px>mxx) mxx=px; if (py<mny) mny=py; if (py>mxy) mxy=py;
         }
         int w=the_game->ftile_width(),h=the_game->ftile_height();
-        if (mnx<=0 && mxx>=w-1 && mny<=0 && mxy>=h-1) c='S';       // full block
+        long area2=0;                                                // shoelace, twice the area
+        for (int k=0;k<t->points->tot;k++)
+        {
+          int k2=(k+1)%t->points->tot;
+          area2+=(long)t->points->data[k*2]*t->points->data[k2*2+1]-(long)t->points->data[k2*2]*t->points->data[k*2+1];
+        }
+        if (area2<0) area2=-area2;
+        if (mnx<=0 && mxx>=w-1 && mny<=0 && mxy>=h-1 && area2>=2*w*h*85/100) c='S';   // full block
         else if (t->ylevel!=255) c='=';                             // flat floor part way down
         else c='/';                                                 // slope / odd shape
       }

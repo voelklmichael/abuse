@@ -18,6 +18,8 @@ T=${ORACLE_TMP:-$(mktemp -d)}; mkdir -p "$T"
 run_case() {
   local c=$1 f=$ROOT/oracle/cases/$1.script
   local args=$(sed -n 's/^# args: *//p' "$f" | head -1)
+  args=${args//\$ROOT/$ROOT}
+  local envs=$(sed -n 's/^# env: *//p' "$f" | head -1)
   local units=$(sed -n 's/^# units: *//p' "$f" | head -1); units=${units:-800}
   local data=$(sed -n 's/^# data: *//p' "$f" | head -1); data=${data:-abuse}
   [ -d "$ROOT/data/$data" ] || { echo "SKIP  $c (no data/$data)"; return 0; }
@@ -31,7 +33,7 @@ run_case() {
     esac
   done
   [ -f "$ROOT/data/$data/sd_cache.tmp" ] && cp "$ROOT/data/$data/sd_cache.tmp" "$T/$c.cwd/"
-  ( cd "$T/$c.cwd" && ABUSE_SAVE_PATH="$T/$c.save/" ABUSE_TMP_PATH="$T/$c.tmp/" guard_run 600 "$BIN" \
+  ( cd "$T/$c.cwd" && { [ -z "$envs" ] || export $envs; } && ABUSE_SAVE_PATH="$T/$c.save/" ABUSE_TMP_PATH="$T/$c.tmp/" guard_run 600 "$BIN" \
       -script "$f" -trace "$T/$c.trace" -frames "$units" $args >"$T/$c.out" 2>&1 )
   local rc=$?
   [ $rc -eq 0 ] && [ ! -s "$T/$c.trace" ] && rc=99     # e.g. "Out of memory" exits 0 without a trace

@@ -49,7 +49,7 @@ def parse(line):
 
 class Game:
     def __init__(self, level=1, data="abuse", extra_args=(), max_units=20000, seed=0, save=None):
-        self.level, self.data, self.max_units, self.save = level, data, max_units, save
+        self.level, self.data, self.max_units, self.start_save, self.seed = level, data, max_units, save, seed
         self.extra = list(extra_args)
         self.tmp = tempfile.mkdtemp(prefix="play-")
         self.cwd = os.path.join(self.tmp, "cwd"); os.mkdir(self.cwd)
@@ -132,12 +132,25 @@ class Game:
         except Exception:
             self.p.kill()
 
+    def _start_arg(self):
+        if not self.start_save:
+            return "levels/level%02d.spe" % self.level
+        a = os.path.abspath(self.start_save)
+        return "$ROOT/" + os.path.relpath(a, ROOT) if a.startswith(ROOT + os.sep) else a
+
+    def env_lines(self):
+        e = []
+        if self.start_save: e.append("ABUSE_HL_KEEPSAVE=1")
+        if self.seed: e.append("ABUSE_SEED=%d" % self.seed)
+        return ["# env: " + " ".join(e)] if e else []
+
     def script_lines(self):
         out = ["# recorded by tools/play.py (closed-loop player)",
-               "# args: -f %s%s" % (self.save or "levels/level%02d.spe" % self.level, " -nonet" if self.data != "abuse" else ""),
+               "# args: -f %s%s" % (self._start_arg(), " -nonet" if self.data != "abuse" else ""),
                "# units: %d" % self.max_units]
         if self.data != "abuse":
             out.append("# data: " + self.data)
+        out += self.env_lines()
         out += PREFIX
         last = 0
         for u, e in self.events:
@@ -151,7 +164,8 @@ class Game:
         args = [BIN, "-script", script_path, "-trace", out, "-frames", str(units)] + \
                [a for a in self.args[self.args.index("-f"):]]
         env = dict(os.environ, ABUSE_SAVE_PATH=os.path.join(self.tmp, "save") + "/",
-                   ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED="0")
+                   ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED=str(self.seed),
+                   **({"ABUSE_HL_KEEPSAVE": "1"} if self.start_save else {}))
         subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         def lines(p):
             return [l for l in open(p, "rb").read().split(b"\n") if l and not l.startswith(b"file ")]
