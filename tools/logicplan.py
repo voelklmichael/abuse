@@ -52,6 +52,10 @@ class Net:
         self.delays = set()
         for o in self.gated:
             self._collect(gate_source(o), set())
+        # an OR gate that feeds itself (through other gates) keeps its value once on: a latch
+        for i in list(self.relevant):
+            if self.by[i]["name"] == "GATE_OR" and self._in_cycle(i):
+                self.delays.add(i)
         self.all_ride = {k: list(v) for k, v in lv.ride.items()}
         self._geo = {}
         lv.arcs = True
@@ -66,6 +70,18 @@ class Net:
             if o["name"] in ("TP_DOOR", "TELE2") and o["idx"] in self.relevant:
                 self.telecell.setdefault(lv._ground_below(o["x"], o["y"]), set()).add(o["idx"])
         self._memo = {}
+
+    def _in_cycle(self, i0):
+        seen, stack = set(), list(self.by[i0].get("links", []))
+        while stack:
+            j = stack.pop()
+            if j == i0:
+                return True
+            o = self.by.get(j)
+            if j in seen or o is None or not o["name"].startswith("GATE_"):
+                continue
+            seen.add(j); stack += o.get("links", [])
+        return False
 
     def _kills(self, i, seen=()):
         o = self.by.get(i)
@@ -105,7 +121,7 @@ class Net:
             if i in on:
                 return on[i]
             o = self.by.get(i)
-            if o is None or depth > 12:
+            if o is None or depth > 200:
                 return False
             on[i] = False                      # cycles: treat as off while evaluating
             n = o["name"]
@@ -115,7 +131,7 @@ class Net:
             elif n.startswith("GATE_"):
                 vals = [sig(j, depth + 1) for j in ins]
                 if n == "GATE_AND": v = all(vals)
-                elif n == "GATE_OR": v = any(vals)
+                elif n == "GATE_OR": v = (i in S and i in self.delays) or any(vals)
                 elif n == "GATE_XOR": v = sum(vals) % 2 == 1
                 elif n == "GATE_NOT": v = not any(vals)
                 elif n == "GATE_DELAY": v = (i in S) or any(vals)
