@@ -3,3 +3,4 @@ build/out/
 build/out.*/
 tools/*/target/
 abuse-rs/target/
+__pycache__/
