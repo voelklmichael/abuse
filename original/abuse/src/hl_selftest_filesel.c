@@ -149,6 +149,22 @@ static JCFont *fs_font(void)
 #define FS_SW 320
 #define FS_SH 200
 
+// Hash of the screen without the last line of each scroll arrow of the picker (picker y0: rows y0+12 and y0+81).
+// scroller.c show_icon reads the byte after the 80-byte arrow bitmap in that line (undefined in C++; the scroller
+// port, abuse-rs/src/ports/scroller.rs, documents it as not reproducible), so those two rows are not observed.
+static unsigned char fs_hb[FS_SW * FS_SH];
+static void fs_hash_scr(const char *tag, image *im, int y0)
+{
+  int n = 0;
+  for (int y = 0; y < FS_SH; y++)
+  {
+    if (y == y0 + 12 || y == y0 + 81) continue;
+    memcpy(fs_hb + n, im->scan_line((short)y), FS_SW);
+    n += FS_SW;
+  }
+  st_bytes(tag, fs_hb, (unsigned)n);
+}
+
 ST_TEST(filesel)
 {
   char top[512], base[512], cur[512], abs[600], rel[256], fname[16], prompt[32], def[32], text[300];
@@ -173,6 +189,7 @@ ST_TEST(filesel)
   window_manager *old_eh = eh;
   eh = wm;
   image *scr = new image((short)FS_SW, (short)FS_SH);
+  big->clear(0);                      // the window manager's screen is not otherwise initialised
 
   for (int it = 0; it < 40; it++)
   {
@@ -235,6 +252,7 @@ ST_TEST(filesel)
       else if (x >= ntd && (blen + (int)strlen(rel) + 1 + (int)strlen(fs_nm[x])) > FS_MAXPATH)
         continue;                       // would hit the change_data realloc bug (input.c), see the header
 
+      scr->clear(0);                    // note_selection paints only part of the screen: start from a known one
       pk->note_selection(wm, scr, inm, x);
       st_out("fs.sel", (unsigned long)x);
       st_out("fs.quirk", (unsigned long)quirk);
@@ -252,7 +270,7 @@ ST_TEST(filesel)
       }
       else
       {
-        st_bytes("fs.scr", scr->scan_line(0), FS_SW * FS_SH);
+        fs_hash_scr("fs.scr", scr, pk->y);
         if (!strcmp(fs_nm[x], ".")) { /* same directory */ }
         else if (!strcmp(fs_nm[x], ".."))
         {
