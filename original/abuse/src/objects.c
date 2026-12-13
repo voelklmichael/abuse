@@ -523,6 +523,11 @@ void game_object::damage_fun(int amount, game_object *from, long hitx, long hity
 { 
   if (!hurtable() || !alive()) return ;
 
+  // autoplay aid: $ABUSE_NO_DAMAGE makes players immune to everything but lava
+  if (controller() && from && from!=this && getenv("ABUSE_NO_DAMAGE") &&
+      strcmp(object_names[from->otype],"LAVA"))
+    return;
+
   add_hp(-amount);
   set_flags(flags()|FLAG_JUST_HIT);
   do_flinch(from);

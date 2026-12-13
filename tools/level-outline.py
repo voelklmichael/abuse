@@ -101,6 +101,7 @@ def main():
     if a.route:
         import numpy as np
         pts = [tuple(map(int, l.split())) for l in open(a.route) if l.strip()]
+        pts = [p if len(p) == 4 else p + (100,) for p in pts]      # .pos files have no hp column
         cmap = plt.get_cmap("plasma")
         n = len(pts)
         for i in range(1, n):
@@ -118,6 +119,23 @@ def main():
         ax.scatter([x / TW], [(y - 8) / TH], c="#ffffff", marker="o", s=60 * a.scale, zorder=9, edgecolors="#000")
         ax.annotate("route ends here (t%d)" % u, (x / TW, (y - 8) / TH), (x / TW - 14, (y - 8) / TH - 6), color="#fff",
                     fontsize=7 * a.scale, arrowprops=dict(color="#fff", arrowstyle="->"), zorder=9)
+    # wait spots: stand still there and the level moves you (lifts) or opens something later (delay gates)
+    def wait_box(o, label):
+        x, y = o["x"] / TW, o["y"] / TH
+        ax.add_patch(Rectangle((x - 2, y - 4), 4, 5, fill=False, ec="#00ffff", lw=1.8, ls=":", zorder=10))
+        ax.text(x + 2.2, y + 1, label, fontsize=6 * a.scale, color="#00ffff", zorder=10)
+    for o in objs:
+        if o["name"].startswith("SMART_PLAT"):
+            ends = [o] + [by[j] for j in o.get("links", []) if j in by and by[j]["name"] == "SENSOR"]
+            for e in ends[:2]:
+                wait_box(e, "WAIT lift#%d" % o["idx"])
+            if len(ends) > 1:
+                ax.plot([ends[0]["x"] / TW, ends[1]["x"] / TW], [ends[0]["y"] / TH, ends[1]["y"] / TH], color="#00ffff", ls=":", lw=1.4, zorder=10)
+    for o in objs:
+        if o["name"] == "GATE_DELAY":
+            for j in o.get("links", []):
+                if j in by and by[j]["name"].startswith("SWITCH"):
+                    wait_box(by[j], "WAIT after #%d (delay)" % j)
     ax.set_xlim(c0, c1); ax.set_ylim(r1, r0); ax.set_aspect("equal")
     ax.set_facecolor("#101018"); fig.patch.set_facecolor("#101018")
     ax.tick_params(colors="#999", labelsize=6 * a.scale)

@@ -308,7 +308,7 @@ def main():
     lv = Level(a.level)
     lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_doors()
     save = None if a.nosave else os.path.join(ROOT, "oracle", "saves", "max-level%02d.spe" % a.level)
-    g = Game(level=a.level, data=a.data, max_units=a.units + 400, seed=a.seed, save=save)
+    g = Game(level=a.level, data=a.data, max_units=a.units + 400, seed=a.seed, save=save, invincible=True)
     st = g.status()
     start_lvl = st["lvl"]
     exits = [o for o in lv.objs if o["name"].startswith("NEXT_LEVEL")]
@@ -350,7 +350,9 @@ def main():
             ln = ln.split("#")[0].strip()
             if not ln: continue
             t = ln.split()
-            if t[0] in ("use", "touch"):
+            if t[0] == "ride":                         # prepared move: stand on lift IDX and wait to be carried
+                mission.append(("ride", (int(t[1]), int(t[2]) if len(t) > 2 else None)))
+            elif t[0] in ("use", "touch"):
                 idx = int(t[1]); cell = None
                 if "at" in t: cell = (int(t[t.index("at") + 1]), int(t[t.index("at") + 2]))
                 mission.append((idx, cell))
@@ -384,6 +386,7 @@ def main():
     detour, press_left, tried, last_press, fail_streak, last_py = None, 0, set(), -999, 0, None
     climb = None                              # (goal cell, rect, start unit) while on a ladder
     ridex = None                              # (goal cell, plat x, start unit) while riding a platform
+    waiting = None                            # prepared "ride": walk onto the lift, keep still until carried
     post = None                               # (until unit, target x): step off a ladder after climbing
     SWITCHES = [o for o in lv.objs if re.fullmatch(r"SWITCH(_ONCE|_DELAY|_BALL|_MOVER|_DIMMER)?|SENSOR", o["name"])]
     swcell = {o["idx"]: lv.switch_cell(o) for o in SWITCHES}
@@ -406,7 +409,7 @@ def main():
         if (px, py) == last_pos: stuck += 1
         else: stuck = 0
         last_pos = (px, py)
-        if stuck > 40 and detour is not None and press_left == 0:      # detour itself is blocked: give up on it
+        if stuck > 40 and detour is not None and press_left == 0 and not waiting:      # detour itself is blocked: give up on it
             print("unit %d detour %s#%d blocked at %s, giving up" % (st["unit"], detour["name"], detour["idx"], cur))
             tried.add(detour["idx"]); detour = None; path = None; stuck = 0
         if os.environ.get("AP_DBG2") and 770 <= st["unit"] < 790:
@@ -452,6 +455,33 @@ def main():
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
         if os.environ.get('AP_HP') and 410<=st['unit']<=640 and st['unit']%30==0: print('HP',st['unit'],px,py,hp,[(o['name'],o['x'],o['y'],o['hp']) for o in st['objs'] if o['hurtable'] and abs(o['x']-px)<250 and abs(o['y']-py)<150][:6])
+        if mission and waiting is None and act is None and detour is None and press_left == 0 and mission[0][0] == "ride":
+            idx, sx = mission.pop(0)[1]
+            lift = by_idx[idx]
+            sx = lift["x"] if sx is None else sx
+            cell = lv.switch_cell(lift)
+            detour = {"idx": -1000 - n, "name": "LIFT", "x": sx, "y": lift["y"]}
+            swcell[detour["idx"]] = cell; path = None
+            waiting = {"idx": lift["idx"], "x": sx, "y0": None, "t0": st["unit"], "still": 0, "prev": None}
+            print("unit %d prepared move: ride lift#%d @(%d,%d)" % (st["unit"], lift["idx"], lift["x"], lift["y"]))
+        if waiting:
+            w = waiting
+            if w["y0"] is None and abs(px - w["x"]) <= 8 and abs(py - by_idx[w["idx"]]["y"]) <= 45:
+                w["y0"] = py; w["t0"] = st["unit"]; detour = None; path = None
+            if w["y0"] is not None:                              # on the lift: hands off
+                for k in ("JK_LEFT", "JK_RIGHT", "JK_UP"): hold(k, False)
+                w["still"] = w["still"] + 1 if py == w["prev"] else 0
+                w["prev"] = py
+                carried = abs(py - w["y0"]) > 40
+                waited = st["unit"] - w["t0"]
+                hdown(not carried and waited > 45 and waited % 30 < 4)     # nothing happens: call it
+                if carried and w["still"] >= 8 or waited > 300:
+                    print("unit %d ride lift#%d %s at (%d,%d)" % (st["unit"], w["idx"], "done" if carried else "TIMEOUT", px, py))
+                    hdown(False); waiting = None; path = None; stuck = 0
+                g.mouse_to(160, 100, 0); g.go(); st = g.status(); continue
+            if st["unit"] - w["t0"] > 600:
+                print("unit %d ride lift#%d: cannot reach it from (%d,%d)" % (st["unit"], w["idx"], px, py))
+                waiting = None; detour = None; path = None
         if act:
             if os.environ.get("AP_DBG5"):
                 print("DBG5", st["unit"], px, py, sorted(act["keys"]), [(o["name"], o["x"], o["y"], o["ai"], o["state"]) for o in st["objs"] if (o["name"].startswith(("SWITCH", "SENSOR", "TRAP", "SWITCH_DOOR")) or os.environ.get("AP_DBG5") == "2") and abs(o["x"] - px) < 200 and abs(o["y"] - py) < 150], st.get("hp"))
@@ -500,7 +530,7 @@ def main():
             if d:
                 detour = d; path = None
                 print("unit %d stuck at %s -> detour to %s#%d @(%d,%d)" % (st["unit"], cur, d["name"], d["idx"], d["x"], d["y"]))
-        if detour is not None and press_left == 0 and abs(px - detour["x"]) < 10 and cur == swcell[detour["idx"]]:
+        if detour is not None and not waiting and press_left == 0 and abs(px - detour["x"]) < 10 and cur == swcell[detour["idx"]]:
             press_left = 8
         if press_left:
             press_left -= 1

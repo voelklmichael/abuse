@@ -49,7 +49,8 @@ def parse(line):
 
 
 class Game:
-    def __init__(self, level=1, data="abuse", extra_args=(), max_units=20000, seed=0, save=None):
+    def __init__(self, level=1, data="abuse", extra_args=(), max_units=20000, seed=0, save=None, invincible=False):
+        self.invincible = invincible
         self.level, self.data, self.max_units, self.start_save, self.seed = level, data, max_units, save, seed
         self.extra = list(extra_args)
         self.tmp = tempfile.mkdtemp(prefix="play-")
@@ -74,7 +75,8 @@ class Game:
         if data != "abuse":
             args.append("-nonet")
         env = dict(os.environ, ABUSE_SAVE_PATH=os.path.join(self.tmp, "save") + "/",
-                   ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED=str(seed), **({"ABUSE_HL_KEEPSAVE": "1"} if save else {}))
+                   ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED=str(seed), **({"ABUSE_HL_KEEPSAVE": "1"} if save else {}),
+                   **({"ABUSE_NO_DAMAGE": "1"} if invincible else {}))
 
         def pre():
             os.dup2(a_r, 3); os.dup2(a_w, 4)
@@ -146,6 +148,7 @@ class Game:
         e = []
         if self.start_save: e.append("ABUSE_HL_KEEPSAVE=1")
         if self.seed: e.append("ABUSE_SEED=%d" % self.seed)
+        if self.invincible: e.append("ABUSE_NO_DAMAGE=1")
         return ["# env: " + " ".join(e)] if e else []
 
     def script_lines(self):
@@ -169,7 +172,8 @@ class Game:
                [a for a in self.args[self.args.index("-f"):]]
         env = dict(os.environ, ABUSE_SAVE_PATH=os.path.join(self.tmp, "save") + "/",
                    ABUSE_TMP_PATH=os.path.join(self.tmp, "tmp") + "/", ABUSE_SEED=str(self.seed),
-                   **({"ABUSE_HL_KEEPSAVE": "1"} if self.start_save else {}))
+                   **({"ABUSE_HL_KEEPSAVE": "1"} if self.start_save else {}),
+                   **({"ABUSE_NO_DAMAGE": "1"} if self.invincible else {}))
         subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         def lines(p):
             return [l for l in open(p, "rb").read().split(b"\n") if l and not l.startswith(b"file ")]
