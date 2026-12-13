@@ -59,6 +59,12 @@ class Net:
                             key=sorted)
         self.switches = [self.by[i] for i in sorted(self.relevant)
                          if self.by[i]["name"] in LATCH_ONCE or TOGGLE.match(self.by[i]["name"])]
+        # using a teleporter makes it signal (aistate 1 during the jump); gates that feed back
+        # into themselves keep that on, so treat the use as a latch
+        self.telecell = {}
+        for o in lv.objs:
+            if o["name"] in ("TP_DOOR", "TELE2") and o["idx"] in self.relevant:
+                self.telecell.setdefault(lv._ground_below(o["x"], o["y"]), set()).add(o["idx"])
         self._memo = {}
 
     def _kills(self, i, seen=()):
@@ -235,6 +241,8 @@ def search(lv, net, start, goal_fn, swcell, max_states=400000, visit=None):
         for k in net.kills:
             if not k <= S:
                 nxt.append(((cell, S | k), 6, ("kill", min(k))))
+        if cell in net.telecell:
+            nxt = [(((v, S | net.telecell[cell]) if k == "use" else (v, S2)), c, k) for (v, S2), c, k in nxt]
         for (v, S2), cost, kind in nxt:
             key = (v, S2)
             nd = d + cost

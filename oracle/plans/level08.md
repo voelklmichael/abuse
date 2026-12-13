@@ -73,7 +73,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A12 | columns 11-18, rows 241-241 | - | A15 (spring), A17 (spring) |
 | A13 | columns 12-20, rows 89-96 | - | A14 (drop) |
 | A14 | columns 12-18, rows 103-110 | - | - |
-| A15 | columns 12-18, rows 216-216 | switch_delay #2, switch_once #1 | A12 (drop), A12 (spring) |
+| A15 | columns 12-18, rows 216-216 | switch_delay #2, switch_once #1 | A12 (spring), A12 (drop) |
 | A16 | columns 12-15, rows 269-269 | switch_once #5, switch_once #7 | A8 (drop), A8 (spring) |
 | A17 | columns 17-18, rows 236-236 | switch #9 | A12 (drop) |
 | A18 | columns 19-19, rows 21-21 | teleporter #367 | A4 (teleport) |

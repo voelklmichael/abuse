@@ -33,7 +33,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 32-42, rows 8-8 | - | A5 (drop), A6 (drop) |
+| A1 | columns 32-42, rows 8-8 | start | A5 (drop), A6 (drop) |
 | A2 | columns 1-13, rows 31-36 | - | A3 (drop) |
 | A3 | columns 1-35, rows 47-53 | - | A4 (drop) |
 | A4 | columns 2-68, rows 47-66 | - | A3 (jump and lift), A7 (drop) |
