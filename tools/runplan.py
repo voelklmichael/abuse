@@ -47,6 +47,8 @@ def route(n):
             legs[-1] = ("walk", legs[-1][1], cell, None)          # one long walk in one direction
         else:
             lift_x = next((cx for b, _, cx in net.all_ride.get(prev, ()) if b == cell), None)
+            if act == "climb" and (prev, cell) in lv.lad_rect:
+                lift_x = sum(lv.lad_rect[(prev, cell)]) // 2       # the middle of the ladder
             legs.append((act, prev, cell, lift_x))
         prev = cell
     e = min(exits, key=lambda o: abs(o["x"] // TW - prev[0]) + abs(o["y"] // TH - prev[1]))
@@ -96,6 +98,22 @@ class Play:
         st = g.status()
         return cls(g, st, st["lvl"])
 
+    def replay(self, events, warps, unit):
+        """Bring a fresh game to a state saved with --keep."""
+        todo = sorted([(u, 0, e) for u, e in events] + [(u, 1, (x, y)) for u, x, y in warps], key=lambda t: t[:2])
+        for u, warp, what in todo + [(unit, 2, None)]:
+            while self.st["unit"] < u:
+                self.g.go(); self.st = self.g.status()
+            if warp == 1:
+                self.g.warp(*what)
+                self.g.go(); self.st = self.g.status()
+            elif warp == 0:
+                w = what.split()
+                if w[0] == "key":
+                    self.g.key(w[2], w[1] == "down")
+                else:
+                    self.g.mouse_to(int(w[1]), int(w[2]), int(w[3].split("=")[1]))
+
     def fork(self):
         with FORKING:
             return Play(self.g.fork(), self.st, self.lvl)
@@ -103,10 +121,51 @@ class Play:
     def close(self):
         self.g.close()
 
+    def foes(self):
+        px, py = self.pos()
+        return sorted((o for o in self.st["objs"] if o["hurtable"] and o["hp"] > 0
+                       and not o["name"].startswith(("RESTART", "SWITCH", "HIDDEN", "DEATH", "TRAP"))),
+                      key=lambda o: abs(o["x"] - px) + abs(o["y"] - py))
+
+    def aim(self):
+        """Shoot the nearest enemy while doing anything else."""
+        f = self.foes()
+        px, py = self.pos()
+        if f and abs(f[0]["x"] - px) + abs(f[0]["y"] - py) < 250:
+            self.g.mouse_to(f[0]["x"] - self.st["vx"], f[0]["y"] - self.st["vy"] - 8, 1)
+        else:
+            self.g.mouse_to(160, 100, 0)
+
+    def save_station(self):
+        """Down on a save station opens a dialog, which stops the status lines: close it with Esc."""
+        self.g.key("JK_DOWN", True)
+        self.g.key_later("JK_DOWN", False, 3)
+        self.g.key_later("JK_ESC", True, 20)
+        self.g.key_later("JK_ESC", False, 22)
+        for _ in range(40):
+            self.step()
+
+    def wedged(self):
+        """Does no key move the player?  (seen after some moves; nothing can follow)"""
+        for key in ("JK_LEFT", "JK_RIGHT", "JK_UP"):
+            f = self.fork()
+            try:
+                p = f.pos()
+                for _ in range(8):
+                    f.step([key])
+                    if f.pos() != p:
+                        return False
+            except StopIteration:
+                return False
+            finally:
+                f.close()
+        return True
+
     def step(self, keys=()):
         for k in KEYS:
             if (k in self.g.held) != (k in keys):
                 self.g.key(k, k in keys)
+        self.aim()
         self.g.go()
         self.st = self.g.status()
         if self.st is None or self.st["lvl"] != self.lvl:
@@ -170,6 +229,11 @@ def attempt(base, leg, p):
                 for i in range(40):
                     r.step(["JK_DOWN"] if i % 8 < 4 else [])
             r.rest()
+        elif t == "press" and obj["name"] == "RESTART_POSITION":
+            r.walk(obj["x"])
+            r.rest()
+            before = r.obj(obj)
+            r.save_station()
         elif t == "press":
             r.walk(obj["x"])
             r.rest()
@@ -181,19 +245,13 @@ def attempt(base, leg, p):
             r.step()
         elif t == "kill":
             for i in range(300):
-                foes = [o for o in r.st["objs"] if o["hurtable"] and o["hp"] > 0
-                        and not o["name"].startswith(("RESTART", "SWITCH", "HIDDEN", "DEATH"))]
-                if not foes:
+                if not r.foes():
                     break
-                px, py = r.pos()
-                f = min(foes, key=lambda o: abs(o["x"] - px) + abs(o["y"] - py))
-                r.g.mouse_to(f["x"] - r.st["vx"], f["y"] - r.st["vy"] - 8, 1)
                 r.step()
-            r.g.mouse_to(160, 100, 0)
             r.rest()
             ok = True                       # cannot be seen from here: the barrier's move tells
         elif t == "climb":
-            r.walk(tx + p["off"])
+            r.walk((tx if obj is None else obj) + p["off"])
             key = "JK_UP" if dst[1] < src[1] else "JK_DOWN"
             for _ in range(150):
                 if (r.pos()[1] <= dst[1] * TH) if key == "JK_UP" else (r.pos()[1] >= dst[1] * TH):
@@ -261,6 +319,8 @@ def attempt(base, leg, p):
     except StopIteration:
         ok = kind == "exit" and r.st is not None
     end = r.pos() if r.st else None
+    if ok and r.st and kind != "exit" and r.wedged():
+        ok = False
     if ok:
         return r, end
     r.close()
@@ -295,7 +355,7 @@ def main():
         print("level %d: the planner has no route" % a.level)
         return 1
     log = ["# tools/runplan.py %d: the planner's route tried in the game, move by move" % a.level]
-    failed = 0
+    failed, warps = 0, []
     base = Play.start(a.level)
     tmp = base.g.tmp
     base.rest()
@@ -323,13 +383,14 @@ def main():
             else:
                 failed += 1
                 if a.keep:                        # the state a failed move started from, to look into it
-                    kept[n] = (leg, list(base.g.events), base.st["unit"], base.pos())
+                    kept[n] = (leg, list(base.g.events), list(warps), base.st["unit"], base.pos())
                     pickle.dump(kept, open(a.keep, "wb"))
                 near = [e for e in ends if e]
                 best = min(near, key=lambda e: abs(e[0] // TW - dst[0]) + abs(e[1] // TH - dst[1])) if near else None
                 line = "%3d FAILED  %s  (%d tries, nearest end %s)" % (
                     n, what, tried, best and (best[0] // TW, best[1] // TH))
                 spare = base.fork()
+                warps.append((base.st["unit"], dst[0] * TW + TW // 2, dst[1] * TH))
                 try:                               # put the player at the target, keep everything else
                     base.g.warp(dst[0] * TW + TW // 2, dst[1] * TH)
                     base.step(); base.rest()

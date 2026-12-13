@@ -25,6 +25,11 @@ ARC_DX = 10                    # px sideways per tick while a direction is held
 LIFT_TOP = 14                  # a lift is stood on this far above its position (measured)
 SPRING_ROWS, BOUNCE_ROWS = 15, 25  # reach of one spring bounce, and of bouncing again and again
 KICK_ROWS = 9                  # jumping into a spring from below only gives a small kick
+# free fall, px per tick after walking off an edge (measured; then 16), and steering sideways per tick
+FALL_DY = (2, 4, 7, 11, 12, 12, 13, 13, 12, 13, 13, 14, 14, 14, 15, 15, 15, 15)
+FALL_DX = 9
+# PUSHER (lisp/general.lsp): moves whoever touches it 10 px per tick (measured), inside this box around it
+PUSH, PUSH_X, PUSH_UP, PUSH_DOWN = 10, 55, 10, 30
 STEP_TOP = 19                  # a STEP platform is stood on this far above its position (measured)
 
 
@@ -325,8 +330,13 @@ class Level:
 
     def _fly(self, x0, y0, d, n, passed):
         x, y = x0, y0
+        carried = 0                            # px the pushers have moved us so far
         for t, up in enumerate(ARC):
             nx, ny = x0 + d * ARC_DX * min(t + 1, n), y0 - up
+            if t:
+                nx += carried
+            carried += self.push(x, y)
+            nx += self.push(x, y)
             for k in (1, 2, 3):                # in thirds, so that no cell is skipped
                 px, py = x + (nx - x) * k // 3, y + (ny - y) * k // 3
                 col = px // TW
@@ -348,30 +358,51 @@ class Level:
             x, y = nx, ny
         return None
 
+    def push(self, px, py):
+        """px the pushers move a player at (px, py) in one tick.  Switchable pushers are ignored."""
+        if not hasattr(self, "_pushers"):
+            self._pushers = [(o["x"], o["y"], PUSH if o.get("dir", 1) > 0 else -PUSH)
+                             for o in self.objs if o["name"] == "PUSHER" and not o.get("links")]
+        return sum(d for x, y, d in self._pushers if abs(px - x) < PUSH_X and -PUSH_UP <= py - y < PUSH_DOWN)
+
     def steered_falls(self, c, r, nc):
-        """Free fall from the edge cell nc of ground cell (c, r), steering sideways (9 px per tick,
-        a fall of H rows lasts about sqrt(2H) ticks): [(landing cell, cost, "fall")]."""
-        out = []
-        for rr in range(r + 2, min(r + 50, self.H)):
-            if not self.free_body(nc, rr - 1) and not any(self.free_body(nc + e, rr - 1) for e in (-1, 1)):
+        """Where walking off ground cell (c, r) into column nc can end, steering freely in the air:
+        the fall is followed tick by tick over every left / none / right choice. [(cell, cost, "fall")]."""
+        near = lambda cells: frozenset((a, b) for a, b in cells if -10 <= a - c <= 10 and -3 <= b - r <= 50)
+        key = (c, r, nc, near(self.blocked), near(self.holes))
+        if not hasattr(self, "_falls"):
+            self._falls = {}
+        if key in self._falls:
+            return self._falls[key]
+        d = nc - c
+        y = r * TH
+        xs = {(c + 1) * TW + k if d > 0 else c * TW - 1 - k for k in (1, 7, 13, 19)}
+        found = {}
+        for t in range(80):
+            ny = y + (FALL_DY[t] if t < len(FALL_DY) else 16)
+            nxt = {}
+            for x in xs:
+                for dx in (-FALL_DX, 0, FALL_DX):
+                    px, py, shift = x, y, dx + self.push(x, y)
+                    for k in (1, 2, 3):
+                        prev, px, py = py, x + shift * k // 3, y + (ny - y) * k // 3
+                        col = px // TW
+                        floor = next((row for row in range(prev // TH, py // TH + 1)
+                                      if prev <= row * TH <= py and row > r and self.ground(col, row)), None)
+                        if floor is not None:
+                            found.setdefault((col, floor), t)
+                            break
+                        if any(self.solid(col, row) or self.hurt(col, row)
+                               for row in range((py - BODY * TH) // TH, (py - 1) // TH + 1)):
+                            break
+                    else:
+                        nxt[px // 3] = px               # one position per 3 px is enough
+            xs, y = list(nxt.values()), ny
+            if not xs or y > min(r + 50, self.H) * TH:
                 break
-            drift = int(0.3 * (2 * (rr - r)) ** 0.5) + 1
-            for cc in range(nc - drift, nc + drift + 1):
-                if abs(cc - nc) < 1 and False:
-                    continue
-                if not self.ground(cc, rr) or (cc, rr) == (c, r):
-                    continue
-                n = max(abs(cc - nc) * 2, 1) * 2
-                paths = []
-                paths.append([(nc + round((cc - nc) * j / n), r + (rr - 1 - r) * j // n) for j in range(1, n + 1)])
-                step = 1 if cc >= nc else -1
-                side = [(x, rr - 1) for x in range(nc, cc + step, step)]
-                down = [(nc, y) for y in range(r + 1, rr)]
-                paths.append(down + side)                       # fall straight, steer at the end
-                paths.append([(x, r) for x in range(nc, cc + step, step)] + [(cc, y) for y in range(r + 1, rr)])
-                ok = any(all(self.free_body(col, row + 1) for col, row in pth) for pth in paths)
-                if ok:
-                    out.append(((cc, rr), 3 + (rr - r) * 0.2 + abs(cc - nc), "fall"))
+        out = [(cell, 3 + (cell[1] - r) * 0.2 + abs(cell[0] - nc), "fall")
+               for cell in found if cell[1] >= r + 2]
+        self._falls[key] = out
         return out
 
     def air_uses(self, c, r):
@@ -388,6 +419,12 @@ class Level:
             if key in self.tele:
                 out.append((o, self.tele[key][0], how))
         return out
+
+    def against_push(self, c, r, v):
+        """Does going from ground cell (c, r) to v on foot or by a short jump run into a pusher?"""
+        d = (v[0] > c) - (v[0] < c)
+        x0, x1 = sorted((c * TW + TW // 2, v[0] * TW + TW // 2))
+        return d != 0 and any(self.push(px, r * TH - k) * d < 0 for px in range(x0, x1 + 1, 10) for k in (0, 15))
 
     def moves(self, c, r):
         out = []
@@ -467,6 +504,9 @@ class Level:
                             ok = False
                     if ok:
                         out.append(((cc, r + dr), 3 + dc + abs(dr), "jump"))
+        if self.arcs:
+            out = [m for m in out if m[2] not in ("walk", "jump") or abs(m[0][0] - c) > 3
+                   or not self.against_push(c, r, m[0])]
         return out
 
     def plan(self, start, goals_ok):

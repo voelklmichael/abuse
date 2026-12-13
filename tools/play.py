@@ -37,15 +37,25 @@ def parse(line):
     for k in ("tick", "state", "px", "py", "hp", "dir", "vx", "vy", "unit"):
         if k in st:
             st[k] = int(st[k])
-    objs = []
-    for o in parts[1:]:
-        f = o.split(",")
-        if len(f) >= 5:
-            objs.append(dict(name=f[0], x=int(f[1]), y=int(f[2]), hp=int(f[3]), hurtable=int(f[4]),
-                             ai=int(f[5]) if len(f) > 6 else 0, state=int(f[6]) if len(f) > 6 else 0))
-    st["objs"] = objs
+    st = Status(st)
+    st.raw = parts[1:]
     st["unit"] = unit
     return st
+
+
+class Status(dict):
+    """A status line.  The nearby objects are only parsed when somebody asks for st["objs"]."""
+    def __missing__(self, key):
+        if key != "objs":
+            raise KeyError(key)
+        objs = []
+        for o in self.raw:
+            f = o.split(",")
+            if len(f) >= 5:
+                objs.append(dict(name=f[0], x=int(f[1]), y=int(f[2]), hp=int(f[3]), hurtable=int(f[4]),
+                                 ai=int(f[5]) if len(f) > 6 else 0, state=int(f[6]) if len(f) > 6 else 0))
+        self["objs"] = objs
+        return objs
 
 
 class Game:
