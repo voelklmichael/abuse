@@ -41,7 +41,8 @@ def parse(line):
     for o in parts[1:]:
         f = o.split(",")
         if len(f) >= 5:
-            objs.append(dict(name=f[0], x=int(f[1]), y=int(f[2]), hp=int(f[3]), hurtable=int(f[4])))
+            objs.append(dict(name=f[0], x=int(f[1]), y=int(f[2]), hp=int(f[3]), hurtable=int(f[4]),
+                             ai=int(f[5]) if len(f) > 6 else 0, state=int(f[6]) if len(f) > 6 else 0))
     st["objs"] = objs
     st["unit"] = unit
     return st

@@ -284,6 +284,7 @@ def main():
     ap.add_argument("--data", default="abuse-200")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--nosave", action="store_true")
+    ap.add_argument("--mission", help="mission file (default oracle/missions/levelNN.txt if it exists): steps 'use IDX [at COL ROW]', 'exit'")
     ap.add_argument("--out")
     a = ap.parse_args()
     lv = Level(a.level)
@@ -322,10 +323,35 @@ def main():
                 best = (key, o)
         return best[1] if best else None
 
+    mission = []
+    mpath = a.mission or os.path.join(ROOT, "oracle", "missions", "level%02d.txt" % a.level)
+    if os.path.exists(mpath) and a.mission != "none":
+        for ln in open(mpath):
+            ln = ln.split("#")[0].strip()
+            if not ln: continue
+            t = ln.split()
+            if t[0] in ("use", "touch"):
+                idx = int(t[1]); cell = None
+                if "at" in t: cell = (int(t[t.index("at") + 1]), int(t[t.index("at") + 2]))
+                mission.append((idx, cell))
+            elif t[0] == "hold":                       # hold KEY[,KEY] TICKS
+                mission.append(("act", {"keys": t[1].split(","), "ticks": int(t[2]), "mouse": None}))
+            elif t[0] == "fire":                       # fire SX SY TICKS [KEY,KEY]  (screen coords 0..319,0..199)
+                mission.append(("act", {"keys": t[4].split(",") if len(t) > 4 else [], "ticks": int(t[3]), "mouse": (int(t[1]), int(t[2]))}))
+            elif t[0] == "goto":                       # walk to a ground cell: goto COL ROW
+                mission.append((-1 - len(mission), (int(t[1]), int(t[2]))))
+            elif t[0] == "exit":
+                break
+        print("mission %s: %d steps" % (mpath, len(mission)))
+    by_idx = {o["idx"]: o for o in lv.objs}
+
+    scripted = bool(mission)
+    act = None
     saves = [(o["x"], o["y"]) for o in lv.objs if o["name"] == "RESTART_POSITION"]
 
-    def hdown(want):                      # Down = action key; near a save station it opens the save dialog
-        if want and any(abs(sx - st["px"]) < 30 and abs(sy - st["py"]) < 40 for sx, sy in saves):
+    def hdown(want, wide=True):           # Down = action key; near a save station it opens the save dialog
+        rx, ry = (60, 50) if wide else (30, 40)
+        if want and any(abs(sx - st["px"]) < rx and abs(sy - st["py"]) < ry for sx, sy in saves):
             want = False
         hold("JK_DOWN", want)
 
@@ -358,7 +384,7 @@ def main():
         if stuck > 40 and detour is not None and press_left == 0:      # detour itself is blocked: give up on it
             print("unit %d detour %s#%d blocked at %s, giving up" % (st["unit"], detour["name"], detour["idx"], cur))
             tried.add(detour["idx"]); detour = None; path = None; stuck = 0
-        if os.environ.get("AP_DBG2") and 379 <= st["unit"] < 400:
+        if os.environ.get("AP_DBG2") and 770 <= st["unit"] < 790:
             print("DBG2", st["unit"], px, py, cur, "climb", climb, "ridex", ridex, "detour", detour and detour["idx"], "press", press_left, "path", path and path[pi:pi+2], sorted(g.held), st["state"])
         if post and st["unit"] < post[0]:
             dx = post[1] - px
@@ -382,7 +408,7 @@ def main():
                     hold("JK_RIGHT", dx > 0); hold("JK_LEFT", dx < 0); hold("JK_UP", False); hdown(False)
                 else:
                     hold("JK_RIGHT", False); hold("JK_LEFT", False)
-                    hold("JK_UP", up0); hdown(not up0)
+                    hold("JK_UP", up0); hdown(not up0, wide=False)
                 g.go(); st = g.status(); continue
         if ridex:
             goal, platx, t0 = ridex
@@ -400,15 +426,39 @@ def main():
                 hdown(abs(dx) <= 10 and not moving and (st["unit"] - t0) % 12 < 4)
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
-        if path == [] and detour is None and press_left == 0 and standing and n - last_plan >= 5:
+        if act:
+            if os.environ.get("AP_DBG5"):
+                print("DBG5", st["unit"], px, py, sorted(act["keys"]), [(o["name"], o["x"], o["y"], o["ai"], o["state"]) for o in st["objs"] if o["name"].startswith(("SWITCH", "SENSOR", "TRAP", "SWITCH_DOOR")) and abs(o["x"] - px) < 80 and abs(o["y"] - py) < 80])
+            for k in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"):
+                hold(k, k in act["keys"])
+            if act["mouse"]: g.mouse_to(act["mouse"][0], act["mouse"][1], 1)
+            else: g.mouse_to(160, 100, 0)
+            act["ticks"] -= 1
+            if act["ticks"] <= 0:
+                for k in ("JK_LEFT", "JK_RIGHT", "JK_UP", "JK_DOWN"): hold(k, False)
+                g.mouse_to(160, 100, 0); act = None
+            g.go(); st = g.status(); continue
+        if mission and detour is None and press_left == 0 and mission[0][0] == "act":
+            act = mission.pop(0)[1]
+            print("unit %d mission action %s" % (st["unit"], act))
+            g.go(); st = g.status(); continue
+        if mission and detour is None and press_left == 0:
+            midx, mcell = mission.pop(0)
+            detour = by_idx.get(midx) or {"idx": midx, "name": "GOTO", "x": mcell[0] * TW + TW // 2, "y": mcell[1] * TH}
+            path = None
+            if mcell: swcell[midx] = mcell
+            elif midx not in swcell: swcell[midx] = lv._ground_below(detour["x"], detour["y"])
+            print("unit %d mission step -> %s#%d @(%d,%d) cell %s" % (st["unit"], detour["name"], midx, detour["x"], detour["y"], swcell[midx]))
+        at_goal = detour is not None and cur == swcell.get(detour["idx"])
+        if path == [] and not at_goal and press_left == 0 and standing and n - last_plan >= 5:
             fail_streak += 1; path = None                      # retry the plan every few ticks
-        if fail_streak >= 8 and detour is None and press_left == 0:
+        if fail_streak >= 8 and detour is None and press_left == 0 and not scripted:
             fail_streak = 0
             d = choose_detour(cur, tried)
             if d:
                 detour = d; path = None
                 print("unit %d no route from %s -> detour to %s#%d @(%d,%d)" % (st["unit"], cur, d["name"], d["idx"], d["x"], d["y"]))
-        if stuck > 25 and detour is None and press_left == 0 and st["unit"] - last_press > 150:   # no progress: try a switch
+        if stuck > 25 and detour is None and press_left == 0 and st["unit"] - last_press > 150 and not scripted:   # no progress: try a switch
             stuck = 0
             d = choose_detour(cur, tried)
             if d:
@@ -429,6 +479,7 @@ def main():
             path = lv.plan(cur, goal_fn)
             last_plan, pi = n, 0
             if path is None:
+                if os.environ.get("AP_DBG4"): print("DBG4 plan failed", st["unit"], cur, "detour", detour and (detour["idx"], swcell.get(detour["idx"])), "tried", sorted(tried), "blocked", len(lv.blocked))
                 path = []
         use_now = False
         # follow the path

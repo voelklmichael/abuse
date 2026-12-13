@@ -196,7 +196,7 @@ void hl_trace_step()
       {
         if (o==p) continue;
         if (o->x<p->x-260 || o->x>p->x+260 || o->y<p->y-160 || o->y>p->y+160) continue;
-        len+=sprintf(st+len," |%s,%ld,%ld,%d,%d",object_names[o->otype],o->x,o->y,(int)o->hp(),o->hurtable());
+        len+=sprintf(st+len," |%s,%ld,%ld,%d,%d,%d,%d",object_names[o->otype],o->x,o->y,(int)o->hp(),o->hurtable(),(int)o->aistate(),(int)o->state);
         shown++;
       }
     }
