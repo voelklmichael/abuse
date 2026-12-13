@@ -430,7 +430,7 @@ ST_TEST(scroller)
         kn[i][len]=0;
       }
       pick_list *kp=new pick_list(st_range(40),st_range(40),it+200,4,kn,3,0,NULL,NULL);
-      sc_clear(screen); kp->draw_first(screen,wm); sc_hash("kp.draw_first",screen);
+      sc_clear(screen); kp->draw_first(screen,wm); sc_mask_arrows(kp,screen); sc_hash("kp.draw_first",screen);
       for (int k=0;k<24;k++)
       {
         event ev;

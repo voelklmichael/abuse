@@ -13,9 +13,12 @@
 //! - scroller::last_click is never read; the scroller ctor does not set it.
 //! - spicker and pick_list read last_sel in handle_inside_event; the ctors do not set it, so callers draw first.
 //! - show_icon: buf advances only on rows inside the clip; add_dirty uses y after the row loop (y0+ich).
-//!   draw_first calls show_icon with ich = bh-4 rows of icw = bw-4 bytes, but the arrow bitmaps hold only 80
-//!   bytes: the rows past 80/icw read the bytes after the bitmap (C++: other objects' data, and a remap index
-//!   such as 107 on the stack). That is undefined in C++; the port reads its own neighbours. Not reproducible.
+//!   UNDEFINED AND NOT REPRODUCIBLE: the arrow LAST ROWS. draw_first calls show_icon with ich = bh-4 rows of
+//!   icw = bw-4 bytes (horizontal: 9 rows of 10; vertical: 11 rows of 8), but the arrow bitmaps hold 80 bytes
+//!   (8 rows of 10, or 10 rows of 8). The rows past 80/icw read the bytes after the bitmap: in the C++ baseline
+//!   that is other objects' data (after hs_left_arrow: 6b 04 01 ...), so remap[0x6b] is read from the stack.
+//!   The value depends on the link layout and on stack state, so no port can match it. The port reads its own
+//!   neighbours there. Consumers must mask those rows (selftest: sc_mask_arrows, rows >= 80/icw of each arrow).
 //! - set_x clamps `x>=t` to t-1 even when t==0 (x becomes -1); spicker::reconfigure clamps `sx>t` to t-1.
 //! - scroller::handle_left and handle_up stop at sx==1 (not 0).
 //! - pick_list stores the key as a C char in key_hist.
