@@ -5,15 +5,16 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 
 ## Order of switches (model)
 
-**The exit is not reached** (884 states searched), so this order is incomplete.
+**The exit is not reached** (2040 states searched), so this order is incomplete.
 
 | To get to | in | press first |
 |---|---|---|
 | switch_once #9 | A11 | nothing |
+| switch_once #10 | A7 | nothing |
+| switch_once #12 | A10 | nothing |
 | switch_once #20 | A16 | nothing |
-| switch_once #12 | A10 | #20 |
 
-Never reached: #2 (no floor found), #6 (no floor found), #7 (A9), #10 (A7), #14 (no floor found), #15 (no floor found)
+Never reached: #2 (no floor found), #6 (no floor found), #7 (A9), #14 (no floor found), #15 (no floor found)
 
 ## Barriers (condition: data; which areas: model)
 
@@ -21,11 +22,11 @@ Never reached: #2 (no floor found), #6 (no floor found), #7 (A9), #10 (A7), #14 
 |---|---|---|---|
 | door #5 | 61,30 | switch once #6 (after a delay) | A15→A19 |
 | door #8 | 40,4 | switch once #7 | A8→A12 |
-| door #11 | 15,44 | switch once #10 | A3→A11 |
+| door #11 | 15,44 | switch once #10 | A2→A3, A3→A11 |
 | door #16 | 78,60 | all of (switch #14, switch #15) — that is, #14 on, #15 on | A21→A20, A21→A22 |
 | door #17 | 81,60 | all of (switch #14, switch #15) — that is, #14 on, #15 on | A21→A20, A21→A22 |
 | door #18 | 49,79 | switch once #12 | A10→A17, A17→A10 |
-| trap door #136 | 32,51 | switch once #20 | A13→A14, A2→A14 |
+| trap door #136 | 32,51 | switch once #20 | A13→A14, A13→A6, A2→A14, A2→A6 |
 | trap door #152 | 29,23 | switch once #7 | A8→A12 |
 
 Controlled, but opening it alone joins no areas in the model:
@@ -47,8 +48,8 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-4, rows 9-10 | start | A2 (lift), A2 (drop) |
-| A2 | columns 2-31, rows 37-38 | - | A1 (lift), A11 (drop), A13 (drop) |
+| A1 | columns 1-4, rows 9-10 | start | A2 (drop), A2 (lift) |
+| A2 | columns 2-31, rows 37-38 | - | A1 (lift), A3 (spring), A11 (drop), A13 (drop) |
 | A3 | columns 3-14, rows 44-51 | - | A7 (drop) |
 | A4 | columns 3-45, rows 93-93 | - | A10 (lift) |
 | A5 | columns 9-19, rows 25-28 | - | A2 (drop) |

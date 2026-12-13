@@ -34,7 +34,7 @@ The exit is reached. Press: #28 → #32 → #15 → #34 → #23 → #18 → #20 
 | door #9 | 37,66 | an odd number of (sensor #254, switch once #15) | A11→A16, A16→A11 |
 | door #10 | 64,42 | switch once #7 | A18→A20, A20→A18 |
 | door #11 | 30,87 | switch #31 | A13→A9, A17→A9, A9→A13, A9→A17 |
-| door #12 | 11,84 | save station #2 | A6→A5 |
+| door #12 | 11,84 | save station #2 | A6→A5, A7→A5 |
 | door #16 | 38,66 | an odd number of (sensor #254, switch once #15) | A11→A16, A16→A11 |
 | door #24 | 16,47 | switch once #28 | A1→A2, A2→A1 |
 | door #25 | 100,75 | switch once #26 | A26→A27, A27→A26 |
@@ -70,10 +70,10 @@ Controlled, but opening it alone joins no areas in the model:
 | A12 | columns 31-32, rows 45-45 | teleporter #35 | A10 (teleport), A11 (drop) |
 | A13 | columns 31-66, rows 93-93 | teleporter #43 | A17 (spring), A20 (teleport) |
 | A14 | columns 35-40, rows 78-78 | teleporter #37 (in the air, by jump) | A8 (jump and teleport), A17 (drop) |
-| A15 | columns 36-46, rows 27-27 | - | A18 (jump and lift), A18 (drop), A18 (lift) |
+| A15 | columns 36-46, rows 27-27 | - | A18 (lift), A18 (drop), A18 (jump and lift) |
 | A16 | columns 39-45, rows 66-66 | teleporter #279 | A19 (teleport) |
 | A17 | columns 39-49, rows 87-87 | switch #31, teleporter #37 (in the air, by spring) | A8 (spring and teleport), A13 (drop), A13 (lift), A14 (spring) |
-| A18 | columns 45-103, rows 31-42 | - | A15 (lift), A15 (jump and lift), A23 (jump and lift), A23 (lift), A23 (drop) |
+| A18 | columns 45-103, rows 31-42 | - | A15 (lift), A15 (jump and lift), A23 (lift), A23 (drop), A23 (jump and lift) |
 | A19 | columns 52-58, rows 61-61 | switch_once #34 | A21 (drop) |
 | A20 | columns 55-63, rows 42-42 | teleporter #44 | A13 (teleport) |
 | A21 | columns 56-65, rows 68-68 | - | A19 (spring), A24 (spring) |

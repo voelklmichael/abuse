@@ -18,8 +18,8 @@ Never reached: #11 (no floor found), #114 (no floor found), #118 (no floor found
 | Barrier | at | opens when | connects |
 |---|---|---|---|
 | door #6 | 61,34 | switch once #11 | A11→A8, A8→A11 |
-| door #7 | 35,34 | enemies of #219 killed | A4→A8, A8→A4 |
-| door #8 | 36,34 | enemies of #219 killed | A4→A8, A8→A4 |
+| door #7 | 35,34 | enemies of #219 killed | A4→A8, A7→A4, A8→A4, A9→A4 |
+| door #8 | 36,34 | enemies of #219 killed | A4→A8, A7→A4, A8→A4, A9→A4 |
 
 Controlled, but opening it alone joins no areas in the model:
 
@@ -45,7 +45,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A10 | columns 61-78, rows 24-24 | - | A8 (drop), A11 (drop), A15 (drop) |
 | A11 | columns 62-79, rows 34-34 | teleporter #111 | A14 (teleport), A15 (drop) |
 | A12 | columns 68-68, rows 19-19 | teleporter #110 | A10 (drop), A11 (teleport) |
-| A13 | columns 76-85, rows 4-5 | - | A10 (drop), A16 (drop) |
+| A13 | columns 76-85, rows 4-5 | - | A10 (lift), A10 (drop), A14 (drop), A15 (drop), A16 (drop) |
 | A14 | columns 77-77, rows 15-15 | teleporter #109 | A10 (jump and lift), A10 (lift), A10 (drop), A12 (teleport) |
 | A15 | columns 80-95, rows 52-52 | - | - |
 | A16 | columns 86-96, rows 34-34 | - | A15 (drop), A17 (lift) |

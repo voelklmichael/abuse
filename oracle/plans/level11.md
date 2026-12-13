@@ -44,7 +44,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A1 | columns 7-35, rows 35-35 | start | A3 (drop), A11 (drop) |
 | A2 | columns 1-23, rows 8-13 | switch_once #14 | A7 (drop) |
 | A3 | columns 1-10, rows 42-42 | - | A1 (spring) |
-| A4 | columns 1-18, rows 57-57 | - | A8 (drop) |
+| A4 | columns 1-18, rows 57-57 | - | A6 (drop), A8 (drop) |
 | A5 | columns 1-98, rows 90-92 | switch_once #4, teleporter #24 | A21 (teleport) |
 | A6 | columns 2-11, rows 69-69 | - | A8 (drop) |
 | A7 | columns 6-14, rows 18-18 | switch #15, switch #16, switch #17 | - |
@@ -58,7 +58,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A15 | columns 57-65, rows 19-19 | switch #19 | - |
 | A16 | columns 63-91, rows 64-67 | **exit** | A14 (drop) |
 | A17 | columns 65-91, rows 39-53 | switch_once #18 | - |
-| A18 | columns 67-79, rows 19-26 | - | - |
+| A18 | columns 67-79, rows 19-26 | - | A17 (drop) |
 | A19 | columns 72-88, rows 14-14 | switch_once #7 | A18 (drop) |
 | A20 | columns 80-91, rows 75-75 | - | A5 (drop) |
 | A21 | columns 91-93, rows 5-6 | teleporter #25 | A5 (teleport) |

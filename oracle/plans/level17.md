@@ -37,5 +37,5 @@ The exit is reached. Press: kill #273 → #3, then exit.
 | A10 | columns 76-80, rows 19-20 | save station #0, teleporter #184 | A8 (drop), A12 (teleport) |
 | A11 | columns 80-109, rows 62-65 | teleporter #5, teleporter #7 | A3 (teleport), A9 (drop), A14 (teleport) |
 | A12 | columns 91-100, rows 17-20 | teleporter #140 | A10 (teleport) |
-| A13 | columns 101-122, rows 30-30 | - | A8 (lift), A8 (drop), A14 (drop) |
+| A13 | columns 101-122, rows 30-30 | - | A8 (drop), A8 (lift), A14 (drop) |
 | A14 | columns 123-137, rows 76-76 | teleporter #8 | A11 (teleport) |

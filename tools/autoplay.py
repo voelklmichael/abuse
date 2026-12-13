@@ -348,6 +348,32 @@ class Level:
             x, y = nx, ny
         return None
 
+    def steered_falls(self, c, r, nc):
+        """Free fall from the edge cell nc of ground cell (c, r), steering sideways (9 px per tick,
+        a fall of H rows lasts about sqrt(2H) ticks): [(landing cell, cost, "fall")]."""
+        out = []
+        for rr in range(r + 2, min(r + 50, self.H)):
+            if not self.free_body(nc, rr - 1) and not any(self.free_body(nc + e, rr - 1) for e in (-1, 1)):
+                break
+            drift = int(0.3 * (2 * (rr - r)) ** 0.5) + 1
+            for cc in range(nc - drift, nc + drift + 1):
+                if abs(cc - nc) < 1 and False:
+                    continue
+                if not self.ground(cc, rr) or (cc, rr) == (c, r):
+                    continue
+                n = max(abs(cc - nc) * 2, 1) * 2
+                paths = []
+                paths.append([(nc + round((cc - nc) * j / n), r + (rr - 1 - r) * j // n) for j in range(1, n + 1)])
+                step = 1 if cc >= nc else -1
+                side = [(x, rr - 1) for x in range(nc, cc + step, step)]
+                down = [(nc, y) for y in range(r + 1, rr)]
+                paths.append(down + side)                       # fall straight, steer at the end
+                paths.append([(x, r) for x in range(nc, cc + step, step)] + [(cc, y) for y in range(r + 1, rr)])
+                ok = any(all(self.free_body(col, row + 1) for col, row in pth) for pth in paths)
+                if ok:
+                    out.append(((cc, rr), 3 + (rr - r) * 0.2 + abs(cc - nc), "fall"))
+        return out
+
     def air_uses(self, c, r):
         """Hanging doors usable after taking off from (c, r): [(door, destination cell, how)]."""
         ways = {o["idx"]: (o, "spring") for _, o, _ in self.air.get((c, r), ())}
@@ -413,6 +439,9 @@ class Level:
                             break
                     else:
                         continue
+            # steer in the air while falling past the edge: land up to a few columns to either side
+            if self.arcs and not self.floor(nc, r) and self.free_body(nc, r):
+                out += self.steered_falls(c, r, nc)
             # jumps: gap crossing / climbing up to 2 cells
             for dc in (1, 2, 3):
                 cc = c + d * dc

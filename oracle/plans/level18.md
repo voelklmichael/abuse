@@ -18,7 +18,7 @@ Never reached: #6 (A9)
 | Barrier | at | opens when | connects |
 |---|---|---|---|
 | door #4 | 144,81 | all of (enemies of #67 killed, switch once #6) | A10→A9, A9→A10 |
-| trap door #23 | 36,36 | save station #3 | A1→A4, A5→A4 |
+| trap door #23 | 36,36 | save station #3 | A1→A3, A1→A4, A5→A3, A5→A4 |
 | lift #155 | 35,52 | enemies of #154 killed | A3→A4, A4→A3 |
 
 Controlled, but opening it alone joins no areas in the model:

@@ -23,12 +23,12 @@ The exit is reached. Press: #14 → #9 → #13 → #10, then exit.
 | door #8 | 56,24 | switch #10 | A13→A10, A16→A10 |
 | door #15 | 62,54 | switch once #13 | A11→A15, A15→A11 |
 | door #16 | 57,24 | switch #10 | A13→A10, A16→A10 |
-| door #18 | 13,47 | switch #9 | A3→A6, A4→A6, A6→A4 |
-| door #19 | 18,47 | switch #9 | A3→A6, A4→A6, A6→A4 |
-| door #20 | 8,67 | switch #9 | A3→A6, A4→A6, A6→A4 |
+| door #18 | 13,47 | switch #9 | A2→A3, A2→A7, A3→A6, A4→A6, A6→A4 |
+| door #19 | 18,47 | switch #9 | A2→A3, A2→A7, A3→A6, A4→A6, A6→A4 |
+| door #20 | 8,67 | switch #9 | A2→A3, A2→A7, A3→A6, A4→A6, A6→A4 |
 | trap door #101 | 87,75 | sensor #126 (after a delay) | A12→A18 |
-| trap door #105 | 15,26 | switch once #14 | A5→A6 |
-| lift #221 | 30,32 | switch once #12 | A5→A8, A8→A5 |
+| trap door #105 | 15,26 | switch once #14 | A5→A2, A5→A6 |
+| lift #221 | 30,32 | switch once #12 | A1→A5, A1→A8, A5→A8, A8→A5 |
 
 Controlled, but opening it alone joins no areas in the model:
 
@@ -42,10 +42,10 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 20-30, rows 8-12 | start | A8 (drop) |
+| A1 | columns 20-30, rows 8-12 | start | A5 (jump and lift), A5 (drop), A8 (drop) |
 | A2 | columns 1-14, rows 35-43 | - | A6 (drop) |
-| A3 | columns 1-12, rows 47-57 | - | A4 (lift) |
-| A4 | columns 1-7, rows 62-67 | - | A3 (jump and lift), A3 (lift) |
+| A3 | columns 1-12, rows 47-57 | - | A4 (lift), A4 (drop) |
+| A4 | columns 1-7, rows 62-67 | - | A3 (lift), A3 (jump and lift) |
 | A5 | columns 8-42, rows 19-26 | switch_once #14 | A8 (drop) |
 | A6 | columns 9-33, rows 62-67 | switch #9 | - |
 | A7 | columns 21-23, rows 54-54 | teleporter #5 | A11 (teleport) |
@@ -55,8 +55,8 @@ Controlled, but opening it alone joins no areas in the model:
 | A11 | columns 41-61, rows 51-54 | teleporter #6 | A7 (teleport), A14 (lift), A14 (jump and lift) |
 | A12 | columns 53-88, rows 75-83 | - | - |
 | A13 | columns 58-68, rows 24-30 | switch #10 | A16 (lift) |
-| A14 | columns 59-70, rows 38-46 | switch_once #13 | A11 (drop), A11 (lift) |
+| A14 | columns 59-70, rows 38-46 | switch_once #13 | A11 (lift), A11 (drop) |
 | A15 | columns 63-93, rows 47-54 | teleporter #235 | A16 (teleport), A17 (drop) |
-| A16 | columns 68-93, rows 16-16 | - | A13 (lift), A13 (jump and lift), A13 (drop), A13 (spring) |
+| A16 | columns 68-93, rows 16-16 | - | A13 (jump and lift), A13 (lift), A13 (drop), A13 (spring) |
 | A17 | columns 76-93, rows 58-58 | teleporter #162 | A16 (teleport) |
 | A18 | columns 80-88, rows 86-86 | **exit** | - |

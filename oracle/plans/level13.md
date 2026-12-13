@@ -5,18 +5,20 @@ Made from the level file by `tools/areaplan.py`; no game was run. Coordinates ar
 
 ## Order of switches (model)
 
-**The exit is not reached** (49 states searched), so this order is incomplete.
+**The exit is not reached** (62 states searched), so this order is incomplete.
 
 | To get to | in | press first |
 |---|---|---|
+| switch_once #21 | A12 | nothing |
 
-Never reached: #7 (A9), #17 (A6), #21 (A12), #22 (no floor found), #36 (no floor found), #271 (no floor found)
+Never reached: #7 (A9), #17 (A6), #22 (no floor found), #36 (no floor found), #271 (no floor found)
 
 ## Barriers (condition: data; which areas: model)
 
 | Barrier | at | opens when | connects |
 |---|---|---|---|
 | door #1 | 30,71 | an odd number of (switch once #21, sensor #75) | A13→A11 |
+| door #16 | 7,52 | switch #17 | A6→A7 |
 | door #20 | 29,71 | an odd number of (switch once #21, sensor #75) | A13→A11 |
 
 Controlled, but opening it alone joins no areas in the model:
@@ -26,7 +28,6 @@ Controlled, but opening it alone joins no areas in the model:
 - door #6 at 6,6: switch once #7
 - door #13 at 3,28: switch ball #36
 - door #14 at 8,28: switch ball #271
-- door #16 at 7,52: switch #17
 - force field #34 at 26,50: sensor #33
 - force field #98 at 44,92: sensor #100
 - force field #99 at 44,92: sensor #100
@@ -45,7 +46,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-16, rows 79-89 | start | A11 (spring) |
+| A1 | columns 1-16, rows 79-89 | start | A11 (spring), A12 (spring) |
 | A2 | columns 1-1, rows 28-28 | teleporter #273 | - |
 | A3 | columns 1-2, rows 39-39 | teleporter #15, teleporter #15 (in the air, by jump) | A5 (teleport), A5 (jump and teleport) |
 | A4 | columns 2-9, rows 20-20 | - | A2 (drop) |
@@ -60,4 +61,4 @@ Controlled, but opening it alone joins no areas in the model:
 | A13 | columns 31-38, rows 71-71 | **exit** | - |
 | A14 | columns 36-48, rows 95-95 | teleporter #66 | A11 (teleport) |
 | A15 | columns 41-47, rows 59-59 | teleporter #145 | A14 (teleport) |
-| A16 | columns 46-54, rows 43-43 | - | A10 (drop) |
+| A16 | columns 46-54, rows 43-43 | - | A10 (drop), A15 (drop) |

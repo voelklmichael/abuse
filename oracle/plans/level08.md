@@ -63,7 +63,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A2 | columns 1-17, rows 21-21 | switch #11 | A3 (drop) |
 | A3 | columns 1-15, rows 26-26 | teleporter #355 | A2 (teleport) |
 | A4 | columns 1-5, rows 261-263 | switch_once #14 | - |
-| A5 | columns 1-5, rows 268-269 | switch_once #6 | A8 (drop), A8 (lift) |
+| A5 | columns 1-5, rows 268-269 | switch_once #6 | A6 (drop), A8 (lift), A8 (drop) |
 | A6 | columns 1-2, rows 273-273 | switch_once #8 | A8 (drop), A8 (lift) |
 | A7 | columns 3-12, rows 9-9 | switch_ball #322, switch_ball #323, switch_ball #324, switch_ball #325 | - |
 | A8 | columns 5-13, rows 284-288 | teleporter #268 | A16 (spring) |
@@ -73,7 +73,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A12 | columns 11-18, rows 241-241 | - | A15 (spring), A17 (spring) |
 | A13 | columns 12-20, rows 89-96 | - | A14 (drop) |
 | A14 | columns 12-18, rows 103-110 | - | - |
-| A15 | columns 12-18, rows 216-216 | switch_delay #2, switch_once #1 | A12 (spring), A12 (drop) |
-| A16 | columns 12-15, rows 269-269 | switch_once #5, switch_once #7 | A8 (drop), A8 (spring) |
+| A15 | columns 12-18, rows 216-216 | switch_delay #2, switch_once #1 | A12 (drop), A12 (spring), A17 (drop), A17 (spring) |
+| A16 | columns 12-15, rows 269-269 | switch_once #5, switch_once #7 | A8 (spring), A8 (drop) |
 | A17 | columns 17-18, rows 236-236 | switch #9 | A12 (drop) |
 | A18 | columns 19-19, rows 21-21 | teleporter #367 | A4 (teleport) |

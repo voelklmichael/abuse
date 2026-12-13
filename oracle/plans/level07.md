@@ -48,7 +48,7 @@ Controlled, but opening it alone joins no areas in the model:
 
 | Area | where | contains | leads to, with all switches off |
 |---|---|---|---|
-| A1 | columns 1-67, rows 5-44 | start | A11 (drop), A11 (lift) |
+| A1 | columns 1-67, rows 5-44 | start | A11 (lift), A11 (drop) |
 | A2 | columns 1-22, rows 39-43 | - | - |
 | A3 | columns 1-25, rows 49-50 | switch_once #16 | - |
 | A4 | columns 1-26, rows 55-55 | switch_once #6 | - |
@@ -59,7 +59,7 @@ Controlled, but opening it alone joins no areas in the model:
 | A9 | columns 61-64, rows 25-26 | switch_once #12 | A1 (drop) |
 | A10 | columns 62-64, rows 46-46 | switch_once #8 | A11 (lift) |
 | A11 | columns 64-87, rows 43-57 | - | A1 (lift), A10 (lift) |
-| A12 | columns 72-93, rows 21-21 | teleporter #224 | A13 (lift), A13 (drop), A16 (teleport) |
+| A12 | columns 72-93, rows 21-21 | teleporter #224 | A13 (drop), A13 (lift), A16 (teleport) |
 | A13 | columns 72-93, rows 30-31 | - | A12 (lift), A14 (drop) |
 | A14 | columns 76-86, rows 36-36 | switch_once #9 | - |
 | A15 | columns 77-93, rows 11-11 | - | - |
