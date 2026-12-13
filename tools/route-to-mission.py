@@ -7,6 +7,7 @@ the ordered list of switches / teleporters used (Down pressed next to one) and l
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from autoplay import Level
+import logic
 
 level, base = int(sys.argv[1]), sys.argv[2]
 lv = Level(level); lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_doors()
@@ -89,6 +90,22 @@ for t, kind, arg in list(steps):
         for sw in door.get("links", []):
             if under and by[sw]["name"].startswith("SWITCH") and not any(k == "use" and i == sw and u <= t for u, k, i in steps):
                 steps.append((max(u for u, k, _ in steps if k == "use" and u < t) + 1, "use", sw))
+
+# a door behind several switches: don't copy the human's presses (trial and error), solve the gates
+for door in objs:
+    if not door["name"].startswith(("TRAP_DOOR", "SWITCH_DOOR")) or not door.get("links"):
+        continue
+    sw = logic.switches_of(by, door["links"][0])
+    if len(sw) < 2:
+        continue
+    s = sorted(steps)
+    for a in range(len(s)):
+        b = a
+        while b < len(s) and s[b][1] == "use" and s[b][2] in sw:
+            b += 1
+        if b - a >= 3:                                      # a fiddling session at those switches
+            steps = s[:a] + [(s[a][0], "open", door["idx"])] + s[b:]
+            break
 
 def delayed(i, seen=()):
     """Does switch i feed a GATE_DELAY (through other gates)?  A gate lists its inputs in links."""

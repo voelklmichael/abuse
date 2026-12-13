@@ -11,6 +11,7 @@ Physics measured on the oracle (px): tiles are 30 wide x 15 high, walking is 9/t
 import argparse, heapq, os, re, sys, random
 sys.path.insert(0, os.path.dirname(__file__))
 from play import Game, ROOT
+import logic
 
 TW, TH = 30, 15
 BODY = 2                       # body height in cells (a 2-cell corridor is passable)
@@ -428,7 +429,9 @@ def main():
             ln = ln.split("#")[0].strip()
             if not ln: continue
             t = ln.split()
-            if t[0] == "follow":                       # prepared move: steer along recorded positions x,y;x,y;...
+            if t[0] == "open":                         # press whatever it takes to open door IDX
+                mission.append(("open", int(t[1])))
+            elif t[0] == "follow":                       # prepared move: steer along recorded positions x,y;x,y;...
                 mission.append(("follow", [tuple(map(int, p.split(","))) for p in t[1].split(";")]))
             elif t[0] == "drop":                         # prepared move: steer to X ignoring the planner until down at Y
                 mission.append(("drop", (int(t[1]), int(t[2]))))
@@ -557,6 +560,13 @@ def main():
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
         if os.environ.get('AP_HP') and 410<=st['unit']<=640 and st['unit']%30==0: print('HP',st['unit'],px,py,hp,[(o['name'],o['x'],o['y'],o['hp']) for o in st['objs'] if o['hurtable'] and abs(o['x']-px)<250 and abs(o['y']-py)<150][:6])
+        if mission and mission[0][0] == "open" and detour is None and press_left == 0 and act is None:
+            door = mission.pop(0)[1]
+            on = {o["idx"] for o in SWITCHES if any(q["name"] == o["name"] and abs(q["x"] - o["x"]) < 3 and abs(q["y"] - o["y"]) < 3
+                                                    and q.get("ai") in (1, 2) for q in st["objs"])}
+            need = logic.solve(by_idx, door, on)
+            print("unit %d open door#%d: on now %s, press %s" % (st["unit"], door, sorted(on), need))
+            mission[0:0] = [(i, None) for i in need or []]
         if mission and following is None and dropping is None and waiting is None and act is None and detour is None and press_left == 0 and mission[0][0] == "follow":
             pts_ = mission.pop(0)[1]
             following = {"pts": pts_, "k": 0, "best": 0, "t0": st["unit"], "tk": st["unit"]}
@@ -756,7 +766,8 @@ def main():
             if o["hurtable"] and o["hp"] > 0 and not o["name"].startswith(("RESTART", "SWITCH", "HIDDEN", "DEATH")):
                 dd = abs(o["x"] - px) + abs(o["y"] - py)
                 if dd < td: td, tgt = dd, o
-        near_use = any(o["name"].startswith(("SWITCH", "LEVER", "TELE", "TP_DOOR", "LIFT", "SMART_PLAT")) and abs(o["x"] - px) < 40 and abs(o["y"] - py) < 40 for o in st["objs"])
+        usable = ("LEVER", "TELE", "TP_DOOR", "LIFT", "SMART_PLAT") + (() if scripted else ("SWITCH",))   # a mission names its switches: don't flip others in passing
+        near_use = any(o["name"].startswith(usable) and abs(o["x"] - px) < 40 and abs(o["y"] - py) < 40 for o in st["objs"])
         hdown(bool(use_now or (near_use and n % 10 < 3)))
         if tgt and td < 300:
             stand_cnt = globals().get("_sc", 0) + 1; globals()["_sc"] = stand_cnt % 220
