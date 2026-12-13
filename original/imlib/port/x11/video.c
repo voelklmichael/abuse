@@ -746,6 +746,7 @@ void palette::load()
       }
 			XStoreColors(display, XCMap, colors, 256);
       XSetWindowColormap(display,mainwin,XCMap);
+      XInstallColormap(display,XCMap);      // no window manager (e.g. bare Xephyr) installs it for us
     }
     else lastl->black_white();
     current_background=bg;
