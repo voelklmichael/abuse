@@ -9,7 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define class struct   // director, view, game, window_manager: members private by default
+#include <new>
+#define class struct   // director, view, game, window_manager, console: members private by default
 #include "hl_selftest.hpp"
 #include "director.hpp"
 #include "game.hpp"
@@ -25,7 +26,11 @@
 #include "video.hpp"
 #include "keys.hpp"
 #include "lisp.hpp"
+#define protected public   // console::con_win (protected) is the event window in the driver
+#include "console.hpp"
+#undef protected
 
+extern window_manager *eh;             // game.c global (console.c flushes through it)
 extern unsigned char *white_light;     // light.c
 extern long long hl_clock_us;          // headless timing.c (virtual clock)
 extern long hl_frame_us;               // headless timing.c (virtual clock step per frame)
@@ -126,6 +131,44 @@ ST_TEST(review_director_trunc)
   white_light=old_wl;
   screen=old_screen;
   lisp_uninit();
+}
+
+// review_shell_overflow: shell_term::handle_event with 300 printable keys (console.c:216 writes shcmd[x+1] with
+// x = strlen(shcmd) = 299 on the 300th key, one byte past the 300-byte shcmd). The object is placement-new'd in a
+// buffer filled with 0xAA so the bytes after shcmd are observable. Observed: the return values, the length and the
+// bytes at shcmd[0..316) (the bytes from 300 on are outside shcmd).
+ST_TEST(review_shell_overflow)
+{
+  unsigned long saved_xres=xres, saved_yres=yres;
+  window_manager *saved_eh=eh;
+  xres=640; yres=480;
+  image *scr=new image(640,480,NULL,1);
+  image *letters=new image(32*2-1,8*2-1,NULL,1);
+  JCFont *f=new JCFont(letters);
+  palette *pal=new palette(256);
+  window_manager *wm=new window_manager(scr,pal,1,2,3,f);
+  eh=wm;
+  unsigned char *buf=(unsigned char *)malloc(sizeof(shell_term)+16);
+  memset(buf,0xAA,sizeof(shell_term)+16);
+  shell_term *sh=new (buf) shell_term(wm,f,20,5,(char *)"sh");
+  sh->show();
+  st_out("rv.shell.showing",sh->showing());
+  for (int k=0;k<300;k++)
+  {
+    event ev;
+    ev.window=sh->con_win;
+    ev.type=EV_KEY;
+    ev.key=32+(k%95);                    // space..'~': printable
+    int ret=sh->handle_event(ev,wm);
+    st_out("rv.shell.ret",(unsigned long)ret);
+    st_out("rv.shell.len",(unsigned long)strlen(sh->shcmd));
+  }
+  st_bytes("rv.shell.shcmd",sh->shcmd,300);
+  for (int i=0;i<16;i++)
+    st_out("rv.shell.after",(unsigned long)((unsigned char *)sh->shcmd)[300+i]);
+  sh->~shell_term();
+  free(buf);
+  xres=saved_xres; yres=saved_yres; eh=saved_eh;
 }
 
 #endif

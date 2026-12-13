@@ -323,7 +323,8 @@ pub unsafe extern "C" fn shell_term_handle_event(this: *mut shell_term, ev: *mut
                     // JK_BACKSPACE
                     if (*this).shcmd[0] != 0 {
                         let n = strlen((*this).shcmd.as_ptr());
-                        (*this).shcmd[n.wrapping_sub(1)] = 0;
+                        // shcmd[strlen(shcmd)-1]=0; raw store: no bounds check, as in the C++
+                        *core::ptr::addr_of_mut!((*this).shcmd).cast::<i8>().wrapping_add(n.wrapping_sub(1)) = 0;
                         console_put_char(base(this), key as i8);
                     }
                 }
@@ -336,9 +337,12 @@ pub unsafe extern "C" fn shell_term_handle_event(this: *mut shell_term, ev: *mut
                 }
                 _ => {
                     if key < 256 && isprint(key) != 0 {
+                        // shcmd[x+1]=0; shcmd[x]=ev.key;  raw stores with no bounds check: with x = 299 (a
+                        // 299-char line) the first store is shcmd[300], one byte past the array (console.c:215)
                         let x = strlen((*this).shcmd.as_ptr()) as i32;
-                        (*this).shcmd[x.wrapping_add(1) as usize] = 0;
-                        (*this).shcmd[x as usize] = key as i8;
+                        let sh = core::ptr::addr_of_mut!((*this).shcmd).cast::<i8>();
+                        *sh.wrapping_add(x.wrapping_add(1) as usize) = 0;
+                        *sh.wrapping_add(x as usize) = key as i8;
                         console_put_char(base(this), key as i8);
                     }
                 }
