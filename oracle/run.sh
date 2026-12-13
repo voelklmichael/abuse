@@ -8,6 +8,7 @@
 # "# data: <dir under data/>" (default abuse = shareware; abuse-full = registered)
 # (units = virtual run length, 1 unit = 1/15 s; default 800).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/tools/guard.sh"; guard_space 10
 BIN=${BIN:-$ROOT/build/out.headless-O2/abuse.headless}
 DIFF=$ROOT/tools/oracle-diff/target/release/oracle-diff
 UPDATE=0; [ "$1" = "--update" ] && { UPDATE=1; shift; }
@@ -30,7 +31,7 @@ run_case() {
     esac
   done
   [ -f "$ROOT/data/$data/sd_cache.tmp" ] && cp "$ROOT/data/$data/sd_cache.tmp" "$T/$c.cwd/"
-  ( cd "$T/$c.cwd" && ABUSE_SAVE_PATH="$T/$c.save/" ABUSE_TMP_PATH="$T/$c.tmp/" timeout 600 "$BIN" \
+  ( cd "$T/$c.cwd" && ABUSE_SAVE_PATH="$T/$c.save/" ABUSE_TMP_PATH="$T/$c.tmp/" guard_run 600 "$BIN" \
       -script "$f" -trace "$T/$c.trace" -frames "$units" $args >"$T/$c.out" 2>&1 )
   local rc=$?
   [ $rc -eq 0 ] && [ ! -s "$T/$c.trace" ] && rc=99     # e.g. "Out of memory" exits 0 without a trace
