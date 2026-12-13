@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from autoplay import Level
 
 level, base = int(sys.argv[1]), sys.argv[2]
-objs = Level(level).objs
+lv = Level(level); lv.build_platforms(); lv.build_teleports(); lv.build_ladders(); lv.build_doors()
+objs = lv.objs
 P = [tuple(map(int, l.split())) for l in open(base + ".pos")]
 keys = [(int(t), d, int(k)) for t, _, d, k in (l.split() for l in open(base + ".rec") if " key " in l)]
 
@@ -53,7 +54,41 @@ while i < len(P) - 1:
         steps.append((P[i][0], "drop", "%d %d" % (P[j][1], P[j][2])))
     i = max(j, i + 1)
 
+def unloop(pts):
+    """Cut out loops (failed tries, circling): from each point jump to the last time we were there."""
+    out, i = [], 0
+    while i < len(pts):
+        x, y = pts[i]
+        i = max(j for j in range(i, len(pts)) if abs(pts[j][0] - x) <= 40 and abs(pts[j][1] - y) <= 20)
+        out.append(pts[i]); i += 1
+    return out
+
+# a drop that the human first had to climb for is not a plain drop: follow the recorded positions instead
+for n, (t, kind, arg) in enumerate(steps):
+    if kind != "drop":
+        continue
+    prev = max([s[0] for s in steps if s[1] != "drop" and s[0] < t], default=0)
+    end = tuple(map(int, arg.split()))
+    path = [(x, y) for u, x, y in P if u >= prev]
+    path = path[:next(i for i, p in enumerate(path) if p == end) + 1]
+    if any(path[a][1] - min(p[1] for p in path[a:]) >= 100 for a in range(len(path))):     # rises 100 px somewhere
+        steps[n] = (t, "follow", ";".join("%d,%d" % p for p in unloop(path)))
+
 by = {o["idx"]: o for o in objs}
+
+# a trap door the human fell through needs its switch first (two switches side by side look like one press)
+for t, kind, arg in list(steps):
+    if kind not in ("follow", "drop"):
+        continue
+    pts = [tuple(map(int, p.replace(",", " ").split())) for p in arg.split(";")]
+    for door in objs:
+        if not door["name"].startswith("TRAP_DOOR"):
+            continue
+        under = any(abs(a[0] - door["x"]) <= 40 and abs(b[0] - door["x"]) <= 40 and a[1] < door["y"] + 75 and b[1] > door["y"] + 100
+                    for a, b in zip(pts, pts[1:]))
+        for sw in door.get("links", []):
+            if under and by[sw]["name"].startswith("SWITCH") and not any(k == "use" and i == sw and u <= t for u, k, i in steps):
+                steps.append((max(u for u, k, _ in steps if k == "use" and u < t) + 1, "use", sw))
 
 def delayed(i, seen=()):
     """Does switch i feed a GATE_DELAY (through other gates)?  A gate lists its inputs in links."""
@@ -65,10 +100,18 @@ print("stand")
 prev = None
 for t, kind, i in sorted(steps):
     if (kind, i) != prev:
+        if kind == "follow":
+            print("follow %s    # up to t%d: the human's own path" % (i, t))
+            prev = (kind, i); continue
         if kind == "drop":
             print("drop %s    # t%d the human fell down here" % (i, t))
             prev = (kind, i); continue
         o = by[int(str(i).split()[0])]
+        if kind == "use":                       # stand on the floor the human stood on, if the planner would guess another
+            stood = [y for u, x, y in P if abs(u - t) <= 30 and abs(x - o["x"]) <= 45 and abs(y - o["y"]) <= 45]
+            row = max(set(stood), key=stood.count) // 15 if stood else None
+            if o["name"].startswith("SWITCH") and row is not None and row != lv.switch_cell(o)[1] and row * 15 > o["y"]:
+                i = "%d at %d %d" % (o["idx"], o["x"] // 30, row)
         print("%s %s    # t%d %s (%d,%d)" % (kind, i, t, o["name"], o["x"], o["y"]))
         if kind == "use" and delayed(o["idx"]):
             print("hold NONE 60    # prepared wait: doors open through a delay gate")

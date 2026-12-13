@@ -11,15 +11,16 @@ use 279    # t1289 TELE2 (1261,966)
 use 34    # t1584 SWITCH_ONCE (1574,898)
 ride 142 2128    # t2085 SMART_PLAT_SMALL (2100,1034)
 use 17    # t2153 SWITCH (2267,914)
-drop 1798 1276    # t2910 the human fell down here
+use 23    # t2154 SWITCH_ONCE (2295,913)
+follow 2247,931;2165,931;2038,931;2117,944;2085,1021;1913,1021;1940,805;2098,811;1997,811;1854,885;1739,1021;1798,1082;1798,1276    # up to t2910: the human's own path
 ride 45 1870    # t2955 SMART_PLAT_SMALL (1860,1289)
 use 18    # t3126 SWITCH (2255,1168)
 use 19    # t3145 SWITCH (2293,1169)
 use 18    # t3237 SWITCH (2255,1168)
-use 20    # t3273 SWITCH (2324,1168)
+use 20 at 77 79    # t3273 SWITCH (2324,1168)
 use 19    # t3306 SWITCH (2293,1169)
 use 26    # t6343 SWITCH_ONCE (2743,1245)
-drop 3045 1122    # t6570 the human fell down here
+follow 2758,1261;2702,1261;2713,1222;2713,1177;2713,1150;2823,1097;2968,1201;3045,1122    # up to t6570: the human's own path
 use 177    # t6627 TELE2 (3049,1138)
 use 7    # t8318 SWITCH_ONCE (1993,557)
 use 44    # t8489 TELE2 (1800,644)
@@ -27,14 +28,14 @@ use 31    # t10567 SWITCH (1345,1290)
 use 37    # t10594 TP_DOOR (1290,1094)
 drop 1409 1306    # t10800 the human fell down here
 use 37    # t10909 TP_DOOR (1290,1094)
-drop 1199 1306    # t11070 the human fell down here
+follow 1292,1127;1237,1156;1199,1306    # up to t11070: the human's own path
 use 37    # t11102 TP_DOOR (1290,1094)
 use 22    # t11210 SWITCH (766,890)
 use 38    # t11248 TP_DOOR (720,899)
-drop 1520 1336    # t11325 the human fell down here
+follow 721,901;1328,1234;1457,1291;1485,1291;1523,1140;1520,1336    # up to t11325: the human's own path
 ride 166 932    # t11475 SMART_PLAT_SMALL (930,1409)
 use 29    # t11824 SWITCH (718,1287)
-drop 381 1261    # t12480 the human fell down here
+follow 730,1306;808,1299;864,1306;812,1228;812,1261;898,1177;881,1218;812,1128;898,1126;764,1067;673,1081;542,1081;568,980;555,944;555,916;499,858;472,947;362,1000;362,1206;381,1261    # up to t12480: the human's own path
 use 27    # t12634 SWITCH_ONCE (71,1326)
 ride 104 62    # t12645 SMART_PLAT_SMALL (90,1259)
 use 27    # t12918 SWITCH_ONCE (71,1326)

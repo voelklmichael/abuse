@@ -350,7 +350,9 @@ def main():
             ln = ln.split("#")[0].strip()
             if not ln: continue
             t = ln.split()
-            if t[0] == "drop":                         # prepared move: steer to X ignoring the planner until down at Y
+            if t[0] == "follow":                       # prepared move: steer along recorded positions x,y;x,y;...
+                mission.append(("follow", [tuple(map(int, p.split(","))) for p in t[1].split(";")]))
+            elif t[0] == "drop":                         # prepared move: steer to X ignoring the planner until down at Y
                 mission.append(("drop", (int(t[1]), int(t[2]))))
             elif t[0] == "ride":                         # prepared move: stand on lift IDX and wait to be carried
                 mission.append(("ride", (int(t[1]), int(t[2]) if len(t) > 2 else None)))
@@ -388,6 +390,7 @@ def main():
     detour, press_left, tried, last_press, fail_streak, last_py = None, 0, set(), -999, 0, None
     climb = None                              # (goal cell, rect, start unit) while on a ladder
     ridex = None                              # (goal cell, plat x, start unit) while riding a platform
+    following = None                          # prepared "follow": {pts, k, t0, tk}
     dropping = None                           # prepared "drop": (x, y, start unit)
     waiting = None                            # prepared "ride": walk onto the lift, keep still until carried
     post = None                               # (until unit, target x): step off a ladder after climbing
@@ -458,6 +461,38 @@ def main():
                 g.go(); st = g.status(); continue
         standing = (py == last_py); last_py = py
         if os.environ.get('AP_HP') and 410<=st['unit']<=640 and st['unit']%30==0: print('HP',st['unit'],px,py,hp,[(o['name'],o['x'],o['y'],o['hp']) for o in st['objs'] if o['hurtable'] and abs(o['x']-px)<250 and abs(o['y']-py)<150][:6])
+        if mission and following is None and dropping is None and waiting is None and act is None and detour is None and press_left == 0 and mission[0][0] == "follow":
+            pts_ = mission.pop(0)[1]
+            following = {"pts": pts_, "k": 0, "best": 0, "t0": st["unit"], "tk": st["unit"]}
+            print("unit %d prepared move: follow %d points from (%d,%d)" % (st["unit"], len(pts_), px, py))
+        if following:
+            f = following; pts_ = f["pts"]
+            for j in range(f["k"], min(f["k"] + 4, len(pts_))):            # reached this or a later point
+                if abs(px - pts_[j][0]) <= 30 and abs(py - pts_[j][1]) <= 22:
+                    f["k"] = j + 1
+                    if f["k"] > f["best"]: f["best"] = f["k"]; f["tk"] = st["unit"]
+            if f["k"] >= len(pts_) or st["unit"] - f["t0"] > 1200:
+                print("unit %d follow %s at (%d,%d), point %d of %d" % (st["unit"], "done" if f["k"] >= len(pts_) else "TIMEOUT", px, py, f["best"], len(pts_)))
+                following = None; path = None; stuck = 0
+                for k_ in ("JK_LEFT", "JK_RIGHT", "JK_UP"): hold(k_, False)
+            else:
+                if st["unit"] - f["tk"] > 90:                              # no progress: back up one point and retry
+                    f["k"] = max(f["k"] - 1, 0); f["tk"] = st["unit"]
+                    if os.environ.get("AP_DBG"): print("DBG follow back to", f["k"], pts_[f["k"]], "at", px, py)
+                tx_, ty_ = pts_[f["k"]]
+                dx = tx_ - px
+                hold("JK_RIGHT", dx > 6); hold("JK_LEFT", dx < -6)
+                hold("JK_UP", (ty_ < py - 20 or stuck > 8) and st["unit"] % 10 < 6)
+                down = False
+                if ty_ > py + 40:                                          # next point is below: a lift here takes us down
+                    lift = next((o for o in st["objs"] if o["name"].startswith("SMART_PLAT") and abs(o["x"] - px) < 60 and abs(o["y"] - py) < 40), None)
+                    if lift:
+                        dx = lift["x"] - px
+                        hold("JK_RIGHT", dx > 10); hold("JK_LEFT", dx < -10); hold("JK_UP", False)
+                        down = abs(dx) <= 10 and st["unit"] % 16 < 4
+                        f["tk"] = st["unit"]
+                hdown(down); last_py = py
+            g.mouse_to(160, 100, 0); g.go(); st = g.status(); continue
         if mission and dropping is None and waiting is None and act is None and detour is None and press_left == 0 and mission[0][0] == "drop":
             tx_, ty_ = mission.pop(0)[1]
             if py > ty_ - 40 or abs(px - tx_) > 700:
