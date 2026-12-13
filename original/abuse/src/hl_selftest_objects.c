@@ -157,7 +157,7 @@ static int ob_figure(void)
   figure *f = (figure *)calloc(1, sizeof(figure));
   f->forward = ob_timg(w, h);
   f->backward = ob_timg(w, h);
-  f->xcfg = st_range(w + 1);
+  f->xcfg = st_range(5) == 0 ? (unsigned char)st_rand() : st_range(w + 1);   // xcfg is a uchar: values >127 must not go negative
   f->advance = st_range(3) == 0 ? (int)st_range(7) - 3 : 0;
   unsigned char pts[10] = {0, 0, (unsigned char)(w - 1), 0, (unsigned char)(w - 1), (unsigned char)(h - 1), 0, (unsigned char)(h - 1), 0, 0};
   unsigned char in1[5], in2[5];
@@ -464,6 +464,22 @@ static void ob_print_obj(const char *tag, game_object *o)
          (int)o->direction, (unsigned)o->hp(), o->gravity(), (int)o->flags());
 }
 
+// the list float_tick returns: (ret 'tile lx ly) or (ret 'object obj); numbers are decoded, symbols/pointers tagged
+static long ob_ftick_code(void *f)
+{
+  if (f == NULL) return 0;
+  if (f == true_symbol) return 1;
+  long code = 2;
+  int k = 0;
+  for (void *p = f; p && k < 6; p = ((cons_cell *)p)->cdr, k++)
+  {
+    void *a = ((cons_cell *)p)->car;
+    long v = item_type(a) == L_NUMBER ? lnumber_value(a) : (a == l_object ? -1 : a == l_tile ? -2 : -3);
+    code = code * 131 + v;
+  }
+  return code;
+}
+
 static game_object *ob_new(int type, long x, long y)
 {
   game_object *o = create(type, x, y, st_range(4) == 0, st_range(3) == 0 ? (int)st_range(5) : 0);
@@ -712,7 +728,7 @@ ST_TEST(objects_phys)
       switch (op)
       {
         case 0: case 1: r = o->tick(); break;
-        case 2: { void *f = o->float_tick(); r = f == NULL ? 0 : (f == true_symbol ? 1 : 2); } break;
+        case 2: r = ob_ftick_code(o->float_tick()); break;
         case 3: { int wh = -5; game_object *e = st_range(2) ? objs[st_range(n)] : NULL; game_object *hit = o->bmove(wh, e);
                   r = (hit != NULL) * 16 + wh; } break;
         case 4: r = o->mover((int)st_range(3) - 1, (int)st_range(3) - 1, st_range(2)); break;
@@ -755,6 +771,7 @@ ST_TEST(objects_phys)
       }
       st_out(tag, (unsigned long)r);
       ob_snap("phys_o", o);
+      ob_cache_state("phys_cache");        // number and order of the cash.fig()/foret() touches
       if (world < 1 && step < 25) ob_print_obj("ph", o);
       // keep objects inside a sane region so the tile arithmetic stays in range
       if (o->x < -60 || o->x > w * OB_TILE + 60 || o->y < -60 || o->y > h * OB_TILE + 60)
@@ -1038,7 +1055,7 @@ ST_TEST(objects_coll)
       long r = 0;
       switch (st_range(6))
       {
-        case 0: { void *f = o->float_tick(); r = f == NULL ? 0 : (f == true_symbol ? 1 : 2); } break;
+        case 0: r = ob_ftick_code(o->float_tick()); break;
         case 1: r = o->tick(); break;
         case 2: { int wh = -1; game_object *hit = o->bmove(wh, st_range(2) ? b : NULL); r = (hit != NULL) * 16 + wh; } break;
         case 3: r = o->mover((int)st_range(3) - 1, st_range(5) == 0 ? -1 : 0, 0); break;
@@ -1048,6 +1065,7 @@ ST_TEST(objects_coll)
       }
       st_out("coll", (unsigned long)r);
       ob_snap("coll_o", o);
+      ob_cache_state("coll_cache");
       st_out("lt", (last_tile_hit_x << 8) ^ last_tile_hit_y);
       if (o->x < -40 || o->x > w * OB_TILE + 40 || o->y < -40 || o->y > h * OB_TILE + 40)
       {
