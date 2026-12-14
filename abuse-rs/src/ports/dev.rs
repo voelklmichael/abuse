@@ -328,7 +328,6 @@ unsafe fn cash_reg(name: &[u8]) -> i32 {
 }
 
 /// `void load_dev_icons()` (dev.c:317)
-#[export_name = "_Z14load_dev_iconsv"]
 pub unsafe extern "C" fn load_dev_icons() {
     dev_del = cash_reg(b"dev_del\0");
     dev_move = cash_reg(b"dev_move\0");
@@ -356,7 +355,6 @@ pub unsafe extern "C" fn load_dev_icons() {
 }
 
 /// `void double_render()` (dev.c:213): the game renders at half size into `small_render` (option -2).
-#[export_name = "_Z13double_renderv"]
 pub unsafe extern "C" fn double_render() {
     small_render_on = 1;
     let v = (*the_game).first_view;
@@ -369,7 +367,6 @@ pub unsafe extern "C" fn double_render() {
 }
 
 /// `void single_render()` (dev.c:201)
-#[export_name = "_Z13single_renderv"]
 pub unsafe extern "C" fn single_render() {
     let v = (*the_game).first_view;
     (*v).cx2 = (*v).cx1 + ((*v).cx2 - (*v).cx1 + 1) * 2;
@@ -380,7 +377,6 @@ pub unsafe extern "C" fn single_render() {
 }
 
 /// `int confirm_quit()` (dev.c:142): the modal "sure?" box shown before quitting from the menu.
-#[export_name = "_Z12confirm_quitv"]
 pub unsafe extern "C" fn confirm_quit() -> i32 {
     let ok_image = image_copy(cache_img(cash_ptr(), cash_reg_id(b"dev_ok\0", b"art/frame.spe\0")));
     let cancel_image = image_copy(cache_img(cash_ptr(), cash_reg_id(b"cancel\0", b"art/frame.spe\0")));
@@ -439,7 +435,6 @@ unsafe fn cash_reg_id(name: &[u8], file: &[u8]) -> i32 {
 }
 
 /// `void dev_init(int argc, char **argv)` (dev.c:835)
-#[export_name = "_Z8dev_initiPPc"]
 pub unsafe extern "C" fn dev_init(argc: i32, argv: *mut *mut c_char) {
     scale_mult = 1;
     scale_div = 1;
@@ -505,7 +500,6 @@ unsafe fn getd(name: &[u8], def: i32) -> i32 {
 }
 
 /// `void dev_cleanup()` (dev.c:3433)
-#[export_name = "_Z11dev_cleanupv"]
 pub unsafe extern "C" fn dev_cleanup() {
     if start_edit != 0 {
         property_save(prop, cstr(b"defaults.prp\0"));
@@ -653,7 +647,6 @@ pub unsafe extern "C" fn dev_ok_to_scroll(this: *mut dev_controll) -> i32 {
 }
 
 /// `int dev_controll::need_plus_minus()` (dev.c:421)
-#[export_name = "_ZN12dev_controll15need_plus_minusEv"]
 pub unsafe extern "C" fn dev_need_plus_minus(this: *mut dev_controll) -> i32 {
     ((*this).state == DEV_MOVE_LIGHT) as i32
 }
@@ -665,7 +658,6 @@ pub unsafe extern "C" fn dev_need_arrows(this: *mut dev_controll) -> i32 {
 }
 
 /// `int dev_controll::repeat_key_mode()` (dev.c:431)
-#[export_name = "_ZN12dev_controll15repeat_key_modeEv"]
 pub unsafe extern "C" fn dev_repeat_key_mode(this: *mut dev_controll) -> i32 {
     ((*this).state == DEV_MOVE_LIGHT) as i32
 }
@@ -775,71 +767,40 @@ unsafe fn toggle_map_flag() {
 }
 
 // ---- editor-only functions: no-ops in the Rust build (see the module comment) ----
-#[export_name = "_ZN12dev_controll10is_pal_winEP7jwindow"]
 pub unsafe extern "C" fn dev_is_pal_win(_this: *mut dev_controll, _win: *mut c_void) -> i32 { 0 }
-#[export_name = "_ZN12dev_controll12make_ambientEv"]
 pub unsafe extern "C" fn dev_make_ambient(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll14toggle_memprofEv"]
 pub unsafe extern "C" fn dev_toggle_memprof(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll14update_memprofEv"]
 pub unsafe extern "C" fn dev_update_memprof(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll8show_memEv"]
 pub unsafe extern "C" fn dev_show_mem(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll13show_char_memEPc"]
 pub unsafe extern "C" fn dev_show_char_mem(_this: *mut dev_controll, _name: *mut c_char) {}
 #[export_name = "_ZN12dev_controll14toggle_toolbarEv"]
 pub unsafe extern "C" fn dev_toggle_toolbar(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll16toggle_show_menuEv"]
 pub unsafe extern "C" fn dev_toggle_show_menu(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll12toggle_omenuEv"]
 pub unsafe extern "C" fn dev_toggle_omenu(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll12toggle_pmenuEv"]
 pub unsafe extern "C" fn dev_toggle_pmenu(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll10toggle_fgwEv"]
 pub unsafe extern "C" fn dev_toggle_fgw(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll10toggle_bgwEv"]
 pub unsafe extern "C" fn dev_toggle_bgw(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll19toggle_music_windowEv"]
 pub unsafe extern "C" fn dev_toggle_music_window(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll20toggle_search_windowEv"]
 pub unsafe extern "C" fn dev_toggle_search_window(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll19toggle_light_windowEv"]
 pub unsafe extern "C" fn dev_toggle_light_window(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll14search_forwardEv"]
 pub unsafe extern "C" fn dev_search_forward(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll15search_backwardEv"]
 pub unsafe extern "C" fn dev_search_backward(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll6snap_xEl"]
 pub unsafe extern "C" fn dev_snap_x(_this: *mut dev_controll, x: i32) -> i32 { x }
-#[export_name = "_ZN12dev_controll6snap_yEl"]
 pub unsafe extern "C" fn dev_snap_y(_this: *mut dev_controll, y: i32) -> i32 { y }
-#[export_name = "_ZN12dev_controll4saveEv"]
 pub unsafe extern "C" fn dev_save(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll7fg_fillEiiiP7pal_win"]
 pub unsafe extern "C" fn dev_fg_fill(_this: *mut dev_controll, _c: i32, _x: i32, _y: i32, _p: *mut c_void) {}
 #[export_name = "_ZN12dev_controll11add_paletteEPv"]
 pub unsafe extern "C" fn dev_add_palette(_this: *mut dev_controll, _args: *mut c_void) {}
-#[export_name = "_ZN12dev_controll14make_ai_windowEP11game_object"]
 pub unsafe extern "C" fn dev_make_ai_window(_this: *mut dev_controll, _o: *mut c_void) {}
-#[export_name = "_ZN12dev_controll15close_ai_windowEv"]
 pub unsafe extern "C" fn dev_close_ai_window(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll18close_oedit_windowEv"]
 pub unsafe extern "C" fn dev_close_oedit_window(_this: *mut dev_controll) {}
-#[export_name = "_ZN12dev_controll14close_area_winEi"]
 pub unsafe extern "C" fn dev_close_area_win(_this: *mut dev_controll, _read: i32) {}
-#[export_name = "_ZN12dev_controll17area_handle_inputER5event"]
 pub unsafe extern "C" fn dev_area_handle_input(_this: *mut dev_controll, _ev: *mut event) {}
-#[export_name = "_ZN12dev_controll17pick_handle_inputER5event"]
 pub unsafe extern "C" fn dev_pick_handle_input(_this: *mut dev_controll, _ev: *mut event) {}
-#[export_name = "_Z16toggle_edit_modev"]
 pub unsafe extern "C" fn toggle_edit_mode() {}
-#[export_name = "_Z18show_object_numberP11game_object"]
 pub unsafe extern "C" fn show_object_number(_who: *mut c_void) {}
-#[export_name = "_Z10find_lightll"]
 pub unsafe extern "C" fn find_light(_x: i32, _y: i32) -> *mut c_void { null_mut() }
-#[export_name = "_Z14get_omenu_itemi"]
 pub unsafe extern "C" fn get_omenu_item(_x: i32) -> i32 { 0 }
-#[export_name = "_Z12get_char_memii"]
 pub unsafe extern "C" fn get_char_mem(_t: i32, _p: i32) -> i32 { 0 }
 /// `void scale_put(image *im, image *scr, int x, int y, short new_width, short new_height)` (dev.c:340).
 /// Not editor-only: statbar.c (status bar), endgame.c and devsel.c call it (scale_put_trans below too).
@@ -849,7 +810,6 @@ pub unsafe extern "C" fn scale_put(im: *mut image, scr: *mut image, x: i32, y: i
 }
 
 /// `void scale_put_trans(...)` (dev.c:379): as scale_put, but zero source pixels are skipped.
-#[export_name = "_Z15scale_put_transP5imageS0_iiss"]
 pub unsafe extern "C" fn scale_put_trans(im: *mut image, scr: *mut image, x: i32, y: i32, new_width: i16, new_height: i16) {
     scale_blit(im, scr, x, y, new_width as i32, new_height as i32, true);
 }
@@ -924,30 +884,19 @@ unsafe fn image_descriptor_add_dirty_img(im: *mut image, x1: i32, y1: i32, x2: i
 }
 
 // pal_win (the editor's palette window): never constructed outside the editor
-#[export_name = "_ZN7pal_win11open_windowEv"]
 pub unsafe extern "C" fn pal_win_open_window(_this: *mut c_void) {}
-#[export_name = "_ZN7pal_win12close_windowEv"]
 pub unsafe extern "C" fn pal_win_close_window(_this: *mut c_void) {}
-#[export_name = "_ZN7pal_win12handle_eventER5event"]
 pub unsafe extern "C" fn pal_win_handle_event(_this: *mut c_void, _ev: *mut event) {}
-#[export_name = "_ZN7pal_win4drawEv"]
 pub unsafe extern "C" fn pal_win_draw(_this: *mut c_void) {}
-#[export_name = "_ZN7pal_win4saveEP8_IO_FILE"]
 pub unsafe extern "C" fn pal_win_save(_this: *mut c_void, _fp: *mut c_void) {}
-#[export_name = "_ZN7pal_win6resizeEii"]
 pub unsafe extern "C" fn pal_win_resize(_this: *mut c_void, _xa: i32, _ya: i32) {}
-#[export_name = "_ZN7pal_winC1EPv"]
 pub unsafe extern "C" fn pal_win_ctor(_this: *mut c_void, _args: *mut c_void) {}
-#[export_name = "_ZN7pal_winC2EPv"]
 pub unsafe extern "C" fn pal_win_ctor2(_this: *mut c_void, _args: *mut c_void) {}
-#[export_name = "_ZN7pal_winD1Ev"]
 pub unsafe extern "C" fn pal_win_dtor(_this: *mut c_void) {}
-#[export_name = "_ZN7pal_winD2Ev"]
 pub unsafe extern "C" fn pal_win_dtor2(_this: *mut c_void) {}
 
 // ---- dev_controll constructor/destructor, dev_term's vtable and entry points (were in shim/dev.cc). dev_term is a
 // shell_term (vptr at 0, console base at 4, shcmd) followed by `dev_controll *dv`. ----
-#[export_name = "_ZN12dev_controllC2Ev"]
 pub unsafe extern "C" fn dev_controll_ctor_c2(this: *mut dev_controll) {
     abuse_dev_controll_ctor(this)
 }
@@ -955,7 +904,6 @@ pub unsafe extern "C" fn dev_controll_ctor_c2(this: *mut dev_controll) {
 pub unsafe extern "C" fn dev_controll_ctor_c1(this: *mut dev_controll) {
     abuse_dev_controll_ctor(this)
 }
-#[export_name = "_ZN12dev_controllD2Ev"]
 pub unsafe extern "C" fn dev_controll_dtor_d2(this: *mut dev_controll) {
     abuse_dev_controll_dtor(this)
 }
@@ -975,14 +923,12 @@ unsafe fn dev_term_execute_body(this: *mut c_void, st: *mut c_char) {
 unsafe extern "C" fn dt_execute(this: *mut c_void, st: *mut c_char) {
     dev_term_execute_body(this, st)
 }
-#[export_name = "_ZTV8dev_term"]
 pub static DEV_TERM_VT: crate::ports::console::ShellTermVt = crate::ports::console::ShellTermVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
     prompt: dt_prompt,
     execute: dt_execute,
 };
-#[export_name = "_ZN8dev_term7executeEPc"]
 pub unsafe extern "C" fn dev_term_execute_x(this: *mut c_void, st: *mut c_char) {
     dev_term_execute_body(this, st)
 }

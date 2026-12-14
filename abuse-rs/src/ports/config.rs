@@ -68,7 +68,6 @@ pub static mut morph_detail: i32 = 1; // MEDIUM_DETAIL
 pub static mut key_map: *mut PlayerKeys = null_mut();
 
 // config.c:17 -- 0 = unbound, 1 = keyboard, 2 = joystick
-#[export_name = "_Z18binding_for_playeri"]
 pub unsafe extern "C" fn binding_for_player(player: i32) -> i32 {
     let mut tmp = [0u8; 40];
     sprintf(tmp.as_mut_ptr(), b"player%d\0".as_ptr(), player);
@@ -85,7 +84,6 @@ pub unsafe extern "C" fn binding_for_player(player: i32) -> i32 {
 }
 
 // config.c:33 -- the key index for "player<i>-<dir>" (symbol name, '_' read as ' ', lowercased), 0 if none
-#[export_name = "_Z15get_key_bindingPci"]
 pub unsafe extern "C" fn get_key_binding(dir: *mut u8, i: i32) -> i32 {
     let mut tmp = [0u8; 100];
     let mut kn = [0u8; 50];
@@ -126,7 +124,6 @@ pub unsafe extern "C" fn get_key_binding(dir: *mut u8, i: i32) -> i32 {
 }
 
 // config.c:53
-#[export_name = "_Z16get_key_bindingsv"]
 pub unsafe extern "C" fn get_key_bindings() {
     if !key_map.is_null() {
         jfree(key_map as *mut c_void);
@@ -170,7 +167,6 @@ unsafe fn is_pressed(key: i32) -> i32 {
 }
 
 // config.c:87
-#[export_name = "_Z12get_movementiRiS_S_S_S_S_"]
 pub unsafe extern "C" fn get_movement(
     player: i32,
     x: *mut i32,
@@ -226,7 +222,6 @@ pub unsafe extern "C" fn get_movement(
 }
 
 // config.c:121
-#[export_name = "_Z12key_bindingsiRiS_S_S_S_S_S_S_"]
 pub unsafe extern "C" fn key_bindings(
     player: i32,
     left: *mut i32,
@@ -252,7 +247,6 @@ pub unsafe extern "C" fn key_bindings(
 }
 
 // config.c:136 -- frees key_map but does not clear it (preserved)
-#[export_name = "_Z14config_cleanupv"]
 pub unsafe extern "C" fn config_cleanup() {
     if !key_map.is_null() {
         jfree(key_map as *mut c_void);

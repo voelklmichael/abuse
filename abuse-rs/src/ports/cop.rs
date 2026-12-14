@@ -430,7 +430,6 @@ pub unsafe extern "C" fn top_ai() -> P {
 // ---- firing (cop.c:191 .. 404) -------------------------------------------------------------------
 
 /// `int player_fire_weapon(game_object *o, int type, game_object *target, int angle, signed char *fire_off)`  // cop.c:191
-#[export_name = "_Z18player_fire_weaponP11game_objectiS0_iPa"]
 pub unsafe extern "C" fn player_fire_weapon(
     o: P,
     ty: i32,
@@ -1025,7 +1024,6 @@ pub unsafe extern "C" fn ladder_ai() -> P {
 }
 
 /// `void *player_draw(int just_fired_var, int num)`  // cop.c:712
-#[export_name = "_Z11player_drawii"]
 pub unsafe extern "C" fn player_draw(just_fired_var: i32, num: i32) -> P {
     let o = current_object;
     let jf = just_fired_var as usize;

@@ -109,7 +109,6 @@ pub unsafe extern "C" fn event_waiting(wm: *mut c_void) -> i32 {
 }
 
 // demo.c:51 int demo_manager::start_recording(char *filename)
-#[export_name = "_ZN12demo_manager15start_recordingEPc"]
 pub unsafe extern "C" fn demo_start_recording(this: *mut demo_manager, filename: *mut c_char) -> i32 {
     if current_level.is_null() {
         return 0;
@@ -187,7 +186,6 @@ pub unsafe extern "C" fn demo_do_inputs(this: *mut demo_manager) {
 }
 
 // demo.c:115 void demo_manager::reset_game()
-#[export_name = "_ZN12demo_manager10reset_gameEv"]
 pub unsafe extern "C" fn demo_reset_game(_this: *mut demo_manager) {
     if (dev & EDIT_MODE) != 0 {
         toggle_edit_mode();
@@ -210,7 +208,6 @@ pub unsafe extern "C" fn demo_reset_game(_this: *mut demo_manager) {
 }
 
 // demo.c:132 int demo_manager::start_playing(char *filename)
-#[export_name = "_ZN12demo_manager13start_playingEPc"]
 pub unsafe extern "C" fn demo_start_playing(this: *mut demo_manager, filename: *mut c_char) -> i32 {
     let mut sig = [0u8; 15];
     (*this).record_file = open_file(filename, c"rb".as_ptr());

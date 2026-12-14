@@ -67,7 +67,6 @@ pub static mut suffix: [u8; MAX_CODES + 1] = [0; MAX_CODES + 1];
 pub static mut prefix: [u16; MAX_CODES + 1] = [0; MAX_CODES + 1];
 
 /// `short init_exp(short size)`  // decoder.c:91
-#[export_name = "_Z8init_exps"]
 pub unsafe extern "C" fn init_exp(size: i16) -> i16 {
     curr_size = size.wrapping_add(1);
     top_slot = (1i32.wrapping_shl(curr_size as u32)) as i16;
@@ -81,7 +80,6 @@ pub unsafe extern "C" fn init_exp(size: i16) -> i16 {
 }
 
 /// `short int get_byte()`  // decoder.c:107
-#[export_name = "_Z8get_bytev"]
 pub unsafe extern "C" fn get_byte() -> i16 {
     let mut x: i16 = 0;
     if fread(addr_of_mut!(x) as *mut u8, 1, 1, ufp) != 1 {
@@ -115,7 +113,6 @@ unsafe fn refill(i: &mut i16) -> Option<i16> {
 }
 
 /// `short get_next_code()`  // decoder.c:115
-#[export_name = "_Z13get_next_codev"]
 pub unsafe extern "C" fn get_next_code() -> i16 {
     let mut i: i16 = 0;
     let mut ret: u32; // unsigned long
@@ -159,7 +156,6 @@ unsafe fn scan_line(im: *mut image, y: i16) -> *mut u8 {
 }
 
 /// `short decode_gif_data(image *im, FILE *fp)`  // decoder.c:207
-#[export_name = "_Z15decode_gif_dataP5imageP8_IO_FILE"]
 pub unsafe extern "C" fn decode_gif_data(im: *mut image, fp: *mut c_void) -> i16 {
     let mut sp: *mut u8;
     let mut bufptr: *mut u8;

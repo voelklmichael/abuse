@@ -96,7 +96,6 @@ unsafe fn item_type(c: *mut c_void) -> i32 {
 #[no_mangle] pub static mut compile_error: i32 = 0;
 
 /// `long c_state(char *name)`  // compiled.c:14
-#[export_name = "_Z7c_statePc"]
 pub unsafe extern "C" fn c_state(name: *mut i8) -> i32 {
     let sym = find_symbol(name);
     if !sym.is_null() {
@@ -118,7 +117,6 @@ unsafe fn cs(name: &[u8]) -> i32 {
 }
 
 /// `void compiled_init()`  // compiled.c:46
-#[export_name = "_Z13compiled_initv"]
 pub unsafe extern "C" fn compiled_init() {
     S_fall_start = cs(b"fall_start\0");
     S_falling = cs(b"falling\0");
@@ -210,7 +208,6 @@ pub unsafe extern "C" fn compiled_init() {
 }
 
 /// `void compiled_uninit()`  // compiled.c:127
-#[export_name = "_Z15compiled_uninitv"]
 pub unsafe extern "C" fn compiled_uninit() {
     if !bad_guy_array.is_null() {
         jfree(bad_guy_array as *mut c_void);

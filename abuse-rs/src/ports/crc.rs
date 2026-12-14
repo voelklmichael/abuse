@@ -13,7 +13,6 @@ extern "C" {
 }
 
 /// `unsigned short calc_crc(unsigned char *buf, long len)`
-#[export_name = "_Z8calc_crcPhl"]
 pub unsafe extern "C" fn calc_crc(mut buf: *const u8, mut len: i32) -> u16 {
     let (mut c1, mut c2) = (0u8, 0u8);
     while len != 0 {

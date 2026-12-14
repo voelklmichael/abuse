@@ -81,7 +81,6 @@ pub unsafe extern "C" fn console_put_string(this: *mut console, st: *mut c_char)
 }
 
 /// `void console::redraw()`  // console.c:12
-#[export_name = "_ZN7console6redrawEv"]
 pub unsafe extern "C" fn console_redraw(this: *mut console) {
     if !(*this).con_win.is_null() {
         abuse_console_jwin_clear((*this).con_win);
@@ -185,7 +184,6 @@ pub unsafe extern "C" fn abuse_console_init(
 }
 
 /// `void console::draw_cursor()`  // console.c:85
-#[export_name = "_ZN7console11draw_cursorEv"]
 pub unsafe extern "C" fn console_draw_cursor(this: *mut console) {
     if !(*this).con_win.is_null() {
         let fnt = (*this).fnt;
@@ -196,7 +194,6 @@ pub unsafe extern "C" fn console_draw_cursor(this: *mut console) {
 }
 
 /// `void console::draw_char(int x, int y, char ch)`  // console.c:93
-#[export_name = "_ZN7console9draw_charEiic"]
 pub unsafe extern "C" fn console_draw_char(this: *mut console, x: i32, y: i32, ch: i8) {
     if !(*this).con_win.is_null() {
         let fw = abuse_console_font_width((*this).fnt);
@@ -217,7 +214,6 @@ pub unsafe extern "C" fn console_draw_char(this: *mut console, x: i32, y: i32, c
 }
 
 /// `void console::do_cr()`  // console.c:103
-#[export_name = "_ZN7console5do_crEv"]
 pub unsafe extern "C" fn console_do_cr(this: *mut console) {
     let w = (*this).w;
     let h = (*this).h;
@@ -250,7 +246,6 @@ pub unsafe extern "C" fn console_do_cr(this: *mut console) {
 }
 
 /// `void console::put_char(char ch)`  // console.c:127
-#[export_name = "_ZN7console8put_charEc"]
 pub unsafe extern "C" fn console_put_char(this: *mut console, ch: i8) {
     match ch {
         JK_BACKSPACE => {
@@ -417,15 +412,12 @@ pub unsafe extern "C" fn abuse_console_screen_h(c: *mut console) -> i32 {
 
 // ---- console and shell_term constructors/destructors, shell_term's vtable and entry points (were in
 // shim/console.cc). console is not virtual; shell_term's vptr is at 0 and its console base at 4. ----
-#[export_name = "_ZN7consoleC2EP14window_managerP6JCFontiiPc"]
 pub(crate) unsafe extern "C" fn console_ctor_c2(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
     abuse_console_init(this, wm, font, width, height, name)
 }
-#[export_name = "_ZN7consoleC1EP14window_managerP6JCFontiiPc"]
 pub unsafe extern "C" fn console_ctor_c1(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
     abuse_console_init(this, wm, font, width, height, name)
 }
-#[export_name = "_ZN7consoleD2Ev"]
 pub unsafe extern "C" fn console_dtor_d2(this: *mut console) {
     abuse_console_dtor(this)
 }
@@ -454,7 +446,6 @@ unsafe extern "C" fn shell_prompt_slot(this: *mut c_void) {
 unsafe extern "C" fn shell_execute_slot(this: *mut c_void, st: *mut c_char) {
     abuse_shell_term_execute(this as *mut shell_term, st)
 }
-#[export_name = "_ZTV10shell_term"]
 pub static SHELL_TERM_VT: ShellTermVt = ShellTermVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -463,21 +454,17 @@ pub static SHELL_TERM_VT: ShellTermVt = ShellTermVt {
 };
 
 /// `shell_term::shell_term(WM, font, width, height, Name) : console(...)`: the console base at offset 4, then the vptr.
-#[export_name = "_ZN10shell_termC2EP14window_managerP6JCFontiiPc"]
 pub unsafe extern "C" fn shell_term_ctor_c2(this: *mut shell_term, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
     console_ctor_c2(&raw mut (*this).base, wm, font, width, height, name);
     (*this).vptr = SHELL_TERM_VT.vptr();
     abuse_shell_term_init(this)
 }
-#[export_name = "_ZN10shell_termC1EP14window_managerP6JCFontiiPc"]
 pub unsafe extern "C" fn shell_term_ctor_c1(this: *mut shell_term, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
     shell_term_ctor_c2(this, wm, font, width, height, name)
 }
-#[export_name = "_ZN10shell_term6promptEv"]
 pub unsafe extern "C" fn shell_term_prompt_x(this: *mut shell_term) {
     abuse_shell_term_prompt(this)
 }
-#[export_name = "_ZN10shell_term7executeEPc"]
 pub unsafe extern "C" fn shell_term_execute_x(this: *mut shell_term, st: *mut c_char) {
     abuse_shell_term_execute(this, st)
 }
