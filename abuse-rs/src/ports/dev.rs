@@ -149,9 +149,31 @@ use crate::ports::game::game_load_level;
 use crate::ports::jmalloc::operator_delete;
 use crate::ports::jmalloc::operator_new;
 use crate::ports::jmalloc::jfree;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::game::get_option;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::compile;
+use crate::ports::pcxread::write_PCX;
+use crate::ports::game::game_show_help;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::image::image_copy;
+use crate::ports::property::property_manager_get_num as property_get;
+use crate::ports::property::property_manager_set_num as property_set;
+use crate::ports::cache::crc_manager_clean_up;
+use crate::ports::jwindow::wm_new_window;
+use crate::ports::jwindow::wm_grab_focus;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::jwindow::wm_get_event;
+use crate::ports::console::shell_term_handle_event;
+use crate::ports::console::console_put_string;
+use crate::ports::pmenu::pmenu_handle_event;
+use crate::ports::image::image_rectangle;
+use crate::ports::input::button_ctor_c1_vis as button_ctor_img;
+use crate::ports::input::info_field_ctor_c1 as info_field_ctor;
 extern "C" {
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     static mut the_game: *mut game;
     static mut eh: *mut c_void;                 // window_manager *
     static mut screen: *mut c_void;             // image *
@@ -183,33 +205,10 @@ extern "C" {
     fn toupper(c: c_int) -> c_int;
     fn memset(p: *mut c_void, c: c_int, n: usize) -> *mut c_void;
     fn sscanf(s: *const c_char, fmt: *const c_char, ...) -> c_int;
-    #[link_name = "_Z10get_optionPc"] fn get_option(name: *const c_char) -> c_int;
-    #[link_name = "_Z16make_find_symbolPc"] fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"] fn lstring_value(sym: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z7compileRPc"] fn compile(s: *mut *mut c_char) -> *mut c_void;
-    #[link_name = "_Z9write_PCXP5imageP7palettePc"] fn write_PCX(im: *mut c_void, p: *mut c_void, name: *const c_char);
-    #[link_name = "_ZN4game9show_helpEPc"] fn game_show_help(this: *mut game, s: *const c_char);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"] fn cache_reg(this: *mut c_void, file: *const c_char, name: *const c_char, ty: i32, rm: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"] fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN5image4copyEv"] fn image_copy(this: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN7palette12find_closestEhhh"] fn palette_find_closest(this: *mut c_void, r: u8, g: u8, b: u8) -> u8;
-    #[link_name = "_ZN16property_manager3getEPcd"] fn property_get(this: *mut c_void, name: *const c_char, def: f64) -> f64;
-    #[link_name = "_ZN16property_manager3setEPcd"] fn property_set(this: *mut c_void, name: *const c_char, v: f64);
     #[link_name = "_ZN16property_manager4loadEPc"] fn property_load(this: *mut c_void, name: *const c_char) -> i32;
     #[link_name = "_ZN16property_manager4saveEPc"] fn property_save(this: *mut c_void, name: *const c_char) -> i32;
-    #[link_name = "_ZN11crc_manager8clean_upEv"] fn crc_manager_clean_up(this: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"] fn wm_new_window(this: *mut c_void, x: i32, y: i32, w: i32, h: i32, f: *mut c_void, title: *const c_char) -> *mut c_void;
-    #[link_name = "_ZN14window_manager10grab_focusEP7jwindow"] fn wm_grab_focus(this: *mut c_void, w: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"] fn wm_close_window(this: *mut c_void, w: *mut c_void);
-    #[link_name = "_ZN14window_manager12flush_screenEv"] fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN14window_manager9get_eventER5event"] fn wm_get_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN10shell_term12handle_eventER5eventP14window_manager"] fn shell_term_handle_event(this: *mut c_void, ev: *mut event, wm: *mut c_void) -> i32;
-    #[link_name = "_ZN7console10put_stringEPc"] fn console_put_string(this: *mut c_void, s: *mut c_char);
-    #[link_name = "_ZN5pmenu12handle_eventER5eventP5imageP14window_manager"] fn pmenu_handle_event(this: *mut c_void, ev: *mut event, im: *mut c_void, wm: *mut c_void) -> i32;
-    #[link_name = "_ZN5image9rectangleEssssh"] fn image_rectangle(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
     #[link_name = "_ZN5imageC1EssPhs"] fn image_new_ctor(p: *mut c_void, w: i16, h: i16, data: *mut u8, pal: i16) -> *mut c_void;
-    #[link_name = "_ZN6buttonC1EiiiP5imageP6ifield"] fn button_ctor_img(this: *mut c_void, x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void);
-    #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"] fn info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void);
 }
 
 /// Address of the cache object (cache.c `cash`); the only use here is as `this`.
@@ -245,13 +244,13 @@ unsafe fn abuse_dev_delete_prop(p: *mut c_void) {
 /// `new button(x, y, id, img, next)`.
 unsafe fn abuse_dev_new_button_img(x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void) -> *mut c_void {
     let p = operator_new(core::mem::size_of::<crate::types::button::button>() as u32);
-    button_ctor_img(p, x, y, id, img, next);
+    button_ctor_img((p) as _, x, y, id, (img) as _, (next) as _);
     p
 }
 /// `new info_field(x, y, id, text, next)`.
 unsafe fn abuse_dev_new_info(x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void) -> *mut c_void {
     let p = operator_new(core::mem::size_of::<crate::types::info_field::info_field>() as u32);
-    info_field_ctor(p, x, y, id, text, next);
+    info_field_ctor((p) as _, x, y, id, text, (next) as _);
     p
 }
 /// `delete im` on an image: the virtual deleting destructor (vtable slot 2).
@@ -275,9 +274,9 @@ unsafe fn need_refresh() {
 /// C `char *symbol_str(char *name)` (dev.c:30): the English string for a symbol, loading english.lsp if needed.
 #[export_name = "_Z10symbol_strPc"]
 pub unsafe extern "C" fn symbol_str_(name: *mut c_char) -> *mut c_char {
-    let mut sym = make_find_symbol(name);
-    if !symbol_value(sym).is_null() && item_type(symbol_value(sym)) == 6 {
-        return lstring_value(symbol_value(sym));
+    let mut sym = make_find_symbol((name) as _);
+    if !symbol_value((sym) as _).is_null() && item_type(symbol_value((sym) as _)) == 6 {
+        return (lstring_value(symbol_value((sym) as _))) as _;
     }
     // maybe english.lsp was not loaded yet, let's try to do that
     let sp = current_space;
@@ -286,24 +285,24 @@ pub unsafe extern "C" fn symbol_str_(name: *mut c_char) -> *mut c_char {
     let cs = prog.as_mut_ptr() as *mut c_char;
     strcpy(cs, cstr(b"(setq section 'game_section)\n\0") );
     let mut p = cs;
-    eval(compile(&mut p));
+    eval(compile(&mut p as *mut *mut i8 as _));
     strcpy(cs, cstr(b"(load \"lisp/english.lsp\")\n\0"));
     p = cs;
-    if eval(compile(&mut p)).is_null() {
+    if eval(compile(&mut p as *mut *mut i8 as _)).is_null() {
         printf(cstr(b"unable to open file '%s'\n\0"), addr_of_mut!(lsf) as *const c_char);
         exit(0);
     }
     current_space = sp;
 
     // check again to see if the symbol is there
-    sym = make_find_symbol(name);
-    if !symbol_value(sym).is_null() && item_type(symbol_value(sym)) == 6 {
-        return lstring_value(symbol_value(sym));
+    sym = make_find_symbol((name) as _);
+    if !symbol_value((sym) as _).is_null() && item_type(symbol_value((sym) as _)) == 6 {
+        return (lstring_value(symbol_value((sym) as _))) as _;
     }
     // check to see if there is a missing symbol definition
-    sym = make_find_symbol(cstr(b"missing_sym\0") as *mut c_char);
-    if !symbol_value(sym).is_null() && item_type(symbol_value(sym)) == 6 {
-        return lstring_value(symbol_value(sym));
+    sym = make_find_symbol((cstr(b"missing_sym\0") as *mut c_char) as _);
+    if !symbol_value((sym) as _).is_null() && item_type(symbol_value((sym) as _)) == 6 {
+        return (lstring_value(symbol_value((sym) as _))) as _;
     }
     // last resort, return english string
     cstr(b"Missing language symbol!\0") as *mut c_char
@@ -325,7 +324,7 @@ unsafe fn sym(s: &[u8]) -> *mut c_char {
 
 /// `cash.img(cash.reg(artf, name, SPEC_IMAGE, rm))` helpers (C++ inline wrappers, cache.hpp).
 unsafe fn cash_reg(name: &[u8]) -> i32 {
-    cache_reg(cash_ptr(), cstr(b"art/dev.spe\0"), name.as_ptr() as *const c_char, SPEC_IMAGE, 0)
+    cache_reg((cash_ptr()) as _, (cstr(b"art/dev.spe\0")) as _, (name.as_ptr() as *const c_char) as _, SPEC_IMAGE, 0)
 }
 
 /// `void load_dev_icons()` (dev.c:317)
@@ -346,9 +345,9 @@ pub unsafe extern "C" fn load_dev_icons() {
     dev_backward = cash_reg(b"backward\0");
     for i in 0..DEV_MODES {
         dev_mode_icon[i] = cache_reg(
-            cash_ptr(),
-            cstr(b"art/dev.spe\0"),
-            dev_mode_icon_names[i],
+            (cash_ptr()) as _,
+            (cstr(b"art/dev.spe\0")) as _,
+            (dev_mode_icon_names[i]) as _,
             SPEC_IMAGE,
             0,
         );
@@ -379,29 +378,29 @@ pub unsafe extern "C" fn single_render() {
 
 /// `int confirm_quit()` (dev.c:142): the modal "sure?" box shown before quitting from the menu.
 pub unsafe extern "C" fn confirm_quit() -> i32 {
-    let ok_image = image_copy(cache_img(cash_ptr(), cash_reg_id(b"dev_ok\0", b"art/frame.spe\0")));
-    let cancel_image = image_copy(cache_img(cash_ptr(), cash_reg_id(b"cancel\0", b"art/frame.spe\0")));
+    let ok_image = image_copy((cache_img((cash_ptr()) as _, cash_reg_id(b"dev_ok\0", b"art/frame.spe\0"))) as _);
+    let cancel_image = image_copy((cache_img((cash_ptr()) as _, cash_reg_id(b"cancel\0", b"art/frame.spe\0"))) as _);
 
     let wl = frame_left();
     let wt = frame_top();
     let quitw = wm_new_window(
-        eh,
+        (eh) as _,
         xres / 2 + 40,
         yres / 2,
         80,
         -1,
-        abuse_dev_new_button_img(wl + 10, wt + 20, ID_QUIT_OK, ok_image,
-            abuse_dev_new_button_img(wl + 38, wt + 20, ID_CANCEL, cancel_image,
-                abuse_dev_new_info(wl, wt, ID_NULL, sym(b"sure?\0"), null_mut()))),
+        (abuse_dev_new_button_img(wl + 10, wt + 20, ID_QUIT_OK, (ok_image) as _,
+            abuse_dev_new_button_img(wl + 38, wt + 20, ID_CANCEL, (cancel_image) as _,
+                abuse_dev_new_info(wl, wt, ID_NULL, sym(b"sure?\0"), null_mut())))) as _,
         sym(b"quit_title\0"),
     );
-    wm_grab_focus(eh, quitw);
+    wm_grab_focus((eh) as _, quitw);
     let mut fin = 0;
     let mut quit = 0;
     loop {
-        wm_flush_screen(eh);
+        wm_flush_screen((eh) as _);
         let mut ev: event = core::mem::zeroed();
-        wm_get_event(eh, &mut ev);
+        wm_get_event((eh) as _, &mut ev);
         if ev.ty == EV_MESSAGE && ev.message_id == ID_QUIT_OK {
             fin = 1;
             quit = 1;
@@ -420,19 +419,19 @@ pub unsafe extern "C" fn confirm_quit() -> i32 {
             break;
         }
     }
-    abuse_dev_delete_image(ok_image);
-    abuse_dev_delete_image(cancel_image);
+    abuse_dev_delete_image((ok_image) as _);
+    abuse_dev_delete_image((cancel_image) as _);
 
     memset((*the_game).keymap.as_mut_ptr() as *mut c_void, 0, (*the_game).keymap.len());
 
-    wm_close_window(eh, quitw);
-    wm_flush_screen(eh);
+    wm_close_window((eh) as _, quitw);
+    wm_flush_screen((eh) as _);
     quit
 }
 
 /// `cash.reg(file, name, SPEC_IMAGE, 1)` (dev.c confirm_quit)
 unsafe fn cash_reg_id(name: &[u8], file: &[u8]) -> i32 {
-    cache_reg(cash_ptr(), file.as_ptr() as *const c_char, name.as_ptr() as *const c_char, SPEC_IMAGE, 1)
+    cache_reg((cash_ptr()) as _, (file.as_ptr() as *const c_char) as _, (name.as_ptr() as *const c_char) as _, SPEC_IMAGE, 1)
 }
 
 /// `void dev_init(int argc, char **argv)` (dev.c:835)
@@ -479,10 +478,10 @@ pub unsafe extern "C" fn dev_init(argc: i32, argv: *mut *mut c_char) {
         i += 1;
     }
 
-    if get_option(cstr(b"-no_autolight\0")) != 0 {
+    if get_option((cstr(b"-no_autolight\0")) as _) != 0 {
         disable_autolight = 0;
     }
-    if (get_option(cstr(b"-size\0")) != 0 || get_option(cstr(b"-vmode\0")) != 0) && start_edit == 0 {
+    if (get_option((cstr(b"-size\0")) as _) != 0 || get_option((cstr(b"-vmode\0")) as _) != 0) && start_edit == 0 {
         printf(cstr(b"%s\n\0"), sym(b"no_hirez\0"));
         exit(0);
     }
@@ -497,7 +496,7 @@ pub unsafe extern "C" fn dev_init(argc: i32, argv: *mut *mut c_char) {
 
 /// property_manager::getd (property.hpp: `(int)get(name,def)`)
 unsafe fn getd(name: &[u8], def: i32) -> i32 {
-    property_get(prop, name.as_ptr() as *const c_char, def as f64) as i32
+    property_get((prop) as _, (name.as_ptr() as *const c_char) as _, def as f64) as i32
 }
 
 /// `void dev_cleanup()` (dev.c:3433)
@@ -510,7 +509,7 @@ pub unsafe extern "C" fn dev_cleanup() {
         jfree(listable_objs as *mut c_void);
         listable_objs = null_mut();
     }
-    crc_manager_clean_up(addr_of_mut!(crc_man) as *mut c_void);
+    crc_manager_clean_up((addr_of_mut!(crc_man) as *mut c_void) as _);
 }
 
 extern "C" {
@@ -566,7 +565,7 @@ pub unsafe extern "C" fn abuse_dev_controll_ctor(this: *mut dev_controll) {
     }
     (*d).yellow = palette_find_closest(pal, 255, 255, 0) as i32;
     dev_console = abuse_dev_new_term(50, 18, d);
-    if get_option(cstr(b"-nolight\0")) != 0 {
+    if get_option((cstr(b"-nolight\0")) as _) != 0 {
         dev ^= DRAW_LIGHTS;
     }
 }
@@ -581,7 +580,7 @@ pub unsafe extern "C" fn abuse_dev_controll_dtor(this: *mut dev_controll) {
 #[no_mangle]
 pub unsafe extern "C" fn abuse_dev_term_execute(con: *mut c_void, dv: *mut dev_controll, st: *mut c_char) {
     if strcmp(st, cstr(b"?\0")) == 0 {
-        console_put_string(con, cstr(b"unchop x y, size x y,\nload, esave, name\n\0") as *mut c_char);
+        console_put_string((con) as _, cstr(b"unchop x y, size x y,\nload, esave, name\n\0") as *mut c_char);
     } else {
         let mut ev: event = core::mem::zeroed();
         dev_do_command(dv, st, &mut ev);
@@ -600,7 +599,7 @@ unsafe fn dev_do_command(_this: *mut dev_controll, command: *mut c_char, _ev: *m
     if *command == b'(' as c_char {
         // is this a lisp command?
         let mut c = command;
-        eval(compile(&mut c));
+        eval(compile(&mut c as *mut *mut i8 as _));
         return;
     }
     // first word (sscanf "%s": leading blanks skipped)
@@ -708,7 +707,7 @@ pub unsafe extern "C" fn dev_handle_event(this: *mut dev_controll, ev: *mut even
         last_link_y = dlasty;
         need_refresh();
     }
-    if !dev_menu.is_null() && pmenu_handle_event(dev_menu, ev, screen, eh) != 0 {
+    if !dev_menu.is_null() && pmenu_handle_event((dev_menu) as _, ev, (screen) as _, (eh) as _) != 0 {
         return;
     }
     if current_level.is_null() {
@@ -719,17 +718,17 @@ pub unsafe extern "C" fn dev_handle_event(this: *mut dev_controll, ev: *mut even
         dlastx = last_demo_mx;
         dlasty = last_demo_my;
     }
-    if !dev_console.is_null() && shell_term_handle_event(dev_console, ev, eh) != 0 {
+    if !dev_console.is_null() && shell_term_handle_event(dev_console as _, ev as _, eh) != 0 {
         return;
     }
 
     if (*ev).ty == EV_KEY && (*ev).key == JK_F2 {
-        write_PCX(screen, pal, cstr(b"scrnshot.pcx\0"));
+        write_PCX((screen) as _, (pal) as _, (cstr(b"scrnshot.pcx\0")) as _);
     } else if (*ev).ty == EV_KEY && (*ev).key == JK_F3 {
         let mut name = [0 as c_char; 100];
         sprintf(name.as_mut_ptr(), cstr(b"shot%04d.pcx\0"), screen_shot_on);
         screen_shot_on += 1;
-        write_PCX(screen, pal, name.as_ptr());
+        write_PCX((screen) as _, (pal) as _, (name.as_ptr()) as _);
     } else if (*ev).ty == EV_KEY && (*ev).key == JK_F5 {
         if sshot_fcount != -1 {
             sshot_fcount = -1;
@@ -879,7 +878,7 @@ unsafe fn scan_line_of(im: *mut image, y: i32) -> *mut u8 {
 #[inline(always)]
 unsafe fn image_descriptor_add_dirty_img(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
     if !(*im).special.is_null() {
-        image_descriptor_add_dirty((*im).special as *mut c_void, x1, y1, x2, y2);
+        image_descriptor_add_dirty(((*im).special as *mut c_void) as _, x1, y1, x2, y2);
     }
 }
 

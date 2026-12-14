@@ -33,13 +33,10 @@ use crate::ports::image::image_rectangle;
 use crate::ports::dev::scale_put;
 use crate::ports::dev::scale_put_trans;
 use crate::ports::timage::trans_image_put_image as trans_put_image;
+use crate::ports::chars::character_type_get_sequence as devsel_character_get_sequence;
+use crate::ports::cache::cache_list_backt as cache_backt;
+use crate::ports::cache::cache_list_foret as cache_foret;
 extern "C" {
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn devsel_character_get_sequence(this: *mut c_void, s: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list5backtEi"]
-    fn cache_backt(this: *mut c_void, id: i32) -> *mut backtile;
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_foret(this: *mut c_void, id: i32) -> *mut foretile;
     static mut foretiles: *mut i32;
     static mut backtiles: *mut i32;
     static mut nforetiles: i32;
@@ -61,11 +58,11 @@ unsafe fn cash_addr() -> *mut c_void {
 pub unsafe extern "C" fn tile_picker_picw(this: *mut tile_picker) -> i32 {
     match (*this).kind {
         SPEC_FORETILE => {
-            let ft = cache_foret(cash_addr(), *foretiles);
+            let ft = cache_foret((cash_addr()) as _, *foretiles) as *mut foretile;
             ((*(*ft).im).w as i32) / (*this).scale
         }
         SPEC_BACKTILE => {
-            let bt = cache_backt(cash_addr(), *backtiles);
+            let bt = cache_backt((cash_addr()) as _, *backtiles) as *mut backtile;
             ((*(*bt).im).w as i32) / (*this).scale
         }
         _ => 30 / (*this).scale,
@@ -76,11 +73,11 @@ pub unsafe extern "C" fn tile_picker_picw(this: *mut tile_picker) -> i32 {
 pub unsafe extern "C" fn tile_picker_pich(this: *mut tile_picker) -> i32 {
     match (*this).kind {
         SPEC_FORETILE => {
-            let ft = cache_foret(cash_addr(), *foretiles);
+            let ft = cache_foret((cash_addr()) as _, *foretiles) as *mut foretile;
             ((*(*ft).im).h as i32) / (*this).scale
         }
         SPEC_BACKTILE => {
-            let bt = cache_backt(cash_addr(), *backtiles);
+            let bt = cache_backt((cash_addr()) as _, *backtiles) as *mut backtile;
             ((*(*bt).im).h as i32) / (*this).scale
         }
         _ => 40 / (*this).scale,
@@ -326,7 +323,7 @@ extern "C" {
 /// `figures[i]->get_sequence(stopped)->get_figure(0)->forward`.
 unsafe fn abuse_devsel_char_forward(i: i32) -> *mut trans_image {
     let ct = *crate::ports::chars::figures.offset(i as isize);
-    let seq = devsel_character_get_sequence(ct as *mut c_void, 2) as *mut crate::types::sequence::sequence;
+    let seq = devsel_character_get_sequence((ct as *mut c_void) as _, 2) as *mut crate::types::sequence::sequence;
     let fig = crate::ports::morpher::get_figure(seq, 0);
     (*fig).forward
 }

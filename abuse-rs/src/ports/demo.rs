@@ -42,26 +42,17 @@ use crate::ports::dev::toggle_edit_mode;
 use crate::ports::view::view_get_input;
 use crate::ports::view::view_local_player;
 use crate::ports::view::view_reset_player;
+use crate::ports::level::level_dtor_d1 as demo_level_dtor_d1;
+use crate::ports::level::level_set_tick_counter;
+use crate::ports::specs::bfile_write;
+use crate::ports::jwindow::wm_get_event as window_manager_get_event;
+use crate::ports::game::game_game_to_mouse as game_to_mouse;
+use crate::ports::game::game_show_help;
+use crate::ports::game::game_set_state;
+use crate::ports::game::game_load_level;
+use crate::ports::specs::open_file;
+use crate::ports::event::event_handler_event_waiting as ev_waiting;
 extern "C" {
-    #[link_name = "_ZN5levelD1Ev"]
-    fn demo_level_dtor_d1(this: *mut c_void);
-    #[link_name = "_ZN5level16set_tick_counterEm"]
-    fn level_set_tick_counter(this: *mut c_void, x: u32);
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut crate::types::bfile::bFILE, buf: *const c_void, count: u32) -> i32;
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_manager_get_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(this: *mut c_void, st: *const c_char);
-    #[link_name = "_ZN4game9set_stateEi"]
-    fn game_set_state(this: *mut c_void, state: i32);
-    #[link_name = "_ZN4game10load_levelEPc"]
-    fn game_load_level(this: *mut c_void, name: *mut c_char);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const c_char, mode: *const c_char) -> *mut crate::types::bfile::bFILE;
-    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     static mut current_level: *mut c_void;     // level*
     static mut player_list: *mut view;
     static mut the_game: *mut c_void;          // game*
@@ -87,13 +78,13 @@ extern "C" {
 // demo.c:19 void get_event(event &ev, window_manager *wm)
 #[export_name = "_Z9get_eventR5eventP14window_manager"]
 pub unsafe extern "C" fn get_event(ev: *mut event, wm: *mut c_void) {
-    window_manager_get_event(wm, ev);
+    window_manager_get_event((wm) as _, ev);
     if (*ev).ty == EV_KEY {
         if (*addr_of_mut!(demo_man)).state == PLAYING {
             demo_set_state(addr_of_mut!(demo_man), NORMAL, null_mut());
         } else if (*ev).key == JK_ENTER && (*addr_of_mut!(demo_man)).state == RECORDING {
             demo_set_state(addr_of_mut!(demo_man), NORMAL, null_mut());
-            game_show_help(the_game, c"Finished recording".as_ptr());
+            game_show_help((the_game) as _, (c"Finished recording".as_ptr()) as _);
         }
     }
     last_demo_mx = (*ev).mouse_move_x;
@@ -113,7 +104,7 @@ pub unsafe extern "C" fn demo_start_recording(this: *mut demo_manager, filename:
     if current_level.is_null() {
         return 0;
     }
-    (*this).record_file = open_file(filename, c"wb".as_ptr());
+    (*this).record_file = open_file(filename, (c"wb".as_ptr()) as _);
     if abuse_demo_bfile_open_failure((*this).record_file) != 0 {
         abuse_demo_bfile_delete((*this).record_file);
         return 0;
@@ -124,10 +115,10 @@ pub unsafe extern "C" fn demo_start_recording(this: *mut demo_manager, filename:
     __strcpy_chk(name, abuse_demo_level_name(current_level), 100);
     let rf = (*this).record_file;
 
-    game_load_level(the_game, name);
-    bfile_write(rf, c"DEMO,VERSION:2".as_ptr() as *const c_void, 14);
+    game_load_level((the_game) as _, name);
+    bfile_write(rf, (c"DEMO,VERSION:2".as_ptr() as *const c_void) as _, 14);
     bfile_write_byte(rf, (strlen(name) + 1) as u8);
-    bfile_write(rf, name as *const c_void, (strlen(name) + 1) as u32);
+    bfile_write(rf, (name as *const c_void) as _, (strlen(name) + 1) as u32);
 
     if symbol_value(l_difficulty) != l_undefined {
         if symbol_value(l_difficulty) == l_easy {
@@ -175,7 +166,7 @@ pub unsafe extern "C" fn demo_do_inputs(this: *mut demo_manager) {
             let mut mx: i32 = 0;
             let mut my: i32 = 0;
             let pl = player_list;
-            game_to_mouse(the_game, (*pl).pointer_x, (*pl).pointer_y, pl, &mut mx, &mut my);
+            game_to_mouse((the_game) as _, (*pl).pointer_x, (*pl).pointer_y, pl, &mut mx, &mut my);
             let small = !small_render.is_null();
             abuse_demo_set_mouse_position(if small { mx.wrapping_mul(2) } else { mx }, if small { my.wrapping_mul(2) } else { my });
         } else {
@@ -190,7 +181,7 @@ pub unsafe extern "C" fn demo_reset_game(_this: *mut demo_manager) {
     if (dev & EDIT_MODE) != 0 {
         toggle_edit_mode();
     }
-    game_set_state(the_game, RUN_STATE);
+    game_set_state((the_game) as _, RUN_STATE);
     rand_on = 0;
 
     let mut v = player_list;
@@ -204,13 +195,13 @@ pub unsafe extern "C" fn demo_reset_game(_this: *mut demo_manager) {
     last_demo_mx = 0;
     last_demo_my = 0;
     last_demo_mbut = 0;
-    level_set_tick_counter(current_level, 0);
+    level_set_tick_counter((current_level) as _, 0);
 }
 
 // demo.c:132 int demo_manager::start_playing(char *filename)
 pub unsafe extern "C" fn demo_start_playing(this: *mut demo_manager, filename: *mut c_char) -> i32 {
     let mut sig = [0u8; 15];
-    (*this).record_file = open_file(filename, c"rb".as_ptr());
+    (*this).record_file = open_file(filename, (c"rb".as_ptr()) as _);
     if abuse_demo_bfile_open_failure((*this).record_file) != 0 {
         abuse_demo_bfile_delete((*this).record_file);
         return 0;
@@ -239,7 +230,7 @@ pub unsafe extern "C" fn demo_start_playing(this: *mut demo_manager, filename: *
         c = c.add(1);
     }
 
-    let probe = open_file(tname.as_ptr(), c"rb".as_ptr()); // see if the level still exsist?
+    let probe = open_file((tname.as_ptr()) as _, (c"rb".as_ptr()) as _); // see if the level still exsist?
     if abuse_demo_bfile_open_failure(probe) != 0 {
         abuse_demo_bfile_delete(rf);
         abuse_demo_bfile_delete(probe);
@@ -247,7 +238,7 @@ pub unsafe extern "C" fn demo_start_playing(this: *mut demo_manager, filename: *
     }
     abuse_demo_bfile_delete(probe);
 
-    game_load_level(the_game, tname.as_mut_ptr());
+    game_load_level((the_game) as _, tname.as_mut_ptr());
     (*this).initial_difficulty = l_difficulty;
 
     match diff {
@@ -285,7 +276,7 @@ pub unsafe extern "C" fn demo_set_state(this: *mut demo_manager, new_state: i32,
         PLAYING => {
             abuse_demo_bfile_delete((*this).record_file);
             l_difficulty = (*this).initial_difficulty;
-            game_set_state(the_game, MENU_STATE);
+            game_set_state((the_game) as _, MENU_STATE);
             abuse_demo_push_null_event();
 
             let mut v = player_list;
@@ -322,7 +313,7 @@ pub unsafe extern "C" fn demo_save_packet(this: *mut demo_manager, packet: *mut 
     if (*this).state == RECORDING {
         let mut ps: u16 = packet_size as u16; // lstl(): identity on a little-endian host
         let rf = (*this).record_file;
-        if bfile_write(rf, addr_of_mut!(ps) as *const c_void, 2) != 2
+        if bfile_write(rf, (addr_of_mut!(ps) as *const c_void) as _, 2) != 2
             || bfile_write(rf, packet, packet_size as u32) != packet_size
         {
             demo_set_state(this, NORMAL, null_mut());
@@ -363,7 +354,7 @@ pub unsafe extern "C" fn abuse_demo_focus_set_aistate0(v: *mut view) { (*((*v).f
 pub unsafe extern "C" fn abuse_demo_set_mouse_position(x: i32, y: i32) { let ev = (*crate::ports::game::eh).eh as *mut crate::types::event_handler::event_handler; if !(*ev).mouse.is_null() { crate::ports::mouse::jcmouse_set_position((*ev).mouse, x, y); } }
 
 #[no_mangle]
-pub unsafe extern "C" fn abuse_demo_wm_event_waiting(wm: *mut c_void) -> i32 { ev_waiting((*(wm as *mut crate::types::window_manager::window_manager)).eh) }
+pub unsafe extern "C" fn abuse_demo_wm_event_waiting(wm: *mut c_void) -> i32 { ev_waiting(((*(wm as *mut crate::types::window_manager::window_manager)).eh) as _) }
 
 // ---- formerly shim/common/tramp_demo.cc. The net_packet members (netface.hpp) are written here: data[0..2] is the
 // little-endian packet size (lstl is the identity on this build), data[5..] the payload.
@@ -403,7 +394,7 @@ unsafe fn abuse_demo_level_name(lev: *mut c_void) -> *const c_char {
 extern "C" {
 }
 unsafe fn abuse_demo_level_delete(lev: *mut c_void) {
-    if !lev.is_null() { demo_level_dtor_d1(lev); crate::ports::jmalloc::operator_delete(lev) }
+    if !lev.is_null() { demo_level_dtor_d1((lev) as _); crate::ports::jmalloc::operator_delete(lev) }
 }
 unsafe fn abuse_demo_pk_reset() {
     demo_pk_set_size(demo_pk(), 0);

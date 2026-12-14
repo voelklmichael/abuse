@@ -9,19 +9,13 @@ use crate::ports::image::make_block;
 use crate::ports::palette::palette_darkest;
 use crate::ports::palette::palette_find_closest;
 use crate::ports::palette::palette_get;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_read;
+use crate::ports::image::image_descriptor_add_dirty;
 extern "C" {
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut c_void, x: u16);
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut c_void) -> u16;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut c_void, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     static current_background: u8;
 }
 
@@ -198,11 +192,11 @@ pub unsafe extern "C" fn color_filter_c2_pal(this: *mut color_filter, pal: *mut 
 
 // filter.c:175 (spec_entry: name@0, size@4, offset@8)
 unsafe fn color_filter_ctor_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
-    bfile_seek(fp, *(e as *mut u32).add(2) as i32, 0);
-    bfile_read_short(fp);
+    bfile_seek((fp) as _, *(e as *mut u32).add(2) as i32, 0);
+    bfile_read_short((fp) as _);
     let colors = 32;
     (*this).color_table = jmalloc(colors * colors * colors, b"color_filter : loaded\0".as_ptr()) as *mut u8;
-    bfile_read(fp, (*this).color_table as *mut c_void, (colors * colors * colors) as u32);
+    bfile_read((fp) as _, (*this).color_table as *mut c_void, (colors * colors * colors) as u32);
 }
 #[export_name = "_ZN12color_filterC1EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn color_filter_c1_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
@@ -221,8 +215,8 @@ pub unsafe extern "C" fn color_filter_size(_this: *mut color_filter) -> i32 {
 // filter.c:190
 pub unsafe extern "C" fn color_filter_write(this: *mut color_filter, fp: *mut c_void) -> i32 {
     let colors = 32;
-    bfile_write_short(fp, colors as u16);
-    (bfile_write(fp, (*this).color_table as *mut c_void, (colors * colors * colors) as u32) == colors * colors * colors) as i32
+    bfile_write_short((fp) as _, colors as u16);
+    (bfile_write((fp) as _, (*this).color_table as *mut c_void, (colors * colors * colors) as u32) == colors * colors * colors) as i32
 }
 
 // filter.c:198
@@ -262,7 +256,7 @@ pub unsafe extern "C" fn filter_put_image(this: *mut filter, screen: *mut image,
     let yl = y2 as i32 - y1 as i32 + 1;
 
     if !(*screen).special.is_null() {
-        image_descriptor_add_dirty((*screen).special as *mut c_void, x as i32, y as i32, x as i32 + xl - 1, y as i32 + yl - 1);
+        image_descriptor_add_dirty(((*screen).special as *mut c_void) as _, x as i32, y as i32, x as i32 + xl - 1, y as i32 + yl - 1);
     }
 
     let mut pg1 = scan_line(screen, y);

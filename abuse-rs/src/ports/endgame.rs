@@ -68,31 +68,22 @@ use crate::ports::timage::trans_image_put_image as trans_put_image;
 use crate::ports::lisp::lstring_value;
 use crate::ports::lisp::lnumber_value;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::director::text_draw;
+use crate::ports::level::level_dtor_d1 as level_dtor;
+use crate::ports::game::game_set_state;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::sound::sound_effect_play as sound_play;
+use crate::ports::cache::cache_list_sfx as cache_sfx;
+use crate::ports::cache::cache_list_fig as cache_fig;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::event::event_handler_event_waiting as ev_waiting;
+use crate::ports::event::event_handler_get_event as ev_get_event;
+use crate::ports::event::event_handler_flush_screen as ev_flush;
 extern "C" {
-    #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
-    fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut u8, font: *mut c_void, cmap: *mut u8, color: i8) -> i32;
-    #[link_name = "_ZN5levelD1Ev"]
-    fn level_dtor(this: *mut c_void);
-    #[link_name = "_ZN4game9set_stateEi"]
-    fn game_set_state(this: *mut c_void, state: i32);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, scr: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
     #[link_name = "_ZN7palette12find_closestEhhh"]
     fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> u8;
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;     #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
-    #[link_name = "_ZN13event_handler9get_eventER5event"] fn ev_get_event(this: *mut c_void, ev: *mut c_void);
-    #[link_name = "_ZN13event_handler12flush_screenEv"] fn ev_flush(this: *mut c_void);
     static mut cash: u8; // cache_list cash: only its address is used
     static mut c_normal: i32;
     static mut color_table: *mut color_filter;
@@ -130,25 +121,25 @@ unsafe fn cash_ptr() -> *mut c_void {
 // cash.img(id)
 #[inline]
 unsafe fn img(id: i32) -> *mut image {
-    cache_img(cash_ptr(), id)
+    (cache_img((cash_ptr()) as _, id)) as _
 }
 
 // cash.fig(id)
 #[inline]
 unsafe fn fig(id: i32) -> *mut figure {
-    cache_fig(cash_ptr(), id)
+    (cache_fig((cash_ptr()) as _, id)) as _
 }
 
 // cash.sfx(id)->play(volume)  (sound.hpp: play(int volume=127, int pitch=128, int panpot=128))
 #[inline]
 unsafe fn play(id: i32, volume: i32) {
-    sound_play(cache_sfx(cash_ptr(), id), volume, 128, 128);
+    sound_play((cache_sfx((cash_ptr()) as _, id)) as _, volume, 128, 128);
 }
 
 // cash.reg(file, name, typ, 1); name is a NUL-terminated literal or a sprintf buffer
 #[inline]
 unsafe fn reg(file: &[u8], name: *mut u8, typ: i32) -> i32 {
-    cache_reg(cash_ptr(), file.as_ptr() as *mut u8, name, typ, 1)
+    cache_reg((cash_ptr()) as _, (file.as_ptr() as *mut u8) as _, (name) as _, typ, 1)
 }
 
 // image::width()/height() are short; the expressions in endgame.c widen them to int
@@ -370,9 +361,9 @@ pub unsafe extern "C" fn show_end2() {
     let mask = reg(b"art/endgame.spe\0", b"mask\0".as_ptr() as *mut u8, SPEC_IMAGE);
     let ship = reg(b"art/endgame.spe\0", b"ship\0".as_ptr() as *mut u8, SPEC_IMAGE);
 
-    let explo_snd = lnumber_value(symbol_value(make_find_symbol(b"P_EXPLODE_SND\0".as_ptr() as *mut u8)));
-    let space_snd = lnumber_value(symbol_value(make_find_symbol(b"SPACE_SND\0".as_ptr() as *mut u8)));
-    let zip_snd = lnumber_value(symbol_value(make_find_symbol(b"SHIP_ZIP_SND\0".as_ptr() as *mut u8)));
+    let explo_snd = lnumber_value(symbol_value((make_find_symbol(b"P_EXPLODE_SND\0".as_ptr() as *mut u8)) as _));
+    let space_snd = lnumber_value(symbol_value((make_find_symbol(b"SPACE_SND\0".as_ptr() as *mut u8)) as _));
+    let zip_snd = lnumber_value(symbol_value((make_find_symbol(b"SHIP_ZIP_SND\0".as_ptr() as *mut u8)) as _));
 
     let p = make_mask_lines(img(mask), width(img(planet)));
 
@@ -615,7 +606,7 @@ pub unsafe extern "C" fn show_end2() {
     let mut cmap = [0u8; 32];
     gray_cmap(&mut cmap);
 
-    let end_plot = symbol_value(make_find_symbol(b"plot_end\0".as_ptr() as *mut u8));
+    let end_plot = symbol_value((make_find_symbol(b"plot_end\0".as_ptr() as *mut u8)) as _);
 
     let mut start = MaybeUninit::<time_marker>::uninit();
     time_marker_ctor(start.as_mut_ptr());
@@ -637,8 +628,8 @@ pub unsafe extern "C" fn show_end2() {
             dy,
             dx + 319 - 10,
             dy + 199,
-            lstring_value(end_plot),
-            abuse_endgame_eh_font(),
+            (lstring_value(end_plot)) as _,
+            (abuse_endgame_eh_font()) as _,
             cmap.as_mut_ptr(),
             abuse_endgame_eh_bright_color() as i8,
         );
@@ -660,7 +651,7 @@ pub unsafe extern "C" fn show_end2() {
 
     // delete current_level; current_level=NULL;
     if !current_level.is_null() {
-        level_dtor(current_level);
+        level_dtor((current_level) as _);
         operator_delete(current_level);
     }
     current_level = null_mut();
@@ -669,7 +660,7 @@ pub unsafe extern "C" fn show_end2() {
     image_clear(screen, -1);
 
     abuse_endgame_eh_set_mouse_shape(image_copy(img(c_normal)), 1, 1);
-    game_set_state(the_game, MENU_STATE);
+    game_set_state((the_game) as _, MENU_STATE);
 
     image_dtor(blank.as_mut_ptr());
 }
@@ -685,21 +676,21 @@ pub unsafe extern "C" fn share_end() {
 
     let im = img(reg(b"art/endgame.spe\0", b"tbc\0".as_ptr() as *mut u8, SPEC_IMAGE));
 
-    let mut to_be = symbol_value(make_find_symbol(b"to_be_continued\0".as_ptr() as *mut u8));
+    let mut to_be = symbol_value((make_find_symbol(b"to_be_continued\0".as_ptr() as *mut u8)) as _);
     abuse_endgame_pref_push(addr_of_mut!(to_be)); // p_ref r1(to_be);
 
-    let mut mid_plot = symbol_value(make_find_symbol(b"plot_middle\0".as_ptr() as *mut u8));
+    let mut mid_plot = symbol_value((make_find_symbol(b"plot_middle\0".as_ptr() as *mut u8)) as _);
     abuse_endgame_pref_push(addr_of_mut!(mid_plot)); // p_ref r2(mid_plot);
 
     let dx = ((xres + 1) / 2).wrapping_sub((width(im) / 2) as u32) as i32;
     let dy = ((yres + 1) / 2).wrapping_sub((height(im) / 2) as u32) as i32;
     image_put_image(im, screen, dx as i16, dy as i16, 0);
     font_put_string(
-        console_font,
+        (console_font) as _,
         screen,
         (xres / 2).wrapping_add(35) as i32,
         (yres / 2).wrapping_add(100).wrapping_sub(abuse_endgame_font_height(console_font) as u32).wrapping_sub(2) as i32,
-        lstring_value(to_be),
+        (lstring_value(to_be)) as _,
         -1,
     );
     fade_in(null_mut(), 32);
@@ -715,11 +706,11 @@ pub unsafe extern "C" fn share_end() {
     while i < 320 && ev.ty != EV_KEY {
         image_put_image(im, screen, dx as i16, dy as i16, 0);
         font_put_string(
-            console_font,
+            (console_font) as _,
             screen,
             (xres / 2).wrapping_add(35) as i32,
             (yres / 2).wrapping_add(100).wrapping_sub(abuse_endgame_font_height(console_font) as u32).wrapping_sub(2) as i32,
-            lstring_value(to_be),
+            (lstring_value(to_be)) as _,
             -1,
         );
 
@@ -729,8 +720,8 @@ pub unsafe extern "C" fn share_end() {
             dy,
             dx + 319 - 10,
             dy + 199,
-            lstring_value(mid_plot),
-            abuse_endgame_eh_font(),
+            (lstring_value(mid_plot)) as _,
+            (abuse_endgame_eh_font()) as _,
             cmap.as_mut_ptr(),
             abuse_endgame_eh_bright_color() as i8,
         );
@@ -777,7 +768,7 @@ pub unsafe extern "C" fn show_end() {
     let dx = ((xres + 1) / 2).wrapping_sub(320 / 2) as i32;
     let dy = ((yres + 1) / 2).wrapping_sub(200 / 2) as i32;
 
-    let mut end_plot = symbol_value(make_find_symbol(b"plot_end\0".as_ptr() as *mut u8));
+    let mut end_plot = symbol_value((make_find_symbol(b"plot_end\0".as_ptr() as *mut u8)) as _);
     abuse_endgame_pref_push(addr_of_mut!(end_plot)); // p_ref r2(end_plot);
 
     fade_in(im, 32);
@@ -799,8 +790,8 @@ pub unsafe extern "C" fn show_end() {
             dy,
             dx + 319 - 10,
             dy + 199,
-            lstring_value(end_plot),
-            abuse_endgame_eh_font(),
+            (lstring_value(end_plot)) as _,
+            (abuse_endgame_eh_font()) as _,
             cmap.as_mut_ptr(),
             abuse_endgame_eh_bright_color() as i8,
         );
@@ -824,7 +815,7 @@ pub unsafe extern "C" fn show_end() {
 
     // delete current_level; current_level=NULL;
     if !current_level.is_null() {
-        level_dtor(current_level);
+        level_dtor((current_level) as _);
         operator_delete(current_level);
     }
     current_level = null_mut();
@@ -835,7 +826,7 @@ pub unsafe extern "C" fn show_end() {
     show_sell(1);
 
     abuse_endgame_eh_set_mouse_shape(image_copy(img(c_normal)), 1, 1);
-    game_set_state(the_game, MENU_STATE);
+    game_set_state((the_game) as _, MENU_STATE);
 
     abuse_endgame_pref_pop(); // ~p_ref() for r2
     image_dtor(blank.as_mut_ptr());
@@ -846,16 +837,16 @@ pub unsafe extern "C" fn show_end() {
 pub unsafe extern "C" fn abuse_endgame_eh_bright_color() -> i32 { (*crate::ports::game::eh).hi }
 
 #[no_mangle]
-pub unsafe extern "C" fn abuse_endgame_eh_event_waiting() -> i32 { ev_waiting((*crate::ports::game::eh).eh) }
+pub unsafe extern "C" fn abuse_endgame_eh_event_waiting() -> i32 { ev_waiting(((*crate::ports::game::eh).eh) as _) }
 
 #[no_mangle]
-pub unsafe extern "C" fn abuse_endgame_eh_flush_screen() { ev_flush((*crate::ports::game::eh).eh) }
+pub unsafe extern "C" fn abuse_endgame_eh_flush_screen() { ev_flush(((*crate::ports::game::eh).eh) as _) }
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_endgame_eh_font() -> *mut c_void { (*crate::ports::game::eh).fnt as *mut c_void }
 
 #[no_mangle]
-pub unsafe extern "C" fn abuse_endgame_eh_get_event(ev: *mut event) { ev_get_event((*crate::ports::game::eh).eh, ev as *mut c_void) }
+pub unsafe extern "C" fn abuse_endgame_eh_get_event(ev: *mut event) { ev_get_event(((*crate::ports::game::eh).eh) as _, (ev as *mut c_void) as _) }
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_endgame_eh_set_mouse_shape(im: *mut image, centerx: i32, centery: i32) { let ev = (*crate::ports::game::eh).eh as *mut crate::types::event_handler::event_handler; crate::ports::mouse::jcmouse_set_shape((*ev).mouse, im, -centerx, -centery) }

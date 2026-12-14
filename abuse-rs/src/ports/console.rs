@@ -26,21 +26,14 @@ use crate::ports::jwindow::frame_left;
 use crate::ports::jwindow::frame_right;
 use crate::ports::jwindow::frame_top;
 use crate::ports::jwindow::frame_bottom;
+use crate::ports::image::image_set_clip;
+use crate::ports::image::image_bar;
+use crate::ports::fonts::jcfont_put_char;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_new_window;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
-    fn jcfont_put_char(this: *mut c_void, screen: *mut c_void, x: i32, y: i32, ch: i8, color: i32);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(wm: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(wm: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(wm: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     static mut xres: u32; // unsigned xres, yres (video.hpp)
     static mut yres: u32;
     static mut eh: *mut c_void; // window_manager *eh (console.c:7)
@@ -120,7 +113,7 @@ pub unsafe extern "C" fn console_show(this: *mut console) {
     if (*this).con_win.is_null() {
         let sw = abuse_console_screen_w(this);
         let sh = abuse_console_screen_h(this);
-        (*this).con_win = wm_new_window((*this).wm, (*this).lastx, (*this).lasty, sw, sh, null_mut(), (*this).name);
+        (*this).con_win = (wm_new_window(((*this).wm) as _, (*this).lastx, (*this).lasty, sw, sh, null_mut(), (*this).name)) as _;
         console_redraw(this);
         let cw = (*this).con_win;
         abuse_console_image_set_clip(
@@ -140,7 +133,7 @@ pub unsafe extern "C" fn console_hide(this: *mut console) {
         let cw = (*this).con_win;
         (*this).lastx = abuse_console_jwin_x(cw);
         (*this).lasty = abuse_console_jwin_y(cw);
-        wm_close_window((*this).wm, cw);
+        wm_close_window(((*this).wm) as _, (cw) as _);
         (*this).con_win = null_mut();
     }
 }
@@ -167,7 +160,7 @@ pub unsafe extern "C" fn abuse_console_init(
     (*this).con_win = null_mut();
     (*this).w = width;
     (*this).h = height;
-    (*this).screen = jmalloc(width.wrapping_mul(height), b"console screen\0".as_ptr() as *const c_char) as *mut c_char;
+    (*this).screen = jmalloc(width.wrapping_mul(height), (b"console screen\0".as_ptr() as *const c_char) as _) as *mut c_char;
     memset((*this).screen as *mut c_void, b' ' as i32, width.wrapping_mul(height) as usize);
     (*this).cx = 0;
     (*this).cy = 0;
@@ -178,7 +171,7 @@ pub unsafe extern "C" fn abuse_console_init(
     let sh = abuse_console_screen_h(this);
     (*this).lasty = (yres / 2).wrapping_sub((sh / 2) as u32) as i32;
     (*this).name = strcpy(
-        jmalloc(strlen(name).wrapping_add(1) as i32, b"console name\0".as_ptr() as *const c_char) as *mut c_char,
+        jmalloc(strlen(name).wrapping_add(1) as i32, (b"console name\0".as_ptr() as *const c_char) as _) as *mut c_char,
         name,
     );
 }
@@ -238,7 +231,7 @@ pub unsafe extern "C" fn console_do_cr(this: *mut console) {
                 w as usize,
             );
             console_redraw(this);
-            wm_flush_screen(eh); // eh->flush_screen() (global event window manager)
+            wm_flush_screen((eh) as _); // eh->flush_screen() (global event window manager)
         }
     } else {
         console_draw_cursor(this);
@@ -398,7 +391,7 @@ pub unsafe extern "C" fn abuse_console_jwin_clear(j: *mut c_void) {
     let y1 = frame_top();
     let x2 = (*j).l - frame_right() - 1;
     let y2 = (*j).h - frame_bottom() - 1;
-    image_bar((*j).screen as *mut c_void, x1 as i16, y1 as i16, x2 as i16, y2 as i16, 0);
+    image_bar(((*j).screen as *mut c_void) as _, x1 as i16, y1 as i16, x2 as i16, y2 as i16, 0);
 }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_console_jwin_screen(j: *mut c_void) -> *mut c_void { (*(j as *mut jwindow)).screen as *mut c_void }
@@ -411,15 +404,15 @@ pub unsafe extern "C" fn abuse_console_font_height(f: *mut c_void) -> i32 { (*(f
 /// JCFont::put_char(im, x, y, (char)ch) with the default color -1
 #[no_mangle]
 pub unsafe extern "C" fn abuse_console_font_put_char(f: *mut c_void, im: *mut c_void, x: i32, y: i32, ch: i32) {
-    jcfont_put_char(f, im, x, y, ch as i8, -1);
+    jcfont_put_char((f) as _, (im) as _, x, y, ch as i8, -1);
 }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_console_image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, c: i32) {
-    image_bar(im, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
+    image_bar((im) as _, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
 }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_console_image_set_clip(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32) {
-    image_set_clip(im, x1 as i16, y1 as i16, x2 as i16, y2 as i16);
+    image_set_clip((im) as _, x1 as i16, y1 as i16, x2 as i16, y2 as i16);
 }
 
 /// console::screen_w() = w*fnt->width(); (was shim/common/tramp_chat.cc)

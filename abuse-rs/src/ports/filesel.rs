@@ -29,19 +29,12 @@ use crate::ports::jwindow::frame_top;
 use crate::ports::jdir::get_directory;
 use crate::ports::image::image_bar;
 use crate::ports::jmalloc::jfree;
+use crate::ports::jwindow::wm_new_window;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::input::text_field_change_data as text_change_data;
+use crate::ports::jwindow::im_get as input_get;
+use crate::ports::scroller::spicker_reconfigure;
 extern "C" {
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut c_void, x: c_int, y: c_int, l: c_int, h: c_int, fields: *mut c_void,
-                     name: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: c_int, y: c_int, st: *const c_char, color: c_int);
-    #[link_name = "_ZN10text_field11change_dataEPciiP5imageP14window_manager"]
-    fn text_change_data(this: *mut c_void, data: *mut c_char, cursor: c_int, active: c_int,
-                        screen: *mut image, wm: *mut c_void);
-    #[link_name = "_ZN13input_manager3getEi"]
-    fn input_get(this: *mut c_void, id: c_int) -> *mut c_void;
-    #[link_name = "_ZN7spicker11reconfigureEv"]
-    fn spicker_reconfigure(this: *mut file_picker);
 
     fn getcwd(buf: *mut c_char, size: usize) -> *mut c_char;
     fn chdir(path: *const c_char) -> c_int;
@@ -207,15 +200,15 @@ pub unsafe extern "C" fn abuse_filesel_note_selection(this: *mut file_picker, wm
             }
             (*this).sx = 0;
 
-            spicker_reconfigure(this);
+            spicker_reconfigure((this) as _);
             abuse_filesel_vdraw_first(this as *mut c_void, screen, wm);
         }
     } else {
         let mut nm = [0 as c_char; 200];
         sprintf(nm.as_mut_ptr(), b"%s/%s\0".as_ptr() as *const c_char, (*this).cd.as_ptr(),
                 *(*this).f.add((x - (*this).td) as usize));
-        let link = input_get(inm, (*this).sid);
-        text_change_data(link, nm.as_mut_ptr(), strlen(nm.as_ptr()) as c_int, 1, screen, wm);
+        let link = input_get((inm) as _, (*this).sid);
+        text_change_data((link) as _, nm.as_mut_ptr(), strlen(nm.as_ptr()) as c_int, 1, screen, (wm) as _);
     }
 }
 
@@ -233,9 +226,9 @@ pub unsafe extern "C" fn abuse_filesel_draw_item(this: *mut file_picker, wm: *mu
     if num < (*this).td {
         let mut st = [0 as c_char; 100];
         sprintf(st.as_mut_ptr(), b"<%s>\0".as_ptr() as *const c_char, *(*this).d.add(num as usize));
-        jcfont_put_string(font, screen, x, y, st.as_ptr(), abuse_filesel_wm_bright(wm));
+        jcfont_put_string((font) as _, screen, x, y, (st.as_ptr()) as _, abuse_filesel_wm_bright(wm));
     } else {
-        jcfont_put_string(font, screen, x, y, *(*this).f.add((num - (*this).td) as usize),
+        jcfont_put_string((font) as _, screen, x, y, *(*this).f.add((num - (*this).td) as usize),
                           abuse_filesel_wm_bright(wm));
     }
 }
@@ -261,7 +254,7 @@ pub unsafe extern "C" fn abuse_filesel_ctor(this: *mut file_picker, id: c_int) {
         }
         i = i.wrapping_add(1);
     }
-    spicker_reconfigure(this);
+    spicker_reconfigure((this) as _);
 }
 
 // filesel.c:111 file_dialog
@@ -282,7 +275,7 @@ pub unsafe extern "C" fn file_dialog(wm: *mut c_void, prompt: *mut c_char, def: 
                                       b"****************************************\0".as_ptr() as *mut c_char,
                                       def, ok);
     let info = abuse_filesel_new_info(wl.wrapping_add(5), wh.wrapping_add(5), 0, prompt, text);
-    wm_new_window(wm, 0, 0, -1, -1, info, filename_str)
+    (wm_new_window((wm) as _, 0, 0, -1, -1, (info) as _, filename_str)) as _
 }
 
 // ---- filesel virtual calls (formerly shim/common/tramp_filesel.cc): scroller area (0), draw_first (1), spicker item_width (23), item_height (24).

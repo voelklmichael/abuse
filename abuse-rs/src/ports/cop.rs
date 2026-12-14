@@ -29,6 +29,7 @@ use crate::ports::lisp::lisp_sin;
 use crate::ports::timing::milli_wait;
 use crate::ports::lisp::new_lisp_pointer;
 use crate::ports::lisp::push_onto_list;
+use crate::ports::dev::symbol_str_ as symbol_str;
 extern "C" {
     #[link_name = "_ZN7palette4loadEv"]
     fn palette_load(this: P);
@@ -40,8 +41,6 @@ extern "C" {
     fn lnumber_value(x: P) -> i32;
     #[link_name = "_Z12symbol_valuePv"]
     fn symbol_value(sym: P) -> P;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut u8) -> *mut u8;
     #[link_name = "_ZN7palette4copyEv"]
     fn palette_copy(this: P) -> P;
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
@@ -983,7 +982,7 @@ pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
                 view_reset_player(abuse_cop_go_controller(o));
                 abuse_cop_go_set_aistate(o, 0);
             } else if !abuse_cop_go_controller(o).is_null() && view_local_player(abuse_cop_go_controller(o)) != 0 {
-                game_show_help(the_game, symbol_str(b"space_cont\0".as_ptr() as *mut u8));
+                game_show_help(the_game, (symbol_str((b"space_cont\0".as_ptr() as *mut u8) as _)) as _);
             }
         } else {
             abuse_cop_go_set_aistate(o, abuse_cop_go_aistate(o).wrapping_add(1));
@@ -1465,15 +1464,15 @@ pub unsafe extern "C" fn show_kills() -> P {
 
     let mut y = (y1 + y2) / 2 - (tp + 2).wrapping_mul(abuse_cop_font_height(fnt)) / 2;
     let x = x1 + 10;
-    let header_str = symbol_str(b"score_header\0".as_ptr() as *mut u8);
-    font_put_string(fnt, screen, x, y, header_str, abuse_cop_wm_bright(eh));
+    let header_str = symbol_str((b"score_header\0".as_ptr() as *mut u8) as _);
+    font_put_string(fnt, screen, x, y, (header_str) as _, abuse_cop_wm_bright(eh));
     y += abuse_cop_font_height(fnt);
 
     image_wiget_bar(
         screen,
         x as i16,
         (y + 2) as i16,
-        x.wrapping_add((strlen(header_str) as i32).wrapping_mul(abuse_cop_font_width(fnt))) as i16,
+        x.wrapping_add((strlen((header_str) as _) as i32).wrapping_mul(abuse_cop_font_width(fnt))) as i16,
         (y + abuse_cop_font_height(fnt) - 3) as i16,
         abuse_cop_wm_bright(eh) as u8,
         abuse_cop_wm_medium(eh) as u8,
