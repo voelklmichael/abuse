@@ -12,19 +12,6 @@ extern "C" {
     fn level_attacker(this: *mut c_void, o: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
     fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
-    fn abuse_go_x(o: *mut c_void) -> i32;
-    fn abuse_go_y(o: *mut c_void) -> i32;
-    fn abuse_go_state(o: *mut c_void) -> i32;
-    fn abuse_go_aistate(o: *mut c_void) -> u16;
-    fn abuse_go_hp(o: *mut c_void) -> u16;
-    fn abuse_go_set_aistate(o: *mut c_void, s: u16);
-    fn abuse_go_xvel(o: *mut c_void) -> i32;
-    fn abuse_go_yvel(o: *mut c_void) -> i32;
-    fn abuse_go_xacel(o: *mut c_void) -> i32;
-    fn abuse_go_yacel(o: *mut c_void) -> i32;
-    fn abuse_go_lvars(o: *mut c_void) -> *mut i32;
-    fn abuse_view_focus(v: *mut c_void) -> *mut c_void;
-    fn abuse_view_next(v: *mut c_void) -> *mut c_void;
 }
 
 /// `enum character_state {dead, dieing, stopped, ...}` (chars.hpp:12)
@@ -77,3 +64,34 @@ pub unsafe extern "C" fn sensor_ai() -> *mut c_void {
     }
     true_symbol
 }
+
+// ---- accessors for game_object and view members (were shim/common/tramp_sensor.cc, PLAN 4.5) ----
+use crate::types::simple_object::game_object;
+use crate::types::view::view;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_x(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.x }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_y(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.y }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_state(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.state }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_aistate(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.Aistate }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_hp(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.Hp }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_set_aistate(o: *mut c_void, s: u16) { (*(o as *mut game_object)).base.Aistate = s; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_xvel(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Xvel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_yvel(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Yvel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_xacel(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Xacel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_yacel(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Yacel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_go_lvars(o: *mut c_void) -> *mut i32 { (*(o as *mut game_object)).lvars }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_focus(v: *mut c_void) -> *mut c_void { (*(v as *mut view)).focus }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_next(v: *mut c_void) -> *mut c_void { (*(v as *mut view)).next as *mut c_void }
