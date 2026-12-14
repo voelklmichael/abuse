@@ -57,23 +57,15 @@ pub struct join_struct {
 layout_check!(abuse_layout_join_struct, join_struct, [client_id, name, next]);
 
 // ---- globals defined by innet.c
-#[export_name = "base"]
 pub static mut base: *mut base_memory_struct = null_mut();
-#[export_name = "local_base"]
 pub static mut local_base: base_memory_struct = unsafe { zeroed() };
-#[export_name = "net_server"]
 pub static mut net_server: *mut c_void = null_mut();
 #[export_name = "prot"]
 pub static mut prot: *mut net_protocol = null_mut();
-#[export_name = "comm_sock"]
 pub static mut comm_sock: *mut c_void = null_mut();
-#[export_name = "game_sock"]
 pub static mut game_sock: *mut c_void = null_mut();
-#[export_name = "game_face"]
 pub static mut game_face: *mut c_void = null_mut();
-#[export_name = "local_client_number"]
 pub static mut local_client_number: c_int = 0;
-#[export_name = "join_array"]
 pub static mut join_array: *mut join_struct = null_mut();
 
 use crate::ports::objects::create;
@@ -140,7 +132,6 @@ unsafe fn sock_write_all(s: *mut c_void, buf: *const c_void, n: c_int) -> c_int 
 }
 
 // ---- net_init
-#[export_name = "_Z8net_initiPPc"]
 pub unsafe extern "C" fn net_init(argc: c_int, argv: *mut *mut c_char) -> c_int {
     let mut x: c_int = 0;
     let mut db_level: c_int = 0;
@@ -250,12 +241,10 @@ pub unsafe extern "C" fn net_init(argc: c_int, argv: *mut *mut c_char) -> c_int 
     1
 }
 
-#[export_name = "_Z9net_startv"]
 pub unsafe extern "C" fn net_start() -> c_int {
     (!main_net_cfg.is_null() && (*main_net_cfg).state == NET_CLIENT) as c_int
 }
 
-#[export_name = "_Z8kill_netv"]
 pub unsafe extern "C" fn kill_net() -> c_int {
     if !game_face.is_null() {
         abuse_innet_delete_game_handler(game_face);
@@ -288,13 +277,11 @@ pub unsafe extern "C" fn kill_net() -> c_int {
     }
 }
 
-#[export_name = "_Z10net_uninitv"]
 pub unsafe extern "C" fn net_uninit() {
     kill_net();
 }
 
 // ---- NF_* file server interface
-#[export_name = "_Z18NF_set_file_serverP11net_address"]
 pub unsafe extern "C" fn NF_set_file_server_addr(addr: *mut c_void) -> c_int {
     if !prot.is_null() {
         abuse_innet_fman_set_default_fs(fman, addr);
@@ -321,7 +308,6 @@ pub unsafe extern "C" fn NF_set_file_server_addr(addr: *mut c_void) -> c_int {
     }
 }
 
-#[export_name = "_Z18NF_set_file_serverPc"]
 pub unsafe extern "C" fn NF_set_file_server_name(name: *mut c_char) -> c_int {
     if !prot.is_null() {
         let mut n = name;
@@ -338,7 +324,6 @@ pub unsafe extern "C" fn NF_set_file_server_name(name: *mut c_char) -> c_int {
     }
 }
 
-#[export_name = "_Z12NF_open_filePcS_"]
 pub unsafe extern "C" fn NF_open_file(mut filename: *mut c_char, mode: *mut c_char) -> c_int {
     if !prot.is_null() {
         abuse_innet_fman_open(fman, &mut filename, mode)
@@ -347,7 +332,6 @@ pub unsafe extern "C" fn NF_open_file(mut filename: *mut c_char, mode: *mut c_ch
     }
 }
 
-#[export_name = "_Z8NF_closei"]
 pub unsafe extern "C" fn NF_close(fd: c_int) -> c_long {
     if !prot.is_null() {
         abuse_innet_fman_close(fman, fd)
@@ -356,7 +340,6 @@ pub unsafe extern "C" fn NF_close(fd: c_int) -> c_long {
     }
 }
 
-#[export_name = "_Z7NF_readiPvl"]
 pub unsafe extern "C" fn NF_read(fd: c_int, buf: *mut c_void, size: c_long) -> c_long {
     if !prot.is_null() {
         abuse_innet_fman_read(fman, fd, buf, size as usize) as c_long
@@ -365,7 +348,6 @@ pub unsafe extern "C" fn NF_read(fd: c_int, buf: *mut c_void, size: c_long) -> c
     }
 }
 
-#[export_name = "_Z13NF_filelengthi"]
 pub unsafe extern "C" fn NF_filelength(fd: c_int) -> c_long {
     if !prot.is_null() {
         abuse_innet_fman_file_size(fman, fd)
@@ -374,7 +356,6 @@ pub unsafe extern "C" fn NF_filelength(fd: c_int) -> c_long {
     }
 }
 
-#[export_name = "_Z7NF_seekil"]
 pub unsafe extern "C" fn NF_seek(fd: c_int, offset: c_long) -> c_long {
     if !prot.is_null() {
         abuse_innet_fman_seek(fman, fd, offset)
@@ -383,7 +364,6 @@ pub unsafe extern "C" fn NF_seek(fd: c_int, offset: c_long) -> c_long {
     }
 }
 
-#[export_name = "_Z7NF_telli"]
 pub unsafe extern "C" fn NF_tell(fd: c_int) -> c_long {
     if !prot.is_null() {
         abuse_innet_fman_tell(fman, fd)
@@ -393,7 +373,6 @@ pub unsafe extern "C" fn NF_tell(fd: c_int) -> c_long {
 }
 
 // ---- service_net_request
-#[export_name = "_Z19service_net_requestv"]
 pub unsafe extern "C" fn service_net_request() {
     if prot.is_null() {
         return;
@@ -448,7 +427,6 @@ pub unsafe extern "C" fn service_net_request() {
 }
 
 // ---- get_remote_lsf: filename should be 256 bytes
-#[export_name = "_Z14get_remote_lsfP11net_addressPc"]
 pub unsafe extern "C" fn get_remote_lsf(addr: *mut c_void, filename: *mut c_char) -> c_int {
     if !prot.is_null() {
         let sock = abuse_innet_proto_connect(prot, addr, SOCKET_SECURE);
@@ -472,11 +450,9 @@ pub unsafe extern "C" fn get_remote_lsf(addr: *mut c_void, filename: *mut c_char
     }
 }
 
-#[export_name = "_Z12server_checkv"]
 pub unsafe extern "C" fn server_check() {}
 
 // ---- request_server_entry: join a game in progress
-#[export_name = "_Z20request_server_entryv"]
 pub unsafe extern "C" fn request_server_entry() -> c_int {
     if prot.is_null() || main_net_cfg.is_null() {
         return 0;
@@ -573,7 +549,6 @@ pub unsafe extern "C" fn request_server_entry() -> c_int {
     cnum as c_int
 }
 
-#[export_name = "_Z12reload_startv"]
 pub unsafe extern "C" fn reload_start() -> c_int {
     if !prot.is_null() {
         abuse_innet_gh_start_reload(game_face)
@@ -582,7 +557,6 @@ pub unsafe extern "C" fn reload_start() -> c_int {
     }
 }
 
-#[export_name = "_Z10reload_endv"]
 pub unsafe extern "C" fn reload_end() -> c_int {
     if !prot.is_null() {
         abuse_innet_gh_end_reload(game_face, 0)
@@ -592,7 +566,6 @@ pub unsafe extern "C" fn reload_end() -> c_int {
 }
 
 // ---- net_reload: reload the level for the net game
-#[export_name = "_Z10net_reloadv"]
 pub unsafe extern "C" fn net_reload() {
     if prot.is_null() {
         return;
@@ -736,12 +709,10 @@ unsafe fn base_current_tick_set(x: u8) {
     (*base).current_tick = x as i16;
 }
 
-#[export_name = "_Z13client_numberv"]
 pub unsafe extern "C" fn client_number() -> c_int {
     local_client_number
 }
 
-#[export_name = "_Z18send_local_requestv"]
 pub unsafe extern "C" fn send_local_request() {
     if !prot.is_null() {
         if !current_level.is_null() {
@@ -753,7 +724,6 @@ pub unsafe extern "C" fn send_local_request() {
     }
 }
 
-#[export_name = "_Z13kill_slackersv"]
 pub unsafe extern "C" fn kill_slackers() {
     if !prot.is_null() && abuse_innet_gh_kill_slackers(game_face) == 0 {
         abuse_innet_delete_game_handler(game_face);
@@ -762,7 +732,6 @@ pub unsafe extern "C" fn kill_slackers() {
 }
 
 // ---- get_inputs_from_server: wait for this tick's input, copy it into buf, return its size
-#[export_name = "_Z22get_inputs_from_serverPh"]
 pub unsafe extern "C" fn get_inputs_from_server(buf: *mut u8) -> c_int {
     if !prot.is_null() && (*base).input_state != INPUT_PROCESSING {
         // if input is not here, wait on it
@@ -904,10 +873,8 @@ pub unsafe extern "C" fn become_server(name: *mut c_char) -> c_int {
     }
 }
 
-#[export_name = "_Z14read_new_viewsv"]
 pub unsafe extern "C" fn read_new_views() {}
 
-#[export_name = "_Z16wait_min_playersv"]
 pub unsafe extern "C" fn wait_min_players() {
     if !game_face.is_null() {
         abuse_innet_gh_game_start_wait(game_face);

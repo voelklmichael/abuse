@@ -13,7 +13,6 @@ extern "C" {
 }
 
 // include.c:4
-#[export_name = "_Z13write_includeP5imageP7palettePcS3_"]
 pub unsafe extern "C" fn write_include(im: *mut image, pal: *mut palette, filename: *mut u8, name: *mut u8) {
     let mut tmp_name = [0u8; 200];
     // strcpy(tmp_name,name)

@@ -42,7 +42,6 @@ static mut DUMP: bool = false;
 static mut ST: [u8; 16384] = [0; 16384];
 
 /// `void hl_trace_step()` (hl_trace.c:21)
-#[export_name = "_Z13hl_trace_stepv"]
 pub unsafe extern "C" fn hl_trace_step() {
     if !DUMP_INIT {
         DUMP_INIT = true;

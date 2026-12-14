@@ -36,7 +36,6 @@ const JK_ESC: i32 = 27;
 const JK_F1: i32 = 271;
 
 /// `void draw_help()`  // help.c:17
-#[export_name = "_Z9draw_helpv"]
 pub unsafe extern "C" fn draw_help() {
     let im = cache_img(&raw mut cash as *mut c_void, *help_screens.add(help_page as usize));
     let w = abuse_image_width(im);

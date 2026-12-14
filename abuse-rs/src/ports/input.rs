@@ -118,7 +118,6 @@ pub unsafe extern "C" fn abuse_input_button_remap(this: *mut button, f: *mut fil
 }
 
 // input.c:172 button::change_visual (CHECK is empty under NO_CHECK)
-#[export_name = "_ZN6button13change_visualEP5image"]
 pub unsafe extern "C" fn button_change_visual(this: *mut button, new_visual: *mut image) {
     (*this).visual = new_visual;
 }
@@ -144,7 +143,6 @@ pub unsafe extern "C" fn abuse_input_button_area(this: *mut button, x1: *mut i32
 }
 
 // input.c:201 button::button(X,Y,ID,char *Text,Next)
-#[export_name = "_ZN6buttonC2EiiiPcP6ifield"]
 pub unsafe extern "C" fn abuse_input_button_ctor_text(this: *mut button, x: i32, y: i32, id: i32, text: *const c_char, next: *mut ifield) {
     (*this).base.vptr = BUTTON_VT.vptr();
     (*this).base.x = x;
@@ -161,7 +159,6 @@ pub unsafe extern "C" fn abuse_input_button_ctor_text(this: *mut button, x: i32,
 }
 
 // input.c:212 button::button(X,Y,ID,image *vis,Next). act_pict is not written (uninitialised in C++).
-#[export_name = "_ZN6buttonC2EiiiP5imageP6ifield"]
 pub unsafe extern "C" fn abuse_input_button_ctor_vis(this: *mut button, x: i32, y: i32, id: i32, vis: *mut image, next: *mut ifield) {
     (*this).base.vptr = BUTTON_VT.vptr();
     (*this).base.x = x;
@@ -177,7 +174,6 @@ pub unsafe extern "C" fn abuse_input_button_ctor_vis(this: *mut button, x: i32, 
 }
 
 // input.c:219 button::button(X,Y,ID,Depressed,Pressed,active,Next)
-#[export_name = "_ZN6buttonC2EiiiP5imageS1_S1_P6ifield"]
 pub unsafe extern "C" fn abuse_input_button_ctor_pressed(this: *mut button, x: i32, y: i32, id: i32, depressed: *mut image, pressed: *mut image, active: *mut image, next: *mut ifield) {
     (*this).base.vptr = BUTTON_VT.vptr();
     (*this).base.x = x;
@@ -295,7 +291,6 @@ pub unsafe extern "C" fn abuse_input_button_box_find(this: *mut button_box, sear
 }
 
 // input.c:33 button_box::button_box
-#[export_name = "_ZN10button_boxC2EiiiiP6buttonP6ifield"]
 pub unsafe extern "C" fn abuse_input_button_box_ctor(this: *mut button_box, x: i32, y: i32, id: i32, maxdown: i32, buttons: *mut button, next: *mut ifield) {
     (*this).base.vptr = BUTTON_BOX_VT.vptr();
     (*this).base.x = x;
@@ -425,7 +420,6 @@ pub unsafe extern "C" fn button_box_add_button(this: *mut button_box, b: *mut bu
 }
 
 // input.c:15 button_box::press_button (empty, non-virtual)
-#[export_name = "_ZN10button_box12press_buttonEi"]
 pub unsafe extern "C" fn button_box_press_button(this: *mut button_box, id: i32) {}
 
 // input.c:146 button_box::arrange_left_right
@@ -444,7 +438,6 @@ pub unsafe extern "C" fn button_box_arrange_left_right(this: *mut button_box, wm
 }
 
 // input.c:159 button_box::arrange_up_down
-#[export_name = "_ZN10button_box15arrange_up_downEP14window_manager"]
 pub unsafe extern "C" fn button_box_arrange_up_down(this: *mut button_box, wm: *mut window_manager) {
     let mut b = (*this).buttons;
     let mut y_on = (*this).base.y;
@@ -496,7 +489,6 @@ unsafe fn draw_text(this: *mut text_field, screen: *mut image, wm: *mut window_m
 }
 
 // input.c:231 text_field::draw_cur (non-virtual)
-#[export_name = "_ZN10text_field8draw_curEiP5imageP14window_manager"]
 pub unsafe extern "C" fn text_field_draw_cur(this: *mut text_field, color: i32, screen: *mut image, wm: *mut window_manager) {
     let fw = font_width(wm);
     let cur = (*this).cur;
@@ -637,7 +629,6 @@ pub unsafe extern "C" fn abuse_input_text_field_area(this: *mut text_field, x1: 
 }
 
 // input.c:320 text_field::text_field(X,Y,ID,Prompt,Format,char *Data,Next)
-#[export_name = "_ZN10text_fieldC2EiiiPcS0_S0_P6ifield"]
 pub unsafe extern "C" fn abuse_input_text_field_ctor_text(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, data: *const c_char, next: *mut ifield) {
     (*this).base.vptr = TEXT_FIELD_VT.vptr();
     let slen = (if strlen(format) > strlen(data) { strlen(format) } else { strlen(data) }) as i32;
@@ -655,7 +646,6 @@ pub unsafe extern "C" fn abuse_input_text_field_ctor_text(this: *mut text_field,
 }
 
 // input.c:334 text_field::text_field(X,Y,ID,Prompt,Format,double Data,Next)
-#[export_name = "_ZN10text_fieldC2EiiiPcS0_dP6ifield"]
 pub unsafe extern "C" fn abuse_input_text_field_ctor_num(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, value: f64, next: *mut ifield) {
     (*this).base.vptr = TEXT_FIELD_VT.vptr();
     let mut num = [0 as c_char; 20];
@@ -684,7 +674,6 @@ pub unsafe extern "C" fn abuse_input_text_field_draw_first(this: *mut text_field
 // ---- info_field ----------------------------------------------------------------------------------------
 
 // input.c:449 info_field::info_field
-#[export_name = "_ZN10info_fieldC2EiiiPcP6ifield"]
 pub unsafe extern "C" fn abuse_input_info_field_ctor(this: *mut info_field, x: i32, y: i32, id: i32, info: *const c_char, next: *mut ifield) {
     (*this).base.vptr = INFO_FIELD_VT.vptr();
     (*this).base.x = x;
@@ -726,7 +715,6 @@ pub unsafe extern "C" fn abuse_input_info_field_area(this: *mut info_field, x1: 
 }
 
 // input.c:481 info_field::put_para (private, non-virtual)
-#[export_name = "_ZN10info_field8put_paraEP5imagePciiiiP6JCFonti"]
 pub unsafe extern "C" fn info_field_put_para(this: *mut info_field, screen: *mut image, st: *mut c_char, dx0: i32, dy0: i32, xspace: i32, yspace: i32, font: *mut JCFont, color: i32) {
     let mut dx = dx0;
     let mut dy = dy0;
@@ -826,7 +814,6 @@ unsafe extern "C" fn button_d0(this: *mut c_void) {
     button_d1(this);
     op_delete_ifield(this);
 }
-#[export_name = "_ZTV6button"]
 pub static BUTTON_VT: IfieldVt = IfieldVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -873,7 +860,6 @@ unsafe extern "C" fn button_box_d0(this: *mut c_void) {
     button_box_d1(this);
     op_delete_ifield(this);
 }
-#[export_name = "_ZTV10button_box"]
 pub static BUTTON_BOX_VT: IfieldVt = IfieldVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -917,7 +903,6 @@ unsafe extern "C" fn text_field_d0(this: *mut c_void) {
     text_field_d1(this);
     op_delete_ifield(this);
 }
-#[export_name = "_ZTV10text_field"]
 pub static TEXT_FIELD_VT: IfieldVt = IfieldVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -955,7 +940,6 @@ unsafe extern "C" fn info_field_d0(this: *mut c_void) {
     info_field_d1(this);
     op_delete_ifield(this);
 }
-#[export_name = "_ZTV10info_field"]
 pub static INFO_FIELD_VT: IfieldVt = IfieldVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -973,7 +957,6 @@ pub static INFO_FIELD_VT: IfieldVt = IfieldVt {
 };
 
 // ---- Itanium names of the out-of-line constructors and of button_box's destructor (C1 = C2 here).
-#[export_name = "_ZN6buttonC1EiiiPcP6ifield"]
 pub unsafe extern "C" fn button_ctor_c1_text(this: *mut button, x: i32, y: i32, id: i32, text: *const c_char, next: *mut ifield) {
     abuse_input_button_ctor_text(this, x, y, id, text, next)
 }
@@ -981,7 +964,6 @@ pub unsafe extern "C" fn button_ctor_c1_text(this: *mut button, x: i32, y: i32, 
 pub unsafe extern "C" fn button_ctor_c1_vis(this: *mut button, x: i32, y: i32, id: i32, vis: *mut image, next: *mut ifield) {
     abuse_input_button_ctor_vis(this, x, y, id, vis, next)
 }
-#[export_name = "_ZN6buttonC1EiiiP5imageS1_S1_P6ifield"]
 pub unsafe extern "C" fn button_ctor_c1_pressed(this: *mut button, x: i32, y: i32, id: i32, depressed: *mut image, pressed: *mut image, active: *mut image, next: *mut ifield) {
     abuse_input_button_ctor_pressed(this, x, y, id, depressed, pressed, active, next)
 }
@@ -989,15 +971,12 @@ pub unsafe extern "C" fn button_ctor_c1_pressed(this: *mut button, x: i32, y: i3
 pub unsafe extern "C" fn button_box_ctor_c1(this: *mut button_box, x: i32, y: i32, id: i32, maxdown: i32, buttons: *mut button, next: *mut ifield) {
     abuse_input_button_box_ctor(this, x, y, id, maxdown, buttons, next)
 }
-#[export_name = "_ZN10button_boxD2Ev"]
 pub unsafe extern "C" fn button_box_dtor_d2(this: *mut button_box) {
     button_box_d1(this as *mut c_void)
 }
-#[export_name = "_ZN10button_boxD1Ev"]
 pub unsafe extern "C" fn button_box_dtor_d1(this: *mut button_box) {
     button_box_d1(this as *mut c_void)
 }
-#[export_name = "_ZN10button_boxD0Ev"]
 pub unsafe extern "C" fn button_box_dtor_d0(this: *mut button_box) {
     button_box_d0(this as *mut c_void)
 }
@@ -1005,7 +984,6 @@ pub unsafe extern "C" fn button_box_dtor_d0(this: *mut button_box) {
 pub unsafe extern "C" fn text_field_ctor_c1_text(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, data: *const c_char, next: *mut ifield) {
     abuse_input_text_field_ctor_text(this, x, y, id, prompt, format, data, next)
 }
-#[export_name = "_ZN10text_fieldC1EiiiPcS0_dP6ifield"]
 pub unsafe extern "C" fn text_field_ctor_c1_num(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, value: f64, next: *mut ifield) {
     abuse_input_text_field_ctor_num(this, x, y, id, prompt, format, value, next)
 }

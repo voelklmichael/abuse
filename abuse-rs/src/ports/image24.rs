@@ -12,7 +12,6 @@ extern "C" {
 }
 
 // image24.c:4  image24::image24(ushort, ushort, uchar*)
-#[export_name = "_ZN7image24C2EttPh"]
 pub unsafe extern "C" fn abuse_image24_ctor(this: *mut image24, width: u16, height: u16, _buffer: *mut u8) {
     (*this).w = width as i32;
     (*this).h = height as i32;
@@ -20,7 +19,6 @@ pub unsafe extern "C" fn abuse_image24_ctor(this: *mut image24, width: u16, heig
 }
 
 // image24.c:15  image24::clear(uchar r, g, b)
-#[export_name = "_ZN7image245clearEhhh"]
 pub unsafe extern "C" fn image24_clear(this: *mut image24, r: u8, g: u8, b: u8) {
     let mut p = (*this).data;
     let mut y: i32 = 0;
@@ -51,7 +49,6 @@ unsafe fn channel(pix: *mut u8, error: i32, error_mult: i32) {
 }
 
 // image24.c:32  image24::add_error(int x, y, r_error, g_error, b_error, error_mult)
-#[export_name = "_ZN7image249add_errorEiiiiii"]
 pub unsafe extern "C" fn image24_add_error(this: *mut image24, x: i32, y: i32, r_error: i32, g_error: i32, b_error: i32, error_mult: i32) {
     if x >= (*this).w || x < 0 || y >= (*this).h || y < 0 {
         return;
@@ -67,7 +64,6 @@ pub unsafe extern "C" fn image24_add_error(this: *mut image24, x: i32, y: i32, r
 }
 
 // image24.c:62  image24::dither(palette*)
-#[export_name = "_ZN7image246ditherEP7palette"]
 pub unsafe extern "C" fn image24_dither(this: *mut image24, pal: *mut palette) -> *mut image {
     let mut cur_pixel = (*this).data;
     let (mut ar, mut ag, mut ab): (u8, u8, u8) = (0, 0, 0);
@@ -102,7 +98,6 @@ pub unsafe extern "C" fn image24_dither(this: *mut image24, pal: *mut palette) -
     dest
 }
 
-#[export_name = "_ZN7image24C1EttPh"]
 pub unsafe extern "C" fn image24_ctor_c1(this: *mut image24, width: u16, height: u16, buffer: *mut u8) {
     abuse_image24_ctor(this, width, height, buffer)
 }

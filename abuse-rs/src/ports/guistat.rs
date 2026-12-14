@@ -72,18 +72,15 @@ unsafe fn node_dtor(this: *mut gui_status_node) {
     }
 }
 
-#[export_name = "_ZN15gui_status_nodeD1Ev"]
 pub unsafe extern "C" fn gui_status_node_dtor_d1(this: *mut gui_status_node) {
     node_dtor(this)
 }
 
-#[export_name = "_ZN15gui_status_nodeD2Ev"]
 pub unsafe extern "C" fn gui_status_node_dtor_d2(this: *mut gui_status_node) {
     node_dtor(this)
 }
 
 /// `void gui_status_manager::draw_bar(gui_status_node *whom, int perc)`  (guistat.c:43)
-#[export_name = "_ZN18gui_status_manager8draw_barEP15gui_status_nodei"]
 pub unsafe extern "C" fn gui_status_manager_draw_bar(this: *mut gui_status_manager, whom: *mut gui_status_node, perc: i32) {
     let wm = (*this).wm;
     let sw = (*whom).stat_win;
@@ -314,7 +311,6 @@ pub unsafe extern "C" fn abuse_guistat_wm_font(wm: *mut c_void) -> *mut JCFont {
 
 // ---- gui_status_manager's vtable and Itanium entry points (were in shim/guistat.cc). The slots are the four
 // status_manager virtuals in declaration order (push, update, pop, force_display); there is no virtual destructor.
-#[export_name = "_ZTV18gui_status_manager"]
 pub static GUI_STATUS_VT: crate::ports::status::StatusVt = crate::ports::status::StatusVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -337,7 +333,6 @@ unsafe extern "C" fn gui_status_force_slot(this: *mut c_void) {
 }
 
 /// `gui_status_manager::gui_status_manager(window_manager *WM)`: the vptr, then the body.
-#[export_name = "_ZN18gui_status_managerC2EP14window_manager"]
 pub unsafe extern "C" fn gui_status_manager_ctor_c2(this: *mut gui_status_manager, wm: *mut c_void) {
     (*this).vptr = GUI_STATUS_VT.vptr();
     abuse_guistat_ctor(this, wm)
