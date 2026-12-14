@@ -1,5 +1,6 @@
 //! imlib/timage.c -- literal port.
 use crate::types::filter::color_filter;
+use crate::ports::image::abuse_new_image;
 use crate::types::image::{image, palette};
 use crate::types::timage::trans_image;
 use core::ffi::c_void;
@@ -11,7 +12,6 @@ extern "C" {
     #[link_name = "_Z7jmalloclPc"]
     fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
     /// tramp: `new image(w,h)`
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
     fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
     #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]

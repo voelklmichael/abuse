@@ -1,5 +1,6 @@
 //! imlib/targa.c -- literal port.
 use crate::types::bfile::bFILE;
+use crate::ports::image::abuse_new_image;
 use crate::types::image::{image, palette};
 
 extern "C" {
@@ -15,7 +16,6 @@ extern "C" {
     fn palette_find_closest_non0(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
     fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
     fn abuse_bfile_delete(f: *mut bFILE);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
 }
 
 // image::scan_line(short y) is inline: data+y*w

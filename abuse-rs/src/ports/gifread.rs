@@ -3,6 +3,7 @@
 //! on the success path the C++ calls fclose(fp) twice (use after free); the global palette leaks when a
 //! local one follows.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 
 extern "C" {
@@ -18,7 +19,6 @@ extern "C" {
     fn make_block(size: u32);
     #[link_name = "_Z15decode_gif_dataP5imageP8_IO_FILE"]
     fn decode_gif_data(im: *mut image, fp: *mut c_void) -> i16;
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     fn abuse_palette_new(n: i32) -> *mut palette;
 }
 

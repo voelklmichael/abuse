@@ -1,5 +1,6 @@
 //! imlib/image24.c -- literal port.  NOTE: oracle coverage of this file is 0%.
 use core::ffi::c_void;
+use crate::ports::image::abuse_new_image;
 use crate::types::image::{image, palette};
 use crate::types::image24::image24;
 
@@ -12,7 +13,6 @@ extern "C" {
     fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
     #[link_name = "_ZN7palette3getEiRhS0_S0_"]
     fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
 }
 
 // image24.c:4  image24::image24(ushort, ushort, uchar*)

@@ -1,5 +1,6 @@
 //! imlib/ppmread.c -- literal port.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 
 extern "C" {
@@ -24,7 +25,6 @@ extern "C" {
     #[link_name = "_ZN7palette9add_colorEjjji"]
     fn palette_add_color(this: *mut palette, r: u32, g: u32, b: u32, closest_only: i32) -> i32;
     /// tramp: `new image(w,h)`
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     /// tramp: `new palette(n)`
     fn abuse_palette_new(n: i32) -> *mut palette;
 }

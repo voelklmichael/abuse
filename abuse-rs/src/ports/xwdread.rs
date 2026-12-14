@@ -13,6 +13,7 @@
 #![allow(non_camel_case_types)]
 
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use crate::types::image24::image24;
 use core::ffi::c_void;
 
@@ -37,7 +38,6 @@ extern "C" {
     fn jfree(p: *mut c_void);
     #[link_name = "_Z9set_errors"]
     fn set_error(x: i16);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     fn abuse_new_image24(w: u16, h: u16) -> *mut image24;
     fn abuse_palette_new(n: i32) -> *mut palette;
     fn abuse_xwdread_delete_palette(p: *mut palette);

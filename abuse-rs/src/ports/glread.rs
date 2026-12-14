@@ -3,6 +3,7 @@
 //! No floating point in this file (checked: glread.o has no x87 instructions). Every call argument is
 //! side-effect free, so g++'s right-to-left argument order cannot change anything here.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 
 extern "C" {
@@ -15,10 +16,7 @@ extern "C" {
     fn make_block(size: u32);
     #[link_name = "_Z9set_errors"]
     fn set_error(x: i16);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     fn abuse_palette_new(n: i32) -> *mut palette;
-    fn abuse_glread_delete_image(im: *mut image);
-    fn abuse_glread_delete_palette(p: *mut palette);
     #[link_name = "_ZN5image5clearEs"]
     fn image_clear(this: *mut image, color: i16);
     #[link_name = "_ZN5image15unpack_scanlineEsc"]
@@ -87,7 +85,7 @@ pub unsafe extern "C" fn read_glfont(fname: *mut i8) -> *mut image {
         );
         first = first.wrapping_add(1);
     }
-    abuse_glread_delete_image(sub);
+    if !sub.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(sub as *mut c_void, 2)(sub as *mut c_void) }
     im
 }
 
@@ -226,7 +224,7 @@ pub unsafe extern "C" fn read_clp(fname: *mut i8) -> *mut image {
     let mut pal: *mut palette = core::ptr::null_mut();
     let im = read_pic(fname, &raw mut pal);
     if !pal.is_null() {
-        abuse_glread_delete_palette(pal);
+        crate::ports::palette::palette_d0(pal as *mut c_void);
     }
     im
 }

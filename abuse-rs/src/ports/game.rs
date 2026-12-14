@@ -3760,7 +3760,7 @@ unsafe fn abuse_game_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, 
     p
 }
 /// wm->push_event(new event(id, data)): event(int id, char *data) then the window manager's push_event
-unsafe fn abuse_game_push_new_event(wm: *mut window_manager, id: i32, data: *mut c_void) {
+pub(crate) unsafe fn abuse_game_push_new_event(wm: *mut window_manager, id: i32, data: *mut c_void) {
     // event(int id, char *data): type EV_MESSAGE, message.id, message.data; then event_handler::push_event
     let e = g_alloc::<event>() as *mut event;
     (*e).ty = EV_MESSAGE;

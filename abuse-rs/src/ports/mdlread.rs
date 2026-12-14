@@ -5,6 +5,7 @@
 //! Quirks preserved: `image::scan_line(short)` takes the loop counter as a short; `endn==-1` makes
 //! jmalloc(-4) (see report); `start==0` wraps (CHECK is compiled out).
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 
 extern "C" {
@@ -32,7 +33,6 @@ extern "C" {
     fn palette_shift(this: *mut palette, amount: i32);
     #[link_name = "_ZN7palette12set_all_usedEv"]
     fn palette_set_all_used(this: *mut palette);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     fn abuse_palette_new(n: i32) -> *mut palette;
     fn abuse_palette_delete(p: *mut palette);
 }

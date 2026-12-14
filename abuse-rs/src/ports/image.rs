@@ -1545,3 +1545,11 @@ pub unsafe extern "C" fn image_dtor_d0(this: *mut image) {
     abuse_image_dtor(this);
     op_delete_image(this as *mut c_void);
 }
+
+/// `new image(w, h)`: operator new, then the image constructor with its default arguments (NULL page, 0 descriptor).
+/// Formerly shim/common/tramp_image24.cc; the callers in the readers and timage import this function.
+pub(crate) unsafe fn abuse_new_image(w: i16, h: i16) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32) as *mut image;
+    image_ctor_wh_c1(p, w, h, core::ptr::null_mut(), 0);
+    p
+}

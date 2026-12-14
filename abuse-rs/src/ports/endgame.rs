@@ -139,7 +139,6 @@ extern "C" {
     #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
     fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut u8, font: *mut c_void, cmap: *mut u8, color: i8) -> i32;
 
-    fn abuse_endgame_eh_push_show_sell();
 
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;
 }
@@ -781,7 +780,7 @@ pub unsafe extern "C" fn share_end() {
     fade_out(16);
     abuse_endgame_eh_set_mouse_shape(image_copy(blank.as_mut_ptr()), 0, 0); // don't show mouse
     show_sell(1);
-    abuse_endgame_eh_push_show_sell(); // eh->push_event(new event(ID_SHOW_SELL,NULL));
+    crate::ports::game::abuse_game_push_new_event(crate::ports::game::eh, 3315, core::ptr::null_mut()); // eh->push_event(new event(ID_SHOW_SELL,NULL)); ID_SHOW_SELL
 
     // end of scope: ~p_ref() for r2, then r1; ~image() for blank
     abuse_endgame_pref_pop();

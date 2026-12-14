@@ -1,5 +1,6 @@
 //! imlib/pcxread.c -- literal port.  NOTE: oracle coverage of this file is 0%.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use crate::types::image24::image24;
 use core::ffi::c_void;
 
@@ -19,7 +20,6 @@ extern "C" {
     fn set_error(x: i16);
     #[link_name = "_ZN7palette8defaultsEv"]
     fn palette_defaults(this: *mut palette);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     fn abuse_new_image24(w: u16, h: u16) -> *mut image24;
     fn abuse_palette_new(n: i32) -> *mut palette;
 }

@@ -80,7 +80,6 @@ extern "C" {
 
     // shim/common/tramp_cop.cc (inline C++ members, fields by address, p_ref)
     fn abuse_cop_go_picture_height(o: P) -> i32;
-    fn abuse_cop_palette_delete(p: P);
 
     // out-of-line C++ (nm -C baseline: game_object, simple_object, level, view, game, image, ...)
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
@@ -1166,7 +1165,7 @@ pub unsafe extern "C" fn bottom_draw() -> P {
             addr = addr.add(1);
         }
         palette_load(p);
-        abuse_cop_palette_delete(p);
+        crate::ports::palette::palette_d0(p);
     }
 
     if abuse_cop_go_aistate(o) > 0 {

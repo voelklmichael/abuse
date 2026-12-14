@@ -4,6 +4,7 @@
 //! abuse_new_trans_image / abuse_delete_trans_image trampolines). Member fields are written directly.
 //! Not written by the C++ and therefore not written here: foretile::ylevel (uninitialised in items.c).
 use crate::types::bfile::bFILE;
+use crate::ports::image::abuse_new_image;
 use crate::types::backtile::backtile;
 use crate::types::boundary::boundary;
 use crate::types::char_tint::char_tint;
@@ -54,7 +55,6 @@ extern "C" {
     #[link_name = "_ZN10point_listC1EhPh"]
     fn point_list_ctor_data(this: *mut point_list, how_many: u8, data: *mut u8);
     /// tramp_image24.cc: `new image(w,h)`
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
     /// tramp_fonts.cc: `new trans_image(im, name)`
     fn abuse_new_trans_image(im: *mut image, name: *const u8) -> *mut trans_image;
     /// tramp_items.cc
