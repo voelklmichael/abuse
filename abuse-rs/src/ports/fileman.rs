@@ -1,8 +1,9 @@
 //! abuse/src/net/unix/fileman.c -- literal port of file_manager (fileman.hpp): the NFS server side (add_nfs_client,
 //! process_net, process_nfs_command, nfs_client::send_read) and the client side of remote files (remote_file, rf_*).
 //!
-//! The constructors and destructors that are only `new`/`delete` or a close, and the virtual calls on net_socket,
-//! net_address and net_protocol, go through shim/fileman.cc. `fman` (the global file_manager pointer) is defined here.
+//! The virtual calls on net_socket, net_address and net_protocol are made through the vtable slots of sock.hpp (see
+//! `vfn` below). The nfs_client and remote_file objects come from operator new (jmalloc) and are built by the helpers here.
+//! `fman` (the global file_manager pointer) is defined here.
 //!
 //! Kept as in C++ (baseline behaviour):
 //! - secure_filename: a path containing ".." followed by a "." four characters later (e.g. "../.") never advances
@@ -19,6 +20,8 @@
 use core::ffi::{c_char, c_int, c_long, c_void};
 use core::ptr::{addr_of, addr_of_mut, null_mut};
 
+use crate::ports::innet::prot;
+use crate::ports::jmalloc::{operator_delete, operator_new};
 use crate::types::file_manager::{file_manager, nfs_client, remote_file};
 
 // netface.hpp
@@ -44,7 +47,6 @@ const SEEK_END: c_int = 2;
 pub static mut fman: *mut file_manager = null_mut();
 
 extern "C" {
-    static mut prot: *mut c_void;
     static mut stderr: *mut c_void;
 
     fn fprintf(stream: *mut c_void, fmt: *const c_char, ...) -> c_int;
@@ -61,28 +63,6 @@ extern "C" {
     fn read(fd: c_int, buf: *mut c_void, n: usize) -> isize;
     fn lseek(fd: c_int, offset: c_long, whence: c_int) -> c_long;
 
-    // shim/fileman.cc
-    fn abuse_fman_new_nfs_client(s: *mut c_void, fd: c_int, next: *mut c_void) -> *mut c_void;
-    fn abuse_fman_delete_nfs_client(c: *mut c_void);
-    fn abuse_fman_new_remote_file(s: *mut c_void, filename: *mut c_char, mode: *mut c_char, next: *mut c_void) -> *mut c_void;
-    fn abuse_fman_delete_remote_file(r: *mut c_void);
-    fn abuse_fman_sock_error(s: *mut c_void) -> c_int;
-    fn abuse_fman_sock_ready_to_read(s: *mut c_void) -> c_int;
-    fn abuse_fman_sock_ready_to_write(s: *mut c_void) -> c_int;
-    fn abuse_fman_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int;
-    fn abuse_fman_sock_read_addr(s: *mut c_void, buf: *mut c_void, size: c_int, from: *mut *mut c_void) -> c_int;
-    fn abuse_fman_sock_write(s: *mut c_void, buf: *const c_void, size: c_int) -> c_int;
-    fn abuse_fman_sock_get_fd(s: *mut c_void) -> c_int;
-    fn abuse_fman_sock_read_selectable(s: *mut c_void);
-    fn abuse_fman_sock_read_unselectable(s: *mut c_void);
-    fn abuse_fman_sock_write_selectable(s: *mut c_void);
-    fn abuse_fman_sock_write_unselectable(s: *mut c_void);
-    fn abuse_fman_delete_socket(s: *mut c_void);
-    fn abuse_fman_addr_copy(a: *mut c_void) -> *mut c_void;
-    fn abuse_fman_delete_address(a: *mut c_void);
-    fn abuse_fman_node_address(p: *mut c_void, name: *mut *mut c_char, port: c_int, force: c_int) -> *mut c_void;
-    fn abuse_fman_connect(p: *mut c_void, addr: *mut c_void) -> *mut c_void;
-    fn abuse_fman_filename_prefix() -> *mut c_char;
 }
 
 // ---- small C helpers ----
@@ -98,6 +78,88 @@ unsafe fn sock_write_exact(s: *mut c_void, buf: *const c_void, n: c_int) -> bool
 
 unsafe fn ptr_eq_c(s: *const c_char, lit: &[u8]) -> bool {
     strcmp(s, lit.as_ptr() as *const c_char) == 0
+}
+
+// ---- virtual calls and allocation for the net classes ----
+// Slot numbers follow the declaration order in sock.hpp. net_socket: 0 error, 1 ready_to_read, 2 ready_to_write,
+// 3 write, 4 read, 5 get_fd, 6 D1, 7 D0 (deleting), 8 read_selectable, 9 read_unselectable, 10 write_selectable,
+// 11 write_unselectable. net_address: 5 copy. net_protocol: 1 get_node_address, 2 connect_to_server.
+// net_address has no virtual destructor, so `delete a` is operator delete (free).
+
+/// The function pointer in slot `i` of the vtable of `obj`.
+#[inline]
+unsafe fn vfn<F: Copy>(obj: *mut c_void, i: usize) -> F {
+    let vt = *(obj as *const *const *const c_void);
+    core::mem::transmute_copy::<*const c_void, F>(&*vt.add(i))
+}
+
+type SockIntFn = unsafe extern "C" fn(*mut c_void) -> c_int;
+type SockVoidFn = unsafe extern "C" fn(*mut c_void);
+type SockRead = unsafe extern "C" fn(*mut c_void, *mut c_void, c_int, *mut *mut c_void) -> c_int;
+type SockWrite = unsafe extern "C" fn(*mut c_void, *const c_void, c_int, *mut c_void) -> c_int;
+type AddrCopy = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+type NodeAddr = unsafe extern "C" fn(*mut c_void, *mut *mut c_char, c_int, c_int) -> *mut c_void;
+type Connect = unsafe extern "C" fn(*mut c_void, *mut c_void, c_int) -> *mut c_void;
+
+unsafe fn abuse_fman_sock_error(s: *mut c_void) -> c_int { vfn::<SockIntFn>(s, 0)(s) }
+unsafe fn abuse_fman_sock_ready_to_read(s: *mut c_void) -> c_int { vfn::<SockIntFn>(s, 1)(s) }
+unsafe fn abuse_fman_sock_ready_to_write(s: *mut c_void) -> c_int { vfn::<SockIntFn>(s, 2)(s) }
+unsafe fn abuse_fman_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int {
+    vfn::<SockRead>(s, 4)(s, buf, size, null_mut())
+}
+unsafe fn abuse_fman_sock_write(s: *mut c_void, buf: *const c_void, size: c_int) -> c_int {
+    vfn::<SockWrite>(s, 3)(s, buf, size, null_mut())
+}
+unsafe fn abuse_fman_sock_get_fd(s: *mut c_void) -> c_int { vfn::<SockIntFn>(s, 5)(s) }
+unsafe fn abuse_fman_sock_read_unselectable(s: *mut c_void) { vfn::<SockVoidFn>(s, 9)(s) }
+unsafe fn abuse_fman_sock_read_selectable(s: *mut c_void) { vfn::<SockVoidFn>(s, 8)(s) }
+unsafe fn abuse_fman_sock_write_selectable(s: *mut c_void) { vfn::<SockVoidFn>(s, 10)(s) }
+unsafe fn abuse_fman_sock_write_unselectable(s: *mut c_void) { vfn::<SockVoidFn>(s, 11)(s) }
+/// `delete s` on a net_socket (virtual destructor: the deleting destructor frees the object)
+unsafe fn abuse_fman_delete_socket(s: *mut c_void) { if !s.is_null() { vfn::<SockVoidFn>(s, 7)(s) } }
+unsafe fn abuse_fman_addr_copy(a: *mut c_void) -> *mut c_void { vfn::<AddrCopy>(a, 5)(a) }
+unsafe fn abuse_fman_delete_address(a: *mut c_void) { operator_delete(a) }
+unsafe fn abuse_fman_node_address(p: *mut c_void, name: *mut *mut c_char, port: c_int, force: c_int) -> *mut c_void {
+    vfn::<NodeAddr>(p, 1)(p, name, port, force)
+}
+unsafe fn abuse_fman_connect(p: *mut c_void, addr: *mut c_void) -> *mut c_void {
+    vfn::<Connect>(p, 2)(p, addr, SOCKET_SECURE)
+}
+
+/// `new file_manager::nfs_client(s, fd, next)` (operator new/delete as in C++, so jmalloc owns the block): the member init, then `sock->read_selectable()`
+unsafe fn new_nfs_client(s: *mut c_void, fd: c_int, next: *mut nfs_client) -> *mut nfs_client {
+    let c = operator_new(core::mem::size_of::<nfs_client>() as u32) as *mut nfs_client;
+    (*c).sock = s;
+    (*c).file_fd = fd;
+    (*c).next = next;
+    (*c).size_to_read = 0;
+    abuse_fman_sock_read_selectable(s);
+    c
+}
+
+/// `delete c` on an nfs_client: ~nfs_client deletes the socket and closes the descriptor, then operator delete
+unsafe fn abuse_fman_delete_nfs_client(c: *mut c_void) {
+    let c = c as *mut nfs_client;
+    abuse_fman_delete_socket((*c).sock);
+    if (*c).file_fd >= 0 {
+        close((*c).file_fd);
+    }
+    operator_delete(c as *mut c_void);
+}
+
+/// `new file_manager::remote_file(s, filename, mode, next)`: the member init, then the rf_ctor body
+unsafe fn new_remote_file(s: *mut c_void, filename: *mut c_char, mode: *mut c_char, next: *mut remote_file) -> *mut remote_file {
+    let r = operator_new(core::mem::size_of::<remote_file>() as u32) as *mut remote_file;
+    (*r).sock = s;
+    abuse_fman_rf_ctor(r, filename, mode, next);
+    r
+}
+
+/// `delete r` on a remote_file: ~remote_file is r_close(NULL), then operator delete
+unsafe fn abuse_fman_delete_remote_file(r: *mut c_void) {
+    let r = r as *mut remote_file;
+    abuse_fman_rf_r_close(r, null_mut());
+    operator_delete(r as *mut c_void);
 }
 
 // ---- file_manager ----
@@ -358,7 +420,7 @@ pub unsafe extern "C" fn abuse_fman_add_nfs_client(this: *mut file_manager, sock
             return;
         }
 
-        let nc = abuse_fman_new_nfs_client(sock, f, (*this).nfs_list as *mut c_void) as *mut nfs_client;
+        let nc = new_nfs_client(sock, f, (*this).nfs_list);
         (*this).nfs_list = nc;
         (*nc).size = fsize;
     }
@@ -530,7 +592,7 @@ pub unsafe extern "C" fn abuse_fman_rf_open_file(this: *mut file_manager, filena
         // passive server file reference?
         *filename = (*filename).add(2);
 
-        fs_server_addr = abuse_fman_node_address(prot, filename, DEFAULT_COMM_PORT, 0);
+        fs_server_addr = abuse_fman_node_address(prot as *mut c_void, filename, DEFAULT_COMM_PORT, 0);
         if fs_server_addr.is_null() {
             printf(b"couldn not get address for %s\n\0".as_ptr() as *const c_char, *filename);
             return -1;
@@ -548,7 +610,7 @@ pub unsafe extern "C" fn abuse_fman_rf_open_file(this: *mut file_manager, filena
             return -1;
         }
 
-        let rf = abuse_fman_new_remote_file(sock, *filename, mode, (*this).remote_list as *mut c_void) as *mut remote_file;
+        let rf = new_remote_file(sock, *filename, mode, (*this).remote_list);
         if (*rf).sock.is_null() {
             // open_failure()
             abuse_fman_delete_remote_file(rf as *mut c_void);
@@ -576,7 +638,7 @@ pub unsafe extern "C" fn abuse_fman_rf_open_file(this: *mut file_manager, filena
     }
 
     let mut tmp_name = [0 as c_char; 200];
-    let prefix = abuse_fman_filename_prefix();
+    let prefix = crate::ports::specs::get_filename_prefix();
     if !prefix.is_null() && *(*filename) != b'/' as c_char {
         sprintf(tmp_name.as_mut_ptr(), b"%s%s\0".as_ptr() as *const c_char, prefix, *filename);
     } else {
@@ -674,3 +736,38 @@ pub unsafe extern "C" fn abuse_fman_rf_file_size(this: *mut file_manager, fd: c_
         0
     }
 }
+
+// ---- C++ names used by the selftest harness and shim/innet.cc (file_manager members; the nested classes are only
+// used inside this file, so they keep no C++ names) ----
+#[export_name = "_ZN12file_managerC1EiPPcP12net_protocol"]
+pub unsafe extern "C" fn file_manager_ctor_c1(this: *mut file_manager, argc: c_int, argv: *mut *mut c_char, p: *mut c_void) {
+    (*this).proto = p;
+    abuse_fman_ctor(this, argc, argv);
+}
+#[export_name = "_ZN12file_managerC2EiPPcP12net_protocol"]
+pub unsafe extern "C" fn file_manager_ctor_c2(this: *mut file_manager, argc: c_int, argv: *mut *mut c_char, p: *mut c_void) {
+    (*this).proto = p;
+    abuse_fman_ctor(this, argc, argv);
+}
+#[export_name = "_ZN12file_manager11process_netEv"]
+pub unsafe extern "C" fn file_manager_process_net(this: *mut file_manager) { abuse_fman_process_net(this) }
+#[export_name = "_ZN12file_manager14add_nfs_clientEP10net_socket"]
+pub unsafe extern "C" fn file_manager_add_nfs_client(this: *mut file_manager, sock: *mut c_void) { abuse_fman_add_nfs_client(this, sock) }
+#[export_name = "_ZN12file_manager12rf_open_fileERPcS0_"]
+pub unsafe extern "C" fn file_manager_rf_open_file(this: *mut file_manager, filename: *mut *mut c_char, mode: *mut c_char) -> c_int {
+    abuse_fman_rf_open_file(this, filename, mode)
+}
+#[export_name = "_ZN12file_manager12rf_file_sizeEi"]
+pub unsafe extern "C" fn file_manager_rf_file_size(this: *mut file_manager, fd: c_int) -> c_long { abuse_fman_rf_file_size(this, fd) }
+#[export_name = "_ZN12file_manager7rf_tellEi"]
+pub unsafe extern "C" fn file_manager_rf_tell(this: *mut file_manager, fd: c_int) -> c_long { abuse_fman_rf_tell(this, fd) }
+#[export_name = "_ZN12file_manager7rf_seekEil"]
+pub unsafe extern "C" fn file_manager_rf_seek(this: *mut file_manager, fd: c_int, offset: c_long) -> c_long {
+    abuse_fman_rf_seek(this, fd, offset)
+}
+#[export_name = "_ZN12file_manager7rf_readEiPvj"]
+pub unsafe extern "C" fn file_manager_rf_read(this: *mut file_manager, fd: c_int, buffer: *mut c_void, count: usize) -> c_int {
+    abuse_fman_rf_read(this, fd, buffer, count)
+}
+#[export_name = "_ZN12file_manager8rf_closeEi"]
+pub unsafe extern "C" fn file_manager_rf_close(this: *mut file_manager, fd: c_int) -> c_int { abuse_fman_rf_close(this, fd) }

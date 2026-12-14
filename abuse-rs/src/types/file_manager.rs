@@ -1,6 +1,6 @@
 //! abuse/src/net/unix/fileman.hpp: class file_manager and its nested classes nfs_client and remote_file.
-//! file_manager has no virtual functions; its nested classes are plain members. The C++ side keeps the constructors
-//! and destructors that only delete or close (shim/fileman.cc).
+//! file_manager has no virtual functions; its nested classes are plain members. Constructors
+//! and destructors are malloc/free helpers in ports/fileman.rs.
 use core::ffi::{c_int, c_long, c_void};
 
 #[repr(C)]
