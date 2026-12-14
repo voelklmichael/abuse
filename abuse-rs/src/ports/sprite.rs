@@ -1,6 +1,7 @@
 //! imlib/sprite.c -- literal port.
 use crate::types::image::image;
-use crate::types::linked::{linked_list, linked_node};
+use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
+use core::ffi::c_void;
 use crate::types::sprite::{sprite, sprite_controller};
 
 extern "C" {
@@ -12,6 +13,8 @@ extern "C" {
     fn abuse_image_new_wh(w: i16, h: i16) -> *mut image;
     /// shim: `delete p` (virtual destructor)
     fn abuse_linked_node_delete(p: *mut linked_node);
+    #[link_name = "_ZdlPv"]
+    fn op_delete(p: *mut c_void);
     #[link_name = "_ZN5image9put_imageEPS_ssc"]
     fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
     #[link_name = "_ZN5image8put_partEPS_ssssssc"]
@@ -82,9 +85,10 @@ pub unsafe extern "C" fn sprite_draw(this: *mut sprite) {
     }
 }
 
-/// `sprite::sprite(image*, image*, int, int)` body, called from shim  // sprite.c:27
-#[no_mangle]
+/// `sprite::sprite(image*, image*, int, int)`  // sprite.c:27. linked_node base first, then the vptr.
+#[export_name = "_ZN6spriteC2EP5imageS1_ii"]
 pub unsafe extern "C" fn abuse_sprite_ctor(this: *mut sprite, Screen: *mut image, Visual: *mut image, X: i32, Y: i32) {
+    linked_base_init(&raw mut (*this).node, &SPRITE_VT);
     if !(!Visual.is_null() && !Screen.is_null()) {
         error_fail(29, b"Check stop\0");
     }
@@ -97,8 +101,8 @@ pub unsafe extern "C" fn abuse_sprite_ctor(this: *mut sprite, Screen: *mut image
     sprite_get_background(this);
 }
 
-/// `sprite::~sprite()` body, called from shim  // sprite.c:36
-#[no_mangle]
+/// `sprite::~sprite()`  // sprite.c:36
+#[export_name = "_ZN6spriteD2Ev"]
 pub unsafe extern "C" fn abuse_sprite_dtor(this: *mut sprite) {
     let p = (*this).save as *mut linked_node;
     if !p.is_null() {
@@ -193,4 +197,32 @@ pub unsafe extern "C" fn sprite_controller_delete_sprite(this: *mut sprite_contr
     if !sp.is_null() {
         abuse_linked_node_delete(sp as *mut linked_node);
     }
+}
+
+// sprite vtable (sprite derives linked_node; virtual compare and dtor, no typeinfo since -fno-rtti).
+unsafe extern "C" fn sprite_d1(this: *mut c_void) { abuse_sprite_dtor(this as *mut sprite); }
+unsafe extern "C" fn sprite_d0(this: *mut c_void) {
+    abuse_sprite_dtor(this as *mut sprite);
+    op_delete(this);
+}
+static SPRITE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: sprite_d1,
+    d0: sprite_d0,
+};
+
+#[export_name = "_ZN6spriteC1EP5imageS1_ii"]
+pub unsafe extern "C" fn sprite_ctor_c1(this: *mut sprite, Screen: *mut image, Visual: *mut image, X: i32, Y: i32) {
+    abuse_sprite_ctor(this, Screen, Visual, X, Y)
+}
+#[export_name = "_ZN6spriteD1Ev"]
+pub unsafe extern "C" fn sprite_dtor_d1(this: *mut sprite) {
+    abuse_sprite_dtor(this)
+}
+#[export_name = "_ZN6spriteD0Ev"]
+pub unsafe extern "C" fn sprite_dtor_d0(this: *mut sprite) {
+    abuse_sprite_dtor(this);
+    op_delete(this as *mut c_void);
 }
