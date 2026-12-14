@@ -231,6 +231,12 @@ $(OUT)/imlib/%.o: $(SRC)/imlib/%.c
 run: $(OUT)/abuse.x11
 	cd $(DATA) && $(OUT)/abuse.x11 $(ARGS)
 
+# the Rust build in an SDL2 window with sound; ARGS e.g. "-scale 3". Only data/abuse-200 has the music files.
+play-sdl: DATA := $(ROOT)/data/abuse-200
+play-sdl:
+	$(MAKE) headless-cargo PORTS="$(shell cat $(ROOT)/abuse-rs/PORTS_DONE)"
+	cd $(DATA) && $(CARGO_BIN) -sdl $(ARGS)
+
 play: $(OUT)/abuse.x11
 	Xephyr :5 -screen 320x200x8 -title abuse >/dev/null 2>&1 & XPID=$$!; sleep 1; \
 	cd $(DATA) && DISPLAY=:5 $(OUT)/abuse.x11 $(ARGS); kill $$XPID

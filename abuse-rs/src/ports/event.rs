@@ -772,14 +772,18 @@ unsafe fn sdl_pump(this: *mut event_handler) {
                 }
             }
             SDL_MOUSEMOTION => {
-                let (x, y) = (i32_at(20), i32_at(24));
+                // window pixels to game pixels
+                let scale = crate::ports::video::sdl_scale;
+                let (x, y) = (i32_at(20) / scale, i32_at(24) / scale);
                 let st = i32_at(16) as u32;
                 BUT = ((st & 1) != 0) as i32 | ((((st & 4) != 0) as i32) << 1);
                 jcmouse_update((*this).mouse, x, y, BUT);
                 sdl_queue(this, EV_MOUSE_MOVE, x, y, BUT, 0);
             }
             SDL_MOUSEBUTTONDOWN | SDL_MOUSEBUTTONUP => {
-                let (x, y) = (i32_at(20), i32_at(24));
+                // window pixels to game pixels
+                let scale = crate::ports::video::sdl_scale;
+                let (x, y) = (i32_at(20) / scale, i32_at(24) / scale);
                 let bit = match buf[16] {
                     1 => 1,
                     3 => 2,
