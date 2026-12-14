@@ -87,7 +87,178 @@ pub static mut rcheck: *mut bFILE = null_mut(); // level.c:592
 #[no_mangle]
 pub static mut rcheck_lp: *mut bFILE = null_mut();
 
+use crate::ports::objects::RC_type_size;
+use crate::ports::specs::bfile_read as bf_read;
+use crate::ports::specs::bfile_seek as bf_seek;
+use crate::ports::lisp::clear_tmp;
+use crate::ports::chars::character_type_cache_in as ct_cache_in;
+use crate::ports::light::delete_all_lights;
+use crate::ports::particle::delete_panims;
+use crate::ports::ability::get_ability;
+use crate::ports::jmalloc::jfree;
+use crate::ports::lisp::lisp_atan2;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::mark_heap;
+use crate::ports::game::open_FILE;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::profile::profile_reset;
+use crate::ports::profile::profiling;
+use crate::ports::view::recalc_local_view_space;
+use crate::ports::lisp::restore_heap;
+use crate::ports::specs::spec_directory_calc_offsets as sd_calc_offsets;
+use crate::ports::specs::sd_ctor_c1 as sd_ctor;
+use crate::ports::specs::spec_directory_delete_entries as sd_delete_entries;
+use crate::ports::specs::sd_dtor_d1 as sd_dtor;
+use crate::ports::intsect::setback_intersect;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::particle::tick_panims;
+use crate::ports::view::total_view_vars;
+use crate::ports::view::view_get_view_var_value;
+use crate::ports::view::view_local_player;
+use crate::ports::view::view_set_view_var_value;
+use crate::ports::view::view_x_center;
+use crate::ports::view::view_y_center;
+use crate::ports::light::write_lights;
 extern "C" {
+    #[link_name = "_ZN14spec_directory5writeEPc"]
+    fn sd_write(this: *mut spec_directory, name: CS) -> *mut bFILE;
+    #[link_name = "_Z6createillii"]
+    fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> *mut go;
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: CS, mode: CS) -> *mut bFILE;
+    #[link_name = "_ZN10cache_list20load_cache_prof_infoEPcP5level"]
+    fn cache_load_cache_prof_info(c: P, name: CS, l: *mut level);
+    #[link_name = "_ZN10cache_list10prof_writeEP5bFILE"]
+    fn cache_prof_write(c: P, fp: *mut bFILE);
+    #[link_name = "_ZN10cache_list9prof_sizeEv"]
+    fn cache_prof_size(c: P) -> i32;
+    #[link_name = "_ZN4song4stopEl"]
+    fn song_stop(s: P, fadeout: i32);
+    #[link_name = "_ZN4song4playEh"]
+    fn song_play(s: P, volume: u8);
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn jcfont_put_string(f: P, im: P, x: i32, y: i32, st: CS, color: i32);
+    #[link_name = "_ZN5image5clearEs"]
+    fn image_clear(im: P, color: i16);
+    #[link_name = "_ZN5image9rectangleEssssh"]
+    fn image_rectangle(im: P, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
+    #[link_name = "_ZN5image3barEssssh"]
+    fn image_bar(im: P, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
+    #[link_name = "_Z9scale_putP5imageS0_iiss"]
+    fn scale_put(im: P, dst: P, x: i32, y: i32, w: i16, h: i16);
+    #[link_name = "_Z9write_PCXP5imageP7palettePc"]
+    fn write_PCX(im: P, pal: P, name: CS) -> i32;
+    #[link_name = "_ZN5level16check_collisionsEv"]
+    fn level_check_collisions(l: *mut level);
+    #[link_name = "_Z12delete_lightP12light_source"]
+    fn delete_light(l: P);
+    #[link_name = "_Z15number_to_lightl"]
+    fn number_to_light(x: i32) -> P;
+    #[link_name = "_Z15light_to_numberP12light_source"]
+    fn light_to_number(l: P) -> i32;
+    #[link_name = "_Z14add_light_specP14spec_directoryPc"]
+    fn add_light_spec(sd: *mut spec_directory, name: CS);
+    #[link_name = "_Z11read_lightsP14spec_directoryP5bFILEPc"]
+    fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, name: CS);
+    #[link_name = "_ZN12dev_controll21notify_deleted_objectEP11game_object"]
+    fn dev_notify_deleted_object(d: P, o: *mut go);
+    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
+    fn game_game_to_mouse(g: P, x: i32, y: i32, v: *mut view, mx: *mut i32, my: *mut i32);
+    #[link_name = "_ZN4game9show_helpEPc"]
+    fn game_show_help(g: P, st: CS);
+    #[link_name = "_Z17get_view_var_namei"]
+    fn get_view_var_name(n: i32) -> CS;
+    #[link_name = "_Z18make_player_onodesi"]
+    fn make_player_onodes(player_num: i32) -> *mut object_node;
+    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
+    fn view_ctor(v: *mut view, focus: *mut go, next: *mut view, number: i32);
+    #[link_name = "_ZN4view18configure_for_areaEP15area_controller"]
+    fn view_configure_for_area(v: *mut view, a: *mut area_controller);
+    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
+    fn ct_get_sequence(t: *mut character_type, s: i32) -> *mut sequence;
+    #[link_name = "_ZN13simple_object7get_varEi"]
+    fn so_get_var(o: *mut go, x: i32) -> i32;
+    #[link_name = "_ZN13simple_object7set_varEim"]
+    fn so_set_var(o: *mut go, x: i32, v: u32);
+    #[link_name = "_ZN13simple_object8var_nameEi"]
+    fn so_var_name(o: *mut c_void, x: i32) -> CS;
+    #[link_name = "_ZN13simple_object10total_varsEv"]
+    fn so_total_vars(o: *mut c_void) -> i32;
+    #[link_name = "_ZN13simple_object12remove_lightEP12light_source"]
+    fn so_remove_light(o: *mut go, l: P);
+    #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
+    fn so_add_light(o: *mut go, l: P);
+    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"]
+    fn so_remove_object(o: *mut go, other: *mut go);
+    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
+    fn so_add_object(o: *mut go, other: *mut go);
+    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
+    fn go_set_state(o: *mut go, s: i32, frame_direction: i32);
+    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
+    fn go_do_damage(o: *mut go, amount: i32, from: *mut go, hitx: i32, hity: i32, pxv: i32, pyv: i32);
+    #[link_name = "_ZN11game_object9add_powerEi"]
+    fn go_add_power(o: *mut go, amount: i32);
+    #[link_name = "_ZN11game_object8x_centerEv"]
+    fn go_x_center(o: *mut go) -> i32;
+    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
+    fn go_try_move(o: *mut go, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut go;
+    #[link_name = "_ZN11game_object8map_drawEv"]
+    fn go_map_draw(o: *mut go);
+    #[link_name = "_ZN11game_object6decideEv"]
+    fn go_decide(o: *mut go) -> i32;
+    #[link_name = "_ZN11game_object4moveEiii"]
+    fn go_move(o: *mut go, cx: i32, cy: i32, button: i32) -> i32;
+    #[link_name = "_ZN11game_object4drawEv"]
+    fn go_draw(o: *mut go);
+    #[link_name = "_ZN11game_object13reload_notifyEv"]
+    fn go_reload_notify(o: *mut go);
+    #[link_name = "_ZN11game_object13reduced_stateEv"]
+    fn go_reduced_state(o: *mut go) -> i32;
+    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
+    fn go_picture_space(o: *mut go, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN11game_object10push_rangeEv"]
+    fn go_push_range(o: *mut go) -> i32;
+    #[link_name = "_ZN11game_object10morph_intoEiPFviEii"]
+    fn go_morph_into(o: *mut go, ty: i32, f: P, anneal: i32, frames: i32);
+    #[link_name = "_Z24number_to_object_in_listlP11object_node"]
+    fn number_to_object_in_list(x: i32, l: *mut object_node) -> *mut go;
+    #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
+    fn object_to_number_in_list(o: *mut go, l: *mut object_node) -> i32;
+    #[link_name = "_Z18delete_object_listP11object_node"]
+    fn delete_object_list(l: *mut object_node);
+    #[link_name = "_ZN14spec_directory11add_by_handEP10spec_entry"]
+    fn sd_add_by_hand(this: *mut spec_directory, e: *mut spec_entry);
+    #[link_name = "_ZN14spec_directory4findEPc"]
+    fn sd_find(this: *mut spec_directory, name: CS) -> *mut spec_entry;
+    #[link_name = "_ZN5bFILE10write_longEm"]
+    fn bf_write_long(f: *mut bFILE, x: u32);
+    #[link_name = "_ZN5bFILE11write_shortEt"]
+    fn bf_write_short(f: *mut bFILE, x: u16);
+    #[link_name = "_ZN5bFILE10write_byteEh"]
+    fn bf_write_byte(f: *mut bFILE, x: u8);
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bf_write(f: *mut bFILE, buf: P, n: u32) -> i32;
+    #[link_name = "_ZN5bFILE9read_byteEv"]
+    fn bf_read_byte(f: *mut bFILE) -> u8;
+    #[link_name = "_ZN5bFILE9read_longEv"]
+    fn bf_read_long(f: *mut bFILE) -> u32;
+    #[link_name = "_ZN5bFILE10read_shortEv"]
+    fn bf_read_short(f: *mut bFILE) -> u16;
+    #[link_name = "_Z8jreallocPvlPc"]
+    fn jrealloc(p: P, size: i32, what: CS) -> P;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what: CS) -> P;
+    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
+    fn eval_function(sym: P, args: P) -> P;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(s: CS) -> P;
+    #[link_name = "_Z15symbol_functionPv"]
+    fn symbol_function(p: P) -> P;
+    #[link_name = "_Z11symbol_namePv"]
+    fn symbol_name(p: P) -> P;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(p: P) -> CS;
     // libc
     fn strcmp(a: *const i8, b: *const i8) -> i32;
     fn strcpy(d: *mut i8, s: *const i8) -> *mut i8;
@@ -150,216 +321,12 @@ extern "C" {
     static mut l_keep_backup: P;
 
     // lisp
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(p: P) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(p: P) -> CS;
-    #[link_name = "_Z11symbol_namePv"]
-    fn symbol_name(p: P) -> P;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(p: P) -> P;
-    #[link_name = "_Z15symbol_functionPv"]
-    fn symbol_function(p: P) -> P;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(s: CS) -> CS;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(s: CS) -> P;
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: P, args: P) -> P;
-    #[link_name = "_Z9mark_heapi"]
-    fn mark_heap(heap: i32) -> P;
-    #[link_name = "_Z12restore_heapPvi"]
-    fn restore_heap(val: P, heap: i32);
-    #[link_name = "_Z10lisp_atan2ll"]
-    fn lisp_atan2(dy: i32, dx: i32) -> i32;
 
     // memory / files
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: CS) -> P;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: P, size: i32, what: CS) -> P;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: P);
-    #[link_name = "_Znwj"]
-    fn operator_new(n: u32) -> P;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: CS, mode: CS) -> *mut bFILE;
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_FILE(name: CS, mode: CS) -> *mut c_void;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bf_read_short(f: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn bf_read_long(f: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bf_read_byte(f: *mut bFILE) -> u8;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bf_read(f: *mut bFILE, buf: P, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bf_write(f: *mut bFILE, buf: P, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bf_seek(f: *mut bFILE, off: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bf_write_byte(f: *mut bFILE, x: u8);
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bf_write_short(f: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE10write_longEm"]
-    fn bf_write_long(f: *mut bFILE, x: u32);
-    #[link_name = "_ZN14spec_directoryC1Ev"]
-    fn sd_ctor(this: *mut spec_directory);
-    #[link_name = "_ZN14spec_directoryD1Ev"]
-    fn sd_dtor(this: *mut spec_directory);
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn sd_find(this: *mut spec_directory, name: CS) -> *mut spec_entry;
-    #[link_name = "_ZN14spec_directory11add_by_handEP10spec_entry"]
-    fn sd_add_by_hand(this: *mut spec_directory, e: *mut spec_entry);
-    #[link_name = "_ZN14spec_directory12calc_offsetsEv"]
-    fn sd_calc_offsets(this: *mut spec_directory);
-    #[link_name = "_ZN14spec_directory5writeEPc"]
-    fn sd_write(this: *mut spec_directory, name: CS) -> *mut bFILE;
-    #[link_name = "_ZN14spec_directory14delete_entriesEv"]
-    fn sd_delete_entries(this: *mut spec_directory);
 
     // game_object (objects.c) and simple_object (extend.c)
-    #[link_name = "_Z6createillii"]
-    fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> *mut go;
-    #[link_name = "_Z9clear_tmpv"]
-    fn clear_tmp();
-    #[link_name = "_Z18delete_object_listP11object_node"]
-    fn delete_object_list(l: *mut object_node);
-    #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
-    fn object_to_number_in_list(o: *mut go, l: *mut object_node) -> i32;
-    #[link_name = "_Z24number_to_object_in_listlP11object_node"]
-    fn number_to_object_in_list(x: i32, l: *mut object_node) -> *mut go;
-    #[link_name = "_Z12RC_type_sizei"]
-    fn RC_type_size(t: i32) -> i32;
-    #[link_name = "_ZN11game_object10morph_intoEiPFviEii"]
-    fn go_morph_into(o: *mut go, ty: i32, f: P, anneal: i32, frames: i32);
-    #[link_name = "_ZN11game_object10push_rangeEv"]
-    fn go_push_range(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
-    fn go_picture_space(o: *mut go, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN11game_object13reduced_stateEv"]
-    fn go_reduced_state(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object13reload_notifyEv"]
-    fn go_reload_notify(o: *mut go);
-    #[link_name = "_ZN11game_object4drawEv"]
-    fn go_draw(o: *mut go);
-    #[link_name = "_ZN11game_object4moveEiii"]
-    fn go_move(o: *mut go, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object6decideEv"]
-    fn go_decide(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object8map_drawEv"]
-    fn go_map_draw(o: *mut go);
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn go_try_move(o: *mut go, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut go;
-    #[link_name = "_ZN11game_object8x_centerEv"]
-    fn go_x_center(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object9add_powerEi"]
-    fn go_add_power(o: *mut go, amount: i32);
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn go_do_damage(o: *mut go, amount: i32, from: *mut go, hitx: i32, hity: i32, pxv: i32, pyv: i32);
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(o: *mut go, s: i32, frame_direction: i32);
-    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
-    fn so_add_object(o: *mut go, other: *mut go);
-    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"]
-    fn so_remove_object(o: *mut go, other: *mut go);
-    #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
-    fn so_add_light(o: *mut go, l: P);
-    #[link_name = "_ZN13simple_object12remove_lightEP12light_source"]
-    fn so_remove_light(o: *mut go, l: P);
-    #[link_name = "_ZN13simple_object10total_varsEv"]
-    fn so_total_vars(o: *mut c_void) -> i32;
-    #[link_name = "_ZN13simple_object8var_nameEi"]
-    fn so_var_name(o: *mut c_void, x: i32) -> CS;
-    #[link_name = "_ZN13simple_object7set_varEim"]
-    fn so_set_var(o: *mut go, x: i32, v: u32);
-    #[link_name = "_ZN13simple_object7get_varEi"]
-    fn so_get_var(o: *mut go, x: i32) -> i32;
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn ct_get_sequence(t: *mut character_type, s: i32) -> *mut sequence;
-    #[link_name = "_ZN14character_type8cache_inEv"]
-    fn ct_cache_in(t: *mut character_type) -> i32;
-    #[link_name = "_Z11get_abilityi7ability"]
-    fn get_ability(who: i32, a: i32) -> i32;
 
     // view / game / lights / misc
-    #[link_name = "_ZN4view12local_playerEv"]
-    fn view_local_player(v: *mut view) -> i32;
-    #[link_name = "_ZN4view18configure_for_areaEP15area_controller"]
-    fn view_configure_for_area(v: *mut view, a: *mut area_controller);
-    #[link_name = "_ZN4view18get_view_var_valueEi"]
-    fn view_get_view_var_value(v: *mut view, n: i32) -> i32;
-    #[link_name = "_ZN4view18set_view_var_valueEil"]
-    fn view_set_view_var_value(v: *mut view, n: i32, x: i32) -> i32;
-    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
-    fn view_ctor(v: *mut view, focus: *mut go, next: *mut view, number: i32);
-    #[link_name = "_ZN4view8x_centerEv"]
-    fn view_x_center(v: *mut view) -> i32;
-    #[link_name = "_ZN4view8y_centerEv"]
-    fn view_y_center(v: *mut view) -> i32;
-    #[link_name = "_Z18make_player_onodesi"]
-    fn make_player_onodes(player_num: i32) -> *mut object_node;
-    #[link_name = "_Z15total_view_varsv"]
-    fn total_view_vars() -> i32;
-    #[link_name = "_Z17get_view_var_namei"]
-    fn get_view_var_name(n: i32) -> CS;
-    #[link_name = "_Z23recalc_local_view_spacev"]
-    fn recalc_local_view_space();
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(g: P, st: CS);
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_game_to_mouse(g: P, x: i32, y: i32, v: *mut view, mx: *mut i32, my: *mut i32);
-    #[link_name = "_ZN12dev_controll21notify_deleted_objectEP11game_object"]
-    fn dev_notify_deleted_object(d: P, o: *mut go);
-    #[link_name = "_Z11read_lightsP14spec_directoryP5bFILEPc"]
-    fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, name: CS);
-    #[link_name = "_Z12write_lightsP5bFILE"]
-    fn write_lights(fp: *mut bFILE);
-    #[link_name = "_Z14add_light_specP14spec_directoryPc"]
-    fn add_light_spec(sd: *mut spec_directory, name: CS);
-    #[link_name = "_Z15light_to_numberP12light_source"]
-    fn light_to_number(l: P) -> i32;
-    #[link_name = "_Z15number_to_lightl"]
-    fn number_to_light(x: i32) -> P;
-    #[link_name = "_Z12delete_lightP12light_source"]
-    fn delete_light(l: P);
-    #[link_name = "_Z17delete_all_lightsv"]
-    fn delete_all_lights();
-    #[link_name = "_Z13delete_panimsv"]
-    fn delete_panims();
-    #[link_name = "_Z11tick_panimsv"]
-    fn tick_panims();
-    #[link_name = "_Z9profilingv"]
-    fn profiling() -> i32;
-    #[link_name = "_Z13profile_resetv"]
-    fn profile_reset();
-    #[link_name = "_ZN5level16check_collisionsEv"]
-    fn level_check_collisions(l: *mut level);
-    #[link_name = "_Z17setback_intersectllRlS_lllll"]
-    fn setback_intersect(x1: i32, y1: i32, x2: *mut i32, y2: *mut i32, xp1: i32, yp1: i32, xp2: i32, yp2: i32, inside: i32) -> i32;
-    #[link_name = "_Z9write_PCXP5imageP7palettePc"]
-    fn write_PCX(im: P, pal: P, name: CS) -> i32;
-    #[link_name = "_Z9scale_putP5imageS0_iiss"]
-    fn scale_put(im: P, dst: P, x: i32, y: i32, w: i16, h: i16);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(im: P, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(im: P, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(im: P, color: i16);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(f: P, im: P, x: i32, y: i32, st: CS, color: i32);
-    #[link_name = "_ZN4song4playEh"]
-    fn song_play(s: P, volume: u8);
-    #[link_name = "_ZN4song4stopEl"]
-    fn song_stop(s: P, fadeout: i32);
-    #[link_name = "_ZN10cache_list9prof_sizeEv"]
-    fn cache_prof_size(c: P) -> i32;
-    #[link_name = "_ZN10cache_list10prof_writeEP5bFILE"]
-    fn cache_prof_write(c: P, fp: *mut bFILE);
-    #[link_name = "_ZN10cache_list20load_cache_prof_infoEPcP5level"]
-    fn cache_load_cache_prof_info(c: P, name: CS, l: *mut level);
 
     // shim/common/tramp_level.cc
     fn abuse_level_go_picture_height(o: *mut go) -> i32;
