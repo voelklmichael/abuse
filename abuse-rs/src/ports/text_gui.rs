@@ -10,7 +10,12 @@ use core::ptr::null_mut;
 
 const L_CONS_CELL: i32 = 1; // lisp.hpp enum: L_BAD_CELL=0, L_CONS_CELL=1
 
+use crate::ports::lisp::eval;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::new_lisp_number;
 extern "C" {
+    #[link_name = "_Z15new_lisp_stringPc"]
+    fn new_lisp_string(s: *mut c_char) -> *mut c_void;
     fn chdir(path: *const c_char) -> c_int;
     fn printf(fmt: *const c_char, ...) -> c_int;
     fn fprintf(f: *mut c_void, fmt: *const c_char, ...) -> c_int;
@@ -23,14 +28,6 @@ extern "C" {
     static mut stderr: *mut c_void;
     static mut true_symbol: *mut c_void;
 
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z4evalPv"]
-    fn eval(prog: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(x: i32) -> *mut c_void;
-    #[link_name = "_Z15new_lisp_stringPc"]
-    fn new_lisp_string(s: *mut c_char) -> *mut c_void;
 
 }
 

@@ -14,15 +14,11 @@ struct Property {
     next: *mut Property,
 }
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn operator_new(size: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
     #[link_name = "_Z9open_FILEPcS_"]
     fn open_FILE(filename: *mut u8, mode: *const u8) -> *mut c_void;
     #[link_name = "_Z7dprintfPKcz"]
