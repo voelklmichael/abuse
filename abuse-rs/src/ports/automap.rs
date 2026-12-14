@@ -1,7 +1,7 @@
 //! abuse/src/automap.c -- literal port of automap::draw, automap::toggle_window, automap::handle_event and
-//! the constructor body. The C1/C2 constructor forwarder is shim/automap.cc; accessors for inline methods of
-//! jwindow, level, game, window_manager and event are shim/common/tramp_automap.cc; the field mirror is
-//! types/automap.rs. Integer rules: every C `long` is i32; additions and multiplications that the C++ could
+//! the constructor body. The C1/C2 constructor forwarder is shim/automap.cc; the accessors for inline methods of
+//! jwindow, level, game, window_manager and event (were shim/common/tramp_automap.cc) are below; the field mirror
+//! is types/automap.rs. Integer rules: every C `long` is i32; additions and multiplications that the C++ could
 //! overflow use wrapping_*; division is plain `/` as in C++ (a zero f_wid traps in both builds).
 use core::ffi::{c_char, c_void};
 use core::ptr::null_mut;
@@ -40,21 +40,6 @@ extern "C" {
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
     fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
 
-    fn abuse_automap_first_view_x() -> i32;
-    fn abuse_automap_first_view_y() -> i32;
-    fn abuse_automap_win_screen(j: *mut c_void) -> *mut image;
-    fn abuse_automap_win_x1(j: *mut c_void) -> i32;
-    fn abuse_automap_win_y1(j: *mut c_void) -> i32;
-    fn abuse_automap_win_x2(j: *mut c_void) -> i32;
-    fn abuse_automap_win_y2(j: *mut c_void) -> i32;
-    fn abuse_automap_fg_width(l: *mut c_void) -> i32;
-    fn abuse_automap_fg_height(l: *mut c_void) -> i32;
-    fn abuse_automap_fgline(l: *mut c_void, y: i32) -> *mut u16;
-    fn abuse_automap_eh_medium_color() -> i32;
-    fn abuse_automap_eh_font() -> *mut c_void;
-    fn abuse_automap_ev_window(ev: *mut c_void) -> *mut c_void;
-    fn abuse_automap_ev_type(ev: *mut c_void) -> i32;
-    fn abuse_automap_ev_key(ev: *mut c_void) -> i32;
 }
 
 /// `automap *current_automap=0;`  // automap.c:4
@@ -272,3 +257,83 @@ pub unsafe extern "C" fn automap_handle_event(this: *mut automap, ev: *mut c_voi
         }
     }
 }
+
+// ---- accessors for inline methods of other classes (were shim/common/tramp_automap.cc, PLAN 4.5) ----
+use crate::ports::game::the_game;
+use crate::ports::game::eh as wm_eh;
+use crate::types::jwindow::jwindow;
+use crate::types::level::level;
+use crate::types::event::event;
+use crate::types::window_manager::window_manager;
+
+extern "C" {
+    #[link_name = "_Z10frame_leftv"] fn frame_left_c() -> i32;
+    #[link_name = "_Z11frame_rightv"] fn frame_right_c() -> i32;
+    #[link_name = "_Z9frame_topv"] fn frame_top_c() -> i32;
+    #[link_name = "_Z12frame_bottomv"] fn frame_bottom_c() -> i32;
+}
+
+/// game.hpp: the_game->first_view->x_center()
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_first_view_x() -> i32 {
+    crate::ports::view::view_x_center((*the_game).first_view)
+}
+/// game.hpp: the_game->first_view->y_center()
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_first_view_y() -> i32 {
+    crate::ports::view::view_y_center((*the_game).first_view)
+}
+/// jwindow.hpp: `screen`
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_win_screen(j: *mut c_void) -> *mut crate::types::image::image {
+    (*(j as *mut jwindow)).screen
+}
+/// jwindow.hpp: x1() = WINDOW_FRAME_LEFT
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_win_x1(_j: *mut c_void) -> i32 { frame_left_c() }
+/// jwindow.hpp: y1() = WINDOW_FRAME_TOP
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_win_y1(_j: *mut c_void) -> i32 { frame_top_c() }
+/// jwindow.hpp: x2() = l - WINDOW_FRAME_RIGHT - 1
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_win_x2(j: *mut c_void) -> i32 {
+    (*(j as *mut jwindow)).l.wrapping_sub(frame_right_c()).wrapping_sub(1)
+}
+/// jwindow.hpp: y2() = h - WINDOW_FRAME_BOTTOM - 1
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_win_y2(j: *mut c_void) -> i32 {
+    (*(j as *mut jwindow)).h.wrapping_sub(frame_bottom_c()).wrapping_sub(1)
+}
+/// level.hpp: foreground_width()
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_fg_width(l: *mut c_void) -> i32 { (*(l as *mut level)).fg_width as i32 }
+/// level.hpp: foreground_height()
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_fg_height(l: *mut c_void) -> i32 { (*(l as *mut level)).fg_height as i32 }
+/// level.hpp: get_fgline(y) = map_fg + y * fg_width (the CHECK is compiled out, as in the C++ build)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_fgline(l: *mut c_void, y: i32) -> *mut u16 {
+    let l = l as *mut level;
+    (*l).map_fg.offset((y as isize).wrapping_mul((*l).fg_width as isize))
+}
+/// jwindow.hpp: window_manager::medium_color() = med
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_eh_medium_color() -> i32 {
+    (*(wm_eh as *mut window_manager)).med
+}
+/// jwindow.hpp: window_manager::font() = fnt
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_eh_font() -> *mut c_void {
+    (*(wm_eh as *mut window_manager)).fnt as *mut c_void
+}
+/// event.hpp: the event's window field
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_ev_window(e: *mut c_void) -> *mut c_void {
+    (*(e as *mut event)).window
+}
+/// event.hpp: the event's type field
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_ev_type(e: *mut c_void) -> i32 { (*(e as *mut event)).ty }
+/// event.hpp: the event's key field
+#[no_mangle]
+pub unsafe extern "C" fn abuse_automap_ev_key(e: *mut c_void) -> i32 { (*(e as *mut event)).key }
