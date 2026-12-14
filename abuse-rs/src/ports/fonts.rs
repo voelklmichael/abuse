@@ -16,7 +16,6 @@ extern "C" {
 }
 
 /// `texture_font::texture_font(image*, image*)` body  // fonts.c:4
-#[export_name = "_ZN12texture_fontC2EP5imageS1_"]
 pub unsafe extern "C" fn abuse_texture_font_ctor(this: *mut texture_font, letters: *mut image, font_pattern: *mut image) {
     let t = &mut *this;
     t.fntpat = font_pattern;
@@ -26,7 +25,6 @@ pub unsafe extern "C" fn abuse_texture_font_ctor(this: *mut texture_font, letter
 }
 
 /// `void texture_font::put_char(image*, int, int, char)`  // fonts.c:11
-#[export_name = "_ZN12texture_font8put_charEP5imageiic"]
 pub unsafe extern "C" fn texture_font_put_char(this: *mut texture_font, screen: *mut image, x: i32, y: i32, ch: i8) {
     let t = &mut *this;
     let c = ch as i32;
@@ -45,7 +43,6 @@ pub unsafe extern "C" fn texture_font_put_char(this: *mut texture_font, screen: 
 }
 
 /// `void texture_font::put_string(image*, int, int, char*)`  // fonts.c:20
-#[export_name = "_ZN12texture_font10put_stringEP5imageiiPc"]
 pub unsafe extern "C" fn texture_font_put_string(this: *mut texture_font, screen: *mut image, mut x: i32, y: i32, mut st: *mut i8) {
     while *st != 0 {
         texture_font_put_char(this, screen, x, y, *st);
@@ -78,7 +75,6 @@ pub unsafe extern "C" fn jcfont_put_char(this: *mut JCFont, screen: *mut image, 
 }
 
 /// `JCFont::JCFont(image*)` body  // fonts.c:47
-#[export_name = "_ZN6JCFontC2EP5image"]
 pub unsafe extern "C" fn abuse_JCFont_ctor(this: *mut JCFont, letters: *mut image) {
     let f = &mut *this;
     f.tl = ((*letters).w as i32 + 1) / 32;
@@ -104,7 +100,6 @@ pub unsafe extern "C" fn abuse_JCFont_ctor(this: *mut JCFont, letters: *mut imag
 }
 
 /// `JCFont::~JCFont()` body  // fonts.c:66
-#[export_name = "_ZN6JCFontD2Ev"]
 pub unsafe extern "C" fn abuse_JCFont_dtor(this: *mut JCFont) {
     let mut ch = 0usize;
     while ch < 256 {
@@ -117,7 +112,6 @@ pub unsafe extern "C" fn abuse_JCFont_dtor(this: *mut JCFont) {
 }
 
 // C1 (complete-object) aliases: no virtual bases, so C1 and C2 bodies are the same (PLAN 4.5b F4).
-#[export_name = "_ZN12texture_fontC1EP5imageS1_"]
 pub unsafe extern "C" fn texture_font_ctor_c1(this: *mut texture_font, letters: *mut image, font_pattern: *mut image) {
     abuse_texture_font_ctor(this, letters, font_pattern)
 }

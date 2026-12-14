@@ -69,13 +69,11 @@ unsafe fn filter_ctor_pal(this: *mut filter, from: *mut palette, to: *mut palett
 pub unsafe extern "C" fn filter_c1_pal(this: *mut filter, from: *mut palette, to: *mut palette) {
     filter_ctor_pal(this, from, to)
 }
-#[export_name = "_ZN6filterC2EP7paletteS1_"]
 pub unsafe extern "C" fn filter_c2_pal(this: *mut filter, from: *mut palette, to: *mut palette) {
     filter_ctor_pal(this, from, to)
 }
 
 // filter.c:30
-#[export_name = "_ZN6filter5clearEv"]
 pub unsafe extern "C" fn filter_clear(this: *mut filter) {
     let mut i = 0;
     while i < (*this).nc {
@@ -85,7 +83,6 @@ pub unsafe extern "C" fn filter_clear(this: *mut filter) {
 }
 
 // filter.c:37
-#[export_name = "_ZN6filter13max_thresholdEic"]
 pub unsafe extern "C" fn filter_max_threshold(this: *mut filter, minv: i32, blank: i8) {
     let mut i = 0;
     while i < minv {
@@ -95,7 +92,6 @@ pub unsafe extern "C" fn filter_max_threshold(this: *mut filter, minv: i32, blan
 }
 
 // filter.c:45
-#[export_name = "_ZN6filter13min_thresholdEic"]
 pub unsafe extern "C" fn filter_min_threshold(this: *mut filter, maxv: i32, blank: i8) {
     let mut i = (*this).nc - 1;
     while i >= maxv {
@@ -105,7 +101,6 @@ pub unsafe extern "C" fn filter_min_threshold(this: *mut filter, maxv: i32, blan
 }
 
 // filter.c:54
-#[export_name = "_ZN6filter3setEic"]
 pub unsafe extern "C" fn filter_set(this: *mut filter, color_num: i32, change_to: i8) {
     *(*this).fdat.offset(color_num as isize) = change_to as u8;
 }
@@ -117,13 +112,10 @@ unsafe fn filter_ctor_int(this: *mut filter, colors: i32) {
     (*this).fdat = jmalloc((*this).nc, b"filter\0".as_ptr()) as *mut u8;
     filter_clear(this);
 }
-#[export_name = "_ZN6filterC1Ei"]
 pub unsafe extern "C" fn filter_c1_int(this: *mut filter, colors: i32) { filter_ctor_int(this, colors) }
-#[export_name = "_ZN6filterC2Ei"]
 pub unsafe extern "C" fn filter_c2_int(this: *mut filter, colors: i32) { filter_ctor_int(this, colors) }
 
 // filter.c:71
-#[export_name = "_ZN6filter5applyEP5image"]
 pub unsafe extern "C" fn filter_apply(this: *mut filter, im: *mut image) {
     let mut y = (*im).h as i32 - 1;
     while y >= 0 {
@@ -142,7 +134,6 @@ pub unsafe extern "C" fn filter_apply(this: *mut filter, im: *mut image) {
 pub static mut compare_pal: *mut palette = core::ptr::null_mut();
 
 // filter.c:88
-#[export_name = "_Z13color_comparePvS_"]
 pub unsafe extern "C" fn color_compare(c1: *mut c_void, c2: *mut c_void) -> i32 {
     let (mut r1, mut g1, mut b1, mut r2, mut g2, mut b2) = (0u8, 0u8, 0u8, 0u8, 0u8, 0u8);
     palette_get(compare_pal, *(c1 as *mut u8) as i32, &mut r1, &mut g1, &mut b1);
@@ -198,11 +189,9 @@ unsafe fn color_filter_ctor_pal(this: *mut color_filter, pal: *mut palette, _col
         r += 1;
     }
 }
-#[export_name = "_ZN12color_filterC1EP7paletteiPFviE"]
 pub unsafe extern "C" fn color_filter_c1_pal(this: *mut color_filter, pal: *mut palette, color_bits: i32, stat_fun: Option<unsafe extern "C" fn(i32)>) {
     color_filter_ctor_pal(this, pal, color_bits, stat_fun)
 }
-#[export_name = "_ZN12color_filterC2EP7paletteiPFviE"]
 pub unsafe extern "C" fn color_filter_c2_pal(this: *mut color_filter, pal: *mut palette, color_bits: i32, stat_fun: Option<unsafe extern "C" fn(i32)>) {
     color_filter_ctor_pal(this, pal, color_bits, stat_fun)
 }
@@ -219,20 +208,17 @@ unsafe fn color_filter_ctor_file(this: *mut color_filter, e: *mut c_void, fp: *m
 pub unsafe extern "C" fn color_filter_c1_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
     color_filter_ctor_file(this, e, fp)
 }
-#[export_name = "_ZN12color_filterC2EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn color_filter_c2_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
     color_filter_ctor_file(this, e, fp)
 }
 
 // filter.c:184
-#[export_name = "_ZN12color_filter4sizeEv"]
 pub unsafe extern "C" fn color_filter_size(_this: *mut color_filter) -> i32 {
     let colors = 32;
     2 + colors * colors * colors
 }
 
 // filter.c:190
-#[export_name = "_ZN12color_filter5writeEP5bFILE"]
 pub unsafe extern "C" fn color_filter_write(this: *mut color_filter, fp: *mut c_void) -> i32 {
     let colors = 32;
     bfile_write_short(fp, colors as u16);

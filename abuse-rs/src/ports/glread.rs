@@ -33,7 +33,6 @@ unsafe fn scan_line(im: *mut image, y: i16) -> *mut u8 {
 }
 
 /// `image *read_glfont(char *fn)`  // glread.c:7
-#[export_name = "_Z11read_glfontPc"]
 pub unsafe extern "C" fn read_glfont(fname: *mut i8) -> *mut image {
     let fp = fopen(fname as *const u8, b"rb\0".as_ptr());
     if fp.is_null() {
@@ -84,7 +83,6 @@ pub unsafe extern "C" fn read_glfont(fname: *mut i8) -> *mut image {
 }
 
 /// `image *read_pic(char *fn, palette *&pal)`  // glread.c:44
-#[export_name = "_Z8read_picPcRP7palette"]
 pub unsafe extern "C" fn read_pic(fname: *mut i8, pal: *mut *mut palette) -> *mut image {
     let mut im: *mut image = core::ptr::null_mut();
     let fp = fopen(fname as *const u8, b"rb\0".as_ptr());
@@ -213,7 +211,6 @@ pub unsafe extern "C" fn read_pic(fname: *mut i8, pal: *mut *mut palette) -> *mu
 }
 
 /// `image *read_clp(char *fn)`  // glread.c:132
-#[export_name = "_Z8read_clpPc"]
 pub unsafe extern "C" fn read_clp(fname: *mut i8) -> *mut image {
     let mut pal: *mut palette = core::ptr::null_mut();
     let im = read_pic(fname, &raw mut pal);

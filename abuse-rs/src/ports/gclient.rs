@@ -105,7 +105,6 @@ unsafe fn calc_checksum(p: *mut net_packet) -> u16 {
 // ---- game_client members ----
 
 /// `int game_client::process_server_command()`  (gclient.c:14)
-#[export_name = "_ZN11game_client22process_server_commandEv"]
 pub unsafe extern "C" fn process_server_command(this: *mut game_client) -> c_int {
     let mut cmd: u8 = 0;
     if abuse_gclient_sock_read((*this).client_sock, addr_of_mut!(cmd) as *mut c_void, 1) != 1 {
@@ -266,7 +265,6 @@ pub unsafe extern "C" fn abuse_gclient_quit(this: *mut game_client) -> c_int {
 
 /// `game_client::game_client(net_socket *client_sock, net_address *server_addr)` body  (gclient.c:~199);
 /// the member initialiser `client_sock(client_sock)` is done by shim/gclient.cc.
-#[export_name = "_ZN11game_clientC2EP10net_socketP11net_address"]
 pub unsafe extern "C" fn abuse_gclient_ctor(this: *mut game_client, client_sock: *mut c_void, server_addr: *mut c_void) {
     // game_handler (no data) then game_client: the vptr, then the member initialiser client_sock(s)
     (*this)._vptr = GAME_CLIENT_VT.vptr();
@@ -277,18 +275,15 @@ pub unsafe extern "C" fn abuse_gclient_ctor(this: *mut game_client, client_sock:
 }
 
 /// `game_client::~game_client()` body: delete client_sock; delete server_data_port.
-#[export_name = "_ZN11game_clientD2Ev"]
 pub unsafe extern "C" fn abuse_gclient_dtor(this: *mut game_client) {
     abuse_gclient_delete_socket((*this).client_sock);
     abuse_gclient_delete_address((*this).server_data_port);
 }
 
-#[export_name = "_ZN11game_clientC1EP10net_socketP11net_address"]
 pub unsafe extern "C" fn gclient_ctor_c1(this: *mut game_client, client_sock: *mut c_void, server_addr: *mut c_void) {
     abuse_gclient_ctor(this, client_sock, server_addr)
 }
 
-#[export_name = "_ZN11game_clientD1Ev"]
 pub unsafe extern "C" fn gclient_dtor_d1(this: *mut game_client) {
     abuse_gclient_dtor(this)
 }
@@ -335,7 +330,6 @@ unsafe extern "C" fn gc_d0(this: *mut c_void) {
 }
 extern "C" {
 }
-#[export_name = "_ZTV11game_client"]
 pub static GAME_CLIENT_VT: GameHandlerVt = GameHandlerVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),

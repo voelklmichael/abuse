@@ -164,7 +164,6 @@ pub unsafe extern "C" fn abuse_gui_ico_button_area(this: *mut ico_button, x1: *m
 }
 
 // gui.c:168  ico_button::ico_button (the vptr is stored by the shim's C++ ctor before this runs)
-#[export_name = "_ZN10ico_buttonC2EiiiiiiiP6ifieldiPc"]
 pub unsafe extern "C" fn abuse_gui_ico_button_ctor(this: *mut ico_button, X: i32, Y: i32, ID: i32, Up: i32, down: i32, upa: i32, downa: i32,
                                                   Next: *mut ifield, act_id: i32, help_key: *mut i8) {
     (*this).base.vptr = ICO_BUTTON_VT.vptr();
@@ -187,7 +186,6 @@ pub unsafe extern "C" fn abuse_gui_ico_button_ctor(this: *mut ico_button, X: i32
 }
 
 // gui.c:188  ico_switch_button::ico_switch_button
-#[export_name = "_ZN17ico_switch_buttonC2EiiiiP6ifieldS1_"]
 pub unsafe extern "C" fn abuse_gui_ico_switch_ctor(this: *mut ico_switch_button, X: i32, Y: i32, ID: i32, mut start_on: i32,
                                                   butts: *mut ifield, Next: *mut ifield) {
     (*this).base.vptr = ICO_SWITCH_BUTTON_VT.vptr();
@@ -322,11 +320,8 @@ unsafe fn ico_switch_dtor_full(this: *mut ico_switch_button) {
     crate::ports::jwindow::abuse_jwindow_ifield_dtor(this as *mut ifield);
 }
 
-#[export_name = "_ZN17ico_switch_buttonD2Ev"]
 pub unsafe extern "C" fn ico_switch_dtor_d2(this: *mut ico_switch_button) { ico_switch_dtor_full(this) }
-#[export_name = "_ZN17ico_switch_buttonD1Ev"]
 pub unsafe extern "C" fn ico_switch_dtor_d1(this: *mut ico_switch_button) { ico_switch_dtor_full(this) }
-#[export_name = "_ZN17ico_switch_buttonD0Ev"]
 pub unsafe extern "C" fn ico_switch_dtor_d0(this: *mut ico_switch_button) {
     ico_switch_dtor_full(this);
     op_delete_gui(this as *mut c_void);
@@ -356,7 +351,6 @@ unsafe extern "C" fn ico_button_d0(this: *mut c_void) {
     ico_button_d1(this);
     op_delete_gui(this);
 }
-#[export_name = "_ZTV10ico_button"]
 pub static ICO_BUTTON_VT: IfieldVt = IfieldVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -400,7 +394,6 @@ unsafe extern "C" fn ico_switch_d0(this: *mut c_void) {
     ico_switch_dtor_full(this as *mut ico_switch_button);
     op_delete_gui(this);
 }
-#[export_name = "_ZTV17ico_switch_button"]
 pub static ICO_SWITCH_BUTTON_VT: IfieldVt = IfieldVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),

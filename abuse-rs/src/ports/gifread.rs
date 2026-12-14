@@ -63,7 +63,6 @@ struct GifImage {
 static mut GIF_IMAGE: GifImage = GifImage { xoff: 0, yoff: 0, w: 0, h: 0, color_info: 0 };
 
 /// `image *read_gif(char *fn, palette *&pal)`  // gifread.c:41
-#[export_name = "_Z8read_gifPcRP7palette"]
 pub unsafe extern "C" fn read_gif(fn_: *mut i8, pal: *mut *mut palette) -> *mut image {
     let mut buf = [0u8; 100];
     let mut er: i8;

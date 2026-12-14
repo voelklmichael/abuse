@@ -148,7 +148,6 @@ unsafe fn trunc_mul255(p: f64) -> i32 {
 }
 
 // gamma.c:45  void gamma_correct(palette *&pal, int force_menu)
-#[export_name = "_Z13gamma_correctRP7palettei"]
 pub unsafe extern "C" fn gamma_correct(pal: *mut *mut palette, force_menu: i32) {
     let mut dg: i32 = 0;
     let mut old_dg: i32 = 0;

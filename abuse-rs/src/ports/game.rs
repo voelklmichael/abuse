@@ -760,7 +760,6 @@ pub unsafe extern "C" fn open_FILE(filename: *mut c_char, mode: *mut c_char) -> 
 }
 
 // ---- lines 108-135 ----
-#[export_name = "_Z15handle_no_spacev"]
 pub unsafe extern "C" fn handle_no_space() {
     let no_space_msg: *const c_char = b"\nYou are out of disk space or the game\nwas unable to write to disk for some reason\nThe game cannot continue, please check this out\nand try again.\n\0".as_ptr() as *const c_char;
     if !eh.is_null() {
@@ -848,7 +847,6 @@ pub unsafe extern "C" fn get_option(name: *mut c_char) -> i32 {
 }
 
 // ---- lines 182-202 ----
-#[export_name = "_Z16make_screen_sizeii"]
 pub unsafe extern "C" fn make_screen_size(mut w: i32, mut h: i32) {
     let mut f = player_list;
     while !f.is_null() {
@@ -878,7 +876,6 @@ pub unsafe extern "C" fn make_screen_size(mut w: i32, mut h: i32) {
 }
 
 // ---- lines 204-235 ----
-#[export_name = "_ZN4game10grow_viewsEi"]
 pub unsafe extern "C" fn game_grow_views(this: *mut game, amount: i32) {
     let mut f = (*this).first_view;
     while !f.is_null() {
@@ -915,13 +912,11 @@ pub unsafe extern "C" fn game_grow_views(this: *mut game, amount: i32) {
 }
 
 // ---- lines 237-249 ----
-#[export_name = "_ZN4game3panEii"]
 pub unsafe extern "C" fn game_pan(this: *mut game, xv: i32, yv: i32) {
     (*(*this).first_view).pan_x = (*(*this).first_view).pan_x.wrapping_add(xv);
     (*(*this).first_view).pan_y = (*(*this).first_view).pan_y.wrapping_add(yv);
 }
 
-#[export_name = "_ZN4game7view_inEii"]
 pub unsafe extern "C" fn game_view_in(this: *mut game, mousex: i32, mousey: i32) -> *mut view {
     let mut f = (*this).first_view;
     while !f.is_null() {
@@ -933,7 +928,6 @@ pub unsafe extern "C" fn game_view_in(this: *mut game, mousex: i32, mousey: i32)
     null_mut()
 }
 
-#[export_name = "_Z13playing_statei"]
 pub unsafe extern "C" fn playing_state(state: i32) -> i32 {
     if state == RUN_STATE || state == PAUSE_STATE {
         1
@@ -943,14 +937,12 @@ pub unsafe extern "C" fn playing_state(state: i32) -> i32 {
 }
 
 // ---- lines 257-289 ----
-#[export_name = "_ZN4game8ftile_onEiiRlS0_"]
 pub unsafe extern "C" fn game_ftile_on(this: *mut game, screenx: i32, screeny: i32, x: *mut i32, y: *mut i32) {
     game_mouse_to_game(this, screenx, screeny, x, y, null_mut());
     *x = (*x).wrapping_div(ftile_width());
     *y = (*y).wrapping_div(ftile_height());
 }
 
-#[export_name = "_ZN4game8btile_onEiiRlS0_"]
 pub unsafe extern "C" fn game_btile_on(this: *mut game, screenx: i32, screeny: i32, x: *mut i32, y: *mut i32) {
     let f = game_view_in(this, screenx, screeny);
     if !f.is_null() {
@@ -1036,7 +1028,6 @@ pub unsafe extern "C" fn game_game_to_mouse(this: *mut game, gamex: i32, gamey: 
 }
 
 // ---- lines 351-368 ----
-#[export_name = "_Z12window_statei"]
 pub unsafe extern "C" fn window_state(state: i32) -> i32 {
     match state {
         RUN_STATE | PAUSE_STATE | JOY_CALB_STATE => 1,
@@ -1116,7 +1107,6 @@ pub unsafe extern "C" fn game_set_state(this: *mut game, new_state: i32) {
 }
 
 // ---- lines 444-471 ----
-#[export_name = "_ZN4game8joy_calbER5event"]
 pub unsafe extern "C" fn game_joy_calb(this: *mut game, ev: *mut event) {
     if !(*this).joy_win.is_null() {
         // make sure the joy stick calibration window is open
@@ -1171,7 +1161,6 @@ pub unsafe extern "C" fn game_joy_calb(this: *mut game, ev: *mut event) {
 }
 
 // ---- lines 473-482 ----
-#[export_name = "_ZN4game11menu_selectER5event"]
 pub unsafe extern "C" fn game_menu_select(this: *mut game, ev: *mut event) {
     (*this).state = DEV_MOUSE_RELEASE;
     // (the body that pushed the menu selection is commented out in the C++ source)
@@ -1186,7 +1175,6 @@ pub unsafe extern "C" fn game_show_help(this: *mut game, st: *mut c_char) {
 }
 
 // ---- lines 492-496 ----
-#[export_name = "_ZN4game10draw_valueEP5imageiiiiii"]
 pub unsafe extern "C" fn game_draw_value(this: *mut game, scr: *mut image, x: i32, y: i32, w: i32, h: i32, val: i32, max: i32) {
     image_bar(scr, x as i16, y as i16, (x + w - 1) as i16, (y + h) as i16, (*eh).low as u8);
     image_bar(scr, x as i16, (y + 1) as i16, (x + w * val / max) as i16, (y + h - 1) as i16, (*eh).hi as u8);
@@ -1240,7 +1228,6 @@ pub unsafe extern "C" fn game_load_level(this: *mut game, name: *mut c_char) {
 }
 
 // ---- lines 544-548 ----
-#[export_name = "_ZN4game4doneEv"]
 pub unsafe extern "C" fn game_done(this: *mut game) -> i32 {
     ((*this).finished != 0 || (!main_net_cfg.is_null() && net_restart_state(main_net_cfg) != 0)) as i32
 }
@@ -1256,7 +1243,6 @@ pub unsafe extern "C" fn game_end_session(this: *mut game) {
 }
 
 // ---- lines 560-577 ----
-#[export_name = "_ZN4game12put_block_fgEiiP11trans_image"]
 pub unsafe extern "C" fn game_put_block_fg(this: *mut game, x: i32, y: i32, im: *mut c_void) {
     let mut f = (*this).first_view;
     while !f.is_null() {
@@ -1287,7 +1273,6 @@ pub unsafe extern "C" fn game_put_block_fg(this: *mut game, x: i32, y: i32, im: 
 }
 
 // ---- lines 579-599 ----
-#[export_name = "_ZN4game12put_block_bgEiiP5image"]
 pub unsafe extern "C" fn game_put_block_bg(this: *mut game, x: i32, y: i32, im: *mut image) {
     let mut f = (*this).first_view;
     while !f.is_null() {
@@ -1326,7 +1311,6 @@ pub unsafe extern "C" fn game_put_block_bg(this: *mut game, x: i32, y: i32, im: 
 pub static mut need_delay: i32 = 1;
 
 // ---- lines 603-662 ----
-#[export_name = "_ZN4game10dev_scrollEv"]
 pub unsafe extern "C" fn game_dev_scroll(this: *mut game) {
     need_delay = 0;
     if dev != 0 {
@@ -1389,7 +1373,6 @@ pub unsafe extern "C" fn game_dev_scroll(this: *mut game) {
 }
 
 // ---- lines 664-678 ----
-#[export_name = "_Z10remap_areaP5imageiiiiPh"]
 pub unsafe extern "C" fn remap_area(scr: *mut image, x1: i32, y1: i32, x2: i32, y2: i32, remap: *mut u8) {
     let mut sl = img_scan_line(scr, y1 as i16).offset(x1 as isize);
     let a = img_width(scr) as i32 - (x2 - x1 + 1);
@@ -1408,7 +1391,6 @@ pub unsafe extern "C" fn remap_area(scr: *mut image, x1: i32, y1: i32, x2: i32, 
 }
 
 // ---- lines 680-690 ----
-#[export_name = "_Z11post_renderv"]
 pub unsafe extern "C" fn post_render() {
     if symbol_function(l_post_render) != l_undefined {
         img_dirt_off(screen);
@@ -1420,7 +1402,6 @@ pub unsafe extern "C" fn post_render() {
 }
 
 // ---- lines 692-1128 ----
-#[export_name = "_ZN4game8draw_mapEP4viewi"]
 pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolate: i32) {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
     image_get_clip(screen, &mut cx1, &mut cy1, &mut cx2, &mut cy2);
@@ -1898,7 +1879,6 @@ pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolat
 }
 
 // ---- lines 1130-1156 ----
-#[export_name = "_ZN4game6put_fgEiii"]
 pub unsafe extern "C" fn game_put_fg(this: *mut game, x: i32, y: i32, ty: i32) {
     if abuse_game_level_get_fg(current_level, x, y) as i32 != ty {
         abuse_game_level_put_fg(current_level, x, y, ty as u16);
@@ -1912,7 +1892,6 @@ pub unsafe extern "C" fn game_put_fg(this: *mut game, x: i32, y: i32, ty: i32) {
     }
 }
 
-#[export_name = "_ZN4game6put_bgEiii"]
 pub unsafe extern "C" fn game_put_bg(this: *mut game, x: i32, y: i32, ty: i32) {
     if abuse_game_level_get_bg(current_level, x, y) as i32 != ty {
         abuse_game_level_put_bg(current_level, x, y, ty as u16);
@@ -1927,7 +1906,6 @@ pub unsafe extern "C" fn game_put_bg(this: *mut game, x: i32, y: i32, ty: i32) {
 }
 
 // ---- lines 1158-1167 ----
-#[export_name = "_ZN4game7in_areaER5eventiiii"]
 pub unsafe extern "C" fn game_in_area(this: *mut game, ev: *mut event, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 {
     (last_demo_mx >= x1 && last_demo_mx <= x2 && last_demo_my >= y1 && last_demo_my <= y2) as i32
 }
@@ -1938,7 +1916,6 @@ pub unsafe extern "C" fn game_request_level_load(this: *mut game, name: *mut c_c
 }
 
 // ---- lines 1171-1200 ----
-#[export_name = "_Z7fade_inP5imagei"]
 pub unsafe extern "C" fn fade_in(im: *mut image, steps: i32) {
     let opal = palette_copy(pal);
     if !im.is_null() {
@@ -1980,7 +1957,6 @@ pub unsafe extern "C" fn fade_in(im: *mut image, steps: i32) {
 }
 
 // ---- lines 1202-1229 ----
-#[export_name = "_Z8fade_outi"]
 pub unsafe extern "C" fn fade_out(steps: i32) {
     let opal = palette_copy(pal);
     let mut i: i32 = 0;
@@ -2015,7 +1991,6 @@ pub unsafe extern "C" fn fade_out(steps: i32) {
 }
 
 // ---- lines 1233-1338 ----
-#[export_name = "_Z8do_titlev"]
 pub unsafe extern "C" fn do_title() {
     if cdc_logo != -1 {
         if sound_avail & MUSIC_INITIALIZED != 0 {
@@ -2183,7 +2158,6 @@ pub unsafe extern "C" fn game_toggle_delay(this: *mut game) {
     possible_fps = 15.0;
 }
 
-#[export_name = "_ZN4game9show_timeEv"]
 pub unsafe extern "C" fn game_show_time(this: *mut game) {
     if !(*this).first_view.is_null() && fps_on != 0 {
         let mut st = [0 as c_char; 10];
@@ -2196,7 +2170,6 @@ pub unsafe extern "C" fn game_show_time(this: *mut game) {
 }
 
 // ---- lines 1547-1602 ----
-#[export_name = "_ZN4game13update_screenEv"]
 pub unsafe extern "C" fn game_update_screen(this: *mut game) {
     if (*this).state == HELP_STATE {
         draw_help();
@@ -2261,11 +2234,9 @@ pub unsafe extern "C" fn game_update_screen(this: *mut game) {
 }
 
 // ---- lines 1604-1607 ----
-#[export_name = "_ZN4game8do_introEv"]
 pub unsafe extern "C" fn game_do_intro(this: *mut game) {}
 
 // ---- lines 1609-1663 ----
-#[export_name = "_ZN4game10calc_speedEv"]
 pub unsafe extern "C" fn game_calc_speed(this: *mut game) -> i32 {
     let mut ret = 0;
     if !fps_mark_start.is_null() {
@@ -2326,7 +2297,6 @@ pub unsafe extern "C" fn game_calc_speed(this: *mut game) -> i32 {
 }
 
 // ---- lines 1670-1919 ----
-#[export_name = "_ZN4game9get_inputEv"]
 pub unsafe extern "C" fn game_get_input(this: *mut game) {
     let mut ev_store = MaybeUninit::<event>::uninit();
     let ev = ev_store.as_mut_ptr();
@@ -2574,7 +2544,6 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
 }
 
 // ---- lines 1922-1958 ----
-#[export_name = "_Z8net_sendi"]
 pub unsafe extern "C" fn net_send(force: i32) {
     if (dev & EDIT_MODE) == 0 || force != 0 {
         if abuse_game_demo_state() == DEMO_PLAYING {
@@ -2606,7 +2575,6 @@ pub unsafe extern "C" fn net_send(force: i32) {
 }
 
 // ---- lines 1960-1982 ----
-#[export_name = "_Z11net_receivev"]
 pub unsafe extern "C" fn net_receive() {
     if (dev & EDIT_MODE) == 0 && !current_level.is_null() {
         let mut buf = [0u8; 1024 + 1];
@@ -2630,7 +2598,6 @@ pub unsafe extern "C" fn net_receive() {
 }
 
 // ---- lines 1984-2042 ----
-#[export_name = "_ZN4game4stepEv"]
 pub unsafe extern "C" fn game_step(this: *mut game) {
     clear_tmp();
     if !current_level.is_null() {
@@ -2837,7 +2804,6 @@ pub unsafe extern "C" fn game_draw(this: *mut game, scene_mode: i32) {
 pub static mut external_print: i32 = 0;
 
 // ---- lines 2169-2190 ----
-#[export_name = "_Z11start_soundiPPc"]
 pub unsafe extern "C" fn start_sound(argc: i32, argv: *mut *mut c_char) {
     sfx_volume = 127;
     music_volume = 127;
@@ -2866,7 +2832,6 @@ pub unsafe extern "C" fn start_sound(argc: i32, argv: *mut *mut c_char) {
 }
 
 // ---- lines 2192-2199 ----
-#[export_name = "_Z12game_printerPc"]
 pub unsafe extern "C" fn game_printer(st: *mut c_char) {
     if !dev_console.is_null() && external_print == 0 {
         console_put_string(abuse_game_dev_console_base(), st);
@@ -2876,7 +2841,6 @@ pub unsafe extern "C" fn game_printer(st: *mut c_char) {
 }
 
 // ---- lines 2202-2249 ----
-#[export_name = "_Z11game_getterPci"]
 pub unsafe extern "C" fn game_getter(mut st: *mut c_char, mut max: i32) {
     if max == 0 {
         return;
@@ -2923,13 +2887,11 @@ pub unsafe extern "C" fn game_getter(mut st: *mut c_char, mut max: i32) {
 }
 
 // ---- lines 2252-2255 ----
-#[export_name = "_Z12show_startupv"]
 pub unsafe extern "C" fn show_startup() {
     show_verinfo(start_argc, start_argv);
 }
 
 // ---- lines 2257-2279 ----
-#[export_name = "_Z8get_linei"]
 pub unsafe extern "C" fn get_line(mut open_braces: i32) -> *mut c_char {
     let mut line = jmalloc(1000, b"lstring\0".as_ptr() as *const c_char) as *mut c_char;
     fgets(line, 1000, stdin);
@@ -2957,7 +2919,6 @@ pub unsafe extern "C" fn get_line(mut open_braces: i32) -> *mut c_char {
 }
 
 // ---- lines 2281-2294 ----
-#[export_name = "_Z17check_for_upgradeiPPc"]
 pub unsafe extern "C" fn check_for_upgrade(argc: i32, argv: *mut *mut c_char) {
     let mut i: i32 = 1;
     while i < argc {
@@ -2976,7 +2937,6 @@ pub unsafe extern "C" fn check_for_upgrade(argc: i32, argv: *mut *mut c_char) {
 }
 
 // ---- lines 2296-2334 ----
-#[export_name = "_Z14check_for_lispiPPc"]
 pub unsafe extern "C" fn check_for_lisp(argc: i32, argv: *mut *mut c_char) {
     let mut i: i32 = 1;
     while i < argc {
@@ -3014,7 +2974,6 @@ pub unsafe extern "C" fn check_for_lisp(argc: i32, argv: *mut *mut c_char) {
 }
 
 // ---- lines 2337-2361 ----
-#[export_name = "_Z11music_checkv"]
 pub unsafe extern "C" fn music_check() {
     if sound_avail & MUSIC_INITIALIZED != 0 {
         if !current_song.is_null() && song_playing(current_song) == 0 {
@@ -3029,7 +2988,6 @@ pub unsafe extern "C" fn music_check() {
 }
 
 // ---- lines 2378-2388 ----
-#[export_name = "_Z13registered_okPcS_"]
 pub unsafe extern "C" fn registered_ok(filename: *mut c_char, mode: *mut c_char) -> i32 {
     if registered != 0 {
         return 1;
@@ -3053,7 +3011,6 @@ pub unsafe extern "C" fn registered_ok(filename: *mut c_char, mode: *mut c_char)
 }
 
 // ---- lines 2390-2417 ----
-#[export_name = "_Z13game_net_initiPPc"]
 pub unsafe extern "C" fn game_net_init(argc: i32, argv: *mut *mut c_char) {
     let nonet = (net_init(argc, argv) == 0) as i32;
     if nonet != 0 {
