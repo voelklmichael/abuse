@@ -44,18 +44,36 @@ const TBS: i32 = 1662;
 const MAX_LISP_TOKEN_LEN: usize = 200;
 const TOTAL_SYS_FUNCS: i32 = 99;
 
+use crate::ports::clisp::c_caller;
+use crate::ports::clisp::clisp_init;
+use crate::ports::lisp_opt::comp_optimize;
+use crate::ports::dprint::dgets;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::clisp::l_caller;
+use crate::ports::lisp_opt::l_comp_init;
+use crate::ports::chars::l_obj_get;
+use crate::ports::chars::l_obj_print;
+use crate::ports::chars::l_obj_set;
 extern "C" {
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *const u8, mode: *const u8) -> *mut c_void;
+    #[link_name = "_ZN5bFILE4readEPvj"]
+    fn bfile_read(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bfile_write(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
+    #[link_name = "_ZN5bFILE10write_byteEh"]
+    fn bfile_write_byte(this: *mut c_void, x: u8);
+    #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
+    fn crc_get_filenumber(this: *mut c_void, name: *mut u8) -> i32;
+    #[link_name = "_ZN10cache_list6lblockEi"]
+    fn cache_lblock(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list14reg_lisp_blockEPv"]
+    fn cache_reg_lisp_block(this: *mut c_void, block: *mut c_void) -> i32;
     // dprint.c / jmalloc / libc
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
-    #[link_name = "_Z5dgetsPci"]
-    fn dgets(buf: *mut u8, size: i32);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what_for: *const u8) -> *mut c_void;
     fn lbreak(format: *const u8, ...);
     fn memcpy(d: *mut c_void, s: *const c_void, n: usize) -> *mut c_void;
     fn memset(s: *mut c_void, c: i32, n: usize) -> *mut c_void;
@@ -80,38 +98,8 @@ extern "C" {
     #[link_name = "crc_man"]
     static mut CRC_MAN: u8;
     static mut stat_man: *mut c_void;
-    #[link_name = "_ZN10cache_list14reg_lisp_blockEPv"]
-    fn cache_reg_lisp_block(this: *mut c_void, block: *mut c_void) -> i32;
-    #[link_name = "_ZN10cache_list6lblockEi"]
-    fn cache_lblock(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
-    fn crc_get_filenumber(this: *mut c_void, name: *mut u8) -> i32;
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bfile_write_byte(this: *mut c_void, x: u8);
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const u8, mode: *const u8) -> *mut c_void;
 
     // lisp_opt.c (ported) and clisp.c (C++ until stage 2)
-    #[link_name = "_Z11l_comp_initv"]
-    fn l_comp_init();
-    #[link_name = "_Z13comp_optimizePv"]
-    fn comp_optimize(list: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z10clisp_initv"]
-    fn clisp_init();
-    #[link_name = "_Z11l_obj_printl"]
-    fn l_obj_print(number: i32);
-    #[link_name = "_Z9l_obj_getl"]
-    fn l_obj_get(number: i32) -> *mut c_void;
-    #[link_name = "_Z9l_obj_setlPv"]
-    fn l_obj_set(number: i32, arg: *mut c_void);
-    #[link_name = "_Z8l_callerlPv"]
-    fn l_caller(number: i32, arg: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z8c_callerlPv"]
-    fn c_caller(number: i32, arg: *mut c_void) -> i32;
 
     // lisp_opt.rs globals (lisp_opt.c)
     static mut true_symbol: *mut c_void;

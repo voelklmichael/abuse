@@ -8,13 +8,10 @@ use core::ptr::null_mut;
 
 const L_CONS_CELL: i32 = 1;
 
+use crate::ports::lisp::lcar;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::push_onto_list;
 extern "C" {
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(object: *mut c_void, list: *mut *mut c_void);
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut u8) -> *mut c_void;
 }
