@@ -89,45 +89,43 @@ const SPEC_IMAGE: i32 = 4;
 const DEFAULT_PORT: u16 = 20202;
 const NET_FIND_ID: i32 = 0x9090; // the id input() asks find_address for
 
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_top;
+use crate::ports::dev::symbol_str_ as symbol_str;
 extern "C" {
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut i8) -> *mut i8;
-    #[link_name = "_Z9get_loginv"]
-    fn get_login() -> *mut i8;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut i8, mode: *mut i8) -> P;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: P, x: i32, y: i32, l: i32, h: i32, fields: P, name: *mut i8) -> P;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: P, j: P);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: P);
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn wm_get_event(this: P, ev: *mut event);
-    #[link_name = "_ZN5image4copyEv"]
-    fn image_copy(this: P) -> P;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: P, dir: *mut i8, name: *mut i8, ty: i32, keep: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: P, id: i32) -> P;
-    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
-    fn im_ctor(this: P, screen: P, wm: P, first: P);
-    #[link_name = "_ZN13input_managerD1Ev"]
-    fn im_dtor(this: P);
-    #[link_name = "_ZN13input_manager19allow_no_selectionsEv"]
-    fn im_allow_no_selections(this: P);
-    #[link_name = "_ZN13input_manager13clear_currentEv"]
-    fn im_clear_current(this: P);
     #[link_name = "_ZN5bFILE5writeEPvj"]
     fn bfile_write(this: P, buf: P, count: u32) -> i32;
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn tm_ctor(this: P);
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *mut i8, mode: *mut i8) -> P;
+    static mut prot: P;
     #[link_name = "_ZN11time_marker8get_timeEv"]
     fn tm_get_time(this: P);
+    #[link_name = "_ZN11time_markerC1Ev"]
+    fn tm_ctor(this: P);
+    #[link_name = "_ZN13input_manager13clear_currentEv"]
+    fn im_clear_current(this: P);
+    #[link_name = "_ZN13input_manager19allow_no_selectionsEv"]
+    fn im_allow_no_selections(this: P);
+    #[link_name = "_ZN13input_managerD1Ev"]
+    fn im_dtor(this: P);
+    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
+    fn im_ctor(this: P, screen: P, wm: P, first: P);
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: P, id: i32) -> P;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: P, dir: *mut i8, name: *mut i8, ty: i32, keep: i32) -> i32;
+    #[link_name = "_ZN5image4copyEv"]
+    fn image_copy(this: P) -> P;
+    #[link_name = "_ZN14window_manager9get_eventER5event"]
+    fn wm_get_event(this: P, ev: *mut event);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(this: P);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn wm_close_window(this: P, j: P);
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(this: P, x: i32, y: i32, l: i32, h: i32, fields: P, name: *mut i8) -> P;
+    #[link_name = "_Z9get_loginv"]
+    fn get_login() -> *mut i8;
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn tm_diff_time(this: P, other: P) -> f64;
     fn sprintf(buf: *mut i8, fmt: *const i8, ...) -> i32;
@@ -137,7 +135,6 @@ extern "C" {
     fn strstr(haystack: *const i8, needle: *const i8) -> *mut i8;
     static mut screen: P;
     static mut eh: P;
-    static mut prot: P;
     static xres: u32;
     static yres: u32;
     static mut start_running: i32;

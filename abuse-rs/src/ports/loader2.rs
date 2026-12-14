@@ -189,7 +189,62 @@ pub static mut lsf: [i8; 256] = {
 };
 
 // ---------------------------------------------------------------- C++ symbols used
+use crate::ports::specs::bfile_read;
+use crate::ports::lisp::clear_tmp;
+use crate::ports::compiled::compiled_init;
+use crate::ports::innet::get_remote_lsf;
+use crate::ports::image::image_resize;
+use crate::ports::lisp::lcdr;
+use crate::ports::loadgame::load_number_icons;
+use crate::ports::innet::net_server;
+use crate::ports::innet::net_start;
+use crate::ports::lisp::resize_tmp;
+use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
+use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
+use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
 extern "C" {
+    #[link_name = "_ZN6JCFontC1EP5image"]
+    fn loader2_jcfont_ctor(this: *mut c_void, im: *mut image);
+    #[link_name = "_ZN5imageC1EP5bFILE"]
+    fn loader2_image_ctor_fp(this: *mut c_void, fp: *mut bFILE);
+    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+    fn loader2_image_ctor_spec(this: *mut c_void, e: *mut spec_entry, fp: *mut bFILE);
+    #[link_name = "_ZN20spec_directory_cache5clearEv"]
+    fn sd_cache_clear(this: P);
+    #[link_name = "_ZN20spec_directory_cache4saveEP5bFILE"]
+    fn sd_cache_save(this: P, fp: *mut bFILE);
+    #[link_name = "_ZN20spec_directory_cache4loadEP5bFILE"]
+    fn sd_cache_load(this: P, fp: *mut bFILE);
+    #[link_name = "_ZN10status_bar4loadEv"]
+    fn sbar_load(this: P);
+    #[link_name = "_ZN10cache_list5backtEi"]
+    fn cache_backt(this: P, id: i32) -> *mut backtile;
+    #[link_name = "_ZN10cache_list5foretEi"]
+    fn cache_foret(this: P, id: i32) -> *mut foretile;
+    #[link_name = "_ZN10cache_list5unregEi"]
+    fn cache_unreg(this: P, id: i32);
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: P, filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
+    fn cache_reg_object(this: P, filename: *mut i8, object: P, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *mut i8, mode: *mut i8) -> *mut bFILE;
+    #[link_name = "_Z8jreallocPvlPc"]
+    fn jrealloc(p: P, size: i32, what: *mut i8) -> P;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what: *mut i8) -> P;
+    #[link_name = "_Z7compileRPc"]
+    fn compile(cs: *mut *mut i8) -> P;
+    #[link_name = "_Z4lcarPv"]
+    fn lcar(x: P) -> P;
+    #[link_name = "_Z4evalPv"]
+    fn eval(x: P) -> P;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut i8) -> P;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(x: P) -> *mut i8;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: P) -> P;
     static mut cash: u8; // cache_list cash: only its address is used as `this`
     static mut sd_cache: u8; // spec_directory_cache sd_cache (specache.rs): only its address is used
     static mut sbar: u8; // status_bar sbar: only its address is used
@@ -201,7 +256,6 @@ extern "C" {
     static mut weapon_types: *mut i32;
     static mut object_names: *mut *mut i8;
     static mut figures: P;
-    static mut net_server: P;
     static mut true_symbol: P;
     static mut l_undefined: P;
     static mut l_empty_cache: P;
@@ -212,72 +266,12 @@ extern "C" {
     static mut help_screens: *mut i32;
     static mut total_help_screens: i32;
 
-    #[link_name = "_Z10resize_tmpi"]
-    fn resize_tmp(n: i32);
-    #[link_name = "_Z9clear_tmpv"]
-    fn clear_tmp();
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: P) -> P;
-    #[link_name = "_Z13compiled_initv"]
-    fn compiled_init();
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: P) -> *mut i8;
-    #[link_name = "_Z14get_remote_lsfP11net_addressPc"]
-    fn get_remote_lsf(addr: P, filename: *mut i8) -> i32;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut i8) -> P;
-    #[link_name = "_Z16set_symbol_valuePvS_"]
-    fn set_symbol_value(sym: P, v: P);
-    #[link_name = "_Z17load_number_iconsv"]
-    fn load_number_icons();
-    #[link_name = "_Z4evalPv"]
-    fn eval(x: P) -> P;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(x: P) -> P;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(x: P) -> P;
-    #[link_name = "_Z7compileRPc"]
-    fn compile(cs: *mut *mut i8) -> P;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const i8, ...);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *mut i8) -> P;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: P, size: i32, what: *mut i8) -> P;
-    #[link_name = "_Z9net_startv"]
-    fn net_start() -> i32;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut i8, mode: *mut i8) -> *mut bFILE;
 
     // cache.hpp: cache_list (non-inline methods)
-    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
-    fn cache_reg_object(this: P, filename: *mut i8, object: P, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: P, filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list5unregEi"]
-    fn cache_unreg(this: P, id: i32);
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_foret(this: P, id: i32) -> *mut foretile;
-    #[link_name = "_ZN10cache_list5backtEi"]
-    fn cache_backt(this: P, id: i32) -> *mut backtile;
 
     // status_bar, spec_directory, spec_directory_cache, bFILE, image: non-inline methods
-    #[link_name = "_ZN10status_bar4loadEv"]
-    fn sbar_load(this: P);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_directory_ctor(this: *mut spec_directory, fp: *mut bFILE);
-    #[link_name = "_ZN14spec_directoryD1Ev"]
-    fn spec_directory_dtor(this: *mut spec_directory);
-    #[link_name = "_ZN20spec_directory_cache4loadEP5bFILE"]
-    fn sd_cache_load(this: P, fp: *mut bFILE);
-    #[link_name = "_ZN20spec_directory_cache4saveEP5bFILE"]
-    fn sd_cache_save(this: P, fp: *mut bFILE);
-    #[link_name = "_ZN20spec_directory_cache5clearEv"]
-    fn sd_cache_clear(this: P);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: P, n: u32) -> i32;
-    #[link_name = "_ZN5image6resizeEss"]
-    fn image_resize(this: *mut image, w: i16, h: i16);
 
 
     // libc
@@ -774,12 +768,6 @@ pub unsafe extern "C" fn load_script(name: *mut i8) -> *mut i8 {
 
 // ---- new/delete of image, spec_directory and JCFont (formerly shim/common/tramp_loader2.cc).
 extern "C" {
-    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
-    fn loader2_image_ctor_spec(this: *mut c_void, e: *mut spec_entry, fp: *mut bFILE);
-    #[link_name = "_ZN5imageC1EP5bFILE"]
-    fn loader2_image_ctor_fp(this: *mut c_void, fp: *mut bFILE);
-    #[link_name = "_ZN6JCFontC1EP5image"]
-    fn loader2_jcfont_ctor(this: *mut c_void, im: *mut image);
 }
 /// `new spec_directory(fp)`: the constructor is the one specache.rs calls.
 unsafe fn abuse_loader2_new_spec_directory(fp: *mut bFILE) -> *mut spec_directory {
