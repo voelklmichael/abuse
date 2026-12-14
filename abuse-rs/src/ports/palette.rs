@@ -18,9 +18,8 @@ use crate::ports::jmalloc::jmalloc;
 use crate::ports::linked::linked_list_add_end;
 use crate::ports::linked::linked_list_unlink;
 use crate::ports::jmalloc::operator_delete as op_delete;
+use crate::ports::palette::palette_ctor_c1_int as palette_ctor_c1;
 extern "C" {
-    #[link_name = "_ZN7paletteC1Ei"]
-    fn palette_ctor_c1(this: *mut core::ffi::c_void, n: i32);
     fn printf(fmt: *const u8, ...) -> i32;
     fn sqrt(x: f64) -> f64;
 }
@@ -787,7 +786,7 @@ extern "C" {
 /// `new palette(n)` (formerly shim/common/tramp_palette.cc).
 pub(crate) unsafe fn abuse_palette_new(n: i32) -> *mut palette {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<palette>() as u32);
-    palette_ctor_c1(p as *mut core::ffi::c_void, n);
+    palette_ctor_c1(p as *mut palette, n);
     p as *mut palette
 }
 /// `new quant_node(level, dad)` with the default colour (0, 0, 0).
