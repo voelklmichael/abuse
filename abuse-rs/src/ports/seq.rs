@@ -6,29 +6,25 @@ const L_CONS_CELL: i32 = 1;
 const L_STRING: i32 = 6;
 const SPEC_CHARACTER2: i32 = 21;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::list_length;
 extern "C" {
-    #[link_name = "cash"]
-    static mut CASH: u8; // cache_list cash; only its address is used as `this`
-    #[link_name = "_Z11list_lengthPv"]
-    fn list_length(i: *mut c_void) -> i32;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
-    fn reg_object(this: *mut c_void, filename: *mut u8, object: *mut c_void, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn fig(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list6loadedEi"]
-    fn loaded(this: *mut c_void, id: i32) -> i32;
-    #[link_name = "_ZN10cache_list9note_needEi"]
-    fn note_need(this: *mut c_void, id: i32);
     #[link_name = "_ZN6figure4sizeEv"]
     fn figure_size(this: *mut c_void) -> i32;
+    #[link_name = "_ZN10cache_list9note_needEi"]
+    fn note_need(this: *mut c_void, id: i32);
+    #[link_name = "_ZN10cache_list6loadedEi"]
+    fn loaded(this: *mut c_void, id: i32) -> i32;
+    #[link_name = "_ZN10cache_list3figEi"]
+    fn fig(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
+    fn reg_object(this: *mut c_void, filename: *mut u8, object: *mut c_void, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_Z4lcarPv"]
+    fn lcar(c: *mut c_void) -> *mut c_void;
+    #[link_name = "cash"]
+    static mut CASH: u8; // cache_list cash; only its address is used as `this`
 }
 
 #[inline(always)]

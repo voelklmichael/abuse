@@ -11,9 +11,22 @@ use crate::types::view::view;
 const SPEC_IMAGE: i32 = 4; // specs.hpp
 const EDIT_MODE: i32 = 1;  // id.hpp
 
+use crate::ports::image::image_copy;
+use crate::ports::game::playing_state;
+use crate::ports::dev::scale_put;
+use crate::ports::dev::scale_put_trans;
+use crate::ports::view::view_weapon_total;
 extern "C" {
-    #[link_name = "_Z13playing_statei"]
-    fn playing_state(state: i32) -> i32;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut u8) -> *mut c_void;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(sym: *mut c_void) -> *mut u8;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     static mut cash: u8; // cache_list cash: only its address is used
     static mut c_mouse1: i32;
     static mut c_mouse2: i32;
@@ -31,24 +44,6 @@ extern "C" {
     static mut xres: u32;
     static mut yres: u32;
 
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(sym: *mut c_void) -> *mut u8;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN5image4copyEv"]
-    fn image_copy(this: *mut image) -> *mut image;
-    #[link_name = "_Z15scale_put_transP5imageS0_iiss"]
-    fn scale_put_trans(im: *mut image, scr: *mut image, x: i32, y: i32, w: i16, h: i16);
-    #[link_name = "_Z9scale_putP5imageS0_iiss"]
-    fn scale_put(im: *mut image, scr: *mut image, x: i32, y: i32, w: i16, h: i16);
-    #[link_name = "_ZN4view12weapon_totalEi"]
-    fn view_weapon_total(this: *mut view, t: i32) -> i32;
 
 
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
