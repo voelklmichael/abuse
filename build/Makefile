@@ -157,13 +157,13 @@ $(RSLIB): FORCE
 	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --lib
 FORCE:
 
-SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
+SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc $(ROOT)/abuse-rs/shim/common/*.c) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
 # 4.7: the Rust build links only shim/common/main.cc and the tramp_*.cc; the layout_*.cc tables are checked
 # through src/layout_frozen.rs (tools/freeze-layout), not linked
 ifneq ($(PORTS),)
 SHIM_SRCS := $(filter-out $(ROOT)/abuse-rs/shim/common/layout%,$(SHIM_SRCS))
 endif
-SHIM_OBJS := $(patsubst $(ROOT)/abuse-rs/shim/%.cc,$(OUT)/shim/%.o,$(SHIM_SRCS))
+SHIM_OBJS := $(patsubst $(ROOT)/abuse-rs/shim/%.cc,$(OUT)/shim/%.o,$(patsubst $(ROOT)/abuse-rs/shim/%.c,$(OUT)/shim/%.o,$(SHIM_SRCS)))
 RS_DEP := $(if $(PORTS),$(RSLIB) $(SHIM_OBJS))
 RS_LIB := $(if $(PORTS),$(RSLIB))
 RS_OBJ := $(if $(PORTS),$(SHIM_OBJS))
@@ -171,6 +171,11 @@ RS_OBJ := $(if $(PORTS),$(SHIM_OBJS))
 $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
+
+# C shims (4.7: the Rust build has no C++ shim left): plain C, same -m32 target
+$(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(ARCH) $(OPT) -g -fno-common -Wall -c $< -o $@
 
 # The C++ baseline has one duplicate definition, net_uninit() in innet.c and in port/unix/jnet.c. jnet.o is only
 # pulled in when referenced (nothing built references it, except the jnet selftest), and then innet.o's definition
