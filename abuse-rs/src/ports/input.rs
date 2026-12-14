@@ -34,33 +34,25 @@ const JK_RIGHT: i32 = 259;
 const JK_HOME: i32 = 268;
 const JK_END: i32 = 269;
 
+use crate::ports::filter::filter_apply;
+use crate::ports::fonts::jcfont_put_char as font_put_char;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::image::image_bar;
+use crate::ports::image::image_line;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_rectangle;
+use crate::ports::image::image_wiget_bar;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::operator_delete as op_delete_ifield;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: *mut c_void, size: i32, name: *const c_char) -> *mut c_void;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn strlen(s: *const c_char) -> usize;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> i32;
 
-    #[link_name = "_ZN6filter5applyEP5image"]
-    fn filter_apply(this: *mut filter, im: *mut image);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image4lineEssssh"]
-    fn image_line(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image9wiget_barEsssshhh"]
-    fn image_wiget_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, light: u8, med: u8, dark: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
-    fn font_put_char(this: *mut JCFont, screen: *mut image, x: i32, y: i32, ch: c_char, color: i32);
 
 }
 
@@ -791,8 +783,6 @@ impl IfieldVt {
 }
 
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn op_delete_ifield(p: *mut c_void);
 }
 
 // ifield defaults (jwindow.hpp:61-65)

@@ -16,7 +16,23 @@ const MEDIUM_DETAIL: i32 = 1;
 const LOW_DETAIL: i32 = 2;
 const POOR_DETAIL: i32 = 3;
 
+use crate::ports::jmalloc::operator_delete as morpher_op_delete;
+use crate::ports::jmalloc::operator_new as op_new;
+use crate::ports::supmorph::smorph_player_c1 as smorph_player_ctor;
+use crate::ports::supmorph::smorph_player_show;
+use crate::ports::supmorph::super_morph_c1 as super_morph_ctor;
+use crate::ports::timage::trans_image_make_image;
 extern "C" {
+    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
+    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
+    #[link_name = "_ZN11trans_imageC1EP5imagePc"]
+    fn trans_image_ctor(this: *mut trans_image, im: *mut image, name: *const u8);
+    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
+    fn character_type_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
+    #[link_name = "_ZN10cache_list3figEi"]
+    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
     #[link_name = "figures"]
     static mut FIGURES: *mut *mut character_type;
     #[link_name = "morph_detail"]
@@ -32,29 +48,6 @@ extern "C" {
     #[link_name = "cash"]
     static mut CASH: u8; // cache_list cash; only its address is used as `this`
 
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn character_type_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
-    #[link_name = "_ZN11trans_imageC1EP5imagePc"]
-    fn trans_image_ctor(this: *mut trans_image, im: *mut image, name: *const u8);
-    #[link_name = "_ZN11trans_image10make_imageEv"]
-    fn trans_image_make_image(this: *mut trans_image) -> *mut image;
-    #[link_name = "_ZN11super_morphC1EP11trans_imageS1_iPFviE"]
-    fn super_morph_ctor(this: *mut super_morph, h1: *mut trans_image, h2: *mut trans_image,
-                        aneal_steps: i32, stat_fun: Option<unsafe extern "C" fn(i32)>);
-    #[link_name = "_ZN13smorph_playerC1EP11super_morphP7paletteP5imageS5_ii"]
-    fn smorph_player_ctor(this: *mut smorph_player, m: *mut super_morph, pal: *mut palette,
-                          i1: *mut image, i2: *mut image, frames: i32, dir: i32);
-    #[link_name = "_ZN13smorph_player4showEP5imageiiP12color_filterP7palettei"]
-    fn smorph_player_show(this: *mut smorph_player, screen: *mut image, x: i32, y: i32,
-                          fil: *mut color_filter, pal: *mut palette, blur_threshold: i32) -> i32;
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_Znwj"]
-    fn op_new(size: u32) -> *mut c_void;
     // real C++ destructors (virtual image dtor, jfree in trans_image/super_morph): shim/common/tramp_morpher.cc
 }
 
@@ -167,8 +160,6 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
 // ---- morph_char's vtable and Itanium entry points (were in shim/morpher.cc). Its only virtual is the destructor
 // (draw is not virtual), so the table is D1, D0 after the two header words. ----
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn morpher_op_delete(p: *mut c_void);
 }
 
 #[repr(C)]
