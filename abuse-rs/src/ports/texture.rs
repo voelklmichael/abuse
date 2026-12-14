@@ -47,7 +47,6 @@ unsafe fn height(im: *mut image) -> i16 {
 }
 
 // texture.c:20-47  void vect::init(...)   (exported C++ symbol; the only non-inline vect method)
-#[export_name = "_ZN4vect4initEssssssss"]
 pub unsafe extern "C" fn vect_init(
     this: *mut vect,
     imagex1: i16,
@@ -101,7 +100,6 @@ unsafe fn vect_step(this: *mut vect) -> i16 {
 }
 
 // texture.c:61-164  void texture_map(image *screen, image *tx, short *points)
-#[export_name = "_Z11texture_mapP5imageS0_Ps"]
 pub unsafe extern "C" fn texture_map(screen: *mut image, tx: *mut image, points: *mut i16) {
     let mut right: [vect; 2] = core::mem::zeroed();
     let mut left: [vect; 2] = core::mem::zeroed();
@@ -230,7 +228,6 @@ pub unsafe extern "C" fn texture_map(screen: *mut image, tx: *mut image, points:
 
 // texture.c:166-end  void clear_texture_map(image *screen, image *tx, short *points)
 // slower, but allows transparency textures
-#[export_name = "_Z17clear_texture_mapP5imageS0_Ps"]
 pub unsafe extern "C" fn clear_texture_map(screen: *mut image, tx: *mut image, points: *mut i16) {
     let mut right: [vect; 3] = core::mem::zeroed();
     let mut left: [vect; 3] = core::mem::zeroed();

@@ -20,7 +20,6 @@ unsafe fn scan_line(im: *mut image, y: i32) -> *mut u8 {
 }
 
 /// `image *load_targa(char *filename, palette *pal)`  // targa.c:4
-#[export_name = "_Z10load_targaPcP7palette"]
 pub unsafe extern "C" fn load_targa(filename: *mut i8, pal: *mut palette) -> *mut image {
     let fp = open_file(filename, b"rb\0".as_ptr() as *mut i8);
     if fp.is_null() {

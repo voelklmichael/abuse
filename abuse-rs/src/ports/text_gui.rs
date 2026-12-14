@@ -54,7 +54,6 @@ fn s(b: &'static [u8]) -> *const c_char {
 }
 
 // text_gui.c:12 (Linux: empty; the Watcom body is not built)
-#[export_name = "_Z19modify_install_pathPc"]
 pub unsafe extern "C" fn modify_install_path(_path: *mut c_char) {}
 
 // text_gui.c:57 (non-Watcom branch).  chdir is called twice ("weird", kept): for a relative path

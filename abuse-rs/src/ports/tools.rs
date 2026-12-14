@@ -31,7 +31,6 @@ pub unsafe extern "C" fn abuse_tools_dtor(t: *mut c_void) {
 }
 
 // tools.c:12
-#[export_name = "_ZN11tool_picker5remapEP7paletteP14window_managerP5image"]
 pub unsafe extern "C" fn tool_picker_remap(t: *mut c_void, pal: *mut c_void, wm: *mut c_void, screen: *mut c_void) {
     let p = abuse_tools_tail(t);
     abuse_tools_delete_filter((*p).map as *mut c_void);
@@ -142,7 +141,6 @@ unsafe extern "C" fn tp_d0(this: *mut c_void) {
 extern "C" {
 }
 
-#[export_name = "_ZTV11tool_picker"]
 pub static TOOL_PICKER_VT: SpickerVt = SpickerVt {
     s: ScrollerVt {
         off_to_top: 0,
@@ -179,7 +177,6 @@ pub static TOOL_PICKER_VT: SpickerVt = SpickerVt {
 };
 
 /// `tool_picker::tool_picker(X, Y, ID, show_h, Icons, Ids, total_ic, icon_palette, pal, wm, Next) : spicker(X,Y,ID,show_h,1,1,0,Next)`
-#[export_name = "_ZN11tool_pickerC2EiiiiPP13visual_objectPiiP7paletteS5_P14window_managerP6ifield"]
 pub unsafe extern "C" fn tool_picker_ctor_c2(this: *mut c_void, x: i32, y: i32, id: i32, show_h: i32, icons: *mut *mut c_void,
                                              ids: *mut i32, total_ic: i32, icon_palette: *mut c_void, pal: *mut c_void,
                                              wm: *mut c_void, next: *mut c_void) {
@@ -187,17 +184,14 @@ pub unsafe extern "C" fn tool_picker_ctor_c2(this: *mut c_void, x: i32, y: i32, 
     *(this as *mut *mut c_void) = TOOL_PICKER_VT.vptr() as *mut c_void;
     abuse_tools_ctor(this, icons as *mut *mut u8, ids, total_ic, icon_palette, pal, wm)
 }
-#[export_name = "_ZN11tool_pickerC1EiiiiPP13visual_objectPiiP7paletteS5_P14window_managerP6ifield"]
 pub unsafe extern "C" fn tool_picker_ctor_c1(this: *mut c_void, x: i32, y: i32, id: i32, show_h: i32, icons: *mut *mut c_void,
                                              ids: *mut i32, total_ic: i32, icon_palette: *mut c_void, pal: *mut c_void,
                                              wm: *mut c_void, next: *mut c_void) {
     tool_picker_ctor_c2(this, x, y, id, show_h, icons, ids, total_ic, icon_palette, pal, wm, next)
 }
-#[export_name = "_ZN11tool_pickerD2Ev"]
 pub unsafe extern "C" fn tool_picker_dtor_d2(this: *mut c_void) {
     tp_d1(this)
 }
-#[export_name = "_ZN11tool_pickerD1Ev"]
 pub unsafe extern "C" fn tool_picker_dtor_d1(this: *mut c_void) {
     tp_d1(this)
 }
