@@ -36,18 +36,10 @@ int abuse_netcfg_bfile_open_failure(bFILE *f) { return f->open_failure(); }
 void abuse_netcfg_bfile_delete(bFILE *f) { delete f; }
 void abuse_netcfg_delete_image(image *im) { delete im; }
 image *abuse_netcfg_image_copy(image *im) { return im->copy(); }
-int abuse_netcfg_image_width(image *im) { return im->width(); }
-int abuse_netcfg_image_height(image *im) { return im->height(); }
 unsigned char *abuse_netcfg_image_scan_line(image *im, int y) { return im->scan_line(y); }
 void abuse_netcfg_image_put(image *src, image *dst, int x, int y) { src->put_image(dst, x, y); }
 void abuse_netcfg_font_put_string(JCFont *f, image *dst, int x, int y, char *st, int color) { f->put_string(dst, x, y, st, color); }
-int abuse_netcfg_font_width(JCFont *f) { return f->width(); }
-int abuse_netcfg_font_height(JCFont *f) { return f->height(); }
 int abuse_netcfg_wm_event_waiting(window_manager *wm) { return wm->event_waiting(); }
-JCFont *abuse_netcfg_wm_font(window_manager *wm) { return wm->font(); }
-int abuse_netcfg_wm_black(window_manager *wm) { return wm->black(); }
-int abuse_netcfg_wm_bright_color(window_manager *wm) { return wm->bright_color(); }
-int abuse_netcfg_wm_medium_color(window_manager *wm) { return wm->medium_color(); }
 void abuse_netcfg_event_init(event *ev) { new (ev) event(); }
 void abuse_netcfg_event_dtor(event *ev) { ev->~event(); }
 void abuse_netcfg_event_set_key(event *ev, int type, int key) { ev->type = type; ev->key = key; }

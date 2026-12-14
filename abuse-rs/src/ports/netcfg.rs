@@ -147,19 +147,11 @@ extern "C" {
     fn abuse_netcfg_bfile_open_failure(f: P) -> i32;
     fn abuse_netcfg_bfile_delete(f: P);
     fn abuse_netcfg_delete_image(im: P);
-    fn abuse_netcfg_image_width(im: P) -> i32;
-    fn abuse_netcfg_image_height(im: P) -> i32;
     fn abuse_netcfg_image_scan_line(im: P, y: i32) -> *mut u8;
     fn abuse_netcfg_image_put(src: P, dst: P, x: i32, y: i32);
     fn abuse_netcfg_image_clear(im: P);
     fn abuse_netcfg_font_put_string(f: P, dst: P, x: i32, y: i32, st: *mut i8, color: i32);
-    fn abuse_netcfg_font_width(f: P) -> i32;
-    fn abuse_netcfg_font_height(f: P) -> i32;
     fn abuse_netcfg_wm_event_waiting(wm: P) -> i32;
-    fn abuse_netcfg_wm_font(wm: P) -> P;
-    fn abuse_netcfg_wm_black(wm: P) -> i32;
-    fn abuse_netcfg_wm_bright_color(wm: P) -> i32;
-    fn abuse_netcfg_wm_medium_color(wm: P) -> i32;
     fn abuse_netcfg_event_init(ev: *mut event);
     fn abuse_netcfg_event_dtor(ev: *mut event);
     fn abuse_netcfg_find_address(p: P, port: i32, name: *mut i8) -> P;
@@ -796,3 +788,28 @@ pub unsafe extern "C" fn net_configuration_input(this: *mut net_configuration) -
 
     ret
 }
+
+// ---- accessors (netcfg.cc: window/font/image size reads moved from shim/common/tramp_netcfg.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_font_height(f: P) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).th }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_font_width(f: P) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).tl }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_image_height(im: P) -> i32 { (*(im as *mut crate::types::image::image)).h as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_image_width(im: P) -> i32 { (*(im as *mut crate::types::image::image)).w as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_wm_black(wm: P) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).bk }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_wm_bright_color(wm: P) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).hi }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_wm_font(wm: P) -> P { (*(wm as *mut crate::types::window_manager::window_manager)).fnt as *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_wm_medium_color(wm: P) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).med }
