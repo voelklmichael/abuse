@@ -668,90 +668,6 @@ extern "C" {
     fn time_ctor(this: *mut time_marker);
 }
 
-// trampolines (shim/game.cc): C++ `new`/`delete` expressions and inline C++ methods
-extern "C" {
-    fn abuse_game_new_game(argc: i32, argv: *mut *mut c_char) -> *mut game;
-    fn abuse_game_delete_game(g: *mut game);
-    fn abuse_game_delete_view(v: *mut view);
-    fn abuse_game_new_view(focus: *mut c_void, next: *mut view, lock: i32) -> *mut view;
-    fn abuse_game_delete_level(l: *mut level);
-    fn abuse_game_new_level_name(w: i32, h: i32, name: *mut c_char) -> *mut level;
-    fn abuse_game_new_level_sd(sd: *mut c_void, fp: *mut c_void, name: *mut c_char) -> *mut level;
-    fn abuse_game_delete_bfile(fp: *mut c_void);
-    fn abuse_game_bfile_open_failure(fp: *mut c_void) -> i32;
-    fn abuse_game_new_button(x: i32, y: i32, id: i32, name: *mut c_char, next: *mut c_void) -> *mut c_void;
-    fn abuse_game_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, next: *mut c_void) -> *mut c_void;
-    fn abuse_game_push_new_event(wm: *mut window_manager, id: i32, data: *mut c_void);
-    fn abuse_game_new_jcfont(im: *mut image) -> *mut JCFont;
-    fn abuse_game_new_window_manager(screen: *mut image, p: *mut palette, bright: i32, med: i32, dark: i32, font: *mut JCFont) -> *mut window_manager;
-    fn abuse_game_new_gui_status_manager(wm: *mut window_manager) -> *mut c_void;
-    fn abuse_game_gui_status_set_title(g: *mut c_void, title: *mut c_char);
-    fn abuse_game_new_text_status_manager() -> *mut c_void;
-    fn abuse_game_delete_stat_man(p: *mut c_void);
-    fn abuse_game_new_chat_console(wm: *mut window_manager, font: *mut JCFont, a: i32, b: i32) -> *mut c_void;
-    fn abuse_game_delete_chat(p: *mut c_void);
-    fn abuse_game_delete_console(p: *mut c_void);
-    fn abuse_game_delete_dev_term(p: *mut c_void);
-    fn abuse_game_dev_console_base() -> *mut c_void;
-    fn abuse_game_delete_pmenu(p: *mut c_void);
-    fn abuse_game_delete_palette(p: *mut palette);
-    fn abuse_game_delete_image(p: *mut image);
-    fn abuse_game_delete_song(p: *mut c_void);
-    fn abuse_game_new_song(name: *mut c_char) -> *mut c_void;
-    fn abuse_game_delete_net_config(p: *mut c_void);
-    fn abuse_game_delete_crc(p: *mut c_void);
-    fn abuse_game_delete_dev_controll(p: *mut c_void);
-    fn abuse_game_new_dev_controll() -> *mut c_void;
-    fn abuse_game_delete_color_filter(p: *mut c_void);
-    fn abuse_game_delete_window_manager(p: *mut window_manager);
-    fn abuse_game_delete_jfont(p: *mut JCFont);
-    fn abuse_game_delete_game_object(o: *mut c_void);
-    fn abuse_game_delete_time_marker(p: *mut time_marker);
-    fn abuse_game_new_time_marker() -> *mut time_marker;
-    fn abuse_game_new_image_size(w: i32, h: i32) -> *mut image;
-    fn abuse_game_new_palette(n: i32) -> *mut palette;
-    fn abuse_game_new_image_spec(sd: *mut c_void, fp: *mut c_void, name: *mut c_char) -> *mut image;
-    fn abuse_game_new_palette_spec(sd: *mut c_void, fp: *mut c_void, name: *mut c_char) -> *mut palette;
-    fn abuse_game_set_mouse_shape(wm: *mut window_manager, im: *mut image, x: i32, y: i32);
-    fn abuse_game_has_mouse(wm: *mut window_manager) -> i32;
-    fn abuse_game_scene_set_abort(v: i32);
-    fn abuse_game_cash_in_use() -> i32;
-    fn abuse_game_dev_cont_tbw() -> i32;
-    fn abuse_game_chat_event(ev: *mut event) -> i32;
-    fn abuse_game_chat_toggle();
-    fn abuse_game_chat_is_null() -> i32;
-    fn abuse_game_automap_is_null() -> i32;
-    fn abuse_game_base_write_byte(v: u8);
-    fn abuse_game_base_write_short(v: i16);
-    fn abuse_game_base_packet_reset();
-    fn abuse_game_base_join_list() -> *mut c_void;
-    fn abuse_game_base_set_input_state(v: i32);
-    fn abuse_game_base_set_mem_lock(v: i32);
-    fn abuse_game_base_set_current_tick(v: u8);
-    fn abuse_game_net_state() -> i32;
-    fn abuse_game_palette_addr(p: *mut palette) -> *mut u8;
-    fn abuse_game_level_mark_seen(l: *mut level, x: i32, y: i32);
-    fn abuse_game_level_get_fg(l: *mut level, x: i32, y: i32) -> u16;
-    fn abuse_game_level_get_bg(l: *mut level, x: i32, y: i32) -> u16;
-    fn abuse_game_level_put_fg(l: *mut level, x: i32, y: i32, t: u16);
-    fn abuse_game_level_put_bg(l: *mut level, x: i32, y: i32, t: u16);
-    fn abuse_game_level_tick_counter(l: *mut level) -> u32;
-    fn abuse_game_level_get_fgline(l: *mut level, y: i32) -> *mut u16;
-    fn abuse_game_level_get_bgline(l: *mut level, y: i32) -> *mut u16;
-    fn abuse_game_event_init(ev: *mut event);
-    fn abuse_game_demo_state() -> i32;
-    fn abuse_game_new_jfile(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
-    fn abuse_game_l_user_stack_clean_up();
-    fn abuse_game_l_ptr_stack_clean_up();
-    fn abuse_game_demo_current_state() -> i32;
-    fn abuse_game_cash_prof_is_on() -> i32;
-    fn abuse_game_game_object_set_controller_null(o: *mut c_void);
-    fn abuse_game_delete_character_type(t: *mut c_void);
-    fn abuse_game_l_user_stack_push(p: *mut c_void);
-    fn abuse_game_l_user_stack_pop(n: i32);
-    fn abuse_game_new_image_entry(e: *mut c_void, fp: *mut c_void) -> *mut image;
-    fn abuse_game_new_palette_entry(e: *mut c_void, fp: *mut c_void) -> *mut palette;
-}
 
 const SPEC_PALETTE: i32 = 2;
 
@@ -3675,3 +3591,349 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
 
     exit(0);
 }
+
+// ---- C++ helpers that shim/game.cc used to provide: game.c's `new`/`delete` expressions and inline members ----
+// `new T(args)` is operator new (jmalloc) followed by the constructor; `delete p` is the destructor (complete or
+// deleting, as the static type has it) followed by operator delete. Virtual destructors use the deleting entry.
+extern "C" {
+    #[link_name = "_ZN5jFILEC1EPcS0_"]
+    fn g_jfile_ctor(this: *mut c_void, name: *mut c_char, mode: *mut c_char);
+    #[link_name = "_ZN5bFILED0Ev"]
+    fn g_bfile_d0(this: *mut c_void);
+    #[link_name = "_ZN4songC1EPc"]
+    fn g_song_ctor(this: *mut c_void, name: *mut c_char);
+    #[link_name = "_ZN4songD1Ev"]
+    fn g_song_d1(this: *mut c_void);
+    #[link_name = "_ZN5imageC1EssPhs"]
+    fn g_image_ctor_wh(this: *mut c_void, w: i16, h: i16, buf: *mut u8, desc: i16);
+    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+    fn g_image_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN5imageD0Ev"]
+    fn g_image_d0(this: *mut c_void);
+    #[link_name = "_ZN7paletteC1EP10spec_entryP5bFILE"]
+    fn g_palette_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN7paletteD0Ev"]
+    fn g_palette_d0(this: *mut c_void);
+    #[link_name = "_ZN6JCFontC1EP5image"]
+    fn g_jcfont_ctor(this: *mut c_void, im: *mut c_void);
+    #[link_name = "_ZN6JCFontD1Ev"]
+    fn g_jcfont_d1(this: *mut c_void);
+    #[link_name = "_ZN14window_managerC1EP5imageP7paletteiiiP6JCFont"]
+    fn g_wm_ctor(this: *mut c_void, screen: *mut c_void, p: *mut c_void, bright: i32, med: i32, dark: i32, font: *mut c_void);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn g_wm_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN13event_handlerD1Ev"]
+    fn g_event_handler_d1(this: *mut c_void);
+    #[link_name = "_ZN18gui_status_managerC1EP14window_manager"]
+    fn g_gui_status_ctor(this: *mut c_void, wm: *mut c_void);
+    #[link_name = "_ZN19text_status_managerC1Ev"]
+    fn g_text_status_ctor(this: *mut c_void);
+    #[link_name = "_ZN12chat_consoleC1EP14window_managerP6JCFontii"]
+    fn g_chat_ctor(this: *mut c_void, wm: *mut c_void, font: *mut c_void, a: i32, b: i32);
+    #[link_name = "_ZN7consoleD1Ev"]
+    fn g_console_d1(this: *mut c_void);
+    #[link_name = "_ZN7console4hideEv"]
+    fn g_console_hide(this: *mut c_void);
+    #[link_name = "_ZN7console4showEv"]
+    fn g_console_show(this: *mut c_void);
+    #[link_name = "_ZN12dev_controllC1Ev"]
+    fn g_dev_controll_ctor(this: *mut c_void);
+    #[link_name = "_ZN12dev_controllD1Ev"]
+    fn g_dev_controll_d1(this: *mut c_void);
+    #[link_name = "_ZN5pmenuD1Ev"]
+    fn g_pmenu_d1(this: *mut c_void);
+    #[link_name = "_ZN5levelC1EiiPc"]
+    fn g_level_ctor_wh(this: *mut c_void, w: i32, h: i32, name: *mut c_char);
+    #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
+    fn g_level_ctor_sd(this: *mut c_void, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
+    #[link_name = "_ZN5levelD1Ev"]
+    fn g_level_d1(this: *mut c_void);
+    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
+    fn g_view_ctor(this: *mut c_void, focus: *mut c_void, next: *mut c_void, lock: i32);
+    #[link_name = "_ZN4viewD1Ev"]
+    fn g_view_d1(this: *mut c_void);
+    #[link_name = "_ZN11game_objectD1Ev"]
+    fn g_game_object_d1(this: *mut c_void);
+    #[link_name = "_ZN14character_typeD1Ev"]
+    fn g_character_type_d1(this: *mut c_void);
+    #[link_name = "_ZN11time_markerC1Ev"]
+    fn g_time_marker_ctor(this: *mut c_void);
+    #[link_name = "_ZN7JCMouse9set_shapeEP5imageii"]
+    fn g_mouse_set_shape(this: *mut c_void, im: *mut c_void, x: i32, y: i32);
+    #[link_name = "_Z5jfreePv"]
+    fn g_jfree(p: *mut c_void);
+    #[link_name = "_Znwj"]
+    fn g_operator_new(size: u32) -> *mut c_void;
+    #[link_name = "_ZdlPv"]
+    fn g_operator_delete(p: *mut c_void);
+    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
+    fn g_linked_list_add_end(this: *mut c_void, p: *mut c_void);
+    fn strncpy(dst: *mut c_char, src: *const c_char, n: usize) -> *mut c_char;
+    fn abuse_cache_open_failure(f: *mut crate::types::bfile::bFILE) -> i32;
+}
+
+
+/// `new T` storage: operator new of size_of::<T>()
+#[inline]
+unsafe fn g_alloc<T>() -> *mut c_void { g_operator_new(core::mem::size_of::<T>() as u32) }
+#[inline]
+unsafe fn g_del(p: *mut c_void) { g_operator_delete(p) }
+
+/// the dev_term object's console base (shell_term at offset 0, console at offset 4) and its dev_controll member
+const SHELL_TERM_SIZE_OFFSET_DEV: usize = core::mem::size_of::<crate::types::shell_term::shell_term>();
+
+unsafe fn abuse_game_base_join_list() -> *mut c_void { (*crate::ports::innet::base).join_list }
+// net_packet (netface.hpp) inline members on the packet's data array: 2-byte size, 1-byte tick, then the payload
+const NP_MAX: i32 = 1024;
+const NP_PREFIX: i32 = 5;
+unsafe fn np_size(d: *mut u8) -> i32 { *(d as *const u16) as i32 }
+unsafe fn np_set_size(d: *mut u8, x: i32) { *(d as *mut u16) = x as u16 }
+/// add_to_packet(buf, size): appended only when it fits
+unsafe fn np_add(d: *mut u8, buf: *const u8, size: i32) {
+    if size != 0 && size + np_size(d) + NP_PREFIX < NP_MAX {
+        core::ptr::copy_nonoverlapping(buf, d.add((np_size(d) + NP_PREFIX) as usize), size as usize);
+        np_set_size(d, np_size(d) + size);
+    }
+}
+unsafe fn abuse_game_base_packet_reset() { np_set_size((*crate::ports::innet::base).packet.data.as_mut_ptr(), 0) }
+unsafe fn abuse_game_base_set_current_tick(v: u8) { (*crate::ports::innet::base).current_tick = v as i16; }
+unsafe fn abuse_game_base_set_input_state(v: i32) { (*crate::ports::innet::base).input_state = v as i16; }
+unsafe fn abuse_game_base_set_mem_lock(v: i32) { (*crate::ports::innet::base).mem_lock = v as i16; }
+unsafe fn abuse_game_base_write_byte(v: u8) {
+    let x = v;
+    np_add((*crate::ports::innet::base).packet.data.as_mut_ptr(), &x as *const u8, 1);
+}
+unsafe fn abuse_game_base_write_short(v: i16) {
+    let x = v as u16; // lstl: little-endian host, no swap
+    np_add((*crate::ports::innet::base).packet.data.as_mut_ptr(), &x as *const u16 as *const u8, 2);
+}
+unsafe fn abuse_game_net_state() -> i32 { (*(main_net_cfg as *mut crate::types::net_configuration::net_configuration)).state }
+
+unsafe fn abuse_game_new_jfile(name: *mut c_char, mode: *mut c_char) -> *mut c_void {
+    let p = g_alloc::<crate::types::specs::jFILE>();
+    g_jfile_ctor(p, name, mode);
+    p
+}
+unsafe fn abuse_game_delete_bfile(fp: *mut c_void) { g_bfile_d0(fp) }
+unsafe fn abuse_game_bfile_open_failure(fp: *mut c_void) -> i32 {
+    abuse_cache_open_failure(fp as *mut crate::types::bfile::bFILE)
+}
+
+unsafe fn cash_ptr() -> *mut crate::types::cache::cache_list { addr_of_mut!(cash) as *mut crate::types::cache::cache_list }
+unsafe fn abuse_game_cash_in_use() -> i32 {
+    let c = cash_ptr();
+    if (*c).used != 0 { (*c).used = 0; 1 } else { 0 }
+}
+unsafe fn abuse_game_cash_prof_is_on() -> i32 { ((*cash_ptr()).prof_data != null_mut()) as i32 }
+
+unsafe fn abuse_game_chat_event(ev: *mut event) -> i32 {
+    let c = chat as *mut crate::types::console::console;
+    if (*c).con_win.is_null() { 0 } else { ((*c).con_win == (*ev).window) as i32 }
+}
+unsafe fn abuse_game_chat_toggle() {
+    let c = chat as *mut c_void;
+    if !(*(c as *mut crate::types::console::console)).con_win.is_null() { g_console_hide(c) } else { g_console_show(c) }
+}
+unsafe fn abuse_game_dev_cont_tbw() -> i32 { ((*(dev_cont as *mut crate::types::dev_controll::dev_controll)).tbw != null_mut()) as i32 }
+unsafe fn abuse_game_demo_state() -> i32 { crate::ports::demo::demo_man.state }
+unsafe fn abuse_game_demo_current_state() -> i32 { crate::ports::demo::demo_man.state }
+
+// lisp stacks (stack.hpp grow_stack)
+unsafe fn abuse_game_l_user_stack_push(p: *mut c_void) { crate::ports::lisp_gc::stack_push(addr_of_mut!(crate::ports::lisp_gc::l_user_stack), p) }
+unsafe fn abuse_game_l_user_stack_pop(n: i32) { crate::ports::lisp_gc::stack_pop(addr_of_mut!(crate::ports::lisp_gc::l_user_stack), n); }
+unsafe fn grow_stack_clean_up(s: *mut crate::types::grow_stack::grow_stack) {
+    if (*s).son != 0 { fprintf(stderr, b"Warning cleaning up stack and not empty\n\0".as_ptr() as *const c_char); }
+    g_jfree((*s).sdata as *mut c_void);
+    (*s).sdata = null_mut();
+    (*s).son = 0;
+}
+unsafe fn abuse_game_l_user_stack_clean_up() { grow_stack_clean_up(addr_of_mut!(crate::ports::lisp_gc::l_user_stack)) }
+unsafe fn abuse_game_l_ptr_stack_clean_up() { grow_stack_clean_up(addr_of_mut!(crate::ports::lisp_gc::l_ptr_stack)) }
+
+unsafe fn abuse_game_new_button(x: i32, y: i32, id: i32, name: *mut c_char, next: *mut c_void) -> *mut c_void {
+    let p = g_alloc::<crate::types::button::button>();
+    crate::ports::input::abuse_input_button_ctor_text(p as *mut crate::types::button::button, x, y, id, name, next as *mut crate::types::ifield::ifield);
+    p
+}
+unsafe fn abuse_game_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, next: *mut c_void) -> *mut c_void {
+    let p = g_alloc::<crate::types::info_field::info_field>();
+    crate::ports::input::info_field_ctor_c1(p as *mut crate::types::info_field::info_field, x, y, id, text, next as *mut crate::types::ifield::ifield);
+    p
+}
+/// wm->push_event(new event(id, data)): event(int id, char *data) then the window manager's push_event
+unsafe fn abuse_game_push_new_event(wm: *mut window_manager, id: i32, data: *mut c_void) {
+    // event(int id, char *data): type EV_MESSAGE, message.id, message.data; then event_handler::push_event
+    let e = g_alloc::<event>() as *mut event;
+    (*e).ty = EV_MESSAGE;
+    (*e).message_id = id;
+    (*e).message_data = data as *mut u8;
+    let evh = (*wm).eh as *mut crate::types::event_handler::event_handler;
+    g_linked_list_add_end(addr_of_mut!((*evh).events) as *mut c_void, e as *mut c_void);
+}
+unsafe fn abuse_game_new_jcfont(im: *mut image) -> *mut JCFont {
+    let p = g_alloc::<JCFont>();
+    g_jcfont_ctor(p, im as *mut c_void);
+    p as *mut JCFont
+}
+unsafe fn abuse_game_delete_jfont(p: *mut JCFont) { g_jcfont_d1(p as *mut c_void); g_del(p as *mut c_void) }
+unsafe fn abuse_game_new_window_manager(scr: *mut image, p: *mut palette, bright: i32, med: i32, dark: i32, font: *mut JCFont) -> *mut window_manager {
+    let w = g_alloc::<window_manager>();
+    g_wm_ctor(w, scr as *mut c_void, p as *mut c_void, bright, med, dark, font as *mut c_void);
+    w as *mut window_manager
+}
+/// ~window_manager() { delete eh; while (first) close_window(first); }
+unsafe fn abuse_game_delete_window_manager(p: *mut window_manager) {
+    let w = p as *mut c_void;
+    let eh_ptr = (*p).eh;
+    if !eh_ptr.is_null() { g_event_handler_d1(eh_ptr); g_del(eh_ptr); }
+    while !(*p).first.is_null() { g_wm_close_window(w, (*p).first as *mut c_void); }
+    g_del(w);
+}
+unsafe fn abuse_game_new_gui_status_manager(wm: *mut window_manager) -> *mut c_void {
+    let g = g_alloc::<crate::types::gui_status_manager::gui_status_manager>();
+    g_gui_status_ctor(g, wm as *mut c_void);
+    g
+}
+/// gui_status_manager::set_window_title: strncpy(title, name, 39)
+unsafe fn abuse_game_gui_status_set_title(g: *mut c_void, title: *mut c_char) {
+    strncpy((*(g as *mut crate::types::gui_status_manager::gui_status_manager)).title.as_mut_ptr() as *mut c_char, title, 39);
+}
+unsafe fn abuse_game_new_text_status_manager() -> *mut c_void {
+    let p = g_alloc::<crate::types::text_status_manager::text_status_manager>();
+    g_text_status_ctor(p);
+    p
+}
+/// status_manager has no virtual destructor: `delete (status_manager*)p` is operator delete
+unsafe fn abuse_game_delete_stat_man(p: *mut c_void) { g_del(p) }
+unsafe fn abuse_game_new_chat_console(wm: *mut window_manager, font: *mut JCFont, a: i32, b: i32) -> *mut c_void {
+    // chat_console adds no data members to console (chat.hpp), so the sizes are equal
+    let p = g_operator_new(core::mem::size_of::<crate::types::console::console>() as u32);
+    g_chat_ctor(p, wm as *mut c_void, font as *mut c_void, a, b);
+    p
+}
+/// delete (chat_console*)p: console's destructor, then operator delete
+unsafe fn abuse_game_delete_chat(p: *mut c_void) { g_console_d1(p); g_del(p) }
+unsafe fn abuse_game_delete_dev_term(p: *mut c_void) {
+    // dev_term: members (dv, a dev_controll) are destroyed first, then the shell_term base (console at offset 4)
+    g_dev_controll_d1((p as *mut u8).add(SHELL_TERM_SIZE_OFFSET_DEV) as *mut c_void);
+    g_console_d1((p as *mut u8).add(4) as *mut c_void);
+    g_del(p)
+}
+unsafe fn abuse_game_dev_console_base() -> *mut c_void { (dev_console as *mut u8).add(4) as *mut c_void }
+unsafe fn abuse_game_delete_pmenu(p: *mut c_void) { g_pmenu_d1(p); g_del(p) }
+unsafe fn abuse_game_delete_palette(p: *mut palette) { g_palette_d0(p as *mut c_void) }
+unsafe fn abuse_game_delete_image(p: *mut image) { g_image_d0(p as *mut c_void) }
+unsafe fn abuse_game_delete_song(p: *mut c_void) { g_song_d1(p); g_del(p) }
+unsafe fn abuse_game_new_song(name: *mut c_char) -> *mut c_void {
+    let p = g_alloc::<crate::types::sound::song>();
+    g_song_ctor(p, name);
+    p
+}
+/// net_configuration and crc_manager have no destructor body: delete is operator delete
+unsafe fn abuse_game_delete_net_config(p: *mut c_void) { g_del(p) }
+unsafe fn abuse_game_delete_crc(p: *mut c_void) { g_del(p) }
+unsafe fn abuse_game_delete_dev_controll(p: *mut c_void) { g_dev_controll_d1(p); g_del(p) }
+unsafe fn abuse_game_new_dev_controll() -> *mut c_void {
+    let p = g_alloc::<crate::types::dev_controll::dev_controll>();
+    g_dev_controll_ctor(p);
+    p
+}
+/// ~color_filter() { jfree(color_table); }
+unsafe fn abuse_game_delete_color_filter(p: *mut c_void) {
+    g_jfree((*(p as *mut crate::types::filter::color_filter)).color_table as *mut c_void);
+    g_del(p)
+}
+unsafe fn abuse_game_delete_character_type(t: *mut c_void) { g_character_type_d1(t); g_del(t) }
+unsafe fn abuse_game_delete_game_object(o: *mut c_void) { g_game_object_d1(o); g_del(o) }
+unsafe fn abuse_game_delete_time_marker(p: *mut time_marker) { g_del(p as *mut c_void) }
+unsafe fn abuse_game_new_time_marker() -> *mut time_marker {
+    let p = g_alloc::<time_marker>();
+    g_time_marker_ctor(p);
+    p as *mut time_marker
+}
+unsafe fn abuse_game_new_image_size(w: i32, h: i32) -> *mut image {
+    let p = g_alloc::<image>();
+    g_image_ctor_wh(p, w as i16, h as i16, null_mut(), 0);
+    p as *mut image
+}
+unsafe fn abuse_game_new_image_entry(e: *mut c_void, fp: *mut c_void) -> *mut image {
+    let p = g_alloc::<image>();
+    g_image_ctor_spec(p, e, fp);
+    p as *mut image
+}
+unsafe fn abuse_game_new_palette_entry(e: *mut c_void, fp: *mut c_void) -> *mut palette {
+    let p = g_alloc::<palette>();
+    g_palette_ctor_spec(p, e, fp);
+    p as *mut palette
+}
+unsafe fn abuse_game_set_mouse_shape(wm: *mut window_manager, im: *mut image, x: i32, y: i32) {
+    // window_manager::set_mouse_shape -> event_handler::set_mouse_shape -> mouse->set_shape(im, -x, -y)
+    let ev = (*wm).eh as *mut crate::types::event_handler::event_handler;
+    g_mouse_set_shape((*ev).mouse as *mut c_void, im as *mut c_void, -x, -y);
+}
+unsafe fn abuse_game_has_mouse(wm: *mut window_manager) -> i32 {
+    let ev = (*wm).eh as *mut crate::types::event_handler::event_handler;
+    ((*(*ev).mouse).here != 0) as i32
+}
+unsafe fn abuse_game_scene_set_abort(v: i32) { crate::ports::director::scene_director.scene_abort = v }
+unsafe fn abuse_game_game_object_set_controller_null(o: *mut c_void) {
+    (*(o as *mut crate::types::simple_object::simple_object)).Controller = null_mut();
+}
+unsafe fn abuse_game_level_mark_seen(l: *mut level, x: i32, y: i32) {
+    let l = l as *mut crate::types::level::level;
+    *(*l).map_fg.add((x + y * ((*l).fg_width as i32)) as usize) |= 0x8000;
+}
+unsafe fn abuse_game_level_get_fg(l: *mut level, x: i32, y: i32) -> u16 {
+    let l = l as *mut crate::types::level::level;
+    if x >= 0 && y >= 0 && x < ((*l).fg_width as i32) && y < ((*l).fg_height as i32) {
+        *(*l).map_fg.add((x + y * ((*l).fg_width as i32)) as usize) & 0x3fff
+    } else { 0 }
+}
+unsafe fn abuse_game_level_get_bg(l: *mut level, x: i32, y: i32) -> u16 {
+    let l = l as *mut crate::types::level::level;
+    if x >= 0 && y >= 0 && x < ((*l).bg_width as i32) && y < ((*l).bg_height as i32) {
+        *(*l).map_bg.add((x + y * ((*l).bg_width as i32)) as usize)
+    } else { 0 }
+}
+unsafe fn abuse_game_level_put_fg(l: *mut level, x: i32, y: i32, t: u16) {
+    let l = l as *mut crate::types::level::level;
+    *(*l).map_fg.add((x + y * ((*l).fg_width as i32)) as usize) = t;
+}
+unsafe fn abuse_game_level_put_bg(l: *mut level, x: i32, y: i32, t: u16) {
+    let l = l as *mut crate::types::level::level;
+    *(*l).map_bg.add((x + y * ((*l).bg_width as i32)) as usize) = t;
+}
+unsafe fn abuse_game_level_tick_counter(l: *mut level) -> u32 { (*(l as *mut crate::types::level::level)).ctick as u32 }
+unsafe fn abuse_game_level_get_fgline(l: *mut level, y: i32) -> *mut u16 {
+    let l = l as *mut crate::types::level::level;
+    (*l).map_fg.add((y * ((*l).fg_width as i32)) as usize)
+}
+unsafe fn abuse_game_level_get_bgline(l: *mut level, y: i32) -> *mut u16 {
+    let l = l as *mut crate::types::level::level;
+    (*l).map_bg.add((y * ((*l).bg_width as i32)) as usize)
+}
+/// event() { type = EV_SPURIOUS; } (placement new)
+unsafe fn abuse_game_event_init(ev: *mut event) { (*ev).ty = 32 }
+unsafe fn abuse_game_new_view(focus: *mut c_void, next: *mut view, lock: i32) -> *mut view {
+    let p = g_alloc::<view>();
+    g_view_ctor(p, focus, next as *mut c_void, lock);
+    p as *mut view
+}
+unsafe fn abuse_game_delete_view(v: *mut view) { g_view_d1(v as *mut c_void); g_del(v as *mut c_void) }
+unsafe fn abuse_game_new_level_name(w: i32, h: i32, name: *mut c_char) -> *mut level {
+    let p = g_alloc::<level>();
+    g_level_ctor_wh(p, w, h, name);
+    p as *mut level
+}
+unsafe fn abuse_game_new_level_sd(sd: *mut c_void, fp: *mut c_void, name: *mut c_char) -> *mut level {
+    let p = g_alloc::<level>();
+    g_level_ctor_sd(p, sd, fp, name);
+    p as *mut level
+}
+unsafe fn abuse_game_delete_level(l: *mut level) { g_level_d1(l as *mut c_void); g_del(l as *mut c_void) }
+unsafe fn abuse_game_new_game(argc: i32, argv: *mut *mut c_char) -> *mut game {
+    let g = g_alloc::<game>();
+    abuse_game_ctor(g as *mut game, argc, argv);
+    g as *mut game
+}
+unsafe fn abuse_game_delete_game(g: *mut game) { abuse_game_dtor(g); g_del(g as *mut c_void) }
