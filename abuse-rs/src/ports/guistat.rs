@@ -54,9 +54,6 @@ extern "C" {
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
     fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
 
-    fn abuse_guistat_show_width(show: *mut c_void, wm: *mut c_void) -> i32;
-    fn abuse_guistat_show_height(show: *mut c_void, wm: *mut c_void) -> i32;
-    fn abuse_guistat_show_draw(show: *mut c_void, screen: *mut image, x: i32, y: i32, wm: *mut c_void, f: *mut c_void);
 }
 
 /// class gui_status_node (guistat.c:5). Members in declaration order; 32 bytes (operator new(0x20) in push).
@@ -357,4 +354,15 @@ pub unsafe extern "C" fn gui_status_manager_ctor_c2(this: *mut gui_status_manage
 #[export_name = "_ZN18gui_status_managerC1EP14window_manager"]
 pub unsafe extern "C" fn gui_status_manager_ctor_c1(this: *mut gui_status_manager, wm: *mut c_void) {
     gui_status_manager_ctor_c2(this, wm)
+}
+
+// ---- visual_object virtuals (formerly shim/common/tramp_guistat.cc): draw 0, width 1, height 2 (visobj.hpp).
+pub(crate) unsafe fn abuse_guistat_show_width(show: *mut c_void, wm: *mut c_void) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32>(show, 1)(show, wm)
+}
+pub(crate) unsafe fn abuse_guistat_show_height(show: *mut c_void, wm: *mut c_void) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32>(show, 2)(show, wm)
+}
+pub(crate) unsafe fn abuse_guistat_show_draw(show: *mut c_void, screen: *mut image, x: i32, y: i32, wm: *mut c_void, f: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, i32, i32, *mut c_void, *mut c_void)>(show, 0)(show, screen, x, y, wm, f)
 }
