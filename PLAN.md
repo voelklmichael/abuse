@@ -332,7 +332,8 @@ Every stage below must leave a build that passes the oracle (32/32 against the f
        - C6c guistat (`tramp_guistat` removed, Gate PASS): visual_object width (slot 1), height (2), draw (0) via vfn; the win_x/win_y1 trampolines had no callers and were dropped.
        - C6d pmenu (`tramp_pmenu` removed, Gate PASS): pmenu_item and psub_menu deletes run their Rust D1 ports then operator delete (both destructors are non-virtual); push_event goes through game.rs abuse_game_push_new_event.
        - C6e morpher (`tramp_morpher` removed, Gate PASS): image delete via vfn 2; trans_image delete via fonts.rs abuse_delete_trans_image; super_morph and smorph_player deletes written in Rust from their inline destructors (jfree of members, then operator delete). Not verified by running: smorph_player and super_morph deletes (not reached by the gate).
-       - Next families (by file group): C3 console, demo, event; C4 gserver, nfclient, tcpip; C5 jwindow, image (keep image_descriptor/dirty_rect); C6 loader2, loadgame; C7 tools, devsel, filesel, director, dev, menu, dprint (print entries stay if C++ imlib calls them).
+       - C6f loader2 (`tramp_loader2` removed, Gate PASS): spec_directory new via specache.rs abuse_specache_new_sd, delete via its D1 then operator delete; image(e,fp), image(fp) via their Rust-exported ctors; image(w,h,page,create) via image_ctor_wh_c1; image delete via vfn 2; JCFont new via its exported ctor.
+       - Next families (by file group): C3 console, demo, event; C4 gserver, nfclient, tcpip; C5 jwindow, image (keep image_descriptor/dirty_rect); C6 loadgame; C7 tools, devsel, filesel, director, dev, menu, dprint (print entries stay if C++ imlib calls them).
        - Exit: 4.5 is done when no `shim/common/tramp_*.cc` remains except the documented C++-only inline cases; `shim/common/layout_*.cc` and `main.cc` go with 4.7.
      - Then 4.6 to 4.10 as listed below.
 

@@ -1,6 +1,6 @@
 //! abuse/src/loader2.c -- literal port of the asset loaders (load_image x2, use_file, done_file,
 //! insert_tiles, load_tiles, load_data, load_script) and the globals this file defines.
-//! `new`/`delete` of image, spec_directory, JCFont and bFILE go through shim/common/tramp_loader2.cc
+//! `new`/`delete` of image, spec_directory and JCFont are written here (formerly shim/common/tramp_loader2.cc)
 //! (or tramp_specs.cc / tramp_image.cc). Non-virtual C++ methods are called by their mangled names
 //! (nm of the baseline loader2.o). `spec_directory sd(fp)` on the stack is built in place with its
 //! C1 ctor and destroyed with D1, as g++ does.
@@ -279,14 +279,6 @@ extern "C" {
     #[link_name = "_ZN5image6resizeEss"]
     fn image_resize(this: *mut image, w: i16, h: i16);
 
-    // shim/common/tramp_loader2.cc, tramp_specs.cc
-    fn abuse_loader2_new_spec_directory(fp: *mut bFILE) -> *mut spec_directory;
-    fn abuse_loader2_delete_spec_directory(sd: *mut spec_directory);
-    fn abuse_loader2_new_image_spec(e: *mut spec_entry, fp: *mut bFILE) -> *mut image;
-    fn abuse_loader2_new_image_fp(fp: *mut bFILE) -> *mut image;
-    fn abuse_loader2_new_image_wh(w: i16, h: i16, page: *mut u8, create: i16) -> *mut image;
-    fn abuse_loader2_delete_image(im: *mut image);
-    fn abuse_loader2_new_jcfont(im: *mut image) -> P;
 
     // libc
     fn printf(fmt: *const i8, ...) -> i32;
@@ -778,4 +770,52 @@ pub unsafe extern "C" fn load_script(name: *mut i8) -> *mut i8 {
     *s.offset(l as isize) = 0;
     abuse_bfile_delete(fp);
     s
+}
+
+// ---- new/delete of image, spec_directory and JCFont (formerly shim/common/tramp_loader2.cc).
+extern "C" {
+    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+    fn loader2_image_ctor_spec(this: *mut c_void, e: *mut spec_entry, fp: *mut bFILE);
+    #[link_name = "_ZN5imageC1EP5bFILE"]
+    fn loader2_image_ctor_fp(this: *mut c_void, fp: *mut bFILE);
+    #[link_name = "_ZN6JCFontC1EP5image"]
+    fn loader2_jcfont_ctor(this: *mut c_void, im: *mut image);
+}
+/// `new spec_directory(fp)`: the constructor is the one specache.rs calls.
+unsafe fn abuse_loader2_new_spec_directory(fp: *mut bFILE) -> *mut spec_directory {
+    crate::ports::specache::abuse_specache_new_sd(fp)
+}
+/// `delete sd`: spec_directory's destructor (D1) then operator delete.
+unsafe fn abuse_loader2_delete_spec_directory(sd: *mut spec_directory) {
+    if sd.is_null() { return; }
+    spec_directory_dtor(sd);
+    crate::ports::jmalloc::operator_delete(sd as *mut c_void);
+}
+/// `new image(e, fp)`.
+unsafe fn abuse_loader2_new_image_spec(e: *mut spec_entry, fp: *mut bFILE) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32);
+    loader2_image_ctor_spec(p, e, fp);
+    p as *mut image
+}
+/// `new image(fp)`.
+unsafe fn abuse_loader2_new_image_fp(fp: *mut bFILE) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32);
+    loader2_image_ctor_fp(p, fp);
+    p as *mut image
+}
+/// `new image(w, h, page, create)`.
+unsafe fn abuse_loader2_new_image_wh(w: i16, h: i16, page: *mut u8, create: i16) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32) as *mut image;
+    crate::ports::image::image_ctor_wh_c1(p, w, h, page, create);
+    p
+}
+/// `delete im`: the image's deleting destructor (vtable slot 2).
+unsafe fn abuse_loader2_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im as *mut c_void, 2)(im as *mut c_void) }
+}
+/// `new JCFont(im)`.
+unsafe fn abuse_loader2_new_jcfont(im: *mut image) -> P {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::fonts::JCFont>() as u32);
+    loader2_jcfont_ctor(p, im);
+    p
 }
