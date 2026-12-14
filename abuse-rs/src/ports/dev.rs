@@ -204,12 +204,28 @@ extern "C" {
     #[link_name = "_ZdlPv"] fn operator_delete(p: *mut c_void);
     #[link_name = "_Znwj"] fn operator_new(n: u32) -> *mut c_void;
     #[link_name = "_ZN5imageC1EssPhs"] fn image_new_ctor(p: *mut c_void, w: i16, h: i16, data: *mut u8, pal: i16) -> *mut c_void;
-    fn abuse_dev_new_term(w: i32, h: i32, d: *mut dev_controll) -> *mut c_void;
     #[link_name = "_ZN6buttonC1EiiiP5imageP6ifield"] fn button_ctor_img(this: *mut c_void, x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void);
     #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"] fn info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void);
 }
 
 /// Address of the cache object (cache.c `cash`); the only use here is as `this`.
+/// `new dev_term(w, h, d)`: dev_term(w,h,dev) : shell_term(eh, console_font, w, h, "dev") { dv = dev; }.
+/// The shell_term constructor sets its own vptr; the dev_term vptr (DEV_TERM_VT) is stored after it, as C++ does.
+unsafe fn abuse_dev_new_term(w: i32, h: i32, d: *mut dev_controll) -> *mut c_void {
+    use crate::types::shell_term::shell_term;
+    let p = operator_new((core::mem::size_of::<shell_term>() + core::mem::size_of::<*mut c_void>()) as u32);
+    crate::ports::console::shell_term_ctor_c1(
+        p as *mut shell_term,
+        crate::ports::game::eh as *mut c_void,
+        crate::ports::loader2::console_font as *mut c_void,
+        w,
+        h,
+        b"dev\0".as_ptr() as *mut c_char,
+    );
+    *(p as *mut *const c_void) = DEV_TERM_VT.vptr();
+    *((p as *mut u8).add(core::mem::size_of::<shell_term>()) as *mut *mut dev_controll) = d;
+    p
+}
 // formerly shim/common/tramp_dev.cc: the C++ `new`/`delete` expressions, written from the inline members.
 /// `new property_manager` (inline ctor: first = 0).
 unsafe fn abuse_dev_new_prop() -> *mut c_void {
