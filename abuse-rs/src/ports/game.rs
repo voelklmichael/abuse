@@ -3669,7 +3669,6 @@ extern "C" {
     #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
     fn g_linked_list_add_end(this: *mut c_void, p: *mut c_void);
     fn strncpy(dst: *mut c_char, src: *const c_char, n: usize) -> *mut c_char;
-    fn abuse_cache_open_failure(f: *mut crate::types::bfile::bFILE) -> i32;
 }
 
 
@@ -3716,7 +3715,7 @@ unsafe fn abuse_game_new_jfile(name: *mut c_char, mode: *mut c_char) -> *mut c_v
 }
 unsafe fn abuse_game_delete_bfile(fp: *mut c_void) { g_bfile_d0(fp) }
 unsafe fn abuse_game_bfile_open_failure(fp: *mut c_void) -> i32 {
-    abuse_cache_open_failure(fp as *mut crate::types::bfile::bFILE)
+    crate::ports::cache::abuse_cache_open_failure(fp as *mut crate::types::bfile::bFILE)
 }
 
 unsafe fn cash_ptr() -> *mut crate::types::cache::cache_list { addr_of_mut!(cash) as *mut crate::types::cache::cache_list }

@@ -15,6 +15,7 @@ use crate::types::specs::spec_directory;
 use crate::types::spec_entry::spec_entry;
 use core::ffi::c_void;
 use core::ptr::null_mut;
+use core::mem::size_of;
 
 // specs.hpp
 const SPEC_PALETTE: i32 = 2;
@@ -157,31 +158,25 @@ extern "C" {
     #[link_name = "_ZN5bFILE20set_read_buffer_sizeEl"]
     fn bf_set_read_buffer_size(this: *mut bFILE, size: i32);
 
-    // trampolines (shim/common/tramp_cache.cc)
-    fn abuse_cache_new_jfile(name: *mut i8, mode: *mut i8) -> *mut bFILE;
-    fn abuse_cache_delete_bfile(f: *mut bFILE);
-    fn abuse_cache_open_failure(f: *mut bFILE) -> i32;
-    fn abuse_cache_new_sd(fp: *mut bFILE) -> *mut spec_directory;
-    fn abuse_cache_delete_sd(sd: *mut spec_directory);
-    fn abuse_cache_new_figure(fp: *mut bFILE, t: i32) -> *mut c_void;
+    // C++ only: figure and foretile are deleted in shim/common/tramp_cache.cc (their C++ destructors inline the
+    // destructors of trans_image, point_list and boundary)
     fn abuse_cache_delete_figure(p: *mut c_void);
-    fn abuse_cache_new_backtile(fp: *mut bFILE) -> *mut c_void;
-    fn abuse_cache_delete_backtile(p: *mut c_void);
-    fn abuse_cache_new_foretile(fp: *mut bFILE) -> *mut c_void;
     fn abuse_cache_delete_foretile(p: *mut c_void);
-    fn abuse_cache_new_image(fp: *mut bFILE) -> *mut c_void;
-    fn abuse_cache_delete_image(p: *mut c_void);
-    fn abuse_cache_new_part(fp: *mut bFILE) -> *mut c_void;
-    fn abuse_cache_delete_part(p: *mut c_void);
-    fn abuse_cache_new_ctint(fp: *mut bFILE) -> *mut c_void;
-    fn abuse_cache_delete_ctint(p: *mut c_void);
-    fn abuse_cache_new_sfx(fn_: *mut i8) -> *mut c_void;
-    fn abuse_cache_delete_sfx(p: *mut c_void);
-    fn abuse_cache_new_crced(fn_: *mut i8) -> *mut crced_file;
-    fn abuse_cache_delete_crced(p: *mut crced_file);
-    fn abuse_cache_stat_push(msg: *mut i8);
-    fn abuse_cache_stat_update(pct: i32);
-    fn abuse_cache_stat_pop();
+    // C++ constructors and destructors used by the cache's new/delete
+    #[link_name = "_ZN5jFILEC1EPcS0_"] fn jfile_ctor_c1(this: *mut c_void, name: *mut i8, mode: *mut i8);
+    #[link_name = "_ZN14spec_directoryC1EP5bFILE"] fn sd_ctor_c1(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN14spec_directoryD1Ev"] fn sd_dtor_d1(this: *mut c_void);
+    #[link_name = "_ZN6figureC1EP5bFILEi"] fn figure_ctor_c1(this: *mut c_void, fp: *mut c_void, t: i32);
+    #[link_name = "_ZN8backtileC1EP5bFILE"] fn backtile_ctor_c1(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN8foretileC1EP5bFILE"] fn foretile_ctor_c1(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN5imageC1EP5bFILE"] fn image_ctor_c1(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN10part_frameC1EP5bFILE"] fn part_ctor_c1(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN10part_frameD1Ev"] fn part_dtor_d1(this: *mut c_void);
+    #[link_name = "_ZN9char_tintC1EP5bFILE"] fn ctint_ctor_c1(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN12sound_effectC1EPc"] fn sfx_ctor_c1(this: *mut c_void, fname: *mut i8);
+    #[link_name = "_ZN12sound_effectD1Ev"] fn sfx_dtor_d1(this: *mut c_void);
+    #[link_name = "_ZN10crced_fileC1EPc"] fn crced_ctor_c1(this: *mut c_void, fname: *mut i8);
+    #[link_name = "_ZN10crced_fileD1Ev"] fn crced_dtor_d1(this: *mut c_void);
 }
 
 // Fully qualified C string literal (mutable pointer type as the C++ API takes char*).
@@ -1687,4 +1682,107 @@ pub static mut cash: cache_list = unsafe { core::mem::zeroed() };
 pub unsafe fn static_init() {
     abuse_crc_manager_init(&raw mut crc_man);
     abuse_cache_list_init(&raw mut cash);
+}
+
+// ---- new/delete of the classes the cache creates (formerly shim/common/tramp_cache.cc). `new X` is operator new
+// followed by the exported constructor. `delete` of a class with a virtual destructor goes through its vtable
+// (slot 2 for backtile and image, the deleting destructor; slot 9 for bFILE, slot 6 is open_failure), the others
+// call D1 then operator delete, and char_tint has a trivial destructor.
+use crate::ports::fileman::vfn;
+use crate::ports::jmalloc::{operator_delete, operator_new};
+
+/// bFILE::open_failure is virtual (slot 6).
+unsafe fn abuse_cache_new_figure(fp: *mut bFILE, t: i32) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::figure::figure>() as u32);
+    figure_ctor_c1(p, fp as *mut c_void, t);
+    p
+}
+unsafe fn abuse_cache_new_backtile(fp: *mut bFILE) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::backtile::backtile>() as u32);
+    backtile_ctor_c1(p, fp as *mut c_void);
+    p
+}
+/// ~backtile() { delete im; }: backtile has no vptr; im is an image (virtual delete, slot 2), then operator delete.
+unsafe fn abuse_cache_delete_backtile(p: *mut c_void) {
+    if p.is_null() { return }
+    let im = *((p as *mut u8).add(4) as *mut *mut c_void);
+    if !im.is_null() { vfn::<unsafe extern "C" fn(*mut c_void)>(im, 2)(im) }
+    operator_delete(p)
+}
+unsafe fn abuse_cache_new_foretile(fp: *mut bFILE) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::foretile::foretile>() as u32);
+    foretile_ctor_c1(p, fp as *mut c_void);
+    p
+}
+unsafe fn abuse_cache_new_image(fp: *mut bFILE) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::image::image>() as u32);
+    image_ctor_c1(p, fp as *mut c_void);
+    p
+}
+unsafe fn abuse_cache_delete_image(p: *mut c_void) {
+    if !p.is_null() { vfn::<unsafe extern "C" fn(*mut c_void)>(p, 2)(p) }
+}
+unsafe fn abuse_cache_new_part(fp: *mut bFILE) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::particle::part_frame>() as u32);
+    part_ctor_c1(p, fp as *mut c_void);
+    p
+}
+unsafe fn abuse_cache_delete_part(p: *mut c_void) {
+    if !p.is_null() { part_dtor_d1(p); operator_delete(p) }
+}
+unsafe fn abuse_cache_new_ctint(fp: *mut bFILE) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::char_tint::char_tint>() as u32);
+    ctint_ctor_c1(p, fp as *mut c_void);
+    p
+}
+unsafe fn abuse_cache_delete_ctint(p: *mut c_void) {
+    if !p.is_null() { operator_delete(p) }
+}
+unsafe fn abuse_cache_new_sfx(fn_: *mut i8) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::sound::sound_effect>() as u32);
+    sfx_ctor_c1(p, fn_);
+    p
+}
+unsafe fn abuse_cache_delete_sfx(p: *mut c_void) {
+    if !p.is_null() { sfx_dtor_d1(p); operator_delete(p) }
+}
+unsafe fn abuse_cache_new_crced(fn_: *mut i8) -> *mut crced_file {
+    let p = operator_new(size_of::<crced_file>() as u32);
+    crced_ctor_c1(p, fn_);
+    p as *mut crced_file
+}
+unsafe fn abuse_cache_delete_crced(p: *mut crced_file) {
+    if !p.is_null() { crced_dtor_d1(p as *mut c_void); operator_delete(p as *mut c_void) }
+}
+
+/// status_manager's virtuals in StatusVt order: push (0), update (1), pop (2).
+unsafe fn abuse_cache_stat_push(msg: *mut i8) {
+    vfn::<unsafe extern "C" fn(*mut c_void, *mut i8, *mut c_void)>(stat_man, 0)(stat_man, msg, null_mut())
+}
+unsafe fn abuse_cache_stat_update(pct: i32) {
+    vfn::<unsafe extern "C" fn(*mut c_void, i32)>(stat_man, 1)(stat_man, pct)
+}
+unsafe fn abuse_cache_stat_pop() {
+    vfn::<unsafe extern "C" fn(*mut c_void)>(stat_man, 2)(stat_man)
+}
+
+unsafe fn abuse_cache_new_jfile(name: *mut i8, mode: *mut i8) -> *mut bFILE {
+    let p = operator_new(size_of::<crate::types::specs::jFILE>() as u32);
+    jfile_ctor_c1(p, name, mode);
+    p as *mut bFILE
+}
+unsafe fn abuse_cache_delete_bfile(f: *mut bFILE) {
+    if !f.is_null() { vfn::<unsafe extern "C" fn(*mut c_void)>(f as *mut c_void, 9)(f as *mut c_void) }
+}
+/// bFILE::open_failure is virtual (slot 6).
+pub(crate) unsafe fn abuse_cache_open_failure(f: *mut bFILE) -> i32 {
+    vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 6)(f as *mut c_void)
+}
+unsafe fn abuse_cache_new_sd(fp: *mut bFILE) -> *mut spec_directory {
+    let p = operator_new(size_of::<spec_directory>() as u32);
+    sd_ctor_c1(p, fp as *mut c_void);
+    p as *mut spec_directory
+}
+unsafe fn abuse_cache_delete_sd(sd: *mut spec_directory) {
+    if !sd.is_null() { sd_dtor_d1(sd as *mut c_void); operator_delete(sd as *mut c_void) }
 }
