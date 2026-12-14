@@ -27,8 +27,4 @@ void abuse_view_packet_write_short(unsigned short x) { base->packet.write_short(
 void abuse_view_packet_write_long(unsigned long x) { base->packet.write_long(x); }
 
 // new / delete
-view *abuse_view_new(game_object *focus, view *next, int number) { return new view(focus, next, number); }
-void abuse_view_delete(view *v) { delete v; }
-object_node *abuse_view_new_object_node(game_object *me, object_node *next) { return new object_node(me, next); }
-void abuse_view_delete_object_node(object_node *o) { delete o; }
 }

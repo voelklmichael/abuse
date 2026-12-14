@@ -147,10 +147,6 @@ extern "C" {
     fn abuse_view_packet_write_byte(x: u8);
     fn abuse_view_packet_write_short(x: u16);
     fn abuse_view_packet_write_long(x: u32);
-    fn abuse_view_new(focus: P, next: *mut view, number: i32) -> *mut view;
-    fn abuse_view_delete(v: *mut view);
-    fn abuse_view_new_object_node(me: P, next: *mut view_object_node) -> *mut view_object_node;
-    fn abuse_view_delete_object_node(o: *mut view_object_node);
 
     fn memset(d: P, c: i32, n: usize) -> P;
     fn memcpy(d: P, s: *const c_void, n: usize) -> P;
@@ -1466,4 +1462,25 @@ pub unsafe extern "C" fn view_dtor_d2(this: *mut view) {
 #[export_name = "_ZN4viewD1Ev"]
 pub unsafe extern "C" fn view_dtor_d1(this: *mut view) {
     abuse_view_dtor(this)
+}
+
+// ---- view and object_node new/delete (formerly shim/common/tramp_view.cc). `new view(...)` is operator new plus
+// the exported constructor; `delete v` calls the exported D1 then operator delete. object_node has no members
+// with a destructor: its constructor only stores me and next.
+unsafe fn abuse_view_new(focus: P, next: *mut view, number: i32) -> *mut view {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<view>() as u32) as *mut view;
+    view_ctor_c1(p, focus, next, number);
+    p
+}
+unsafe fn abuse_view_delete(v: *mut view) {
+    if !v.is_null() { view_dtor_d1(v); crate::ports::jmalloc::operator_delete(v as *mut c_void) }
+}
+unsafe fn abuse_view_new_object_node(me: P, next: *mut view_object_node) -> *mut view_object_node {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<view_object_node>() as u32) as *mut view_object_node;
+    (*p).me = me;
+    (*p).next = next;
+    p
+}
+unsafe fn abuse_view_delete_object_node(o: *mut view_object_node) {
+    if !o.is_null() { crate::ports::jmalloc::operator_delete(o as *mut c_void) }
 }

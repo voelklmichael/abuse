@@ -201,9 +201,6 @@ extern "C" {
     fn level_foreground_intersect(this: P, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
 
     // shim/common/tramp_objects.cc
-    fn abuse_objects_prof_begin() -> *mut time_marker;
-    fn abuse_objects_prof_end_obj(o: GO, prof1: *mut time_marker);
-    fn abuse_objects_prof_end_type(ty: i32, prof1: *mut time_marker);
 }
 
 // objects.c:19-22
@@ -2169,4 +2166,28 @@ pub unsafe extern "C" fn game_object_dtor_d2(this: GO) {
 #[export_name = "_ZN11game_objectD1Ev"]
 pub unsafe extern "C" fn game_object_dtor_d1(this: GO) {
     abuse_game_object_dtor(this)
+}
+
+// ---- profiling helpers (formerly shim/common/tramp_objects.cc): `new time_marker` is operator new plus the
+// constructor; the time_marker destructor is trivial, so `delete prof1` is operator delete.
+extern "C" {
+    #[link_name = "_ZN11time_marker9diff_timeEPS_"] fn prof_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
+}
+unsafe fn abuse_objects_prof_begin() -> *mut time_marker {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<time_marker>() as u32) as *mut time_marker;
+    crate::ports::timing::time_marker_ctor_c1(p);
+    p
+}
+unsafe fn prof_end(ty: i32, prof1: *mut time_marker) {
+    let mut now = core::mem::MaybeUninit::<time_marker>::uninit();
+    crate::ports::timing::time_marker_ctor_c1(now.as_mut_ptr());
+    let d = prof_diff_time(now.as_mut_ptr(), prof1);
+    crate::ports::profile::profile_add_time(ty, d as f32);
+    crate::ports::jmalloc::operator_delete(prof1 as *mut c_void);
+}
+unsafe fn abuse_objects_prof_end_obj(o: *mut game_object, prof1: *mut time_marker) {
+    prof_end((*(o as *mut simple_object)).otype as i32, prof1)
+}
+unsafe fn abuse_objects_prof_end_type(ty: i32, prof1: *mut time_marker) {
+    prof_end(ty, prof1)
 }
