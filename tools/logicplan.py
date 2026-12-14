@@ -24,7 +24,7 @@ elevator edges the planner already knows, timing.
 """
 import argparse, heapq, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from autoplay import Level, TW, TH, SOLID, FLOOR, snap, step_cell, ROOT
+from autoplay import Level, TW, TH, SOLID, FLOOR, snap, step_cell, trap_cells, ROOT
 
 LATCH_ONCE = {"SWITCH_ONCE", "SWITCH_BALL", "RESTART_POSITION"}   # a used save station stays "activated"
 TOGGLE = re.compile(r"SWITCH(_DELAY)?$")
@@ -164,9 +164,9 @@ class Net:
                 solid.update((c, rr) for rr in range(r - 2, r + 1))
             elif n.startswith("TRAP_DOOR"):
                 if live:
-                    holes.add((c, r)); traps.add((c, r))
+                    holes.update(trap_cells(o)); traps.update(trap_cells(o))
                 else:
-                    solid.add((c, r))
+                    solid.update(trap_cells(o))
             elif n == "STEP" and src is not None and not live:
                 holes.add(step_cell(o))
             elif n == "FORCE_FIELD" and (src is None or live):

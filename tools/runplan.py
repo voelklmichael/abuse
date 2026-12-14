@@ -44,7 +44,9 @@ def route(n):
         if isinstance(act, tuple):
             if act[0] in ("press", "kill"):
                 o = net.by[act[1]]
-                legs.append((act[0], prev, cell, dict(name=o["name"], x=o["x"], y=o["y"], idx=o["idx"])))
+                legs.append((act[0], prev, cell, dict(name=o["name"], x=o["x"], y=o["y"], idx=o["idx"],
+                                                      targets=[(net.by[i]["x"], net.by[i]["y"])
+                                                               for i in o.get("links", []) if i in net.by])))
         elif legs and act == "walk" and legs[-1][0] == "walk" and (cell[0] - prev[0]) * (prev[0] - legs[-1][1][0]) > 0:
             legs[-1] = ("walk", legs[-1][1], cell, None)          # one long walk in one direction
         elif legs and act == "climb" and legs[-1][0] == "climb" and (cell[1] - prev[1]) * (prev[1] - legs[-1][1][1]) > 0:
@@ -62,7 +64,17 @@ def route(n):
 
 # ---- policies ----
 def policies(kind, src, dst, obj):
-    """Parameter sets to try, the simplest first."""
+    """Parameter sets to try, the simplest first; then the same after shooting the hidden walls away
+    (the planner assumes they are)."""
+    plain = list(_policies(kind, src, dst, obj))
+    yield from plain[:80]
+    if kind not in ("kill", "press", "exit"):
+        for p in plain[:80]:
+            yield dict(p, blast=True)
+    yield from plain[80:]
+
+
+def _policies(kind, src, dst, obj):
     d = 1 if dst[0] > src[0] else -1
     if kind in ("walk", "exit"):
         yield dict(type="walk")
@@ -93,6 +105,7 @@ class Play:
     """A running game at some point of the route."""
     def __init__(self, g, st, lvl):
         self.g, self.st, self.lvl = g, st, lvl
+        self.target = None
         self.stop, self.rode = None, False      # a lift stop to watch for, and: were we on the lift there?
 
     def on_lift(self):
@@ -149,8 +162,30 @@ class Play:
                        and not o["name"].startswith(("RESTART", "SWITCH", "HIDDEN", "DEATH", "TRAP"))),
                       key=lambda o: abs(o["x"] - px) + abs(o["y"] - py))
 
+    def shoot(self, x, y):
+        self.g.mouse_to(x - self.st["vx"], y - self.st["vy"] - 8, 1)
+
+    def blast(self, src, dst):
+        """Shoot the hidden walls between cells src and dst until none is left there."""
+        x0, x1 = sorted((src[0] * TW, dst[0] * TW))
+        seen = False
+        for _ in range(120):
+            walls = [o for o in self.st["objs"] if o["name"].startswith("HIDDEN_WALL") and x0 - 60 <= o["x"] <= x1 + 90
+                     and -45 <= o["y"] - src[1] * TH <= 90]
+            if not walls:
+                return seen
+            seen = True
+            px, py = self.pos()
+            self.target = min(((o["x"], o["y"]) for o in walls), key=lambda t: abs(t[0] - px) + abs(t[1] - py))
+            self.step()
+            self.target = None
+        return seen
+
     def aim(self):
         """Shoot the nearest enemy while doing anything else."""
+        if self.target:
+            self.shoot(*self.target)
+            return
         f = self.foes()
         px, py = self.pos()
         if f and abs(f[0]["x"] - px) + abs(f[0]["y"] - py) < 250:
@@ -253,6 +288,8 @@ def attempt(base, leg, p):
             before = r.obj(obj)
         for _ in range(p.get("wait", 0)):
             r.step()
+        if p.get("blast") and not r.blast(src, dst):
+            raise StopIteration                     # no hidden wall here: nothing new to try
         t = p["type"]
         if t == "walk":
             goal_x = obj["x"] if kind == "exit" else tx
@@ -261,6 +298,17 @@ def attempt(base, leg, p):
                 for i in range(40):
                     r.step(["JK_DOWN"] if i % 8 < 4 else [])
             r.rest()
+        elif t == "press" and obj["name"] == "SWITCH_BALL":     # shot, not pressed
+            r.walk(src[0] * TW + TW // 2)
+            r.rest()
+            before = r.obj(obj)
+            r.target = (obj["x"], obj["y"])
+            for _ in range(90):
+                r.step()
+                if changed():
+                    break
+            r.target = None
+            r.step()
         elif t == "press" and obj["name"] == "RESTART_POSITION":
             r.walk(obj["x"])
             r.rest()
@@ -277,11 +325,16 @@ def attempt(base, leg, p):
             r.step()
         elif t == "kill":
             for i in range(300):
-                if not r.foes():
+                seen = r.obj(obj)
+                if (seen and seen[0]) or (not seen and not r.foes()):
                     break
+                if obj["targets"]:
+                    r.target = obj["targets"][(i // 40) % len(obj["targets"])]
                 r.step()
+            r.target = None
             r.rest()
-            ok = True                       # cannot be seen from here: the barrier's move tells
+            seen = r.obj(obj)
+            ok = not seen or seen[0] != 0      # out of view: the barrier's move tells
         elif t == "climb":
             if p["off"] is not None:
                 r.walk((tx if obj is None else obj) + p["off"])

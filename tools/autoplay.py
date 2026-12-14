@@ -41,6 +41,11 @@ def step_cell(o):
     return (o["x"] // TW, (o["y"] - STEP_TOP) // TH)
 
 
+def trap_cells(o):
+    """A trap door is 60 px wide around its x (measured): two cells."""
+    return [(c, o["y"] // TH) for c in range((o["x"] - 30) // TW, (o["x"] + 29) // TW + 1)]
+
+
 class Level:
     def __init__(self, n):
         self.n = n
@@ -97,7 +102,7 @@ class Level:
         self.extra_floor = set()
         for o in self.objs:                # solid objects that are not tiles
             if o["name"].startswith("TRAP_DOOR"):
-                self.extra_floor.add((o["x"] // TW, o["y"] // TH))
+                self.extra_floor.update(trap_cells(o))
             elif o["name"] == "STEP":
                 self.extra_floor.add(step_cell(o))
         self.ride = {}                     # cell -> [(dest cell, cost, plat x)]
@@ -178,7 +183,7 @@ class Level:
                     c, r = s_["x"] // TW, s_["y"] // TH
                     r = next((rr for rr in range(r, r + 8) if self.floor(c, rr)), r)
                     self.air.setdefault((c, r), []).append(((oc, orow), o, s_))
-        self.traps = frozenset((o["x"] // TW, o["y"] // TH) for o in self.objs if o["name"].startswith("TRAP_DOOR"))
+        self.traps = frozenset(cell for o in self.objs if o["name"].startswith("TRAP_DOOR") for cell in trap_cells(o))
 
     def build_doors(self):
         self.door_objs = [o for o in self.objs if o["name"] == "SWITCH_DOOR"]
