@@ -19,7 +19,93 @@ use crate::types::cons_cell::cons_cell;
 
 type P = *mut c_void;
 
+use crate::ports::lisp::eval;
+use crate::ports::lisp::eval_function;
+use crate::ports::game::fade_out;
+use crate::ports::ability::get_ability;
+use crate::ports::lisp::lisp_atan2;
+use crate::ports::lisp::lisp_cos;
+use crate::ports::lisp::lisp_sin;
+use crate::ports::timing::milli_wait;
+use crate::ports::lisp::new_lisp_pointer;
+use crate::ports::lisp::push_onto_list;
 extern "C" {
+    #[link_name = "_ZN7palette4loadEv"]
+    fn palette_load(this: P);
+    #[link_name = "_Z18lget_array_elementPvl"]
+    fn lget_array_element(arr: P, i: i32) -> P;
+    #[link_name = "_Z15new_lisp_numberl"]
+    fn new_lisp_number(x: i32) -> P;
+    #[link_name = "_Z13lnumber_valuePv"]
+    fn lnumber_value(x: P) -> i32;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: P) -> P;
+    #[link_name = "_Z10symbol_strPc"]
+    fn symbol_str(name: *mut u8) -> *mut u8;
+    #[link_name = "_ZN7palette4copyEv"]
+    fn palette_copy(this: P) -> P;
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn font_put_string(this: P, dst: P, x: i32, y: i32, st: *mut u8, color: i32);
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: P, filename: *mut u8, name: *mut u8, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: P, id: i32) -> P;
+    #[link_name = "_ZN5image9wiget_barEsssshhh"]
+    fn image_wiget_bar(this: P, x1: i16, y1: i16, x2: i16, y2: i16, hi: u8, med: u8, low: u8);
+    #[link_name = "_ZN5image9put_imageEPS_ssc"]
+    fn image_put_image(this: P, dst: P, x: i16, y: i16, transparent: i8);
+    #[link_name = "_ZN5image5clearEs"]
+    fn image_clear(this: P, color: i16);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(this: P);
+    #[link_name = "_ZN4game9show_helpEPc"]
+    fn game_show_help(this: P, s: *mut u8);
+    #[link_name = "_ZN4game10play_soundEiill"]
+    fn game_play_sound(this: P, id: i32, vol: i32, x: i32, y: i32);
+    #[link_name = "_ZN4view8add_ammoEii"]
+    fn view_add_ammo(this: P, w: i32, n: i32);
+    #[link_name = "_ZN4view12weapon_totalEi"]
+    fn view_weapon_total(this: P, w: i32) -> i32;
+    #[link_name = "_ZN4view12reset_playerEv"]
+    fn view_reset_player(this: P);
+    #[link_name = "_ZN4view12local_playerEv"]
+    fn view_local_player(this: P) -> i32;
+    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
+    fn level_all_boundary_setback(this: P, o: P, x: i32, y: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
+    fn level_foreground_intersect(this: P, x: i32, y: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level16add_object_afterEP11game_objectS1_"]
+    fn level_add_object_after(this: P, o: P, after: P);
+    #[link_name = "_ZN5level10add_objectEP11game_object"]
+    fn level_add_object(this: P, o: P);
+    #[link_name = "_Z6createillii"]
+    fn create(ty: i32, x: i32, y: i32, skip: i32, aitype: i32) -> P;
+    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"]
+    fn so_remove_object(this: P, o: P);
+    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
+    fn so_add_object(this: P, o: P);
+    #[link_name = "_ZN11game_object6drawerEv"]
+    fn go_drawer(this: P);
+    #[link_name = "_ZN11game_object13draw_predatorEv"]
+    fn go_draw_predator(this: P);
+    #[link_name = "_ZN11game_object10draw_transEii"]
+    fn go_draw_trans(this: P, count: i32, max: i32);
+    #[link_name = "_ZN11game_object16draw_double_tintEii"]
+    fn go_draw_double_tint(this: P, t1: i32, t2: i32);
+    #[link_name = "_ZN11game_object9draw_tintEi"]
+    fn go_draw_tint(this: P, tint: i32);
+    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
+    fn go_do_damage(this: P, amount: i32, from: P, hitx: i32, hity: i32, pxv: i32, pyv: i32);
+    #[link_name = "_ZN11game_object5bmoveERiPS_"]
+    fn go_bmove(this: P, whit: *mut i32, exclude: P) -> P;
+    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
+    fn go_try_move(this: P, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> P;
+    #[link_name = "_ZN11game_object5moverEiii"]
+    fn go_mover(this: P, xm: i32, ym: i32, but: i32) -> i32;
+    #[link_name = "_ZN11game_object12next_pictureEv"]
+    fn go_next_picture(this: P) -> i32;
+    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
+    fn go_set_state(this: P, s: i32, frame_direction: i32);
     static mut current_object: P;           // objects.hpp
     static mut current_level: P;            // level.hpp
     static mut player_list: P;              // view.hpp
@@ -82,102 +168,6 @@ extern "C" {
     fn abuse_cop_go_picture_height(o: P) -> i32;
 
     // out-of-line C++ (nm -C baseline: game_object, simple_object, level, view, game, image, ...)
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(this: P, s: i32, frame_direction: i32);
-    #[link_name = "_ZN11game_object12next_pictureEv"]
-    fn go_next_picture(this: P) -> i32;
-    #[link_name = "_ZN11game_object5moverEiii"]
-    fn go_mover(this: P, xm: i32, ym: i32, but: i32) -> i32;
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn go_try_move(this: P, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> P;
-    #[link_name = "_ZN11game_object5bmoveERiPS_"]
-    fn go_bmove(this: P, whit: *mut i32, exclude: P) -> P;
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn go_do_damage(this: P, amount: i32, from: P, hitx: i32, hity: i32, pxv: i32, pyv: i32);
-    #[link_name = "_ZN11game_object9draw_tintEi"]
-    fn go_draw_tint(this: P, tint: i32);
-    #[link_name = "_ZN11game_object16draw_double_tintEii"]
-    fn go_draw_double_tint(this: P, t1: i32, t2: i32);
-    #[link_name = "_ZN11game_object10draw_transEii"]
-    fn go_draw_trans(this: P, count: i32, max: i32);
-    #[link_name = "_ZN11game_object13draw_predatorEv"]
-    fn go_draw_predator(this: P);
-    #[link_name = "_ZN11game_object6drawerEv"]
-    fn go_drawer(this: P);
-    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
-    fn so_add_object(this: P, o: P);
-    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"]
-    fn so_remove_object(this: P, o: P);
-    #[link_name = "_Z6createillii"]
-    fn create(ty: i32, x: i32, y: i32, skip: i32, aitype: i32) -> P;
-    #[link_name = "_ZN5level10add_objectEP11game_object"]
-    fn level_add_object(this: P, o: P);
-    #[link_name = "_ZN5level16add_object_afterEP11game_objectS1_"]
-    fn level_add_object_after(this: P, o: P, after: P);
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn level_foreground_intersect(this: P, x: i32, y: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
-    fn level_all_boundary_setback(this: P, o: P, x: i32, y: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN4view12local_playerEv"]
-    fn view_local_player(this: P) -> i32;
-    #[link_name = "_ZN4view12reset_playerEv"]
-    fn view_reset_player(this: P);
-    #[link_name = "_ZN4view12weapon_totalEi"]
-    fn view_weapon_total(this: P, w: i32) -> i32;
-    #[link_name = "_ZN4view8add_ammoEii"]
-    fn view_add_ammo(this: P, w: i32, n: i32);
-    #[link_name = "_ZN4game10play_soundEiill"]
-    fn game_play_sound(this: P, id: i32, vol: i32, x: i32, y: i32);
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(this: P, s: *mut u8);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: P);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: P, color: i16);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: P, dst: P, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image9wiget_barEsssshhh"]
-    fn image_wiget_bar(this: P, x1: i16, y1: i16, x2: i16, y2: i16, hi: u8, med: u8, low: u8);
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: P, id: i32) -> P;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: P, filename: *mut u8, name: *mut u8, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: P, dst: P, x: i32, y: i32, st: *mut u8, color: i32);
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: P) -> P;
-    #[link_name = "_ZN7palette4loadEv"]
-    fn palette_load(this: P);
-    #[link_name = "_Z10lisp_atan2ll"]
-    fn lisp_atan2(dy: i32, dx: i32) -> i32;
-    #[link_name = "_Z8lisp_cosl"]
-    fn lisp_cos(x: i32) -> i32;
-    #[link_name = "_Z8lisp_sinl"]
-    fn lisp_sin(x: i32) -> i32;
-    #[link_name = "_Z11get_abilityi7ability"]
-    fn get_ability(who: i32, a: i32) -> i32;
-    #[link_name = "_Z8fade_outi"]
-    fn fade_out(steps: i32);
-    #[link_name = "_Z10milli_waitj"]
-    fn milli_wait(ms: u32);
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut u8) -> *mut u8;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: P) -> P;
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: P, args: P) -> P;
-    #[link_name = "_Z4evalPv"]
-    fn eval(prog: P) -> P;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: P) -> i32;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(obj: P, list: *mut P);
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(x: i32) -> P;
-    #[link_name = "_Z16new_lisp_pointerPv"]
-    fn new_lisp_pointer(x: P) -> P;
-    #[link_name = "_Z18lget_array_elementPvl"]
-    fn lget_array_element(arr: P, i: i32) -> P;
 
     // libc
     fn sprintf(buf: *mut u8, fmt: *const u8, ...) -> i32;
