@@ -6,6 +6,10 @@ use core::ffi::c_void;
 use crate::ports::image24::abuse_new_image24;
 use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::palette::palette_defaults;
+use crate::ports::specs::read_short_file as read_short;
+use crate::ports::image::set_error;
+use crate::ports::specs::write_short_file as write_short;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
@@ -14,14 +18,6 @@ extern "C" {
     fn fread(p: *mut u8, sz: u32, n: u32, fp: *mut c_void) -> u32;
     fn fwrite(p: *const u8, sz: u32, n: u32, fp: *mut c_void) -> u32;
     fn memset(p: *mut u8, c: i32, n: u32) -> *mut u8;
-    #[link_name = "_Z10read_shortP8_IO_FILE"]
-    fn read_short(fp: *mut c_void) -> u16;
-    #[link_name = "_Z11write_shortP8_IO_FILEt"]
-    fn write_short(fp: *mut c_void, x: u16);
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN7palette8defaultsEv"]
-    fn palette_defaults(this: *mut palette);
 }
 
 const IM_READ_ERROR: i16 = 1;
