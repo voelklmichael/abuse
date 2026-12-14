@@ -44,11 +44,6 @@ extern "C" {
     #[link_name = "_ZN6sprite13change_visualEP5imagei"]
     fn sprite_change_visual(this: *mut sprite, visual: *mut image, delete_old: i32);
 
-    // shim/mouse.cc: `new image(8,10,data)`, `new sprite(screen,im,100,100)`, `delete im`, `delete sp`
-    fn abuse_mouse_new_image(data: *mut u8) -> *mut image;
-    fn abuse_mouse_new_sprite(screen: *mut image, im: *mut image) -> *mut sprite;
-    fn abuse_mouse_delete_image(im: *mut image);
-    fn abuse_mouse_delete_sprite(sp: *mut sprite);
 }
 
 /// `void JCMouse::set_shape(image *im, int centerx, int centery)`  // mouse.c:61
@@ -129,4 +124,33 @@ pub unsafe extern "C" fn jcmouse_ctor_c1(this: *mut JCMouse, screen: *mut image,
 #[export_name = "_ZN7JCMouseD1Ev"]
 pub unsafe extern "C" fn jcmouse_dtor_d1(this: *mut JCMouse) {
     abuse_jcmouse_dtor(this)
+}
+
+extern "C" {
+    /// sprite(Screen, Visual, X, Y) and the sprite deleting destructor (both Rust-exported in ports/sprite.rs).
+    #[link_name = "_ZN6spriteC1EP5imageS1_ii"]
+    fn sprite_ctor_c1_link(this: *mut core::ffi::c_void, screen: *mut image, im: *mut image, x: i32, y: i32);
+    #[link_name = "_ZN6spriteD0Ev"]
+    fn sprite_d0_link(this: *mut core::ffi::c_void);
+}
+
+/// `new image(8, 10, data)` (formerly shim/common/tramp_mouse.cc).
+unsafe fn abuse_mouse_new_image(data: *mut u8) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32) as *mut image;
+    crate::ports::image::image_ctor_wh_c1(p, 8, 10, data, 0);
+    p
+}
+/// `new sprite(screen, im, 100, 100)`.
+unsafe fn abuse_mouse_new_sprite(screen: *mut image, im: *mut image) -> *mut sprite {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<sprite>() as u32);
+    sprite_ctor_c1_link(p, screen, im, 100, 100);
+    p as *mut sprite
+}
+/// `delete im` on an image: the image's deleting destructor (vtable slot 2).
+unsafe fn abuse_mouse_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void)>(im as *mut core::ffi::c_void, 2)(im as *mut core::ffi::c_void) }
+}
+/// `delete sp` on a sprite: its deleting destructor.
+unsafe fn abuse_mouse_delete_sprite(sp: *mut sprite) {
+    if !sp.is_null() { sprite_d0_link(sp as *mut core::ffi::c_void) }
 }
