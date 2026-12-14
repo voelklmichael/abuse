@@ -48,7 +48,6 @@ pub unsafe extern "C" fn draw_help() {
 }
 
 /// `void help_handle_event(event &ev)`  // help.c:33
-#[export_name = "_Z17help_handle_eventR5event"]
 pub unsafe extern "C" fn help_handle_event(ev: *mut c_void) {
     if !abuse_ev_window(ev).is_null() {
         return; // window!=NULL

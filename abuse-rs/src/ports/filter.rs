@@ -59,7 +59,6 @@ unsafe fn filter_ctor_pal(this: *mut filter, from: *mut palette, to: *mut palett
     }
 }
 
-#[export_name = "_ZN6filterC1EP7paletteS1_"]
 pub unsafe extern "C" fn filter_c1_pal(this: *mut filter, from: *mut palette, to: *mut palette) {
     filter_ctor_pal(this, from, to)
 }
@@ -198,7 +197,6 @@ unsafe fn color_filter_ctor_file(this: *mut color_filter, e: *mut c_void, fp: *m
     (*this).color_table = jmalloc(colors * colors * colors, b"color_filter : loaded\0".as_ptr()) as *mut u8;
     bfile_read((fp) as _, (*this).color_table as *mut c_void, (colors * colors * colors) as u32);
 }
-#[export_name = "_ZN12color_filterC1EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn color_filter_c1_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
     color_filter_ctor_file(this, e, fp)
 }
@@ -220,7 +218,6 @@ pub unsafe extern "C" fn color_filter_write(this: *mut color_filter, fp: *mut c_
 }
 
 // filter.c:198
-#[export_name = "_ZN6filter9put_imageEP5imageS1_ssc"]
 pub unsafe extern "C" fn filter_put_image(this: *mut filter, screen: *mut image, im: *mut image, x: i16, y: i16, transparent: i8) {
     let (mut x, mut y) = (x, y);
     let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i16, 0i16, 0i16, 0i16);

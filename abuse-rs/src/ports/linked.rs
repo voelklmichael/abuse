@@ -91,7 +91,6 @@ pub unsafe extern "C" fn linked_list_get_node(this: *mut linked_list, mut x: i32
 }
 
 /// `void linked_list::add_end(linked_node *p)`  // linked.c:80
-#[export_name = "_ZN11linked_list7add_endEP11linked_node"]
 pub unsafe extern "C" fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node) {
     let l = &mut *this;
     l.nn = l.nn.wrapping_add(1);

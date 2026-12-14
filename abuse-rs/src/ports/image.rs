@@ -352,7 +352,6 @@ pub unsafe extern "C" fn image_total_pixels(this: *mut image, background: u8) ->
 }
 
 // image.c:202
-#[export_name = "_ZN5image5clearEs"]
 pub unsafe extern "C" fn image_clear(this: *mut image, mut color: i16) {
     if color == -1 { color = current_background as i16; }
     if !(*this).special.is_null() {
@@ -376,7 +375,6 @@ pub unsafe extern "C" fn image_clear(this: *mut image, mut color: i16) {
 }
 
 // image.c:221
-#[export_name = "_ZN5image4copyEv"]
 pub unsafe extern "C" fn image_copy(this: *mut image) -> *mut image {
     let dat = jmalloc((*this).w as i32, b"image copy\0".as_ptr()) as *mut u8;
     let im = abuse_image_new_wh((*this).w, (*this).h);
@@ -393,7 +391,6 @@ pub unsafe extern "C" fn image_copy(this: *mut image) -> *mut image {
 }
 
 // image.c:238
-#[export_name = "_ZN5image4lineEssssh"]
 pub unsafe extern "C" fn image_line(this: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, color: u8) {
     let mut i: i16;
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
@@ -511,7 +508,6 @@ pub unsafe extern "C" fn image_line(this: *mut image, mut x1: i16, mut y1: i16, 
 }
 
 // image.c:391
-#[export_name = "_ZN5image9put_imageEPS_ssc"]
 pub unsafe extern "C" fn image_put_image(this: *mut image, screen: *mut image, mut x: i16, mut y: i16, transparent: i8) {
     if !(*screen).special.is_null() {
         image_put_part(this, screen, x, y, 0, 0, ((*this).w as i32 - 1) as i16, ((*this).h as i32 - 1) as i16, transparent);
@@ -794,7 +790,6 @@ pub unsafe extern "C" fn image_darkest_color(this: *mut image, pal: *mut palette
 }
 
 // image.c:724
-#[export_name = "_ZN5image9rectangleEssssh"]
 pub unsafe extern "C" fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8) {
     image_line(this, x1, y1, x2, y1, color);
     image_line(this, x2, y1, x2, y2, color);
@@ -803,7 +798,6 @@ pub unsafe extern "C" fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2:
 }
 
 // image.c:732
-#[export_name = "_ZN5image8set_clipEssss"]
 pub unsafe extern "C" fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16) {
     if (*this).special.is_null() {
         (*this).special = abuse_new_image_descriptor((*this).w, (*this).h, 0, 0);
@@ -951,7 +945,6 @@ pub unsafe extern "C" fn image_descriptor_delete_dirty(this: *mut image_descript
 }
 
 // image.c:880  specifies that an area is a dirty
-#[export_name = "_ZN16image_descriptor9add_dirtyEiiii"]
 pub unsafe extern "C" fn image_descriptor_add_dirty(this: *mut image_descriptor, mut x1: i32, mut y1: i32, mut x2: i32, mut y2: i32) {
     if (*this).keep_dirt != 0 {
         if x1 < 0 { x1 = 0; }
@@ -1157,7 +1150,6 @@ unsafe fn f80_trunc(a: F80) -> i32 {
 }
 
 // image.c:1050
-#[export_name = "_ZN5image6resizeEss"]
 pub unsafe extern "C" fn image_resize(this: *mut image, new_width: i16, new_height: i16) {
     let old_width: i32 = (*this).w as i32;
     let old_height: i32 = (*this).h as i32;
@@ -1278,7 +1270,6 @@ pub unsafe extern "C" fn image_create_smooth(this: *mut image, smoothness: i16) 
 }
 
 // image.c:1131
-#[export_name = "_ZN5image9wiget_barEsssshhh"]
 pub unsafe extern "C" fn image_wiget_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, light: u8, med: u8, dark: u8) {
     image_line(this, x1, y1, x2, y1, light);
     image_line(this, x1, y1, x1, y2, light);
@@ -1504,12 +1495,10 @@ pub unsafe extern "C" fn image_ctor_wh_c1(this: *mut image, width: i16, height: 
     abuse_image_ctor_wh(this, width, height, page_buffer, create_descriptor)
 }
 
-#[export_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn image_ctor_spec_c1(this: *mut image, e: *mut spec_entry, fp: *mut bFILE) {
     abuse_image_ctor_spec(this, e, fp)
 }
 
-#[export_name = "_ZN5imageC1EP5bFILE"]
 pub unsafe extern "C" fn image_ctor_fp_c1(this: *mut image, fp: *mut bFILE) {
     abuse_image_ctor_fp(this, fp)
 }
@@ -1544,7 +1533,6 @@ pub static IMAGE_VT: LinkedVt = LinkedVt {
     d0: image_d0_slot,
 };
 
-#[export_name = "_ZN5imageD0Ev"]
 pub unsafe extern "C" fn image_dtor_d0(this: *mut image) {
     abuse_image_dtor(this);
     op_delete_image(this as *mut c_void);

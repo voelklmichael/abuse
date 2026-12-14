@@ -61,7 +61,6 @@ unsafe fn putpixel(im: *mut image, x: i32, y: i32, c: i32) {
 }
 
 /// `void automap::draw()`  // automap.c:6
-#[export_name = "_ZN7automap4drawEv"]
 pub unsafe extern "C" fn automap_draw(this: *mut automap) {
     if (*this).automap_window.is_null() {
         return;
@@ -230,7 +229,6 @@ pub unsafe extern "C" fn abuse_automap_ctor(this: *mut automap, l: *mut c_void, 
 }
 
 /// `void automap::handle_event(event &ev)`  // automap.c:171
-#[export_name = "_ZN7automap12handle_eventER5event"]
 pub unsafe extern "C" fn automap_handle_event(this: *mut automap, ev: *mut c_void) {
     // only respond to stuff in our window or on the main screen
     let evw = abuse_automap_ev_window(ev);

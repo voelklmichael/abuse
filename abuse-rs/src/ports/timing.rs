@@ -55,7 +55,6 @@ pub unsafe extern "C" fn timer_init() {}
 pub unsafe extern "C" fn timer_uninit() {}
 
 /// `void time_marker::get_time()`  (timing.c:21)
-#[export_name = "_ZN11time_marker8get_timeEv"]
 pub unsafe extern "C" fn time_marker_get_time(this: *mut time_marker) {
     if crate::ports::video::hl_sdl_on != 0 {
         // -sdl: the clock is real time (microseconds since the first reading), not the virtual clock.
@@ -119,7 +118,6 @@ pub unsafe extern "C" fn milli_wait(wait_time: u32) {
 pub unsafe extern "C" fn time_marker_ctor_c2(this: *mut time_marker) {
     abuse_time_marker_ctor(this)
 }
-#[export_name = "_ZN11time_markerC1Ev"]
 pub unsafe extern "C" fn time_marker_ctor_c1(this: *mut time_marker) {
     abuse_time_marker_ctor(this)
 }

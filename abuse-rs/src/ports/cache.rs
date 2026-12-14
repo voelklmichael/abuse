@@ -287,7 +287,6 @@ pub unsafe extern "C" fn crc_manager_write_crc_file(this: *mut crc_manager, file
 }
 
 /// `int crc_manager::load_crc_file(char *filename)` (cache.c:58)
-#[export_name = "_ZN11crc_manager13load_crc_fileEPc"]
 pub unsafe extern "C" fn crc_manager_load_crc_file(this: *mut crc_manager, filename: *mut i8) -> i32 {
     let fp = open_file(filename, c!("rb"));
     if abuse_cache_open_failure(fp) != 0 {
@@ -310,7 +309,6 @@ pub unsafe extern "C" fn crc_manager_load_crc_file(this: *mut crc_manager, filen
 }
 
 /// `void crc_manager::clean_up()` (cache.c:95)
-#[export_name = "_ZN11crc_manager8clean_upEv"]
 pub unsafe extern "C" fn crc_manager_clean_up(this: *mut crc_manager) {
     let mut i = 0;
     while i < (*this).total_files {
@@ -345,7 +343,6 @@ pub unsafe extern "C" fn abuse_crc_manager_init(this: *mut crc_manager) {
 }
 
 /// `long crc_manager::get_filenumber(char *filename)` (cache.c:131)
-#[export_name = "_ZN11crc_manager14get_filenumberEPc"]
 pub unsafe extern "C" fn crc_manager_get_filenumber(this: *mut crc_manager, filename: *mut i8) -> i32 {
     let mut i = 0;
     while i < (*this).total_files {
@@ -370,7 +367,6 @@ pub unsafe extern "C" fn crc_manager_get_filename(this: *mut crc_manager, filenu
 }
 
 /// `ulong crc_manager::get_crc(long filenumber, int &failed)` (cache.c:152)
-#[export_name = "_ZN11crc_manager7get_crcElRi"]
 pub unsafe extern "C" fn crc_manager_get_crc(this: *mut crc_manager, filenumber: i32, failed: *mut i32) -> u32 {
     let f = *(*this).files.offset(filenumber as isize);
     if (*f).crc_calculated != 0 {
@@ -382,7 +378,6 @@ pub unsafe extern "C" fn crc_manager_get_crc(this: *mut crc_manager, filenumber:
 }
 
 /// `void crc_manager::set_crc(long filenumber, ulong crc)` (cache.c:164)
-#[export_name = "_ZN11crc_manager7set_crcElm"]
 pub unsafe extern "C" fn crc_manager_set_crc(this: *mut crc_manager, filenumber: i32, crc: u32) {
     let f = *(*this).files.offset(filenumber as isize);
     (*f).crc_calculated = 1;
@@ -442,7 +437,6 @@ pub unsafe extern "C" fn cache_list_compare(this: *mut cache_list, a: i32, b: i3
 }
 
 /// `int cache_list::prof_size()` (cache.c:233)
-#[export_name = "_ZN10cache_list9prof_sizeEv"]
 pub unsafe extern "C" fn cache_list_prof_size(this: *mut cache_list) -> i32 {
     let mut size: i32 = 0;
     size = size.wrapping_add(2); // total filenames
@@ -467,7 +461,6 @@ unsafe fn crc_man_ptr() -> *mut crc_manager {
 }
 
 /// `void cache_list::prof_write(bFILE *fp)` (cache.c:253)
-#[export_name = "_ZN10cache_list10prof_writeEP5bFILE"]
 pub unsafe extern "C" fn cache_list_prof_write(this: *mut cache_list, fp: *mut bFILE) {
     if (*this).prof_data.is_null() {
         dprintf(c!("Cache profiling was not initialized\n"));
@@ -590,7 +583,6 @@ unsafe fn load_chars() -> i32 {
 }
 
 /// `void cache_list::note_need(int id)` (cache.c:378)
-#[export_name = "_ZN10cache_list9note_needEi"]
 pub unsafe extern "C" fn cache_list_note_need(this: *mut cache_list, id: i32) {
     if (*item(this, id)).last_access < 0 {
         (*item(this, id)).last_access = -2;
@@ -771,7 +763,6 @@ pub unsafe extern "C" fn cache_list_alloc_id(this: *mut cache_list) -> i32 {
 }
 
 /// `long cache_list::reg_lisp_block(Cell *block)` (cache.c:537), can_cache_lisp() is 1
-#[export_name = "_ZN10cache_list14reg_lisp_blockEPv"]
 pub unsafe extern "C" fn cache_list_reg_lisp_block(this: *mut cache_list, block: *mut c_void) -> i32 {
     if (*this).lcache_number == -1 {
         (*this).lcache_number = crc_manager_get_filenumber(&raw mut crc_man, lfname_ptr()) as i16;
@@ -810,7 +801,6 @@ pub unsafe extern "C" fn cache_list_reg_lisp_block(this: *mut cache_list, block:
 }
 
 /// `long cache_list::reg_object(char *filename, void *object, int type, int rm_dups)` (cache.c:579)
-#[export_name = "_ZN10cache_list10reg_objectEPcPvii"]
 pub unsafe extern "C" fn cache_list_reg_object(
     this: *mut cache_list,
     filename: *mut i8,
@@ -831,7 +821,6 @@ pub unsafe extern "C" fn cache_list_reg_object(
 }
 
 /// `long cache_list::reg(char *filename, char *name, int type, int rm_dups)` (cache.c:594)
-#[export_name = "_ZN10cache_list3regEPcS0_ii"]
 pub unsafe extern "C" fn cache_list_reg(
     this: *mut cache_list,
     filename: *mut i8,
@@ -931,7 +920,6 @@ pub unsafe extern "C" fn cache_list_normalize(this: *mut cache_list) {
 }
 
 /// `backtile *cache_list::backt(int id)` (cache.c:703)
-#[export_name = "_ZN10cache_list5backtEi"]
 pub unsafe extern "C" fn cache_list_backt(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -949,7 +937,6 @@ pub unsafe extern "C" fn cache_list_backt(this: *mut cache_list, id: i32) -> *mu
 }
 
 /// `foretile *cache_list::foret(int id)` (cache.c:723)
-#[export_name = "_ZN10cache_list5foretEi"]
 pub unsafe extern "C" fn cache_list_foret(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -967,7 +954,6 @@ pub unsafe extern "C" fn cache_list_foret(this: *mut cache_list, id: i32) -> *mu
 }
 
 /// `figure *cache_list::fig(int id)` (cache.c:742)
-#[export_name = "_ZN10cache_list3figEi"]
 pub unsafe extern "C" fn cache_list_fig(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -985,7 +971,6 @@ pub unsafe extern "C" fn cache_list_fig(this: *mut cache_list, id: i32) -> *mut 
 }
 
 /// `image *cache_list::img(int id)` (cache.c:761)
-#[export_name = "_ZN10cache_list3imgEi"]
 pub unsafe extern "C" fn cache_list_img(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -1004,7 +989,6 @@ pub unsafe extern "C" fn cache_list_img(this: *mut cache_list, id: i32) -> *mut 
 }
 
 /// `sound_effect *cache_list::sfx(int id)` (cache.c:780)
-#[export_name = "_ZN10cache_list3sfxEi"]
 pub unsafe extern "C" fn cache_list_sfx(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -1021,7 +1005,6 @@ pub unsafe extern "C" fn cache_list_sfx(this: *mut cache_list, id: i32) -> *mut 
 }
 
 /// `part_frame *cache_list::part(int id)` (cache.c:799)
-#[export_name = "_ZN10cache_list4partEi"]
 pub unsafe extern "C" fn cache_list_part(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -1039,7 +1022,6 @@ pub unsafe extern "C" fn cache_list_part(this: *mut cache_list, id: i32) -> *mut
 }
 
 /// `Cell *cache_list::lblock(int id)` (cache.c:818), can_cache_lisp() is 1
-#[export_name = "_ZN10cache_list6lblockEi"]
 pub unsafe extern "C" fn cache_list_lblock(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -1142,7 +1124,6 @@ pub unsafe extern "C" fn cache_list_show_accessed(this: *mut cache_list) {
 }
 
 /// `int cache_list::loaded(int id)` (cache.c:947)
-#[export_name = "_ZN10cache_list6loadedEi"]
 pub unsafe extern "C" fn cache_list_loaded(this: *mut cache_list, id: i32) -> i32 {
     if (*item(this, id)).last_access >= 0 {
         1
@@ -1152,7 +1133,6 @@ pub unsafe extern "C" fn cache_list_loaded(this: *mut cache_list, id: i32) -> i3
 }
 
 /// `char_tint *cache_list::ctint(int id)` (cache.c:960)
-#[export_name = "_ZN10cache_list5ctintEi"]
 pub unsafe extern "C" fn cache_list_ctint(this: *mut cache_list, id: i32) -> *mut c_void {
     let me = item(this, id);
     if (*me).last_access >= 0 {
@@ -1203,13 +1183,11 @@ pub unsafe extern "C" fn cache_list_locate(this: *mut cache_list, i: *mut cache_
 }
 
 /// `void cache_list::prof_poll_start()` (cache.c:1002)
-#[export_name = "_ZN10cache_list15prof_poll_startEv"]
 pub unsafe extern "C" fn cache_list_prof_poll_start(this: *mut cache_list) {
     (*this).poll_start_access = (*this).last_access;
 }
 
 /// `void cache_list::prof_poll_end()` (cache.c:1008)
-#[export_name = "_ZN10cache_list13prof_poll_endEv"]
 pub unsafe extern "C" fn cache_list_prof_poll_end(this: *mut cache_list) {
     if !(*this).prof_data.is_null() {
         let mut i = 0;
@@ -1223,7 +1201,6 @@ pub unsafe extern "C" fn cache_list_prof_poll_end(this: *mut cache_list) {
 }
 
 /// `void cache_list::unreg(int id)` (cache.c:1041)
-#[export_name = "_ZN10cache_list5unregEi"]
 pub unsafe extern "C" fn cache_list_unreg(this: *mut cache_list, id: i32) {
     if (*item(this, id)).file_number != 0 {
         cache_list_unmalloc(this, item(this, id));
@@ -1312,7 +1289,6 @@ pub unsafe extern "C" fn abuse_cache_list_init(this: *mut cache_list) {
 }
 
 /// `void cache_list::empty()` (cache.c:745 in the source order of the file)
-#[export_name = "_ZN10cache_list5emptyEv"]
 pub unsafe extern "C" fn cache_list_empty(this: *mut cache_list) {
     let mut i = 0;
     while i < (*this).total {
@@ -1368,7 +1344,6 @@ unsafe fn full(this: *mut cache_list) -> i32 {
 }
 
 /// `void cache_list::load_cache_prof_info(char *filename, level *lev)` (cache.c:1134)
-#[export_name = "_ZN10cache_list20load_cache_prof_infoEPcP5level"]
 pub unsafe extern "C" fn cache_list_load_cache_prof_info(this: *mut cache_list, filename: *mut i8, lev: *mut level) {
     let mut j = 0;
     while j < (*this).total {
@@ -1579,7 +1554,6 @@ pub unsafe extern "C" fn abuse_cache_push_ref(r: *mut *mut c_void) { crate::port
 pub unsafe extern "C" fn crc_manager_ctor_c2(this: *mut crc_manager) {
     abuse_crc_manager_init(this)
 }
-#[export_name = "_ZN11crc_managerC1Ev"]
 pub unsafe extern "C" fn crc_manager_ctor_c1(this: *mut crc_manager) {
     abuse_crc_manager_init(this)
 }
@@ -1595,14 +1569,12 @@ pub unsafe extern "C" fn cache_list_dtor_d1(_this: *mut cache_list) {}
 pub unsafe extern "C" fn crced_file_ctor_c2(this: *mut crced_file, name: *mut i8) {
     abuse_crced_file_init(this, name)
 }
-#[export_name = "_ZN10crced_fileC1EPc"]
 pub unsafe extern "C" fn crced_file_ctor_c1(this: *mut crced_file, name: *mut i8) {
     abuse_crced_file_init(this, name)
 }
 pub unsafe extern "C" fn crced_file_dtor_d2(this: *mut crced_file) {
     abuse_crced_file_fini(this)
 }
-#[export_name = "_ZN10crced_fileD1Ev"]
 pub unsafe extern "C" fn crced_file_dtor_d1(this: *mut crced_file) {
     abuse_crced_file_fini(this)
 }

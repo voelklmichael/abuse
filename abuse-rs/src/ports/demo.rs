@@ -76,7 +76,6 @@ extern "C" {
 }
 
 // demo.c:19 void get_event(event &ev, window_manager *wm)
-#[export_name = "_Z9get_eventR5eventP14window_manager"]
 pub unsafe extern "C" fn get_event(ev: *mut event, wm: *mut c_void) {
     window_manager_get_event((wm) as _, ev);
     if (*ev).ty == EV_KEY {
@@ -94,7 +93,6 @@ pub unsafe extern "C" fn get_event(ev: *mut event, wm: *mut c_void) {
 }
 
 // demo.c:46 int event_waiting(window_manager *wm)
-#[export_name = "_Z13event_waitingP14window_manager"]
 pub unsafe extern "C" fn event_waiting(wm: *mut c_void) -> i32 {
     abuse_demo_wm_event_waiting(wm)
 }
@@ -140,7 +138,6 @@ pub unsafe extern "C" fn demo_start_recording(this: *mut demo_manager, filename:
 }
 
 // demo.c:88 void demo_manager::do_inputs()
-#[export_name = "_ZN12demo_manager9do_inputsEv"]
 pub unsafe extern "C" fn demo_do_inputs(this: *mut demo_manager) {
     let dm = addr_of_mut!(demo_man);
     if (*this).state == RECORDING {
@@ -263,7 +260,6 @@ pub unsafe extern "C" fn demo_start_playing(this: *mut demo_manager, filename: *
 }
 
 // demo.c:200 int demo_manager::set_state(demo_state new_state, char *filename)
-#[export_name = "_ZN12demo_manager9set_stateENS_10demo_stateEPc"]
 pub unsafe extern "C" fn demo_set_state(this: *mut demo_manager, new_state: i32, filename: *mut c_char) -> i32 {
     if new_state == (*this).state {
         return 1;
@@ -326,7 +322,6 @@ pub unsafe extern "C" fn demo_save_packet(this: *mut demo_manager, packet: *mut 
 }
 
 // demo.c:289 int demo_manager::get_packet(void *packet, int &packet_size)
-#[export_name = "_ZN12demo_manager10get_packetEPvRi"]
 pub unsafe extern "C" fn demo_get_packet(this: *mut demo_manager, packet: *mut c_void, packet_size: *mut i32) -> i32 {
     if (*this).state == PLAYING {
         let mut ps: u16 = 0;

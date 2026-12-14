@@ -417,7 +417,6 @@ pub unsafe extern "C" fn insert_tiles(filename: *mut i8) {
 }
 
 // loader2.c:125
-#[export_name = "_Z10load_tilesPv"]
 pub unsafe extern "C" fn load_tiles(file_list: P) {
     let mut num: i32 = 0;
     let old_fsize = nforetiles;

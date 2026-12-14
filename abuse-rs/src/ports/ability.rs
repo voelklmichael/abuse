@@ -33,7 +33,6 @@ pub unsafe extern "C" fn get_ability_default(a: i32) -> i32 {
 }
 
 /// `long get_ability(int who, ability a)`  // ability.c:41
-#[export_name = "_Z11get_abilityi7ability"]
 pub unsafe extern "C" fn get_ability(who: i32, a: i32) -> i32 {
     let ch: *mut character_type = *(figures).offset(who as isize);
     *(*ch).abil.as_ptr().offset(a as isize)

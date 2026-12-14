@@ -82,11 +82,9 @@ pub unsafe extern "C" fn cache_in(this: *mut sequence) -> i32 {
     1
 }
 
-#[export_name = "_ZN8sequenceC1EPcPvS1_"]
 pub unsafe extern "C" fn sequence_ctor_c1(this: *mut sequence, filename: *mut u8, pict_list: *mut c_void, advance_list: *mut c_void) {
     abuse_sequence_ctor(this, filename, pict_list, advance_list)
 }
-#[export_name = "_ZN8sequenceD1Ev"]
 pub unsafe extern "C" fn sequence_dtor_c1(this: *mut sequence) {
     abuse_sequence_dtor(this)
 }

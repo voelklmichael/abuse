@@ -180,7 +180,6 @@ unsafe fn new_tm(storage: *mut MaybeUninit<time_marker>) -> *mut time_marker {
     (*storage).as_mut_ptr()
 }
 
-#[export_name = "_ZN17net_configurationC1Ev"]
 pub unsafe extern "C" fn net_configuration_ctor_c1(this: *mut net_configuration) {
     net_configuration_ctor(this)
 }
@@ -235,7 +234,6 @@ pub unsafe extern "C" fn net_configuration_cfg_error(_this: *mut net_configurati
 }
 
 /// netcfg.c:90 int net_configuration::restart_state()
-#[export_name = "_ZN17net_configuration13restart_stateEv"]
 pub unsafe extern "C" fn net_configuration_restart_state(this: *mut net_configuration) -> i32 {
     match (*this).state {
         RESTART_SERVER | RESTART_CLIENT | RESTART_SINGLE => 1,
@@ -244,7 +242,6 @@ pub unsafe extern "C" fn net_configuration_restart_state(this: *mut net_configur
 }
 
 /// netcfg.c:102 int net_configuration::notify_reset()
-#[export_name = "_ZN17net_configuration12notify_resetEv"]
 pub unsafe extern "C" fn net_configuration_notify_reset(this: *mut net_configuration) -> i32 {
     match (*this).state {
         RESTART_SERVER => (*this).state = SERVER,
@@ -586,7 +583,6 @@ pub unsafe extern "C" fn net_configuration_get_options(this: *mut net_configurat
 }
 
 /// netcfg.c:426 int net_configuration::input()  -- pulls up the networking dialog
-#[export_name = "_ZN17net_configuration5inputEv"]
 pub unsafe extern "C" fn net_configuration_input(this: *mut net_configuration) -> i32 {
     let mut ret = 0;
     abuse_netcfg_image_clear(screen);

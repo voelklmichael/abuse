@@ -9,7 +9,6 @@ extern "C" {
 }
 
 /// `char *lang_string(char *symbol)`  // language.c:3
-#[export_name = "_Z11lang_stringPc"]
 pub unsafe extern "C" fn lang_string(symbol: *mut c_char) -> *mut c_char {
     let v = find_symbol((symbol) as _);
     // DEFINEDP(x) is (x!=l_undefined) (lisp.hpp:25)

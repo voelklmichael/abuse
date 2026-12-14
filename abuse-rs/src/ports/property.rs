@@ -106,7 +106,6 @@ pub unsafe extern "C" fn property_manager_dtor_d2(this: *mut property_manager) {
 }
 
 /// property.c:73  double property_manager::get(char *name, double def)
-#[export_name = "_ZN16property_manager3getEPcd"]
 pub unsafe extern "C" fn property_manager_get_num(this: *mut property_manager, name: *mut u8, def: f64) -> f64 {
     let f = property_manager_find(this, name);
     if f.is_null() || !(*f).def_str.is_null() {
@@ -127,7 +126,6 @@ pub unsafe extern "C" fn property_manager_get_str(this: *mut property_manager, n
 }
 
 /// property.c:91  void property_manager::set(char *name, double def)
-#[export_name = "_ZN16property_manager3setEPcd"]
 pub unsafe extern "C" fn property_manager_set_num(this: *mut property_manager, name: *mut u8, def: f64) {
     let f = property_manager_find(this, name);
     if !f.is_null() {

@@ -478,19 +478,13 @@ pub unsafe fn static_init() {
 
 pub unsafe extern "C" fn status_bar_ctor_c1(this: *mut status_bar) { abuse_statbar_ctor(this) }
 pub unsafe extern "C" fn status_bar_ctor_c2(this: *mut status_bar) { abuse_statbar_ctor(this) }
-#[export_name = "_ZN10status_bar4loadEv"]
 pub unsafe extern "C" fn status_bar_load(this: *mut status_bar) { abuse_statbar_load(this) }
-#[export_name = "_ZN10status_bar6redrawEP5image"]
 pub unsafe extern "C" fn status_bar_redraw(this: *mut status_bar, scr: *mut image) { abuse_statbar_redraw(this, scr) }
-#[export_name = "_ZN10status_bar4stepEv"]
 pub unsafe extern "C" fn status_bar_step(this: *mut status_bar) { abuse_statbar_step(this) }
-#[export_name = "_ZN10status_bar11draw_healthEP5imagei"]
 pub unsafe extern "C" fn status_bar_draw_health(this: *mut status_bar, scr: *mut image, amount: i32) { abuse_statbar_draw_health(this, scr, amount) }
-#[export_name = "_ZN10status_bar9draw_ammoEP5imageiii"]
 pub unsafe extern "C" fn status_bar_draw_ammo(this: *mut status_bar, scr: *mut image, weapon_num: i32, amount: i32, light: i32) {
     abuse_statbar_draw_ammo(this, scr, weapon_num, amount, light)
 }
-#[export_name = "_ZN10status_bar11draw_updateEv"]
 pub unsafe extern "C" fn status_bar_draw_update(this: *mut status_bar) { abuse_statbar_draw_update(this) }
 pub unsafe extern "C" fn status_bar_area(this: *mut status_bar, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32) {
     abuse_statbar_area(this, x1, y1, x2, y2)

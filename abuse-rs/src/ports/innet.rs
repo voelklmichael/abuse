@@ -845,7 +845,6 @@ pub unsafe extern "C" fn get_inputs_from_server(buf: *mut u8) -> c_int {
 }
 
 // ---- become_server: this game becomes the server for the given player name
-#[export_name = "_Z13become_serverPc"]
 pub unsafe extern "C" fn become_server(name: *mut c_char) -> c_int {
     if !prot.is_null() && !main_net_cfg.is_null() {
         abuse_innet_delete_game_handler(game_face);

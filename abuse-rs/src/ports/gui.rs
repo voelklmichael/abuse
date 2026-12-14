@@ -91,7 +91,6 @@ unsafe fn lookup_color(r: i32, g: i32, b: i32) -> u8 {
 }
 
 // gui.c:10  ico_button::set_act_id
-#[export_name = "_ZN10ico_button10set_act_idEi"]
 pub unsafe extern "C" fn abuse_gui_ico_button_set_act_id(this: *mut ico_button, id: i32) {
     (*this).activate_id = id;
 }
@@ -295,12 +294,10 @@ pub unsafe extern "C" fn abuse_gui_ico_switch_dtor(this: *mut ico_switch_button)
     }
 }
 
-#[export_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
 pub unsafe extern "C" fn ico_button_ctor_c1(this: *mut ico_button, X: i32, Y: i32, ID: i32, Up: i32, down: i32, upa: i32, downa: i32, Next: *mut ifield, act_id: i32, help_key: *mut i8) {
     abuse_gui_ico_button_ctor(this, X, Y, ID, Up, down, upa, downa, Next, act_id, help_key)
 }
 
-#[export_name = "_ZN17ico_switch_buttonC1EiiiiP6ifieldS1_"]
 pub unsafe extern "C" fn ico_switch_ctor_c1(this: *mut ico_switch_button, X: i32, Y: i32, ID: i32, mut start_on: i32, butts: *mut ifield, Next: *mut ifield) {
     abuse_gui_ico_switch_ctor(this, X, Y, ID, start_on, butts, Next)
 }

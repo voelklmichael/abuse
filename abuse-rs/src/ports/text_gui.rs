@@ -57,7 +57,6 @@ pub unsafe extern "C" fn modify_install_path(_path: *mut c_char) {}
 
 // text_gui.c:57 (non-Watcom branch).  chdir is called twice ("weird", kept): for a relative path
 // the second call fails, so the result is 0 although the first call already changed directory.
-#[export_name = "_Z10change_dirPc"]
 pub unsafe extern "C" fn change_dir(path: *mut c_char) -> c_int {
     let _first = chdir(path);
     let ret = chdir(path);
@@ -65,13 +64,11 @@ pub unsafe extern "C" fn change_dir(path: *mut c_char) -> c_int {
 }
 
 // text_gui.c: Linux branch of nice_copy is a stub
-#[export_name = "_Z9nice_copyPcS_S_"]
 pub unsafe extern "C" fn nice_copy(_title: *mut c_char, _source: *mut c_char, _dest: *mut c_char) -> c_int {
     0
 }
 
 // text_gui.c: show_yes_no, Linux branch (REVIEW-ONLY: reads stdin)
-#[export_name = "_Z11show_yes_noPvS_S_S_"]
 pub unsafe extern "C" fn show_yes_no(
     mut t: *mut c_void,
     mut msg: *mut c_void,
@@ -116,7 +113,6 @@ pub unsafe extern "C" fn show_yes_no(
 }
 
 // text_gui.c: nice_menu, Linux branch (REVIEW-ONLY: reads stdin)
-#[export_name = "_Z9nice_menuPvS_S_"]
 pub unsafe extern "C" fn nice_menu(mut main_title: *mut c_void, mut menu_title: *mut c_void, mut list: *mut c_void) -> *mut c_void {
     ptr_push(&mut main_title);
     ptr_push(&mut menu_title);
@@ -155,7 +151,6 @@ pub unsafe extern "C" fn nice_menu(mut main_title: *mut c_void, mut menu_title: 
 }
 
 // text_gui.c: nice_input, Linux branch (REVIEW-ONLY: reads stdin)
-#[export_name = "_Z10nice_inputPcS_S_"]
 pub unsafe extern "C" fn nice_input(t: *mut c_char, p: *mut c_char, d: *mut c_char) -> *mut c_void {
     let mut x: i32 = 0;
     // C++: 40-strlen(t)/2 is size_t arithmetic, so a title over 80 chars wraps (preserved)

@@ -256,7 +256,6 @@ unsafe fn set_all_unused(this: *mut palette) {
 }
 
 // palette.c:163
-#[export_name = "_ZN7palette4copyEv"]
 pub unsafe extern "C" fn palette_copy(this: *mut palette) -> *mut palette {
     let p = abuse_palette_new((*this).ncolors as i32);
     let mut i = 0i32;
@@ -692,7 +691,6 @@ static PALETTE_VT: LinkedVt = LinkedVt {
     d0: palette_d0,
 };
 
-#[export_name = "_ZN7paletteC1Ei"]
 pub unsafe extern "C" fn palette_ctor_c1_int(this: *mut palette, n: i32) {
     linked_base_init(&raw mut (*this).node, &PALETTE_VT);
     abuse_palette_ctor_int(this, n);
@@ -701,7 +699,6 @@ pub unsafe extern "C" fn palette_ctor_c2_int(this: *mut palette, n: i32) {
     linked_base_init(&raw mut (*this).node, &PALETTE_VT);
     abuse_palette_ctor_int(this, n);
 }
-#[export_name = "_ZN7paletteC1EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn palette_ctor_c1_spec(this: *mut palette, e: *mut spec_entry, fp: *mut bFILE) {
     linked_base_init(&raw mut (*this).node, &PALETTE_VT);
     abuse_palette_ctor_spec(this, e, fp);
@@ -710,7 +707,6 @@ pub unsafe extern "C" fn palette_ctor_c2_spec(this: *mut palette, e: *mut spec_e
     linked_base_init(&raw mut (*this).node, &PALETTE_VT);
     abuse_palette_ctor_spec(this, e, fp);
 }
-#[export_name = "_ZN7paletteC1EP5bFILE"]
 pub unsafe extern "C" fn palette_ctor_c1_file(this: *mut palette, fp: *mut bFILE) {
     linked_base_init(&raw mut (*this).node, &PALETTE_VT);
     abuse_palette_ctor_file(this, fp);
@@ -721,7 +717,6 @@ pub unsafe extern "C" fn palette_ctor_c2_file(this: *mut palette, fp: *mut bFILE
 }
 pub unsafe extern "C" fn palette_dtor_d1(this: *mut palette) { abuse_palette_dtor(this); }
 pub unsafe extern "C" fn palette_dtor_d2(this: *mut palette) { abuse_palette_dtor(this); }
-#[export_name = "_ZN7paletteD0Ev"]
 pub unsafe extern "C" fn palette_dtor_d0(this: *mut palette) { abuse_palette_dtor(this); op_delete(this as *mut c_void); }
 
 // quant_node: linked_node-derived, its dtor body is empty (palette.c, shim/palette.cc)

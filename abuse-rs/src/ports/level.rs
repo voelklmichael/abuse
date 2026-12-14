@@ -400,7 +400,6 @@ unsafe fn lv_get_bg(this: *mut level, x: i32, y: i32) -> u16 {
 // level.c
 
 // level.c:30
-#[export_name = "_ZN5level8attackerEP11game_object"]
 pub unsafe extern "C" fn level_attacker(this: *mut level, who: *mut go) -> *mut go {
     let mut d: i32 = 0x7fffffff;
     let mut c: *mut go = null_mut();
@@ -418,7 +417,6 @@ pub unsafe extern "C" fn level_attacker(this: *mut level, who: *mut go) -> *mut 
     c
 }
 // level.c:53
-#[export_name = "_ZN5level11is_attackerEP11game_object"]
 pub unsafe extern "C" fn level_is_attacker(this: *mut level, who: *mut go) -> i32 {
     (!(*who).base.Controller.is_null()) as i32
 }
@@ -736,7 +734,6 @@ pub unsafe extern "C" fn level_wall_push(this: *mut level) {
 }
 
 // level.c:355
-#[export_name = "_ZN5level12try_pushbackEP11game_objectS1_"]
 pub unsafe extern "C" fn level_try_pushback(this: *mut level, subject: *mut go, target: *mut go) {
     if pushable(subject) != 0
         && pushable(target) != 0
@@ -1000,7 +997,6 @@ pub unsafe extern "C" fn level_tick(this: *mut level) -> i32 {
 }
 
 // level.c:762
-#[export_name = "_ZN5level16set_tick_counterEm"]
 pub unsafe extern "C" fn level_set_tick_counter(this: *mut level, x: u32) {
     (*this).ctick = x;
 }
@@ -2679,7 +2675,6 @@ pub unsafe extern "C" fn abuse_level_ctor_size(this: *mut level, width: i32, hei
 }
 
 // level.c:2389
-#[export_name = "_ZN5level10add_objectEP11game_object"]
 pub unsafe extern "C" fn level_add_object(this: *mut level, new_guy: *mut go) {
     (*this).total_objs = (*this).total_objs.wrapping_add(1);
     (*new_guy).next = null_mut();
@@ -2700,7 +2695,6 @@ pub unsafe extern "C" fn level_add_object(this: *mut level, new_guy: *mut go) {
 }
 
 // level.c:2412
-#[export_name = "_ZN5level16add_object_afterEP11game_objectS1_"]
 pub unsafe extern "C" fn level_add_object_after(this: *mut level, new_guy: *mut go, who: *mut go) {
     if who.is_null() {
         level_add_object(this, new_guy);
@@ -2715,7 +2709,6 @@ pub unsafe extern "C" fn level_add_object_after(this: *mut level, new_guy: *mut 
 }
 
 // level.c:2424
-#[export_name = "_ZN5level13delete_objectEP11game_object"]
 pub unsafe extern "C" fn level_delete_object(this: *mut level, who: *mut go) {
     level_remove_object(this, who);
     abuse_level_go_delete(who);
@@ -2841,7 +2834,6 @@ pub unsafe extern "C" fn level_remove_object(this: *mut level, who: *mut go) {
 }
 
 // level.c:2532: move to end of list, so we are drawn last, therefore top
-#[export_name = "_ZN5level8to_frontEP11game_object"]
 pub unsafe extern "C" fn level_to_front(this: *mut level, o: *mut go) {
     if o == (*this).last {
         return;
@@ -2867,7 +2859,6 @@ pub unsafe extern "C" fn level_to_front(this: *mut level, o: *mut go) {
 }
 
 // level.c:2552: to make the character drawn in back, put at front of list
-#[export_name = "_ZN5level7to_backEP11game_object"]
 pub unsafe extern "C" fn level_to_back(this: *mut level, o: *mut go) {
     if o == (*this).first {
         return;
@@ -2924,7 +2915,6 @@ fn remap(x: i32, tl: i32) -> i32 {
 }
 
 // level.c:2591
-#[export_name = "_ZN5level20foreground_intersectEllRlS0_"]
 pub unsafe extern "C" fn level_foreground_intersect(this: *mut level, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) {
     let tl: i32 = abuse_level_game_ftile_width();
     let th: i32 = abuse_level_game_ftile_height();
@@ -3160,7 +3150,6 @@ pub unsafe extern "C" fn level_crush(this: *mut level, by_who: *mut go, xamount:
 }
 
 // level.c:2793
-#[export_name = "_ZN5level13platform_pushEP11game_objectii"]
 pub unsafe extern "C" fn level_platform_push(this: *mut level, by_who: *mut go, xamount: i32, yamount: i32) -> i32 {
     let mut failed: i32 = 0;
     let mut xv: i32;
@@ -3202,7 +3191,6 @@ pub unsafe extern "C" fn level_platform_push(this: *mut level, by_who: *mut go, 
 }
 
 // level.c:2844
-#[export_name = "_ZN5level15push_charactersEP11game_objectii"]
 pub unsafe extern "C" fn level_push_characters(this: *mut level, by_who: *mut go, xamount: i32, yamount: i32) -> i32 {
     let mut xv: i32;
     let mut yv: i32;
@@ -3250,7 +3238,6 @@ pub unsafe extern "C" fn level_push_characters(this: *mut level, by_who: *mut go
 const TVY_UNINIT: i32 = 0;
 
 // level.c:2873
-#[export_name = "_ZN5level11find_xrangeEiiii"]
 pub unsafe extern "C" fn level_find_xrange(this: *mut level, x: i32, y: i32, ty: i32, xd: i32) -> *mut go {
     let mut find_ydist: i32 = 100000;
     let mut find: *mut go = null_mut();
@@ -3271,7 +3258,6 @@ pub unsafe extern "C" fn level_find_xrange(this: *mut level, x: i32, y: i32, ty:
 }
 
 // level.c:2896
-#[export_name = "_ZN5level13find_xclosestEiiiP11game_object"]
 pub unsafe extern "C" fn level_find_xclosest(this: *mut level, x: i32, y: i32, ty: i32, who: *mut go) -> *mut go {
     let mut find_ydist: i32 = 100000;
     let mut find_xdist: i32 = 0xffffff;
@@ -3298,7 +3284,6 @@ pub unsafe extern "C" fn level_find_xclosest(this: *mut level, x: i32, y: i32, t
 }
 
 // level.c:2926
-#[export_name = "_ZN5level12find_closestEiiiP11game_object"]
 pub unsafe extern "C" fn level_find_closest(this: *mut level, x: i32, y: i32, ty: i32, who: *mut go) -> *mut go {
     let mut find_dist: i32 = 100000;
     let mut find: *mut go = null_mut();
@@ -3320,7 +3305,6 @@ pub unsafe extern "C" fn level_find_closest(this: *mut level, x: i32, y: i32, ty
 }
 
 // level.c:2948
-#[export_name = "_ZN5level12remove_lightEP12light_source"]
 pub unsafe extern "C" fn level_remove_light(this: *mut level, which: P) {
     if abuse_level_light_known(which) != 0 {
         let mut o = (*this).first;
@@ -3357,7 +3341,6 @@ pub unsafe extern "C" fn level_find_type(this: *mut level, ty: i32, mut skip: i3
 }
 
 // level.c:2983
-#[export_name = "_ZN5level11hurt_radiusEllllP11game_objectS1_i"]
 pub unsafe extern "C" fn level_hurt_radius(this: *mut level, x: i32, y: i32, r: i32, m: i32, from: *mut go, exclude: *mut go, max_push: i32) {
     if r < 1 {
         return; // avoid div by zero
@@ -3404,7 +3387,6 @@ pub unsafe extern "C" fn level_hurt_radius(this: *mut level, x: i32, y: i32, r: 
 }
 
 // level.c:3025
-#[export_name = "_ZN5level16get_random_startEiP4view"]
 pub unsafe extern "C" fn level_get_random_start(this: *mut level, min_player_dist: i32, exclude: *mut view) -> *mut go {
     let mut t: i32 = 0;
     let mut o = (*this).first;
@@ -3538,7 +3520,6 @@ unsafe fn list_has_type(list: P, otype: u16) -> bool {
 }
 
 // level.c:3151
-#[export_name = "_ZN5level19find_object_in_areaEllllllPvP11game_object"]
 pub unsafe extern "C" fn level_find_object_in_area(this: *mut level, x: i32, y: i32, x1: i32, y1: i32, x2: i32, y2: i32, list: P, exclude: *mut go) -> *mut go {
     let mut closest: *mut go = null_mut();
     let mut closest_distance: i32 = 0xfffffff;
@@ -3568,7 +3549,6 @@ pub unsafe extern "C" fn level_find_object_in_area(this: *mut level, x: i32, y: 
 }
 
 // level.c:3187
-#[export_name = "_ZN5level20find_object_in_angleEllllPvP11game_object"]
 pub unsafe extern "C" fn level_find_object_in_angle(this: *mut level, x: i32, y: i32, start_angle: i32, end_angle: i32, list: P, exclude: *mut go) -> *mut go {
     let mut closest: *mut go = null_mut();
     let mut closest_distance: i32 = 0xfffffff;
@@ -3718,28 +3698,24 @@ pub unsafe extern "C" fn abuse_level_cash_prof_is_on() -> i32 {
 pub unsafe extern "C" fn level_ctor_file_c2(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE, lev_name: *mut i8) {
     abuse_level_ctor_file(this, sd, fp, lev_name)
 }
-#[export_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
 pub unsafe extern "C" fn level_ctor_file_c1(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE, lev_name: *mut i8) {
     abuse_level_ctor_file(this, sd, fp, lev_name)
 }
 pub unsafe extern "C" fn level_ctor_size_c2(this: *mut level, width: i32, height: i32, name: *mut i8) {
     abuse_level_ctor_size(this, width, height, name)
 }
-#[export_name = "_ZN5levelC1EiiPc"]
 pub unsafe extern "C" fn level_ctor_size_c1(this: *mut level, width: i32, height: i32, name: *mut i8) {
     abuse_level_ctor_size(this, width, height, name)
 }
 pub unsafe extern "C" fn level_dtor_d2(this: *mut level) {
     abuse_level_dtor(this)
 }
-#[export_name = "_ZN5levelD1Ev"]
 pub unsafe extern "C" fn level_dtor_d1(this: *mut level) {
     abuse_level_dtor(this)
 }
 pub unsafe extern "C" fn area_controller_ctor_c2(this: *mut area_controller, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) {
     abuse_level_area_ctor(this, x, y, w, h, next)
 }
-#[export_name = "_ZN15area_controllerC1EllllPS_"]
 pub unsafe extern "C" fn area_controller_ctor_c1(this: *mut area_controller, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) {
     abuse_level_area_ctor(this, x, y, w, h, next)
 }

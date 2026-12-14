@@ -271,7 +271,6 @@ pub unsafe extern "C" fn abuse_foretile_ctor_file(this: *mut foretile, fp: *mut 
 }
 
 /// `int figure::size()`  // items.c:~250
-#[export_name = "_ZN6figure4sizeEv"]
 pub unsafe extern "C" fn abuse_figure_size(this: *mut figure) -> i32 {
     let f = &*this;
     let s = (trans_image_size(f.forward) as u32)
@@ -326,17 +325,14 @@ pub unsafe extern "C" fn abuse_char_tint_ctor(this: *mut char_tint, fp: *mut bFI
     abuse_items_delete_palette(p);
 }
 
-#[export_name = "_ZN8boundaryC1EP5bFILEPc"]
 pub unsafe extern "C" fn boundary_ctor_file_c1(this: *mut boundary, fp: *mut bFILE, er_name: *const u8) {
     abuse_boundary_ctor_file(this, fp, er_name)
 }
 
-#[export_name = "_ZN8boundaryC1EPS_"]
 pub unsafe extern "C" fn boundary_ctor_flip_c1(this: *mut boundary, p: *mut boundary) {
     abuse_boundary_ctor_flip(this, p)
 }
 
-#[export_name = "_ZN8backtileC1EP5bFILE"]
 pub unsafe extern "C" fn backtile_ctor_file_c1(this: *mut backtile, fp: *mut bFILE) {
     abuse_backtile_ctor_file(this, fp)
 }
@@ -345,17 +341,14 @@ pub unsafe extern "C" fn backtile_ctor_spec_c1(this: *mut backtile, e: *mut spec
     abuse_backtile_ctor_spec(this, e, fp)
 }
 
-#[export_name = "_ZN8foretileC1EP5bFILE"]
 pub unsafe extern "C" fn foretile_ctor_file_c1(this: *mut foretile, fp: *mut bFILE) {
     abuse_foretile_ctor_file(this, fp)
 }
 
-#[export_name = "_ZN6figureC1EP5bFILEi"]
 pub unsafe extern "C" fn figure_ctor_c1(this: *mut figure, fp: *mut bFILE, type_: i32) {
     abuse_figure_ctor(this, fp, type_)
 }
 
-#[export_name = "_ZN9char_tintC1EP5bFILE"]
 pub unsafe extern "C" fn char_tint_ctor_c1(this: *mut char_tint, fp: *mut bFILE) {
     abuse_char_tint_ctor(this, fp)
 }

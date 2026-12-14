@@ -739,7 +739,6 @@ pub unsafe extern "C" fn abuse_fman_rf_file_size(this: *mut file_manager, fd: c_
 
 // ---- C++ names used by the selftest harness and shim/innet.cc (file_manager members; the nested classes are only
 // used inside this file, so they keep no C++ names) ----
-#[export_name = "_ZN12file_managerC1EiPPcP12net_protocol"]
 pub unsafe extern "C" fn file_manager_ctor_c1(this: *mut file_manager, argc: c_int, argv: *mut *mut c_char, p: *mut c_void) {
     (*this).proto = p;
     abuse_fman_ctor(this, argc, argv);

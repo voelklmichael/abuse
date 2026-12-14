@@ -120,7 +120,6 @@ pub unsafe extern "C" fn profiling() -> i32 {
 }
 
 // profile.c:24
-#[export_name = "_Z14profile_togglev"]
 pub unsafe extern "C" fn profile_toggle() {
     if *addr_of_mut!(prof_win) != null_mut() {
         profile_uninit();

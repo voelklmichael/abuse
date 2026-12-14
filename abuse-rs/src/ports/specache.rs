@@ -42,7 +42,6 @@ unsafe fn filename_node_new(filename: *mut i8, dir: *mut spec_directory) -> *mut
 }
 
 /// `void spec_directory_cache::load(bFILE *fp)`  // specache.c:6
-#[export_name = "_ZN20spec_directory_cache4loadEP5bFILE"]
 pub unsafe extern "C" fn load(this: *mut spec_directory_cache, fp: *mut bFILE) {
     let tfn = bfile_read_short(fp) as i16;
     let mut len: u8 = 0;
@@ -58,7 +57,6 @@ pub unsafe extern "C" fn load(this: *mut spec_directory_cache, fp: *mut bFILE) {
 }
 
 /// `void spec_directory_cache::save(bFILE *fp)`  // specache.c:23
-#[export_name = "_ZN20spec_directory_cache4saveEP5bFILE"]
 pub unsafe extern "C" fn save(this: *mut spec_directory_cache, fp: *mut bFILE) {
     let mut total: i32 = 0;
     let mut f = (*this).fn_list;
@@ -142,7 +140,6 @@ pub unsafe extern "C" fn clear_node(this: *mut spec_directory_cache, f: *mut fil
 }
 
 /// `void spec_directory_cache::clear()`  // specache.c:86
-#[export_name = "_ZN20spec_directory_cache5clearEv"]
 pub unsafe extern "C" fn clear(this: *mut spec_directory_cache) {
     (*this).size = 0;
     clear_node(this, (*this).fn_root);

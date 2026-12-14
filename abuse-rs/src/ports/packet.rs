@@ -73,7 +73,6 @@ pub unsafe extern "C" fn packet_reset(this: *mut packet) {
 }
 
 // packet.c:67
-#[export_name = "_ZN6packet11make_biggerEi"]
 pub unsafe extern "C" fn packet_make_bigger(this: *mut packet, max: i32) {
     if (*this).buf_size < max {
         (*this).buf_size = max;

@@ -26,7 +26,6 @@ pub unsafe extern "C" fn abuse_sound_effect_dtor(this: *mut sound_effect) {
 }
 
 /// `void sound_effect::play(int volume, int pitch, int panpot)`  // sound.c:124
-#[export_name = "_ZN12sound_effect4playEiii"]
 pub unsafe extern "C" fn sound_effect_play(this: *mut sound_effect, volume: i32, pitch: i32, panpot: i32) {
     hl_trace_sound(b"sfx\0".as_ptr() as *const c_char, (*this).data as *const c_char, volume, pitch, panpot);
 }
@@ -43,7 +42,6 @@ pub unsafe extern "C" fn sound_uninit() {}
 pub unsafe extern "C" fn print_sound_options() {}
 
 /// `void song::set_volume(int vol)`  // sound.c:131
-#[export_name = "_ZN4song10set_volumeEi"]
 pub unsafe extern "C" fn song_set_volume(_this: *mut song, vol: i32) {
     hl_trace_sound(b"songvol\0".as_ptr() as *const c_char, b"\0".as_ptr() as *const c_char, vol, 0, 0);
 }
@@ -69,21 +67,18 @@ pub unsafe extern "C" fn abuse_song_dtor(this: *mut song) {
 }
 
 /// `void song::play(unsigned char volume)`  // sound.c:147
-#[export_name = "_ZN4song4playEh"]
 pub unsafe extern "C" fn song_play(this: *mut song, volume: u8) {
     hl_trace_sound(b"song\0".as_ptr() as *const c_char, (*this).name, volume as i32, 0, 0);
     (*this).song_id = 1;
 }
 
 /// `void song::stop(long fadeout_time)`  // sound.c:150
-#[export_name = "_ZN4song4stopEl"]
 pub unsafe extern "C" fn song_stop(this: *mut song, fadeout_time: i32) {
     hl_trace_sound(b"songstop\0".as_ptr() as *const c_char, (*this).name, fadeout_time, 0, 0);
     (*this).song_id = 0;
 }
 
 /// `int song::playing()`  // sound.c:153
-#[export_name = "_ZN4song7playingEv"]
 pub unsafe extern "C" fn song_playing(this: *mut song) -> i32 {
     (*this).song_id as i32
 }
@@ -97,28 +92,24 @@ pub unsafe extern "C" fn set_music_volume(volume: i32) {
 pub unsafe extern "C" fn sound_effect_ctor_c2(this: *mut sound_effect, filename: *mut c_char) {
     abuse_sound_effect_ctor(this, filename)
 }
-#[export_name = "_ZN12sound_effectC1EPc"]
 pub unsafe extern "C" fn sound_effect_ctor_c1(this: *mut sound_effect, filename: *mut c_char) {
     abuse_sound_effect_ctor(this, filename)
 }
 pub unsafe extern "C" fn sound_effect_dtor_d2(this: *mut sound_effect) {
     abuse_sound_effect_dtor(this)
 }
-#[export_name = "_ZN12sound_effectD1Ev"]
 pub unsafe extern "C" fn sound_effect_dtor_d1(this: *mut sound_effect) {
     abuse_sound_effect_dtor(this)
 }
 pub unsafe extern "C" fn song_ctor_c2(this: *mut song, filename: *mut c_char) {
     abuse_song_ctor(this, filename)
 }
-#[export_name = "_ZN4songC1EPc"]
 pub unsafe extern "C" fn song_ctor_c1(this: *mut song, filename: *mut c_char) {
     abuse_song_ctor(this, filename)
 }
 pub unsafe extern "C" fn song_dtor_d2(this: *mut song) {
     abuse_song_dtor(this)
 }
-#[export_name = "_ZN4songD1Ev"]
 pub unsafe extern "C" fn song_dtor_d1(this: *mut song) {
     abuse_song_dtor(this)
 }

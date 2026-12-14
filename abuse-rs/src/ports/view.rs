@@ -166,7 +166,6 @@ pub unsafe extern "C" fn abuse_view_dtor(this: *mut view) {
 }
 
 // view.c:40
-#[export_name = "_ZN4view8add_ammoEii"]
 pub unsafe extern "C" fn view_add_ammo(this: *mut view, weapon_type: i32, total: i32) {
     if weapon_type >= total_weapons || weapon_type < 0 {
         puts(b"weapon out of range\0".as_ptr());
@@ -199,7 +198,6 @@ pub unsafe extern "C" fn view_add_ammo(this: *mut view, weapon_type: i32, total:
 }
 
 // view.c:71
-#[export_name = "_ZN4view11give_weaponEi"]
 pub unsafe extern "C" fn view_give_weapon(this: *mut view, ty: i32) {
     if ty >= total_weapons || ty < 0 {
         puts(b"weapon out of range\0".as_ptr());
@@ -213,7 +211,6 @@ pub unsafe extern "C" fn view_give_weapon(this: *mut view, ty: i32) {
 }
 
 // view.c:85
-#[export_name = "_ZN4view12weapon_totalEi"]
 pub unsafe extern "C" fn view_weapon_total(this: *mut view, ty: i32) -> i32 {
     if ty >= total_weapons || ty < 0 {
         puts(b"weapon out of range\0".as_ptr());
@@ -229,7 +226,6 @@ pub unsafe extern "C" fn view_weapon_total(this: *mut view, ty: i32) -> i32 {
 }
 
 // view.c:98
-#[export_name = "_ZN4view4xoffEv"]
 pub unsafe extern "C" fn view_xoff(this: *mut view) -> i32 {
     let v = &mut *this;
     if !v.focus.is_null() {
@@ -255,7 +251,6 @@ pub unsafe extern "C" fn view_interpolated_xoff(this: *mut view) -> i32 {
 }
 
 // view.c:119
-#[export_name = "_ZN4view4yoffEv"]
 pub unsafe extern "C" fn view_yoff(this: *mut view) -> i32 {
     let v = &mut *this;
     if !v.focus.is_null() {
@@ -310,13 +305,11 @@ pub unsafe extern "C" fn view_update_scroll(this: *mut view) {
 }
 
 // view.c:181 (HEADLESS branch)
-#[export_name = "_Z9get_loginv"]
 pub unsafe extern "C" fn get_login() -> *const u8 {
     b"headless\0".as_ptr()
 }
 
 // view.c:192
-#[export_name = "_Z9set_loginPc"]
 pub unsafe extern "C" fn set_login(name: *mut i8) {
     strncpy(addr_of_mut!(cur_user_name) as *mut i8, name, 20);
 }
@@ -698,7 +691,6 @@ pub unsafe extern "C" fn view_process_input(this: *mut view, cmd: i8, pk: *mut *
 }
 
 // view.c:529
-#[export_name = "_ZN4view12local_playerEv"]
 pub unsafe extern "C" fn view_local_player(this: *mut view) -> i32 {
     ((*this).player_number == client_number()) as i32
 }
@@ -852,7 +844,6 @@ pub unsafe extern "C" fn recalc_local_view_space() {
 }
 
 // view.c:691
-#[export_name = "_Z17set_local_playersi"]
 pub unsafe extern "C" fn set_local_players(mut total: i32) {
     let mut rdw = 0;
     if total < 1 {
@@ -912,7 +903,6 @@ pub unsafe extern "C" fn set_local_players(mut total: i32) {
 }
 
 // view.c:744
-#[export_name = "_Z19total_local_playersv"]
 pub unsafe extern "C" fn total_local_players() -> i32 {
     let mut t = 0;
     let mut f = player_list;
@@ -953,7 +943,6 @@ pub unsafe extern "C" fn view_set_input(this: *mut view, cx: i32, cy: i32, b1: i
 }
 
 // view.c:779
-#[export_name = "_ZN4view12reset_playerEv"]
 pub unsafe extern "C" fn view_reset_player(this: *mut view) {
     let v = &mut *this;
     if !v.focus.is_null() {
@@ -1001,7 +990,6 @@ pub unsafe extern "C" fn view_reset_player(this: *mut view) {
 }
 
 // view.c:828
-#[export_name = "_Z18make_player_onodesi"]
 pub unsafe extern "C" fn make_player_onodes(player_num: i32) -> *mut view_object_node {
     let mut first: *mut view_object_node = null_mut();
     let mut last: *mut view_object_node = null_mut();
@@ -1068,7 +1056,6 @@ pub unsafe extern "C" fn total_view_vars() -> i32 {
 }
 
 // view.c:912 (no bounds check, as in C++)
-#[export_name = "_Z17get_view_var_namei"]
 pub unsafe extern "C" fn get_view_var_name(num: i32) -> *const u8 {
     (*VV_NAMES.as_ptr().offset(num as isize)).as_ptr()
 }
@@ -1185,7 +1172,6 @@ pub unsafe extern "C" fn view_set_view_var_value(this: *mut view, num: i32, x: i
 }
 
 // view.c:1025
-#[export_name = "_ZN4view18configure_for_areaEP15area_controller"]
 pub unsafe extern "C" fn view_configure_for_area(this: *mut view, a: *mut view_area_controller) {
     let v = &mut *this;
     let a = &mut *a;
@@ -1393,14 +1379,12 @@ pub unsafe extern "C" fn abuse_view_game_state() -> i32 { (*crate::ports::game::
 pub unsafe extern "C" fn view_ctor_c2(this: *mut view, focus: *mut c_void, next: *mut view, number: i32) {
     abuse_view_ctor(this, focus, next, number)
 }
-#[export_name = "_ZN4viewC1EP11game_objectPS_i"]
 pub unsafe extern "C" fn view_ctor_c1(this: *mut view, focus: *mut c_void, next: *mut view, number: i32) {
     abuse_view_ctor(this, focus, next, number)
 }
 pub unsafe extern "C" fn view_dtor_d2(this: *mut view) {
     abuse_view_dtor(this)
 }
-#[export_name = "_ZN4viewD1Ev"]
 pub unsafe extern "C" fn view_dtor_d1(this: *mut view) {
     abuse_view_dtor(this)
 }

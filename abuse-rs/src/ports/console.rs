@@ -64,7 +64,6 @@ unsafe fn base(this: *mut shell_term) -> *mut console {
 }
 
 /// `void console::put_string(char *st)`  // console.c:5
-#[export_name = "_ZN7console10put_stringEPc"]
 pub unsafe extern "C" fn console_put_string(this: *mut console, st: *mut c_char) {
     let mut st = st;
     while *st != 0 {
@@ -108,7 +107,6 @@ pub unsafe extern "C" fn console_redraw(this: *mut console) {
 }
 
 /// `void console::show()`  // console.c:31
-#[export_name = "_ZN7console4showEv"]
 pub unsafe extern "C" fn console_show(this: *mut console) {
     if (*this).con_win.is_null() {
         let sw = abuse_console_screen_w(this);
@@ -127,7 +125,6 @@ pub unsafe extern "C" fn console_show(this: *mut console) {
 }
 
 /// `void console::hide()`  // console.c:42
-#[export_name = "_ZN7console4hideEv"]
 pub unsafe extern "C" fn console_hide(this: *mut console) {
     if !(*this).con_win.is_null() {
         let cw = (*this).con_win;
@@ -323,7 +320,6 @@ pub unsafe extern "C" fn abuse_shell_term_execute(this: *mut shell_term, st: *mu
 }
 
 /// `int shell_term::handle_event(event &ev, window_manager *wm)`  // console.c:187
-#[export_name = "_ZN10shell_term12handle_eventER5eventP14window_manager"]
 pub unsafe extern "C" fn shell_term_handle_event(this: *mut shell_term, ev: *mut c_void, _wm: *mut c_void) -> i32 {
     let cw = (*base(this)).con_win;
     if abuse_ev_window(ev) == cw && !cw.is_null() {
@@ -437,7 +433,6 @@ pub unsafe extern "C" fn console_ctor_c1(this: *mut console, wm: *mut c_void, fo
 pub unsafe extern "C" fn console_dtor_d2(this: *mut console) {
     abuse_console_dtor(this)
 }
-#[export_name = "_ZN7consoleD1Ev"]
 pub unsafe extern "C" fn console_dtor_d1(this: *mut console) {
     abuse_console_dtor(this)
 }

@@ -251,7 +251,6 @@ pub unsafe extern "C" fn config_cleanup() {
 }
 
 // config.c:144 -- -1 means not a valid key code
-#[export_name = "_Z11get_keycodePc"]
 pub unsafe extern "C" fn get_keycode(s: *mut u8) -> i32 {
     if *s == 0 {
         return -1;

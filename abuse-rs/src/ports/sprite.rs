@@ -194,14 +194,12 @@ static SPRITE_VT: LinkedVt = LinkedVt {
     d0: sprite_d0,
 };
 
-#[export_name = "_ZN6spriteC1EP5imageS1_ii"]
 pub unsafe extern "C" fn sprite_ctor_c1(this: *mut sprite, Screen: *mut image, Visual: *mut image, X: i32, Y: i32) {
     abuse_sprite_ctor(this, Screen, Visual, X, Y)
 }
 pub unsafe extern "C" fn sprite_dtor_d1(this: *mut sprite) {
     abuse_sprite_dtor(this)
 }
-#[export_name = "_ZN6spriteD0Ev"]
 pub unsafe extern "C" fn sprite_dtor_d0(this: *mut sprite) {
     abuse_sprite_dtor(this);
     op_delete(this as *mut c_void);

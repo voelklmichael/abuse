@@ -18,7 +18,6 @@ const STOPPED: i32 = 2;
 const UN_OFFABLE: usize = 0;
 
 /// `void *sensor_ai()`  // sensor.c:8
-#[export_name = "_Z9sensor_aiv"]
 pub unsafe extern "C" fn sensor_ai() -> *mut c_void {
     let o = current_object;
     let b: *mut c_void;

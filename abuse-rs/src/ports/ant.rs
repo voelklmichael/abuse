@@ -254,7 +254,6 @@ unsafe fn fire_at_player(o: *mut c_void, b: *mut c_void) {
 }
 
 /// ant.c:139  void *ant_ai()
-#[export_name = "_Z6ant_aiv"]
 pub unsafe extern "C" fn ant_ai() -> *mut c_void {
     let o = current_object;
     let mut b: *mut c_void = null_mut();
@@ -571,7 +570,6 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
 }
 
 /// ant.c:427  void show_stats()  (end-of-level screen; needs a level and waits 500 ms, not reached by selftests)
-#[export_name = "_Z10show_statsv"]
 pub unsafe extern "C" fn show_stats() {
     if !current_level.is_null() {
         fade_out(8);

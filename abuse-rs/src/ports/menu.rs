@@ -453,7 +453,6 @@ pub unsafe extern "C" fn men_str(arg: *mut c_void) -> *mut c_char {
 /// `void main_menu();`  // menu.c:109, defined below
 
 /// `int menu(void *args, JCFont *font)`  // menu.c:111  (returns -1 on esc)
-#[export_name = "_Z4menuPvP6JCFont"]
 pub unsafe extern "C" fn menu(mut args: *mut c_void, font: *mut c_void) -> i32 {
     main_menu();
     let mut title: *mut c_char = null_mut();

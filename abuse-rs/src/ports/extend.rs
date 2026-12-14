@@ -66,7 +66,6 @@ pub unsafe extern "C" fn abuse_simple_object_ctor(this: *mut simple_object) {
 }
 
 /// `void simple_object::add_light(light_source *ls)`  // extend.c:39
-#[export_name = "_ZN13simple_object9add_lightEP12light_source"]
 pub unsafe extern "C" fn simple_object_add_light(this: *mut simple_object, ls: *mut light_source) {
     if ls.is_null() {
         return;
@@ -90,7 +89,6 @@ pub unsafe extern "C" fn simple_object_add_light(this: *mut simple_object, ls: *
 }
 
 /// `void simple_object::add_object(game_object *o)`  // extend.c:49
-#[export_name = "_ZN13simple_object10add_objectEP11game_object"]
 pub unsafe extern "C" fn simple_object_add_object(this: *mut simple_object, o: *mut game_object) {
     if o.is_null() {
         return;
@@ -114,7 +112,6 @@ pub unsafe extern "C" fn simple_object_add_object(this: *mut simple_object, o: *
 }
 
 /// `void simple_object::remove_light(light_source *ls)`  // extend.c:60
-#[export_name = "_ZN13simple_object12remove_lightEP12light_source"]
 pub unsafe extern "C" fn simple_object_remove_light(this: *mut simple_object, ls: *mut light_source) {
     let mut i: i32 = 0;
     while i < (*this).tlights as i32 {
@@ -138,7 +135,6 @@ pub unsafe extern "C" fn simple_object_remove_light(this: *mut simple_object, ls
 }
 
 /// `void simple_object::remove_object(game_object *o)`  // extend.c:75
-#[export_name = "_ZN13simple_object13remove_objectEP11game_object"]
 pub unsafe extern "C" fn simple_object_remove_object(this: *mut simple_object, o: *mut game_object) {
     let mut i: i32 = 0;
     while i < (*this).tobjs as i32 {

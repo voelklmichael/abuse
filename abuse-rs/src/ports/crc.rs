@@ -25,7 +25,6 @@ pub unsafe extern "C" fn calc_crc(mut buf: *const u8, mut len: i32) -> u16 {
 }
 
 /// `ulong crc_file(bFILE *fp)`
-#[export_name = "_Z8crc_fileP5bFILE"]
 pub unsafe extern "C" fn crc_file(fp: *mut bFILE) -> u32 {
     let (mut crc1, mut crc2, mut crc3, mut crc4) = (0u8, 0u8, 0u8, 0u8);
     let size: i32 = 0x1000;

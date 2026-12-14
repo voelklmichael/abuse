@@ -272,7 +272,6 @@ unsafe fn need_refresh() {
 }
 
 /// C `char *symbol_str(char *name)` (dev.c:30): the English string for a symbol, loading english.lsp if needed.
-#[export_name = "_Z10symbol_strPc"]
 pub unsafe extern "C" fn symbol_str_(name: *mut c_char) -> *mut c_char {
     let mut sym = make_find_symbol((name) as _);
     if !symbol_value((sym) as _).is_null() && item_type(symbol_value((sym) as _)) == 6 {
@@ -620,11 +619,9 @@ unsafe fn dev_do_command(_this: *mut dev_controll, command: *mut c_char, _ev: *m
 }
 
 /// `dev_controll::dev_draw(view *v)` (dev.c:438): everything it draws is editor-only; update_memprof is a stub.
-#[export_name = "_ZN12dev_controll8dev_drawEP4view"]
 pub unsafe extern "C" fn dev_draw(_this: *mut dev_controll, _v: *mut c_void) {}
 
 /// `void dev_controll::set_state(int new_state)` (dev.c:966)
-#[export_name = "_ZN12dev_controll9set_stateEi"]
 pub unsafe extern "C" fn dev_set_state(_this: *mut dev_controll, new_state: i32) {
     if start_doubled != 0 && new_state == RUN_STATE && small_render.is_null() {
         double_render();
@@ -632,11 +629,9 @@ pub unsafe extern "C" fn dev_set_state(_this: *mut dev_controll, new_state: i32)
 }
 
 /// `void dev_controll::load_stuff()` (dev.c:972): only loads the editor's Lisp code (EDIT_MODE).
-#[export_name = "_ZN12dev_controll10load_stuffEv"]
 pub unsafe extern "C" fn dev_load_stuff(_this: *mut dev_controll) {}
 
 /// `int dev_controll::ok_to_scroll()` (dev.c:3638)
-#[export_name = "_ZN12dev_controll12ok_to_scrollEv"]
 pub unsafe extern "C" fn dev_ok_to_scroll(this: *mut dev_controll) -> i32 {
     if (*this).state == DEV_MOVE_LIGHT || (*this).state == DEV_MOVE_OBJECT || mouse_scrolling != 0 {
         1
@@ -651,7 +646,6 @@ pub unsafe extern "C" fn dev_need_plus_minus(this: *mut dev_controll) -> i32 {
 }
 
 /// `int dev_controll::need_arrows()` (dev.c:426)
-#[export_name = "_ZN12dev_controll11need_arrowsEv"]
 pub unsafe extern "C" fn dev_need_arrows(this: *mut dev_controll) -> i32 {
     ((*this).state == DEV_MOVE_LIGHT) as i32
 }
@@ -662,7 +656,6 @@ pub unsafe extern "C" fn dev_repeat_key_mode(this: *mut dev_controll) -> i32 {
 }
 
 /// `void dev_controll::notify_deleted_light(light_source *l)` (dev.c:1448)
-#[export_name = "_ZN12dev_controll20notify_deleted_lightEP12light_source"]
 pub unsafe extern "C" fn dev_notify_deleted_light(this: *mut dev_controll, l: *mut c_void) {
     if l == (*this).edit_light {
         // ledit is only created by the editor's light window (a stub here), so it is always NULL
@@ -674,7 +667,6 @@ pub unsafe extern "C" fn dev_notify_deleted_light(this: *mut dev_controll, l: *m
 }
 
 /// `void dev_controll::notify_deleted_object(game_object *o)` (dev.c:1464)
-#[export_name = "_ZN12dev_controll21notify_deleted_objectEP11game_object"]
 pub unsafe extern "C" fn dev_notify_deleted_object(this: *mut dev_controll, o: *mut c_void) {
     if o == (*this).edit_object {
         (*this).state = DEV_SELECT;
@@ -700,7 +692,6 @@ pub unsafe extern "C" fn dev_notify_deleted_object(this: *mut dev_controll, o: *
 /// reachable part: the menu's ID_QUIT (menu.c) confirms the quit, runs `quit`, and falls through into
 /// ID_TOGGLE_MAP (the C++ fall-through, dev.c:2190). Every other message id, the key and window arms of the
 /// switch, and the editor states are editor-only and are no-ops here.
-#[export_name = "_ZN12dev_controll12handle_eventER5event"]
 pub unsafe extern "C" fn dev_handle_event(this: *mut dev_controll, ev: *mut event) {
     if !(*this).link_object.is_null() && (dlastx != last_link_x || dlasty != last_link_y) {
         last_link_x = dlastx;
@@ -772,7 +763,6 @@ pub unsafe extern "C" fn dev_toggle_memprof(_this: *mut dev_controll) {}
 pub unsafe extern "C" fn dev_update_memprof(_this: *mut dev_controll) {}
 pub unsafe extern "C" fn dev_show_mem(_this: *mut dev_controll) {}
 pub unsafe extern "C" fn dev_show_char_mem(_this: *mut dev_controll, _name: *mut c_char) {}
-#[export_name = "_ZN12dev_controll14toggle_toolbarEv"]
 pub unsafe extern "C" fn dev_toggle_toolbar(_this: *mut dev_controll) {}
 pub unsafe extern "C" fn dev_toggle_show_menu(_this: *mut dev_controll) {}
 pub unsafe extern "C" fn dev_toggle_omenu(_this: *mut dev_controll) {}
@@ -788,7 +778,6 @@ pub unsafe extern "C" fn dev_snap_x(_this: *mut dev_controll, x: i32) -> i32 { x
 pub unsafe extern "C" fn dev_snap_y(_this: *mut dev_controll, y: i32) -> i32 { y }
 pub unsafe extern "C" fn dev_save(_this: *mut dev_controll) {}
 pub unsafe extern "C" fn dev_fg_fill(_this: *mut dev_controll, _c: i32, _x: i32, _y: i32, _p: *mut c_void) {}
-#[export_name = "_ZN12dev_controll11add_paletteEPv"]
 pub unsafe extern "C" fn dev_add_palette(_this: *mut dev_controll, _args: *mut c_void) {}
 pub unsafe extern "C" fn dev_make_ai_window(_this: *mut dev_controll, _o: *mut c_void) {}
 pub unsafe extern "C" fn dev_close_ai_window(_this: *mut dev_controll) {}
@@ -803,7 +792,6 @@ pub unsafe extern "C" fn get_omenu_item(_x: i32) -> i32 { 0 }
 pub unsafe extern "C" fn get_char_mem(_t: i32, _p: i32) -> i32 { 0 }
 /// `void scale_put(image *im, image *scr, int x, int y, short new_width, short new_height)` (dev.c:340).
 /// Not editor-only: statbar.c (status bar), endgame.c and devsel.c call it (scale_put_trans below too).
-#[export_name = "_Z9scale_putP5imageS0_iiss"]
 pub unsafe extern "C" fn scale_put(im: *mut image, scr: *mut image, x: i32, y: i32, new_width: i16, new_height: i16) {
     scale_blit(im, scr, x, y, new_width as i32, new_height as i32, false);
 }
@@ -899,14 +887,12 @@ pub unsafe extern "C" fn pal_win_dtor2(_this: *mut c_void) {}
 pub unsafe extern "C" fn dev_controll_ctor_c2(this: *mut dev_controll) {
     abuse_dev_controll_ctor(this)
 }
-#[export_name = "_ZN12dev_controllC1Ev"]
 pub unsafe extern "C" fn dev_controll_ctor_c1(this: *mut dev_controll) {
     abuse_dev_controll_ctor(this)
 }
 pub unsafe extern "C" fn dev_controll_dtor_d2(this: *mut dev_controll) {
     abuse_dev_controll_dtor(this)
 }
-#[export_name = "_ZN12dev_controllD1Ev"]
 pub unsafe extern "C" fn dev_controll_dtor_d1(this: *mut dev_controll) {
     abuse_dev_controll_dtor(this)
 }

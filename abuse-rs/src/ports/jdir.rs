@@ -38,7 +38,6 @@ unsafe fn dup_name(src: *const c_char, what: *const c_char) -> *mut c_char {
 }
 
 /// `void get_directory(char *path, char **&files, int &tfiles, char **&dirs, int &tdirs)`  (jdir.c)
-#[export_name = "_Z13get_directoryPcRPS_RiS1_S2_"]
 pub unsafe extern "C" fn get_directory(
     path: *mut c_char,
     files: *mut *mut *mut c_char,

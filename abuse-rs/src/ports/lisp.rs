@@ -347,7 +347,6 @@ pub unsafe extern "C" fn lmalloc(size: i32, which_space: i32) -> *mut c_void {
 }
 
 /// `lisp.c:203`
-#[export_name = "_Z10eval_blockPv"]
 pub unsafe extern "C" fn eval_block(mut list: *mut c_void) -> *mut c_void {
     let _r1 = PRef::new(&raw mut list);
     let mut ret: *mut c_void = null_mut();
@@ -410,7 +409,6 @@ pub unsafe extern "C" fn new_lisp_1d_array(size: u16, mut rest: *mut c_void) -> 
 }
 
 /// `lisp.c:264`
-#[export_name = "_Z20new_lisp_fixed_pointl"]
 pub unsafe extern "C" fn new_lisp_fixed_point(x: i32) -> *mut c_void {
     let p = lmalloc(sizeof_cell::<lisp_fixed_point>(), current_space) as *mut lisp_fixed_point;
     (*p).ty = L_FIXED_POINT;
@@ -427,7 +425,6 @@ pub unsafe extern "C" fn new_lisp_object_var(number: i16) -> *mut c_void {
 }
 
 /// `lisp.c:282`
-#[export_name = "_Z16new_lisp_pointerPv"]
 pub unsafe extern "C" fn new_lisp_pointer(addr: *mut c_void) -> *mut c_void {
     if addr.is_null() {
         return null_mut();
@@ -447,7 +444,6 @@ pub unsafe extern "C" fn new_lisp_character(ch: u16) -> *mut c_void {
 }
 
 /// `lisp.c:299`
-#[export_name = "_Z15new_lisp_stringPc"]
 pub unsafe extern "C" fn new_lisp_string(string: *mut u8) -> *mut c_void {
     let mut size: i32 = 4 + strlen(string) as i32 + 1; // sizeof(lisp_string) = 4
     if size < 8 {
@@ -560,7 +556,6 @@ pub unsafe extern "C" fn new_lisp_symbol(name: *mut u8) -> *mut lisp_symbol {
 }
 
 /// `lisp.c:432`
-#[export_name = "_Z15new_lisp_numberl"]
 pub unsafe extern "C" fn new_lisp_number(num: i32) -> *mut c_void {
     let s = lmalloc(sizeof_cell::<lisp_number>(), current_space) as *mut lisp_number;
     (*s).ty = L_NUMBER;
@@ -569,7 +564,6 @@ pub unsafe extern "C" fn new_lisp_number(num: i32) -> *mut c_void {
 }
 
 /// `lisp.c:441`
-#[export_name = "_Z13new_cons_cellv"]
 pub unsafe extern "C" fn new_cons_cell() -> *mut cons_cell {
     let c = lmalloc(sizeof_cell::<cons_cell>(), current_space) as *mut cons_cell;
     (*c).ty = L_CONS_CELL;
@@ -619,7 +613,6 @@ pub unsafe extern "C" fn nth(mut num: i32, mut list: *mut c_void) -> *mut c_void
 }
 
 /// `lisp.c:487`
-#[export_name = "_Z14lpointer_valuePv"]
 pub unsafe extern "C" fn lpointer_value(lpointer: *mut c_void) -> *mut c_void {
     if lpointer.is_null() {
         return null_mut();
@@ -632,7 +625,6 @@ pub unsafe extern "C" fn lpointer_value(lpointer: *mut c_void) -> *mut c_void {
 }
 
 /// `lisp.c:501`
-#[export_name = "_Z13lnumber_valuePv"]
 pub unsafe extern "C" fn lnumber_value(lnumber: *mut c_void) -> i32 {
     match item_type(lnumber) {
         L_NUMBER => (*(lnumber as *mut lisp_number)).num,
@@ -648,7 +640,6 @@ pub unsafe extern "C" fn lnumber_value(lnumber: *mut c_void) -> i32 {
 }
 
 /// `lisp.c:523`
-#[export_name = "_Z13lstring_valuePv"]
 pub unsafe extern "C" fn lstring_value(lstring: *mut c_void) -> *mut u8 {
     if item_type(lstring) != L_STRING {
         lprint(lstring);
@@ -668,7 +659,6 @@ pub unsafe extern "C" fn lisp_atom(i: *mut c_void) -> *mut c_void {
 }
 
 /// `lisp.c:545`
-#[export_name = "_Z4lcdrPv"]
 pub unsafe extern "C" fn lcdr(c: *mut c_void) -> *mut c_void {
     if c.is_null() {
         null_mut()
@@ -680,7 +670,6 @@ pub unsafe extern "C" fn lcdr(c: *mut c_void) -> *mut c_void {
 }
 
 /// `lisp.c:554`
-#[export_name = "_Z4lcarPv"]
 pub unsafe extern "C" fn lcar(c: *mut c_void) -> *mut c_void {
     if c.is_null() {
         null_mut()
@@ -702,7 +691,6 @@ pub unsafe extern "C" fn lcharacter_value(c: *mut c_void) -> u16 {
 }
 
 /// `lisp.c:575`
-#[export_name = "_Z18lfixed_point_valuePv"]
 pub unsafe extern "C" fn lfixed_point_value(c: *mut c_void) -> i32 {
     match item_type(c) {
         L_NUMBER => (*(c as *mut lisp_number)).num.wrapping_shl(16),
@@ -747,7 +735,6 @@ pub unsafe extern "C" fn lisp_eq(n1: *mut c_void, n2: *mut c_void) -> *mut c_voi
 }
 
 /// `lisp.c:618`
-#[export_name = "_Z18lget_array_elementPvl"]
 pub unsafe extern "C" fn lget_array_element(a: *mut c_void, x: i32) -> *mut c_void {
     if item_type(a) != L_1D_ARRAY {
         lprint(a);
@@ -806,7 +793,6 @@ pub unsafe extern "C" fn lisp_equal(mut n1: *mut c_void, mut n2: *mut c_void) ->
 }
 
 /// `lisp.c:676`
-#[export_name = "_Z8lisp_cosl"]
 pub unsafe extern "C" fn lisp_cos(x: i32) -> i32 {
     let x = x.wrapping_add(FIXED_TRIG_SIZE / 4) % FIXED_TRIG_SIZE;
     if x < 0 {
@@ -817,7 +803,6 @@ pub unsafe extern "C" fn lisp_cos(x: i32) -> i32 {
 }
 
 /// `lisp.c:683`
-#[export_name = "_Z8lisp_sinl"]
 pub unsafe extern "C" fn lisp_sin(x: i32) -> i32 {
     let x = x % FIXED_TRIG_SIZE;
     if x < 0 {
@@ -828,7 +813,6 @@ pub unsafe extern "C" fn lisp_sin(x: i32) -> i32 {
 }
 
 /// `lisp.c:690`
-#[export_name = "_Z10lisp_atan2ll"]
 pub unsafe extern "C" fn lisp_atan2(dy: i32, dx: i32) -> i32 {
     let at = |a: i32| -> i32 { atan_table[a as usize] as i32 };
     if dy == 0 {
@@ -909,7 +893,6 @@ pub unsafe extern "C" fn lisp_atan2(dy: i32, dx: i32) -> i32 {
 }
 
 /// `lisp.c:814`
-#[export_name = "_Z11find_symbolPc"]
 pub unsafe extern "C" fn find_symbol(name: *mut u8) -> *mut lisp_symbol {
     let mut p = lsym_root;
     while !p.is_null() {
@@ -926,7 +909,6 @@ pub unsafe extern "C" fn find_symbol(name: *mut u8) -> *mut lisp_symbol {
 }
 
 /// `lisp.c:829`
-#[export_name = "_Z16make_find_symbolPc"]
 pub unsafe extern "C" fn make_find_symbol(name: *mut u8) -> *mut lisp_symbol {
     let mut p = lsym_root;
     let mut parent: *mut *mut lisp_symbol = &raw mut lsym_root;
@@ -977,7 +959,6 @@ pub unsafe extern "C" fn ldelete_syms(root: *mut lisp_symbol) {
 }
 
 /// `lisp.c:883`
-#[export_name = "_Z5assocPvS_"]
 pub unsafe extern "C" fn assoc(item: *mut c_void, mut list: *mut c_void) -> *mut c_void {
     if item_type(list) != L_CONS_CELL {
         return null_mut();
@@ -1248,7 +1229,6 @@ pub unsafe extern "C" fn end_of_program(s: *mut u8) -> i32 {
 }
 
 /// `lisp.c:1131`
-#[export_name = "_Z14push_onto_listPvRS_"]
 pub unsafe extern "C" fn push_onto_list(mut object: *mut c_void, list: *mut *mut c_void) {
     let _r1 = PRef::new(&raw mut object);
     let _r2 = PRef::new(list);
@@ -1259,7 +1239,6 @@ pub unsafe extern "C" fn push_onto_list(mut object: *mut c_void, list: *mut *mut
 }
 
 /// `lisp.c:1142`
-#[export_name = "_Z7compileRPc"]
 pub unsafe extern "C" fn compile(s: *mut *mut u8) -> *mut c_void {
     let mut ret: *mut c_void = null_mut();
     if read_ltoken(s, tok()) == 0 {
@@ -1444,7 +1423,6 @@ unsafe fn lprint_string(st: *const u8) {
 }
 
 /// `lisp.c:1312`
-#[export_name = "_Z6lprintPv"]
 pub unsafe extern "C" fn lprint(i: *mut c_void) {
     print_level += 1;
     if i.is_null() {
@@ -1560,7 +1538,6 @@ pub unsafe extern "C" fn lprint(i: *mut c_void) {
 }
 
 /// `lisp.c:1445`
-#[export_name = "_Z13eval_functionP11lisp_symbolPv"]
 pub unsafe extern "C" fn eval_function(sym: *mut c_void, mut arg_list: *mut c_void) -> *mut c_void {
     if item_type(sym) != L_SYMBOL {
         lprint(sym);
@@ -3210,7 +3187,6 @@ pub unsafe extern "C" fn eval_user_fun(sym: *mut c_void, mut arg_list: *mut c_vo
 }
 
 /// `lisp.c:2984`
-#[export_name = "_Z4evalPv"]
 pub unsafe extern "C" fn eval(mut prog: *mut c_void) -> *mut c_void {
     let mut ret: *mut c_void = null_mut();
     let _ref1 = PRef::new(&raw mut prog);
@@ -3408,13 +3384,11 @@ pub unsafe extern "C" fn lisp_uninit() {
 }
 
 /// `lisp.c:3193`
-#[export_name = "_Z9clear_tmpv"]
 pub unsafe extern "C" fn clear_tmp() {
     free_space[TMP_SPACE as usize] = space[TMP_SPACE as usize];
 }
 
 /// `lisp.c:3198`
-#[export_name = "_Z11symbol_namePv"]
 pub unsafe extern "C" fn symbol_name(symbol: *mut c_void) -> *mut c_void {
     (*(symbol as *mut lisp_symbol)).name
 }
@@ -3450,7 +3424,6 @@ pub unsafe extern "C" fn set_symbol_value_c(symbol: *mut c_void, value: *mut c_v
 }
 
 /// `lisp.c:3237`
-#[export_name = "_Z15symbol_functionPv"]
 pub unsafe extern "C" fn symbol_function(symbol: *mut c_void) -> *mut c_void {
     if item_type(symbol) != L_SYMBOL {
         lprint(symbol);
@@ -3461,7 +3434,6 @@ pub unsafe extern "C" fn symbol_function(symbol: *mut c_void) -> *mut c_void {
 }
 
 /// `lisp.c:3250`
-#[export_name = "_Z12symbol_valuePv"]
 pub unsafe extern "C" fn symbol_value_c(symbol: *mut c_void) -> *mut c_void {
     symbol_value(symbol)
 }

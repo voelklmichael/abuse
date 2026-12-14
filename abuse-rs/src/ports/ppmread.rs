@@ -100,7 +100,6 @@ pub unsafe extern "C" fn write_ppm(im: *mut image, pal: *mut palette, fn_: *mut 
 }
 
 /// `image *read_ppm(char *fn, palette *&pal, int pal_type)`  // ppmread.c:61
-#[export_name = "_Z8read_ppmPcRP7palettei"]
 pub unsafe extern "C" fn read_ppm(fn_: *mut u8, pal: *mut *mut palette, pal_type: i32) -> *mut image {
     let mut col = [0u8; 3];
     let mut buf = [0u8; 30];

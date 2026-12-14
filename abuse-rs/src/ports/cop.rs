@@ -296,7 +296,6 @@ unsafe fn ammo_type(otype: i32) -> i32 {
 // ---- top character (cop.c:125) -------------------------------------------------------------------
 
 /// `void *top_ai()`  // cop.c:125
-#[export_name = "_Z6top_aiv"]
 pub unsafe extern "C" fn top_ai() -> P {
     let o = current_object;
     if total(o) != 0 {
@@ -453,7 +452,6 @@ pub unsafe extern "C" fn player_fire_weapon(
 }
 
 /// `void *laser_ufun(void *args)`  // cop.c:238  (shotgun)
-#[export_name = "_Z10laser_ufunPv"]
 pub unsafe extern "C" fn laser_ufun(args_in: P) -> P {
     let o = current_object;
     let mut args = args_in;
@@ -500,7 +498,6 @@ pub unsafe extern "C" fn laser_ufun(args_in: P) -> P {
 }
 
 /// `void *top_ufun(void *args)`  // cop.c:280  (generic top character GRENADE && FIREBOMB)
-#[export_name = "_Z8top_ufunPv"]
 pub unsafe extern "C" fn top_ufun(args_in: P) -> P {
     let o = current_object;
     let mut args = args_in;
@@ -543,7 +540,6 @@ pub unsafe extern "C" fn top_ufun(args_in: P) -> P {
 }
 
 /// `void *plaser_ufun(void *args)`  // cop.c:307  (plasma)
-#[export_name = "_Z11plaser_ufunPv"]
 pub unsafe extern "C" fn plaser_ufun(args_in: P) -> P {
     let o = current_object;
     let mut args = args_in;
@@ -580,7 +576,6 @@ pub unsafe extern "C" fn plaser_ufun(args_in: P) -> P {
 }
 
 /// `void *lsaber_ufun(void *args)`  // cop.c:331
-#[export_name = "_Z11lsaber_ufunPv"]
 pub unsafe extern "C" fn lsaber_ufun(args_in: P) -> P {
     let o = current_object;
     let mut args = args_in;
@@ -619,7 +614,6 @@ pub unsafe extern "C" fn lsaber_ufun(args_in: P) -> P {
 }
 
 /// `void *player_rocket_ufun(void *args)`  // cop.c:358  (rocket, tracks the nearest bad guy)
-#[export_name = "_Z18player_rocket_ufunPv"]
 pub unsafe extern "C" fn player_rocket_ufun(args_in: P) -> P {
     let o = current_object;
     let mut args = args_in;
@@ -859,7 +853,6 @@ unsafe fn climb_handler(o: P, xm: i32, ym: i32, but: i32) -> i32 {
 }
 
 /// `void *cop_mover(int xm, int ym, int but)`  // cop.c:600
-#[export_name = "_Z9cop_moveriii"]
 pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
     let mut ret: i32 = 0;
     let o = current_object;
@@ -959,7 +952,6 @@ pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
 // ---- ladder, draw and AI helpers (cop.c:687 .. 981) ----------------------------------------------
 
 /// `void *ladder_ai()`  // cop.c:687
-#[export_name = "_Z9ladder_aiv"]
 pub unsafe extern "C" fn ladder_ai() -> P {
     let mut f = player_list;
     let o = current_object;
@@ -1218,7 +1210,6 @@ pub unsafe extern "C" fn bottom_draw() -> P {
 // ---- AI (cop.c:888 .. 981) and scoreboard (cop.c:983 .. 1079) -------------------------------------
 
 /// `void *sgun_ai()`  // cop.c:888  (a flying shot)
-#[export_name = "_Z7sgun_aiv"]
 pub unsafe extern "C" fn sgun_ai() -> P {
     let o = current_object;
 
@@ -1276,7 +1267,6 @@ pub unsafe extern "C" fn sgun_ai() -> P {
 }
 
 /// `void *mover_ai()`  // cop.c:932
-#[export_name = "_Z8mover_aiv"]
 pub unsafe extern "C" fn mover_ai() -> P {
     let o = current_object;
     if total(o) == 2 {
@@ -1309,7 +1299,6 @@ pub unsafe extern "C" fn mover_ai() -> P {
 }
 
 /// `void *respawn_ai()`  // cop.c:958
-#[export_name = "_Z10respawn_aiv"]
 pub unsafe extern "C" fn respawn_ai() -> P {
     let o = current_object;
     let x = total(o);
@@ -1353,7 +1342,6 @@ extern "C" fn compare_players(a: *const c_void, b: *const c_void) -> i32 {
 }
 
 /// `void *score_draw()`  // cop.c:996
-#[export_name = "_Z10score_drawv"]
 pub unsafe extern "C" fn score_draw() -> P {
     let mut sorted: [P; 16] = [null_mut(); 16];
     let sp = sorted.as_mut_ptr();
@@ -1400,7 +1388,6 @@ pub unsafe extern "C" fn score_draw() -> P {
 }
 
 /// `void *show_kills()`  // cop.c:1036  (ends with a 4 second wait: review-only, not in the selftests)
-#[export_name = "_Z10show_killsv"]
 pub unsafe extern "C" fn show_kills() -> P {
     fade_out(8);
     abuse_cop_wm_set_mouse(eh, 0, 0);

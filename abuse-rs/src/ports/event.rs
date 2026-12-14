@@ -599,7 +599,6 @@ pub unsafe extern "C" fn hl_script_next_event(ev: *mut event) -> c_int {
 // ---- event_handler ----
 
 /// `void event_handler::flush_screen()`  (event.c:301)
-#[export_name = "_ZN13event_handler12flush_screenEv"]
 pub unsafe extern "C" fn event_handler_flush_screen(_this: *mut event_handler) {
     update_dirty(screen, 0, 0);
 }
@@ -610,7 +609,6 @@ pub unsafe extern "C" fn event_handler_get_key_flags(_this: *mut event_handler) 
 }
 
 /// `int event_handler::event_waiting()`  (event.c:305)
-#[export_name = "_ZN13event_handler13event_waitingEv"]
 pub unsafe extern "C" fn event_handler_event_waiting(this: *mut event_handler) -> c_int {
     if crate::ports::video::hl_sdl_on != 0 {
         sdl_pump(this);
@@ -799,7 +797,6 @@ unsafe fn sdl_pump(this: *mut event_handler) {
 }
 
 /// `void event_handler::get_event(event &ev)`  (event.c:323)
-#[export_name = "_ZN13event_handler9get_eventER5event"]
 pub unsafe extern "C" fn event_handler_get_event(this: *mut event_handler, ev: *mut event) {
     // The real backends spin here until something arrives. With a virtual clock that would hang forever,
     // so the clock advances while waiting.
@@ -859,12 +856,10 @@ pub unsafe extern "C" fn event_handler_add_redraw(this: *mut event_handler, x1: 
     linked_list_add_end(addr_of_mut!((*this).events), ev as *mut linked_node);
 }
 
-#[export_name = "_ZN13event_handlerC1EP5imageP7palette"]
 pub unsafe extern "C" fn event_handler_ctor_c1(this: *mut event_handler, screen_: *mut image, pal: *mut palette) {
     abuse_event_handler_ctor(this, screen_, pal)
 }
 
-#[export_name = "_ZN13event_handlerD1Ev"]
 pub unsafe extern "C" fn event_handler_dtor_d1(this: *mut event_handler) {
     abuse_event_handler_dtor(this)
 }

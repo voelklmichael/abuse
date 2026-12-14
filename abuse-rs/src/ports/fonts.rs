@@ -53,7 +53,6 @@ pub unsafe extern "C" fn texture_font_put_string(this: *mut texture_font, screen
 }
 
 /// `void JCFont::put_string(image*, int, int, char*, int)`  // fonts.c:30
-#[export_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
 pub unsafe extern "C" fn jcfont_put_string(this: *mut JCFont, screen: *mut image, mut x: i32, y: i32, mut st: *mut i8, color: i32) {
     while *st != 0 {
         jcfont_put_char(this, screen, x, y, *st, color);
@@ -63,7 +62,6 @@ pub unsafe extern "C" fn jcfont_put_string(this: *mut JCFont, screen: *mut image
 }
 
 /// `void JCFont::put_char(image*, int, int, char, int)`  // fonts.c:38
-#[export_name = "_ZN6JCFont8put_charEP5imageiici"]
 pub unsafe extern "C" fn jcfont_put_char(this: *mut JCFont, screen: *mut image, x: i32, y: i32, ch: i8, color: i32) {
     let l = *(*this).let_.as_ptr().offset(ch as isize);
     if !l.is_null() {
@@ -116,11 +114,9 @@ pub unsafe extern "C" fn abuse_JCFont_dtor(this: *mut JCFont) {
 pub unsafe extern "C" fn texture_font_ctor_c1(this: *mut texture_font, letters: *mut image, font_pattern: *mut image) {
     abuse_texture_font_ctor(this, letters, font_pattern)
 }
-#[export_name = "_ZN6JCFontC1EP5image"]
 pub unsafe extern "C" fn JCFont_ctor_c1(this: *mut JCFont, letters: *mut image) {
     abuse_JCFont_ctor(this, letters)
 }
-#[export_name = "_ZN6JCFontD1Ev"]
 pub unsafe extern "C" fn JCFont_dtor_c1(this: *mut JCFont) {
     abuse_JCFont_dtor(this)
 }

@@ -146,7 +146,6 @@ pub unsafe extern "C" fn abuse_bfile_dtor(this: *mut bFILE) {
 }
 
 // specs.c:121
-#[export_name = "_ZN5bFILE12flush_writesEv"]
 pub unsafe extern "C" fn flush_writes(this: *mut bFILE) -> i32 {
     if (*this).wbuf_end != 0 {
         let ret = abuse_bfile_unbuffered_write(this, (*this).wbuf as *mut c_void, (*this).wbuf_end);
@@ -160,7 +159,6 @@ pub unsafe extern "C" fn flush_writes(this: *mut bFILE) -> i32 {
 }
 
 // specs.c:133
-#[export_name = "_ZN5bFILE4readEPvj"]
 pub unsafe extern "C" fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32 {
     let mut buf = buf;
     let mut count = count;
@@ -194,7 +192,6 @@ pub unsafe extern "C" fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u
 }
 
 // specs.c:170
-#[export_name = "_ZN5bFILE5writeEPvj"]
 pub unsafe extern "C" fn bfile_write(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32 {
     let mut buf = buf;
     let mut count = count;
@@ -223,7 +220,6 @@ pub unsafe extern "C" fn bfile_write(this: *mut bFILE, buf: *mut c_void, count: 
 }
 
 // specs.c:196
-#[export_name = "_ZN5bFILE4seekEli"]
 pub unsafe extern "C" fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32 {
     let mut offset = offset;
     let realpos = abuse_bfile_unbuffered_tell(this);
@@ -242,7 +238,6 @@ pub unsafe extern "C" fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) 
 }
 
 // specs.c:215
-#[export_name = "_ZN5bFILE4tellEv"]
 pub unsafe extern "C" fn bfile_tell(this: *mut bFILE) -> i32 {
     (abuse_bfile_unbuffered_tell(this) as u32).wrapping_sub((*this).rbuf_end).wrapping_add((*this).rbuf_start)
         .wrapping_add((*this).wbuf_end) as i32
@@ -339,7 +334,6 @@ pub unsafe extern "C" fn set_file_opener(open_fun: Option<unsafe extern "C" fn(*
 }
 
 // specs.c:360
-#[export_name = "_Z9open_filePcS_"]
 pub unsafe extern "C" fn open_file(filename: *mut i8, mode: *mut i8) -> *mut bFILE {
     let ok = match verify_file_fun { None => true, Some(f) => f(filename, mode) != 0 };
     if ok {
@@ -520,40 +514,34 @@ pub unsafe extern "C" fn abuse_jfile_unbuffered_seek(this: *mut jFILE, offset: i
 }
 
 // specs.c:565
-#[export_name = "_ZN5bFILE9read_byteEv"]
 pub unsafe extern "C" fn bfile_read_byte(this: *mut bFILE) -> u8 {
     let mut x: u8 = 0;
     bfile_read(this, &mut x as *mut u8 as *mut c_void, 1);
     x
 }
 // specs.c:571
-#[export_name = "_ZN5bFILE10read_shortEv"]
 pub unsafe extern "C" fn bfile_read_short(this: *mut bFILE) -> u16 {
     let mut x: u16 = 0;
     bfile_read(this, &mut x as *mut u16 as *mut c_void, 2);
     x
 }
 // specs.c:578
-#[export_name = "_ZN5bFILE9read_longEv"]
 pub unsafe extern "C" fn bfile_read_long(this: *mut bFILE) -> u32 {
     let mut x: u32 = 0;
     bfile_read(this, &mut x as *mut u32 as *mut c_void, 4);
     x
 }
 // specs.c:585
-#[export_name = "_ZN5bFILE10write_byteEh"]
 pub unsafe extern "C" fn bfile_write_byte(this: *mut bFILE, x: u8) {
     let mut x = x;
     bfile_write(this, &mut x as *mut u8 as *mut c_void, 1);
 }
 // specs.c:590
-#[export_name = "_ZN5bFILE11write_shortEt"]
 pub unsafe extern "C" fn bfile_write_short(this: *mut bFILE, x: u16) {
     let mut x = x;
     bfile_write(this, &mut x as *mut u16 as *mut c_void, 2);
 }
 // specs.c:597
-#[export_name = "_ZN5bFILE10write_longEm"]
 pub unsafe extern "C" fn bfile_write_long(this: *mut bFILE, x: u32) {
     let mut x = x;
     bfile_write(this, &mut x as *mut u32 as *mut c_void, 4);
@@ -627,7 +615,6 @@ pub unsafe extern "C" fn spec_directory_find_name_type(this: *mut spec_directory
 }
 
 // specs.c:658
-#[export_name = "_ZN14spec_directory4findEPc"]
 pub unsafe extern "C" fn spec_directory_find_name(this: *mut spec_directory, name: *mut i8) -> *mut spec_entry {
     let mut e = (*this).entries;
     let mut i = 0;
@@ -652,7 +639,6 @@ pub unsafe extern "C" fn spec_directory_find_number_name(this: *mut spec_directo
 }
 
 // specs.c:676
-#[export_name = "_ZN14spec_directory4findEi"]
 pub unsafe extern "C" fn spec_directory_find_type(this: *mut spec_directory, type_: i32) -> *mut spec_entry {
     let mut e = (*this).entries;
     let mut i = 0;
@@ -832,7 +818,6 @@ pub unsafe extern "C" fn spec_directory_write_bfile(this: *mut spec_directory, f
 }
 
 // specs.c:870
-#[export_name = "_ZN14spec_directory5writeEPc"]
 pub unsafe extern "C" fn spec_directory_write_name(this: *mut spec_directory, filename: *mut i8) -> *mut jFILE {
     let fp = abuse_jfile_new(filename, cs!("wb"));
     if abuse_bfile_open_failure(fp as *mut bFILE) != 0 { abuse_bfile_delete(fp as *mut bFILE); return null_mut(); }
@@ -920,7 +905,6 @@ pub unsafe extern "C" fn spec_directory_remove(this: *mut spec_directory, e: *mu
 }
 
 // specs.c:957
-#[export_name = "_ZN14spec_directory11add_by_handEP10spec_entry"]
 pub unsafe extern "C" fn spec_directory_add_by_hand(this: *mut spec_directory, e: *mut spec_entry) {
     (*this).total += 1;
     (*this).entries = jrealloc(
@@ -962,17 +946,14 @@ pub unsafe extern "C" fn bfile_dtor_d1(this: *mut bFILE) {
     abuse_bfile_dtor(this)
 }
 
-#[export_name = "_ZN5jFILEC1EP8_IO_FILE"]
 pub unsafe extern "C" fn jfile_ctor_file_c1(this: *mut jFILE, _file_pointer: *mut c_void) {
     abuse_jfile_ctor_file(this, _file_pointer)
 }
 
-#[export_name = "_ZN5jFILEC1EPcS0_"]
 pub unsafe extern "C" fn jfile_ctor_c1(this: *mut jFILE, filename: *mut i8, access_string: *mut i8) {
     abuse_jfile_ctor(this, filename, access_string)
 }
 
-#[export_name = "_ZN14spec_directoryC1EP5bFILE"]
 pub unsafe extern "C" fn sd_ctor_bfile_c1(this: *mut spec_directory, fp: *mut bFILE) {
     abuse_spec_directory_ctor_bfile(this, fp)
 }
@@ -985,7 +966,6 @@ pub unsafe extern "C" fn sd_ctor_c1(this: *mut spec_directory) {
     abuse_spec_directory_ctor(this)
 }
 
-#[export_name = "_ZN14spec_directoryD1Ev"]
 pub unsafe extern "C" fn sd_dtor_d1(this: *mut spec_directory) {
     abuse_spec_directory_dtor(this)
 }
@@ -1047,7 +1027,6 @@ pub static BFILE_VT: FileVt = FileVt {
     d0: bfile_d0,
 };
 
-#[export_name = "_ZN5bFILED0Ev"]
 pub unsafe extern "C" fn bfile_dtor_d0_export(this: *mut bFILE) { bfile_d0(this as *mut c_void) }
 
 // jFILE (specs.hpp:109-135): its own overrides; ~jFILE is abuse_jfile_dtor, then ~bFILE.
@@ -1089,7 +1068,6 @@ pub static JFILE_VT: FileVt = FileVt {
 };
 
 pub unsafe extern "C" fn jfile_dtor_d2(this: *mut jFILE) { jfile_d1(this as *mut c_void) }
-#[export_name = "_ZN5jFILED1Ev"]
 pub unsafe extern "C" fn jfile_dtor_d1(this: *mut jFILE) { jfile_d1(this as *mut c_void) }
 pub unsafe extern "C" fn jfile_dtor_d0(this: *mut jFILE) { jfile_d0(this as *mut c_void) }
 
@@ -1146,7 +1124,6 @@ pub unsafe extern "C" fn jfile_unbuffered_read_named(this: *mut jFILE, buf: *mut
 pub unsafe extern "C" fn jfile_unbuffered_write_named(this: *mut jFILE, buf: *mut c_void, count: u32) -> i32 { jfile_unbuffered_write(this as *mut c_void, buf, count) }
 pub unsafe extern "C" fn jfile_unbuffered_seek_named(this: *mut jFILE, offset: i32, whence: i32) -> i32 { jfile_unbuffered_seek(this as *mut c_void, offset, whence) }
 pub unsafe extern "C" fn jfile_unbuffered_tell_named(this: *mut jFILE) -> i32 { jfile_unbuffered_tell(this as *mut c_void) }
-#[export_name = "_ZN5jFILE12open_failureEv"]
 pub unsafe extern "C" fn jfile_open_failure_named(this: *mut jFILE) -> i32 { jfile_open_failure(this as *mut c_void) }
 pub unsafe extern "C" fn jfile_file_size_named(this: *mut jFILE) -> i32 { jfile_file_size(this as *mut c_void) }
 

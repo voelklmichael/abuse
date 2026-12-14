@@ -415,13 +415,11 @@ unsafe fn prof_end_obj(o: GO, prof1: *mut time_marker) {
 // ---- simple_object var table -------------------------------------------------------------------------------------
 
 /// `int simple_object::total_vars()`  // objects.c:35
-#[export_name = "_ZN13simple_object10total_varsEv"]
 pub unsafe extern "C" fn simple_object_total_vars(_this: *mut simple_object) -> i32 {
     TOTAL_OBJECT_VARS as i32
 }
 
 /// `char *simple_object::var_name(int x)`  // objects.c:135
-#[export_name = "_ZN13simple_object8var_nameEi"]
 pub unsafe extern "C" fn simple_object_var_name(_this: *mut simple_object, x: i32) -> *mut i8 {
     object_descriptions[x as usize].name
 }
@@ -432,7 +430,6 @@ pub unsafe extern "C" fn simple_object_var_type(_this: *mut simple_object, x: i3
 }
 
 /// `void simple_object::set_var(int xx, ulong v)`  // objects.c:146
-#[export_name = "_ZN13simple_object7set_varEim"]
 pub unsafe extern "C" fn simple_object_set_var(this: *mut simple_object, xx: i32, v: u32) {
     let s = this;
     match xx {
@@ -469,7 +466,6 @@ pub unsafe extern "C" fn simple_object_set_var(this: *mut simple_object, xx: i32
 }
 
 /// `long simple_object::get_var(int xx)`  // objects.c:186
-#[export_name = "_ZN13simple_object7get_varEi"]
 pub unsafe extern "C" fn simple_object_get_var(this: *mut simple_object, xx: i32) -> i32 {
     let s = this;
     match xx {
@@ -595,7 +591,6 @@ pub unsafe extern "C" fn game_object_set_var_by_name(this: GO, name: *mut i8, va
 }
 
 /// `void game_object::reload_notify()`  // objects.c:247
-#[export_name = "_ZN11game_object13reload_notifyEv"]
 pub unsafe extern "C" fn game_object_reload_notify(this: GO) {
     let ns = get_fun(fig_of(this), OFUN_RELOAD);
     if !ns.is_null() {
@@ -662,7 +657,6 @@ pub unsafe extern "C" fn abuse_game_object_dtor(this: GO) {
 }
 
 /// `void game_object::add_power(int amount)`  // objects.c:328
-#[export_name = "_ZN11game_object9add_powerEi"]
 pub unsafe extern "C" fn game_object_add_power(this: GO, amount: i32) {
     let s = this as *mut simple_object;
     let max_power = lnumber_value(symbol_value(l_max_power));
@@ -677,7 +671,6 @@ pub unsafe extern "C" fn game_object_add_power(this: GO, amount: i32) {
 }
 
 /// `void game_object::add_hp(int amount)`  // objects.c:337
-#[export_name = "_ZN11game_object6add_hpEi"]
 pub unsafe extern "C" fn game_object_add_hp(this: GO, amount: i32) {
     let s = this as *mut simple_object;
     if !(*s).Controller.is_null() && (*((*s).Controller as *mut view)).god != 0 {
@@ -718,7 +711,6 @@ pub unsafe extern "C" fn game_object_morph_into(this: GO, ty: i32, stat_fun: Opt
 }
 
 /// `void game_object::draw_above(view *v)`  // objects.c:362
-#[export_name = "_ZN11game_object10draw_aboveEP4view"]
 pub unsafe extern "C" fn game_object_draw_above(this: GO, v: *mut view) {
     let s = this as *mut simple_object;
     let (mut x1, mut y1, mut x2, mut y2, mut sy1, mut sy2, mut sx, mut i) = (0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32);
@@ -745,13 +737,11 @@ pub unsafe extern "C" fn game_object_draw_above(this: GO, v: *mut view) {
 }
 
 /// `int game_object::push_range()`  // objects.c:383
-#[export_name = "_ZN11game_object10push_rangeEv"]
 pub unsafe extern "C" fn game_object_push_range(this: GO) -> i32 {
     get_ability((*(this as *mut simple_object)).otype as i32, PUSH_XRANGE)
 }
 
 /// `int game_object::decide()`  // objects.c:388
-#[export_name = "_ZN11game_object6decideEv"]
 pub unsafe extern "C" fn game_object_decide(this: GO) -> i32 {
     let s = this as *mut simple_object;
     if !get_fun(fig_of(this), OFUN_AI).is_null() {
@@ -809,7 +799,6 @@ pub unsafe extern "C" fn game_object_do_flinch(this: GO, _from: GO) {
 }
 
 /// `void game_object::do_damage(int amount, game_object *from, long hitx, long hity, long push_xvel, long push_yvel)`  // objects.c:450
-#[export_name = "_ZN11game_object9do_damageEiPS_llll"]
 pub unsafe extern "C" fn game_object_do_damage(this: GO, amount: i32, from: GO, hitx: i32, hity: i32, push_xvel: i32,
                                                push_yvel: i32) {
     let d = get_fun(fig_of(this), OFUN_DAMAGE);
@@ -884,7 +873,6 @@ pub unsafe extern "C" fn game_object_do_damage(this: GO, amount: i32, from: GO, 
 }
 
 /// `void game_object::damage_fun(...)`  // objects.c:521
-#[export_name = "_ZN11game_object10damage_funEiPS_llll"]
 pub unsafe extern "C" fn game_object_damage_fun(this: GO, amount: i32, from: GO, _hitx: i32, _hity: i32,
                                                 push_xvel: i32, push_yvel: i32) {
     let s = this as *mut simple_object;
@@ -930,7 +918,6 @@ pub unsafe extern "C" fn game_object_facing_attacker(this: GO, attackerx: i32) -
 }
 
 /// `void game_object::picture_space(long &x1, long &y1, long &x2, long &y2)`  // objects.c:563
-#[export_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
 pub unsafe extern "C" fn game_object_picture_space(this: GO, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32) {
     let s = this as *mut simple_object;
     let xc = game_object_x_center(this);
@@ -947,7 +934,6 @@ pub unsafe extern "C" fn game_object_picture_space(this: GO, x1: *mut i32, y1: *
 }
 
 /// `int game_object::next_picture()`  // objects.c:575
-#[export_name = "_ZN11game_object12next_pictureEv"]
 pub unsafe extern "C" fn game_object_next_picture(this: GO) -> i32 {
     let s = this as *mut simple_object;
     let mut ret = 1;
@@ -985,7 +971,6 @@ pub unsafe extern "C" fn game_object_next_picture(this: GO) -> i32 {
 }
 
 /// `long game_object::x_center()`  // objects.c:599
-#[export_name = "_ZN11game_object8x_centerEv"]
 pub unsafe extern "C" fn game_object_x_center(this: GO) -> i32 {
     let s = this as *mut simple_object;
     let q = current_sequence(this);
@@ -995,7 +980,6 @@ pub unsafe extern "C" fn game_object_x_center(this: GO) -> i32 {
 }
 
 /// `void game_object::draw()`  // objects.c:605
-#[export_name = "_ZN11game_object4drawEv"]
 pub unsafe extern "C" fn game_object_draw(this: GO) {
     if !get_fun(fig_of(this), OFUN_DRAW).is_null() {
         current_object = this;
@@ -1013,7 +997,6 @@ pub unsafe extern "C" fn game_object_draw(this: GO) {
 }
 
 /// `void game_object::map_draw()`  // objects.c:632
-#[export_name = "_ZN11game_object8map_drawEv"]
 pub unsafe extern "C" fn game_object_map_draw(this: GO) {
     if !get_fun(fig_of(this), OFUN_MAP_DRAW).is_null() {
         current_object = this;
@@ -1050,7 +1033,6 @@ unsafe fn draw_y(this: GO, cpict: *mut trans_image) -> i32 {
 }
 
 /// `void game_object::draw_trans(int count, int max)`  // objects.c:656
-#[export_name = "_ZN11game_object10draw_transEii"]
 pub unsafe extern "C" fn game_object_draw_trans(this: GO, count: i32, max: i32) {
     let cpict = picture(this);
     // arguments run right to left: palette, color_table, y, then x (x_center)
@@ -1060,7 +1042,6 @@ pub unsafe extern "C" fn game_object_draw_trans(this: GO, count: i32, max: i32) 
 }
 
 /// `void game_object::draw_tint(int tint_id)`  // objects.c:667
-#[export_name = "_ZN11game_object9draw_tintEi"]
 pub unsafe extern "C" fn game_object_draw_tint(this: GO, tint_id: i32) {
     let s = this as *mut simple_object;
     let cpict = picture(this);
@@ -1079,7 +1060,6 @@ pub unsafe extern "C" fn game_object_draw_tint(this: GO, tint_id: i32) {
 }
 
 /// `void game_object::draw_double_tint(int tint_id, int tint2)`  // objects.c:687
-#[export_name = "_ZN11game_object16draw_double_tintEii"]
 pub unsafe extern "C" fn game_object_draw_double_tint(this: GO, tint_id: i32, tint2: i32) {
     let s = this as *mut simple_object;
     let cpict = picture(this);
@@ -1099,7 +1079,6 @@ pub unsafe extern "C" fn game_object_draw_double_tint(this: GO, tint_id: i32, ti
 }
 
 /// `void game_object::draw_predator()`  // objects.c:709
-#[export_name = "_ZN11game_object13draw_predatorEv"]
 pub unsafe extern "C" fn game_object_draw_predator(this: GO) {
     let cpict = picture(this);
     let y = draw_y(this, cpict);
@@ -1108,7 +1087,6 @@ pub unsafe extern "C" fn game_object_draw_predator(this: GO) {
 }
 
 /// `void game_object::drawer()`  // objects.c:718
-#[export_name = "_ZN11game_object6drawerEv"]
 pub unsafe extern "C" fn game_object_drawer(this: GO) {
     let s = this as *mut simple_object;
     let mc = (*s).mc as *mut morph_char;
@@ -1130,7 +1108,6 @@ pub unsafe extern "C" fn game_object_drawer(this: GO) {
 }
 
 /// `game_object *game_object::try_move(long x, long y, long &xv, long &yv, int checks)`  // objects.c:744
-#[export_name = "_ZN11game_object8try_moveEllRlS0_i"]
 pub unsafe extern "C" fn game_object_try_move(this: GO, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> GO {
     if *xv != 0 || *yv != 0 {
         let mut who1: GO = null_mut();
@@ -1176,7 +1153,6 @@ pub unsafe extern "C" fn game_object_try_move(this: GO, x: i32, y: i32, xv: *mut
 }
 
 /// `void *game_object::float_tick()`  // objects.c:785
-#[export_name = "_ZN11game_object10float_tickEv"]
 pub unsafe extern "C" fn game_object_float_tick(this: GO) -> P {
     let s = this as *mut simple_object;
     let mut ret: i32 = 0;
@@ -1321,7 +1297,6 @@ unsafe fn game_object_stop_x(s: *mut simple_object) {
 }
 
 /// `int game_object::tick()`  // objects.c:899
-#[export_name = "_ZN11game_object4tickEv"]
 pub unsafe extern "C" fn game_object_tick(this: GO) -> i32 {
     let s = this as *mut simple_object;
     let mut blocked: i32 = 0;
@@ -1531,7 +1506,6 @@ pub unsafe extern "C" fn game_object_tick(this: GO) -> i32 {
 }
 
 /// `void game_object::defaults()`  // objects.c:1098
-#[export_name = "_ZN11game_object8defaultsEv"]
 pub unsafe extern "C" fn game_object_defaults(this: GO) {
     let s = this as *mut simple_object;
     game_object_set_state(this, (*s).state, 1);
@@ -1559,7 +1533,6 @@ pub unsafe extern "C" fn game_object_frame_advance(this: GO) {
 }
 
 /// `void game_object::set_state(character_state s, int frame_direction)`  // objects.c:1122
-#[export_name = "_ZN11game_object9set_stateE15character_statei"]
 pub unsafe extern "C" fn game_object_set_state(this: GO, st: i32, frame_direction: i32) {
     let s = this as *mut simple_object;
     if has_sequence(this, st) {
@@ -1577,7 +1550,6 @@ pub unsafe extern "C" fn game_object_set_state(this: GO, st: i32, frame_directio
 }
 
 /// `game_object *create(int type, long x, long y, int skip_constructor, int aitype)`  // objects.c:1136
-#[export_name = "_Z6createillii"]
 pub unsafe extern "C" fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> GO {
     // new game_object(type,skip_constructor): operator new, then the C++ constructor (shim/objects.cc)
     let g = op_new(core::mem::size_of::<game_object>() as u32) as GO;
@@ -1624,7 +1596,6 @@ pub unsafe extern "C" fn game_object_size(_this: GO) -> i32 {
 }
 
 /// `int game_object::move(int cx, int cy, int button)`  // objects.c:1185
-#[export_name = "_ZN11game_object4moveEiii"]
 pub unsafe extern "C" fn game_object_move(this: GO, cx: i32, cy: i32, button: i32) -> i32 {
     let s = this as *mut simple_object;
     let mut ret: i32 = 0;
@@ -1693,7 +1664,6 @@ pub unsafe extern "C" fn game_object_move(this: GO, cx: i32, cy: i32, button: i3
 }
 
 /// `int game_object::mover(int cx, int cy, int button)`  // objects.c:1247
-#[export_name = "_ZN11game_object5moverEiii"]
 pub unsafe extern "C" fn game_object_mover(this: GO, mut cx: i32, mut cy: i32, mut button: i32) -> i32 {
     let s = this as *mut simple_object;
     let ot = (*s).otype as i32;
@@ -1840,7 +1810,6 @@ pub unsafe extern "C" fn game_object_mover(this: GO, mut cx: i32, mut cy: i32, m
 }
 
 /// `game_object *game_object::bmove(int &whit, game_object *exclude)`  // objects.c:1441
-#[export_name = "_ZN11game_object5bmoveERiPS_"]
 pub unsafe extern "C" fn game_object_bmove(this: GO, whit: *mut i32, exclude: GO) -> GO {
     let s = this as *mut simple_object;
 
@@ -1892,7 +1861,6 @@ pub unsafe extern "C" fn game_object_bmove(this: GO, whit: *mut i32, exclude: GO
 }
 
 /// `int object_to_number_in_list(game_object *who, object_node *list)`  // objects.c:1491
-#[export_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
 pub unsafe extern "C" fn object_to_number_in_list(who: GO, mut list: *mut object_node) -> i32 {
     let mut x = 1;
     while !list.is_null() {
@@ -1907,7 +1875,6 @@ pub unsafe extern "C" fn object_to_number_in_list(who: GO, mut list: *mut object
 }
 
 /// `game_object *number_to_object_in_list(long x, object_node *list)`  // objects.c:1503
-#[export_name = "_Z24number_to_object_in_listlP11object_node"]
 pub unsafe extern "C" fn number_to_object_in_list(mut x: i32, mut list: *mut object_node) -> GO {
     if x == 0 {
         return null_mut();
@@ -1966,7 +1933,6 @@ pub unsafe extern "C" fn abuse_game_object_ctor(this: GO, ty: i32, load: i32) {
 }
 
 /// `int game_object::reduced_state()`  // objects.c:1551
-#[export_name = "_ZN11game_object13reduced_stateEv"]
 pub unsafe extern "C" fn game_object_reduced_state(this: GO) -> i32 {
     let s = this as *mut simple_object;
     let mut x: i32 = 0;
@@ -1983,7 +1949,6 @@ pub unsafe extern "C" fn game_object_reduced_state(this: GO) -> i32 {
 }
 
 /// `void game_object::change_aitype(int new_type)`  // objects.c:1564
-#[export_name = "_ZN11game_object13change_aitypeEi"]
 pub unsafe extern "C" fn game_object_change_aitype(this: GO, new_type: i32) {
     let s = this as *mut simple_object;
     (*s).Aitype = new_type as u8;
@@ -2005,7 +1970,6 @@ pub unsafe extern "C" fn game_object_change_aitype(this: GO, new_type: i32) {
 }
 
 /// `void game_object::change_type(int new_type)`  // objects.c:1595
-#[export_name = "_ZN11game_object11change_typeEi"]
 pub unsafe extern "C" fn game_object_change_type(this: GO, new_type: i32) {
     let s = this as *mut simple_object;
     if !(*this).lvars.is_null() {
@@ -2095,7 +2059,6 @@ pub unsafe extern "C" fn game_object_ctor_c2(this: GO, ty: i32, load: i32) {
     crate::ports::extend::abuse_simple_object_ctor(this as *mut simple_object);
     abuse_game_object_ctor(this, ty, load)
 }
-#[export_name = "_ZN11game_objectC1Eii"]
 pub unsafe extern "C" fn game_object_ctor_c1(this: GO, ty: i32, load: i32) {
     crate::ports::extend::abuse_simple_object_ctor(this as *mut simple_object);
     abuse_game_object_ctor(this, ty, load)

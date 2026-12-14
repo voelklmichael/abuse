@@ -98,7 +98,6 @@ pub unsafe extern "C" fn load_number_icons() {
 }
 
 /// `void last_savegame_name(char *buf)`  // loadgame.c:30
-#[export_name = "_Z18last_savegame_namePc"]
 pub unsafe extern "C" fn last_savegame_name(buf: *mut c_char) {
     sprintf(buf, b"save%04d.spe\0".as_ptr() as *const c_char,
             last_save_game_number.wrapping_add(MAX_SAVE_GAMES - 1) % MAX_SAVE_GAMES + 1);
@@ -221,7 +220,6 @@ pub unsafe extern "C" fn show_load_icon() -> i32 {
 }
 
 /// `int load_game(int show_all, char *title)`  // loadgame.c:150
-#[export_name = "_Z9load_gameiPc"]
 pub unsafe extern "C" fn load_game(show_all: i32, title: *mut c_char) -> i32 {
     let mut total_saved: i32 = 0;
     let mut thumb_nails: [*mut image; MAX_SAVE_GAMES as usize] = [null_mut(); MAX_SAVE_GAMES as usize];

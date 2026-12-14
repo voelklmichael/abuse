@@ -656,7 +656,6 @@ unsafe fn set_delay_(g: *mut game, on: i32) {
 }
 
 // ---- lines 84-105 ----
-#[export_name = "_Z9open_FILEPcS_"]
 pub unsafe extern "C" fn open_FILE(filename: *mut c_char, mode: *mut c_char) -> *mut c_void {
     let mut tmp_name = [0 as c_char; 200];
     if !get_filename_prefix().is_null() && *filename.add(0) != b'/' as c_char {
@@ -696,7 +695,6 @@ pub unsafe extern "C" fn handle_no_space() {
 }
 
 // ---- lines 137-170 ----
-#[export_name = "_ZN4game10play_soundEiill"]
 pub unsafe extern "C" fn game_play_sound(this: *mut game, id: i32, vol: i32, x: i32, y: i32) {
     if sound_avail & SFX_INITIALIZED != 0 {
         if vol < 15 {
@@ -742,7 +740,6 @@ pub unsafe extern "C" fn game_play_sound(this: *mut game, id: i32, vol: i32, x: 
 }
 
 // ---- lines 172-180 ----
-#[export_name = "_Z10get_optionPc"]
 pub unsafe extern "C" fn get_option(name: *mut c_char) -> i32 {
     let mut i: i32 = 1;
     while i < start_argc {
@@ -865,7 +862,6 @@ pub unsafe extern "C" fn game_btile_on(this: *mut game, screenx: i32, screeny: i
 }
 
 // ---- lines 291-349 ----
-#[export_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
 pub unsafe extern "C" fn game_mouse_to_game(this: *mut game, x: i32, y: i32, gamex: *mut i32, gamey: *mut i32, f0: *mut view) {
     let mut f = f0;
     if f.is_null() {
@@ -887,7 +883,6 @@ pub unsafe extern "C" fn game_mouse_to_game(this: *mut game, x: i32, y: i32, gam
     }
 }
 
-#[export_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
 pub unsafe extern "C" fn game_game_to_mouse(this: *mut game, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32) {
     if dev & MAP_MODE != 0 {
         let mut x1: i32;
@@ -945,7 +940,6 @@ pub unsafe extern "C" fn window_state(state: i32) -> i32 {
 }
 
 // ---- lines 372-442 ----
-#[export_name = "_ZN4game9set_stateEi"]
 pub unsafe extern "C" fn game_set_state(this: *mut game, new_state: i32) {
     let mut d = 0;
     reset_keymap_(this); // we think all the keys are up right now
@@ -1075,7 +1069,6 @@ pub unsafe extern "C" fn game_menu_select(this: *mut game, ev: *mut event) {
 }
 
 // ---- lines 485-490 ----
-#[export_name = "_ZN4game9show_helpEPc"]
 pub unsafe extern "C" fn game_show_help(this: *mut game, st: *mut c_char) {
     strcpy((*this).help_text.as_mut_ptr(), st);
     (*this).help_text_frames = 0;
@@ -1089,7 +1082,6 @@ pub unsafe extern "C" fn game_draw_value(this: *mut game, scr: *mut image, x: i3
 }
 
 // ---- lines 499-504 ----
-#[export_name = "_ZN4game9set_levelEP5level"]
 pub unsafe extern "C" fn game_set_level(this: *mut game, nl: *mut level) {
     if !current_level.is_null() {
         abuse_game_delete_level(current_level);
@@ -1098,7 +1090,6 @@ pub unsafe extern "C" fn game_set_level(this: *mut game, nl: *mut level) {
 }
 
 // ---- lines 506-542 ----
-#[export_name = "_ZN4game10load_levelEPc"]
 pub unsafe extern "C" fn game_load_level(this: *mut game, name: *mut c_char) {
     if !current_level.is_null() {
         abuse_game_delete_level(current_level);
@@ -1141,7 +1132,6 @@ pub unsafe extern "C" fn game_done(this: *mut game) -> i32 {
 }
 
 // ---- lines 550-558 ----
-#[export_name = "_ZN4game11end_sessionEv"]
 pub unsafe extern "C" fn game_end_session(this: *mut game) {
     (*this).finished = 1;
     if !main_net_cfg.is_null() {
@@ -1818,7 +1808,6 @@ pub unsafe extern "C" fn game_in_area(this: *mut game, ev: *mut event, x1: i32, 
     (last_demo_mx >= x1 && last_demo_mx <= x2 && last_demo_my >= y1 && last_demo_my <= y2) as i32
 }
 
-#[export_name = "_ZN4game18request_level_loadEPc"]
 pub unsafe extern "C" fn game_request_level_load(this: *mut game, name: *mut c_char) {
     strcpy(addr_of_mut!(req_name) as *mut c_char, name);
 }
@@ -2042,7 +2031,6 @@ pub unsafe extern "C" fn do_title() {
 }
 
 // ---- lines 1342-1345 ----
-#[export_name = "_ZN4game11request_endEv"]
 pub unsafe extern "C" fn game_request_end(this: *mut game) {
     req_end = 1;
 }
@@ -2054,7 +2042,6 @@ extern "C" {
 }
 
 // ---- lines 1525-1545 ----
-#[export_name = "_ZN4game12toggle_delayEv"]
 pub unsafe extern "C" fn game_toggle_delay(this: *mut game) {
     (*this).no_delay = ((*this).no_delay == 0) as i32;
     if (*this).no_delay != 0 {
@@ -2666,7 +2653,6 @@ pub unsafe extern "C" fn abuse_game_dtor(this: *mut game) {
 }
 
 // ---- lines 2127-2165 ----
-#[export_name = "_ZN4game4drawEi"]
 pub unsafe extern "C" fn game_draw(this: *mut game, scene_mode: i32) {
     img_add_dirty(screen, 0, 0, xres as i32, yres as i32);
     // game.c:2126: the border tile lookup (touches the cache LRU) and the tile counts (unused here)

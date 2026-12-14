@@ -549,7 +549,6 @@ pub unsafe extern "C" fn spicker_get_select(this: *mut spicker, x: i32) -> i32 {
 }
 
 // scroller.c:  int spicker::first_selected()
-#[export_name = "_ZN7spicker14first_selectedEv"]
 pub unsafe extern "C" fn spicker_first_selected(this: *mut spicker) -> i32 {
     if (*this).m != 0 {
         for i in 0..(*this).t {
@@ -564,7 +563,6 @@ pub unsafe extern "C" fn spicker_first_selected(this: *mut spicker) -> i32 {
 }
 
 // scroller.c:  void spicker::reconfigure()
-#[export_name = "_ZN7spicker11reconfigureEv"]
 pub unsafe extern "C" fn spicker_reconfigure(this: *mut spicker) {
     if !(*this).select.is_null() {
         jfree((*this).select as *mut c_void);
@@ -1231,7 +1229,6 @@ pub unsafe extern "C" fn pick_list_dtor_d1(this: *mut pick_list) {
 pub unsafe extern "C" fn x_scroller_area(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut c_void) {
     sc_area(this, x1, y1, x2, y2, wm)
 }
-#[export_name = "_ZN8scroller10draw_firstEP5imageP14window_manager"]
 pub unsafe extern "C" fn x_scroller_draw_first(this: *mut c_void, screen: *mut image, wm: *mut c_void) {
     sc_draw_first(this, screen, wm)
 }

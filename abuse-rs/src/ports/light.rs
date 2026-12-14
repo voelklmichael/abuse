@@ -116,7 +116,6 @@ unsafe fn screen() -> *mut image {
 }
 
 // light.c:22
-#[export_name = "_Z15light_to_numberP12light_source"]
 pub unsafe extern "C" fn light_to_number(l: *mut light_source) -> i32 {
     if l.is_null() {
         return 0;
@@ -134,7 +133,6 @@ pub unsafe extern "C" fn light_to_number(l: *mut light_source) -> i32 {
 }
 
 // light.c:33
-#[export_name = "_Z15number_to_lightl"]
 pub unsafe extern "C" fn number_to_light(mut x: i32) -> *mut light_source {
     if x == 0 {
         return null_mut();
@@ -176,7 +174,6 @@ pub unsafe extern "C" fn delete_all_lights() {
 }
 
 // light.c:61
-#[export_name = "_Z12delete_lightP12light_source"]
 pub unsafe extern "C" fn delete_light(which: *mut light_source) {
     if !dev_cont.is_null() {
         dev_notify_deleted_light(dev_cont as _, which as _);
@@ -198,7 +195,6 @@ pub unsafe extern "C" fn delete_light(which: *mut light_source) {
 }
 
 // light.c:83
-#[export_name = "_ZN12light_source10calc_rangeEv"]
 pub unsafe extern "C" fn light_source_calc_range(this: *mut light_source) {
     let s = &mut *this;
     let ox = s.outer_radius.wrapping_shr(s.xshift as u32);
@@ -280,7 +276,6 @@ pub unsafe extern "C" fn count_lights() -> i32 {
 }
 
 // light.c:160
-#[export_name = "_Z16add_light_sourcecllllll"]
 pub unsafe extern "C" fn add_light_source(type_: i8, x: i32, y: i32, inner: i32, outer: i32, xshift: i32,
                                           yshift: i32) -> *mut light_source {
     first_light_source = new_light_source(type_, x, y, inner, outer, xshift, yshift, first_light_source);
@@ -1085,7 +1080,6 @@ pub unsafe extern "C" fn double_light_screen(sc: *mut image, screenx: i32, scree
 }
 
 // light.c:1215
-#[export_name = "_Z14add_light_specP14spec_directoryPc"]
 pub unsafe extern "C" fn add_light_spec(sd: *mut spec_directory, _level_name: *mut u8) {
     let mut size: u32 = 4 + 4; // number of lights and minimum light levels
     let mut f = first_light_source;
@@ -1127,7 +1121,6 @@ pub unsafe extern "C" fn write_lights(fp: *mut bFILE) {
 }
 
 // light.c:1243
-#[export_name = "_Z11read_lightsP14spec_directoryP5bFILEPc"]
 pub unsafe extern "C" fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, _level_name: *mut u8) {
     delete_all_lights();
     let se = spec_directory_find(sd, (b"lights\0".as_ptr()) as _);

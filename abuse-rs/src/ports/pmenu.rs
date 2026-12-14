@@ -191,7 +191,6 @@ pub unsafe extern "C" fn pmenu_itemx(this: *mut pmenu, p: *mut pmenu_item, _wm: 
 pub unsafe extern "C" fn pmenu_draw(_this: *mut pmenu, _screen: *mut image, _wm: *mut window_manager, _top_only: i32) {}
 
 // pmenu.c:398
-#[export_name = "_ZN5pmenu12handle_eventER5eventP5imageP14window_manager"]
 pub unsafe extern "C" fn pmenu_handle_event(this: *mut pmenu, ev: *mut event, scr: *mut image, wm: *mut window_manager) -> i32 {
     if (*this).active.is_null() && (*ev).window != (*this).bar as *mut c_void {
         return 0;
@@ -763,7 +762,6 @@ pub unsafe extern "C" fn pmenu_init_c1(this: *mut pmenu, x: i32, y: i32, first: 
     abuse_pmenu_init(this, x, y, first, scr, wmanager)
 }
 
-#[export_name = "_ZN5pmenuD1Ev"]
 pub unsafe extern "C" fn pmenu_dtor_d1(this: *mut pmenu) {
     abuse_pmenu_dtor(this)
 }

@@ -33,7 +33,6 @@ pub unsafe extern "C" fn chat_console_clear(this: *mut console) {
 }
 
 /// `void chat_console::put_all(char *st)`  // chat.c:24
-#[export_name = "_ZN12chat_console7put_allEPc"]
 pub unsafe extern "C" fn chat_console_put_all(this: *mut console, st: *mut c_char) {
     let w = (*this).w;
     let h = (*this).h;
@@ -49,7 +48,6 @@ pub unsafe extern "C" fn chat_console_put_all(this: *mut console, st: *mut c_cha
 }
 
 /// `void chat_console::draw_user(char *st)`  // chat.c:33
-#[export_name = "_ZN12chat_console9draw_userEPc"]
 pub unsafe extern "C" fn chat_console_draw_user(this: *mut console, st: *mut c_char) {
     let w = (*this).w;
     let h = (*this).h;
@@ -90,7 +88,6 @@ pub unsafe extern "C" fn chat_console_ctor_c2(this: *mut console, wm: *mut c_voi
     crate::ports::console::console_ctor_c2(this, wm, font, width, h, chat_symbol_str(b"CHAT\0".as_ptr() as *mut c_char));
     abuse_chat_console_init(this)
 }
-#[export_name = "_ZN12chat_consoleC1EP14window_managerP6JCFontii"]
 pub unsafe extern "C" fn chat_console_ctor_c1(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32) {
     chat_console_ctor_c2(this, wm, font, width, height)
 }

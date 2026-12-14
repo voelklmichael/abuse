@@ -148,7 +148,6 @@ unsafe fn trans_image_ctor(this: *mut trans_image, im: *mut image, _name: *mut i
         y += 1;
     }
 }
-#[export_name = "_ZN11trans_imageC1EP5imagePc"]
 pub unsafe extern "C" fn trans_image_c1(this: *mut trans_image, im: *mut image, name: *mut i8) {
     trans_image_ctor(this, im, name)
 }
@@ -257,7 +256,6 @@ unsafe fn clip_y(this: *mut trans_image, screen: *mut image, x1: i32, y1: i32, x
 }
 
 /// `void trans_image::put_image_filled(image*, int, int, uchar)`  // timage.c:220
-#[export_name = "_ZN11trans_image16put_image_filledEP5imageiih"]
 pub unsafe extern "C" fn trans_image_put_image_filled(this: *mut trans_image, screen: *mut image, x: i32, mut y: i32, fill_color: u8) {
     let w = (*this).w as i32;
     let (mut x1, mut y1, mut x2, mut y2) = (0i16, 0i16, 0i16, 0i16);
@@ -320,7 +318,6 @@ pub unsafe extern "C" fn trans_image_put_image_filled(this: *mut trans_image, sc
 }
 
 /// `void trans_image::put_image_offseted(image*, uchar*)`  // timage.c:303
-#[export_name = "_ZN11trans_image18put_image_offsetedEP5imagePh"]
 pub unsafe extern "C" fn trans_image_put_image_offseted(this: *mut trans_image, screen: *mut image, mut s_off: *mut u8) {
     let t = &mut *this;
     let w = t.w as i32;

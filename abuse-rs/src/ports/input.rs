@@ -98,7 +98,6 @@ unsafe fn is_up_zero(b: *mut button) -> bool {
 }
 
 // button::push (input.c:350); non-virtual, called from here and from button_box
-#[export_name = "_ZN6button4pushEv"]
 pub unsafe extern "C" fn button_push(this: *mut button) {
     (*this).up = ((*this).up == 0) as i32; // up=!up
 }
@@ -411,7 +410,6 @@ pub unsafe extern "C" fn abuse_input_button_box_handle_event(this: *mut button_b
 }
 
 // input.c:139 button_box::add_button (non-virtual)
-#[export_name = "_ZN10button_box10add_buttonEP6button"]
 pub unsafe extern "C" fn button_box_add_button(this: *mut button_box, b: *mut button) {
     (*b).base.next = (*this).buttons as *mut ifield;
     (*this).buttons = b;
@@ -421,7 +419,6 @@ pub unsafe extern "C" fn button_box_add_button(this: *mut button_box, b: *mut bu
 pub unsafe extern "C" fn button_box_press_button(this: *mut button_box, id: i32) {}
 
 // input.c:146 button_box::arrange_left_right
-#[export_name = "_ZN10button_box18arrange_left_rightEP14window_manager"]
 pub unsafe extern "C" fn button_box_arrange_left_right(this: *mut button_box, wm: *mut window_manager) {
     let mut b = (*this).buttons;
     let mut x_on = (*this).base.x;
@@ -502,7 +499,6 @@ pub unsafe extern "C" fn text_field_draw_cur(this: *mut text_field, color: i32, 
 
 // input.c:228 text_field::change_data (non-virtual). C++ bug kept: the realloc is to strlen(new_data) with no room
 // for the NUL, so the strcpy below writes one byte past the block when the text is longer than the format.
-#[export_name = "_ZN10text_field11change_dataEPciiP5imageP14window_manager"]
 pub unsafe extern "C" fn text_field_change_data(this: *mut text_field, new_data: *mut c_char, new_cursor: i32, active: i32, screen: *mut image, wm: *mut window_manager) {
     if strlen((*this).format) < strlen(new_data) {
         (*this).data = jrealloc((*this).data as *mut c_void, strlen(new_data) as i32, (b"text field input\0".as_ptr() as *const c_char) as _) as *mut c_char;
@@ -958,14 +954,12 @@ pub static INFO_FIELD_VT: IfieldVt = IfieldVt {
 pub unsafe extern "C" fn button_ctor_c1_text(this: *mut button, x: i32, y: i32, id: i32, text: *const c_char, next: *mut ifield) {
     abuse_input_button_ctor_text(this, x, y, id, text, next)
 }
-#[export_name = "_ZN6buttonC1EiiiP5imageP6ifield"]
 pub unsafe extern "C" fn button_ctor_c1_vis(this: *mut button, x: i32, y: i32, id: i32, vis: *mut image, next: *mut ifield) {
     abuse_input_button_ctor_vis(this, x, y, id, vis, next)
 }
 pub unsafe extern "C" fn button_ctor_c1_pressed(this: *mut button, x: i32, y: i32, id: i32, depressed: *mut image, pressed: *mut image, active: *mut image, next: *mut ifield) {
     abuse_input_button_ctor_pressed(this, x, y, id, depressed, pressed, active, next)
 }
-#[export_name = "_ZN10button_boxC1EiiiiP6buttonP6ifield"]
 pub unsafe extern "C" fn button_box_ctor_c1(this: *mut button_box, x: i32, y: i32, id: i32, maxdown: i32, buttons: *mut button, next: *mut ifield) {
     abuse_input_button_box_ctor(this, x, y, id, maxdown, buttons, next)
 }
@@ -978,14 +972,12 @@ pub unsafe extern "C" fn button_box_dtor_d1(this: *mut button_box) {
 pub unsafe extern "C" fn button_box_dtor_d0(this: *mut button_box) {
     button_box_d0(this as *mut c_void)
 }
-#[export_name = "_ZN10text_fieldC1EiiiPcS0_S0_P6ifield"]
 pub unsafe extern "C" fn text_field_ctor_c1_text(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, data: *const c_char, next: *mut ifield) {
     abuse_input_text_field_ctor_text(this, x, y, id, prompt, format, data, next)
 }
 pub unsafe extern "C" fn text_field_ctor_c1_num(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, value: f64, next: *mut ifield) {
     abuse_input_text_field_ctor_num(this, x, y, id, prompt, format, value, next)
 }
-#[export_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
 pub unsafe extern "C" fn info_field_ctor_c1(this: *mut info_field, x: i32, y: i32, id: i32, info: *const c_char, next: *mut ifield) {
     abuse_input_info_field_ctor(this, x, y, id, info, next)
 }

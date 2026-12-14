@@ -570,7 +570,6 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
 }
 
 // chars.c:359  sequence *character_type::get_sequence(character_state s)
-#[export_name = "_ZN14character_type12get_sequenceE15character_state"]
 pub unsafe extern "C" fn character_type_get_sequence(t: *mut character_type, s: i32) -> *mut c_void {
     if !seq_at(t, s).is_null() {
         seq_at(t, s)
@@ -638,14 +637,12 @@ pub unsafe extern "C" fn abuse_chars_push_ref(r: *mut *mut c_void) { crate::port
 pub unsafe extern "C" fn chars_ctor_c2(t: *mut character_type, args: *mut c_void, name: *mut c_void) {
     abuse_chars_ctor(t, args, name)
 }
-#[export_name = "_ZN14character_typeC1EPvS0_"]
 pub unsafe extern "C" fn chars_ctor_c1(t: *mut character_type, args: *mut c_void, name: *mut c_void) {
     abuse_chars_ctor(t, args, name)
 }
 pub unsafe extern "C" fn chars_dtor_d2(t: *mut character_type) {
     abuse_chars_dtor(t)
 }
-#[export_name = "_ZN14character_typeD1Ev"]
 pub unsafe extern "C" fn chars_dtor_d1(t: *mut character_type) {
     abuse_chars_dtor(t)
 }

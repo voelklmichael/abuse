@@ -219,7 +219,6 @@ pub unsafe extern "C" fn update_dirty(im: *mut image, _xoff: c_int, _yoff: c_int
 }
 
 /// `void palette::load()`  (video.c:105)
-#[export_name = "_ZN7palette4loadEv"]
 pub unsafe extern "C" fn palette_load(this: *mut palette) {
     if !lastl.is_null() {
         abuse_video_delete_palette(lastl);

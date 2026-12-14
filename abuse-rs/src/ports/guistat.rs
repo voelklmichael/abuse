@@ -332,7 +332,6 @@ pub unsafe extern "C" fn gui_status_manager_ctor_c2(this: *mut gui_status_manage
     (*this).vptr = GUI_STATUS_VT.vptr();
     abuse_guistat_ctor(this, wm)
 }
-#[export_name = "_ZN18gui_status_managerC1EP14window_manager"]
 pub unsafe extern "C" fn gui_status_manager_ctor_c1(this: *mut gui_status_manager, wm: *mut c_void) {
     gui_status_manager_ctor_c2(this, wm)
 }

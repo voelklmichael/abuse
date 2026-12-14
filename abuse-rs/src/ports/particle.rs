@@ -95,7 +95,6 @@ unsafe fn scan_line(im: *mut image, y: i16) -> *mut u8 {
 
 // particle.c:49
 /// `int defun_pseq(void *args)`
-#[export_name = "_Z10defun_pseqPv"]
 pub unsafe extern "C" fn defun_pseq(args: *mut c_void) -> i32 {
     let sym = lcar(args);
     if item_type(sym) != L_SYMBOL {
@@ -207,7 +206,6 @@ pub unsafe extern "C" fn free_pframes() {
 }
 
 /// `void add_panim(int id, long x, long y, int dir)`  (particle.c:26; CONDITION is compiled out by NO_CHECK)
-#[export_name = "_Z9add_panimilli"]
 pub unsafe extern "C" fn add_panim(id: i32, x: i32, y: i32, dir: i32) {
     let pan = abuse_new_part_animation(*pseqs.add(id as usize), x, y, dir);
     if first_anim.is_null() {
@@ -255,7 +253,6 @@ pub unsafe extern "C" fn tick_panims() {
 }
 
 /// `void draw_panims(view *v)`  (particle.c:148)
-#[export_name = "_Z11draw_panimsP4view"]
 pub unsafe extern "C" fn draw_panims(v: *mut c_void) {
     let mut p = first_anim;
     while !p.is_null() {
@@ -321,7 +318,6 @@ pub unsafe extern "C" fn part_frame_draw(this: *mut part_frame, screen: *mut ima
 }
 
 /// `void scatter_line(int x1, int y1, int x2, int y2, int c, int s)`  (particle.c:196)
-#[export_name = "_Z12scatter_lineiiiiii"]
 pub unsafe extern "C" fn scatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c: i32, s: i32) {
     let mut cx1: i16 = 0;
     let mut cy1: i16 = 0;
@@ -357,7 +353,6 @@ pub unsafe extern "C" fn scatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c: i32
 }
 
 /// `void ascatter_line(int x1, int y1, int x2, int y2, int c1, int c2, int s)`  (particle.c:223)
-#[export_name = "_Z13ascatter_lineiiiiiii"]
 pub unsafe extern "C" fn ascatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c1: i32, c2: i32, s: i32) {
     let mut cx1: i16 = 0;
     let mut cy1: i16 = 0;
@@ -403,21 +398,18 @@ pub unsafe extern "C" fn ascatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c1: i
 pub unsafe extern "C" fn part_frame_ctor_c2(this: *mut part_frame, fp: *mut bFILE) {
     abuse_part_frame_init(this, fp)
 }
-#[export_name = "_ZN10part_frameC1EP5bFILE"]
 pub unsafe extern "C" fn part_frame_ctor_c1(this: *mut part_frame, fp: *mut bFILE) {
     abuse_part_frame_init(this, fp)
 }
 pub unsafe extern "C" fn part_frame_dtor_d2(this: *mut part_frame) {
     abuse_part_frame_fini(this)
 }
-#[export_name = "_ZN10part_frameD1Ev"]
 pub unsafe extern "C" fn part_frame_dtor_d1(this: *mut part_frame) {
     abuse_part_frame_fini(this)
 }
 pub unsafe extern "C" fn part_sequence_ctor_c2(this: *mut part_sequence, args: *mut c_void) {
     abuse_part_sequence_init(this, args)
 }
-#[export_name = "_ZN13part_sequenceC1EPv"]
 pub unsafe extern "C" fn part_sequence_ctor_c1(this: *mut part_sequence, args: *mut c_void) {
     abuse_part_sequence_init(this, args)
 }

@@ -135,7 +135,6 @@ static STATUS_VT: StatusVt = StatusVt {
     force_display: status_force_display_slot,
 };
 
-#[export_name = "_ZN19text_status_managerC1Ev"]
 pub unsafe extern "C" fn abuse_status_ctor_c1(t: *mut text_status_manager) {
     abuse_status_ctor(t)
 }

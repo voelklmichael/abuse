@@ -661,7 +661,6 @@ pub unsafe extern "C" fn j_allocated() -> i32 {
 }
 
 // jmalloc.c:787 jmalloc
-#[export_name = "_Z7jmalloclPc"]
 pub unsafe extern "C" fn jmalloc(size: i32, name: *const u8) -> *mut c_void {
     if bmanage_total == 0 {
         return malloc(size as usize);
@@ -684,7 +683,6 @@ pub unsafe extern "C" fn jmalloc(size: i32, name: *const u8) -> *mut c_void {
 }
 
 // jmalloc.c:808 jfree
-#[export_name = "_Z5jfreePv"]
 pub unsafe extern "C" fn jfree(ptr: *mut c_void) {
     if ptr.is_null() {
         return;
@@ -712,7 +710,6 @@ pub unsafe extern "C" fn jfree(ptr: *mut c_void) {
 }
 
 // jmalloc.c:836 jrealloc
-#[export_name = "_Z8jreallocPvlPc"]
 #[allow(unused_assignments)]
 pub unsafe extern "C" fn jrealloc(ptr: *mut c_void, size: i32, name: *const u8) -> *mut c_void {
     if ptr.is_null() {
@@ -772,7 +769,6 @@ pub unsafe extern "C" fn dmem_report() {
 }
 
 // jmalloc.c:881 mem_report
-#[export_name = "_Z10mem_reportPc"]
 pub unsafe extern "C" fn mem_report(filename: *const u8) {
     let fp = fopen(filename, b"wb\0".as_ptr());
     for i in 0..bmanage_total {
@@ -782,13 +778,11 @@ pub unsafe extern "C" fn mem_report(filename: *const u8) {
 }
 
 // jmalloc.c:889 operator new
-#[export_name = "_Znwj"]
 pub unsafe extern "C" fn operator_new(size: u32) -> *mut c_void {
     jmalloc(size as i32, b"::new object\0".as_ptr())
 }
 
 // jmalloc.c:894 operator delete
-#[export_name = "_ZdlPv"]
 pub unsafe extern "C" fn operator_delete(ptr: *mut c_void) {
     jfree(ptr);
 }

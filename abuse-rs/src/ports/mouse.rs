@@ -43,7 +43,6 @@ extern "C" {
 }
 
 /// `void JCMouse::set_shape(image *im, int centerx, int centery)`  // mouse.c:61
-#[export_name = "_ZN7JCMouse9set_shapeEP5imageii"]
 pub unsafe extern "C" fn jcmouse_set_shape(this: *mut JCMouse, im: *mut image, centerx: i32, centery: i32) {
     sprite_change_visual((*this).sp, im, 1);
     (*this).cx = centerx.wrapping_neg();

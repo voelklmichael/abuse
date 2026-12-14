@@ -92,7 +92,6 @@ pub unsafe extern "C" fn abuse_director_ctor(this: *mut director) {
 }
 
 /// `void director::scroll_text(char*)`  // director.c:4
-#[export_name = "_ZN8director11scroll_textEPc"]
 pub unsafe extern "C" fn director_scroll_text(this: *mut director, text: *mut i8) {
     (*this).text = text;
     let v = abuse_director_first_view();
@@ -101,7 +100,6 @@ pub unsafe extern "C" fn director_scroll_text(this: *mut director, text: *mut i8
 
 /// `int text_draw(int y, int x1, int y1, int x2, int y2, char *buf, JCFont *font, uchar *cmap, char color)`
 /// // director.c:30. `color` is not used by the C++ body.
-#[export_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
 pub unsafe extern "C" fn text_draw(mut y: i32, x1: i32, y1: i32, x2: i32, y2: i32, mut buf: *mut i8,
                                    font: *mut JCFont, cmap: *mut u8, _color: i8) -> i32 {
     let mut cx1: i16 = 0;
@@ -190,7 +188,6 @@ pub unsafe extern "C" fn text_draw(mut y: i32, x1: i32, y1: i32, x2: i32, y2: i3
 }
 
 /// `void director::wait(void*)`  // director.c:78
-#[export_name = "_ZN8director4waitEPv"]
 pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
     let d = this;
     if (*d).scene_abort != 0 {
