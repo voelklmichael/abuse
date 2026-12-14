@@ -56,15 +56,15 @@ use crate::ports::lisp::symbol_value_c as symbol_value;
 use crate::ports::lisp::eval;
 use crate::ports::lisp::assoc;
 use crate::ports::lisp::symbol_name;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::lisp::lstring_value;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::seq::sequence_ctor_c1;
+use crate::ports::seq::sequence_dtor_c1 as sequence_dtor_d1;
+use crate::ports::cache::cache_list_reg as cash_reg;
 extern "C" {
     #[link_name = "_ZN8sequence8cache_inEv"]
     fn sequence_cache_in(this: *mut c_void);
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut i8) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(v: *mut c_void) -> *mut i8;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
     static mut current_object: *mut c_void; // objects.hpp game_object *
     static mut current_space: i32;
     static mut total_objects: i32;
@@ -83,9 +83,6 @@ extern "C" {
     fn memset(p: *mut c_void, c: i32, n: usize) -> *mut c_void;
 
     // seq.hpp / cache.hpp: exported by ports/seq.rs and ports/cache.rs
-    #[link_name = "_ZN8sequenceC1EPcPvS1_"] fn sequence_ctor_c1(this: *mut c_void, fname: *mut i8, e: *mut c_void, next: *mut c_void);
-    #[link_name = "_ZN8sequenceD1Ev"] fn sequence_dtor_d1(this: *mut c_void);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"] fn cash_reg(this: *mut c_void, filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32;
     static mut cash: u8; // cache_list cash: only its address is used as `this`
 }
 
@@ -223,9 +220,9 @@ pub unsafe extern "C" fn character_type_add_state(t: *mut character_type, symbol
         );
         exit(0);
     } else if num >= (*t).ts as i32 {
-        (*t).seq = jrealloc((*t).seq as *mut c_void, PTR * (num + 1), b"state list\0".as_ptr() as *const i8)
+        (*t).seq = jrealloc((*t).seq as *mut c_void, PTR * (num + 1), (b"state list\0".as_ptr() as *const i8) as _)
             as *mut *mut c_void;
-        (*t).seq_syms = jrealloc((*t).seq_syms as *mut c_void, PTR * (num + 1), b"state sym list\0".as_ptr() as *const i8)
+        (*t).seq_syms = jrealloc((*t).seq_syms as *mut c_void, PTR * (num + 1), (b"state sym list\0".as_ptr() as *const i8) as _)
             as *mut *mut c_void;
 
         let ts = (*t).ts as i32;
@@ -336,12 +333,12 @@ pub unsafe extern "C" fn character_type_add_var(t: *mut character_type, symbol: 
             }
         } else {
             let new_total = index + 1;
-            (*t).vars = jrealloc((*t).vars as *mut c_void, PTR * new_total, b"variable name list\0".as_ptr() as *const i8)
+            (*t).vars = jrealloc((*t).vars as *mut c_void, PTR * new_total, (b"variable name list\0".as_ptr() as *const i8) as _)
                 as *mut *mut c_void;
             (*t).var_index = jrealloc(
                 (*t).var_index as *mut c_void,
                 2 * new_total,
-                b"variable index\0".as_ptr() as *const i8,
+                (b"variable index\0".as_ptr() as *const i8) as _,
             ) as *mut i16;
             let tiv = (*t).tiv as i32;
             memset((*t).vars.offset(tiv as isize) as *mut c_void, 0, ((new_total - tiv) * PTR) as usize);
@@ -363,12 +360,12 @@ pub unsafe extern "C" fn character_type_add_var(t: *mut character_type, symbol: 
         }
         if free_index == (*t).tiv as i32 {
             let new_total = free_index + 1;
-            (*t).vars = jrealloc((*t).vars as *mut c_void, PTR * new_total, b"variable name list\0".as_ptr() as *const i8)
+            (*t).vars = jrealloc((*t).vars as *mut c_void, PTR * new_total, (b"variable name list\0".as_ptr() as *const i8) as _)
                 as *mut *mut c_void;
             (*t).var_index = jrealloc(
                 (*t).var_index as *mut c_void,
                 2 * new_total,
-                b"variable index\0".as_ptr() as *const i8,
+                (b"variable index\0".as_ptr() as *const i8) as _,
             ) as *mut i16;
             let tiv = (*t).tiv as i32;
             memset((*t).vars.offset(tiv as isize) as *mut c_void, 0, ((new_total - tiv) * PTR) as usize);
@@ -397,7 +394,7 @@ pub unsafe extern "C" fn character_type_isa_var_name(t: *mut character_type, nam
         }
     }
     for i in 0..(*t).tiv as i32 {
-        if strcmp(lstring_value(symbol_name(*(*t).vars.offset(i as isize))), name) == 0 {
+        if strcmp((lstring_value(symbol_name(*(*t).vars.offset(i as isize)))) as _, name) == 0 {
             return 1;
         }
     }
@@ -418,15 +415,15 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
     (*t).var_index = null_mut();
     (*t).tiv = 0;
 
-    let l_abil = make_find_symbol(b"abilities\0".as_ptr() as *mut i8);
-    let l_funs = make_find_symbol(b"funs\0".as_ptr() as *mut i8);
-    let l_states = make_find_symbol(b"states\0".as_ptr() as *mut i8);
-    let l_flags = make_find_symbol(b"flags\0".as_ptr() as *mut i8);
-    let l_range = make_find_symbol(b"range\0".as_ptr() as *mut i8);
-    let l_draw_range = make_find_symbol(b"draw_range\0".as_ptr() as *mut i8);
-    let l_fields = make_find_symbol(b"fields\0".as_ptr() as *mut i8);
-    let l_logo = make_find_symbol(b"logo\0".as_ptr() as *mut i8);
-    let l_vars = make_find_symbol(b"vars\0".as_ptr() as *mut i8);
+    let l_abil = make_find_symbol((b"abilities\0".as_ptr() as *mut i8) as _);
+    let l_funs = make_find_symbol((b"funs\0".as_ptr() as *mut i8) as _);
+    let l_states = make_find_symbol((b"states\0".as_ptr() as *mut i8) as _);
+    let l_flags = make_find_symbol((b"flags\0".as_ptr() as *mut i8) as _);
+    let l_range = make_find_symbol((b"range\0".as_ptr() as *mut i8) as _);
+    let l_draw_range = make_find_symbol((b"draw_range\0".as_ptr() as *mut i8) as _);
+    let l_fields = make_find_symbol((b"fields\0".as_ptr() as *mut i8) as _);
+    let l_logo = make_find_symbol((b"logo\0".as_ptr() as *mut i8) as _);
+    let l_vars = make_find_symbol((b"vars\0".as_ptr() as *mut i8) as _);
 
     // destory all hopes of fun
     (*t).fun_table = [null_mut(); 11];
@@ -450,11 +447,11 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
         let mut f = car(car(field));
         push_ref(&raw mut f); // p_ref r1(f)
 
-        if f == l_abil {
+        if f == (l_abil) as _ {
             let mut l = cdr(car(field));
             push_ref(&raw mut l); // p_ref r4(l)
             for i in 0..TOTAL_ABILITIES {
-                let mut ab = assoc(make_find_symbol(ability_names[i]), l);
+                let mut ab = assoc((make_find_symbol((ability_names[i]) as _) as _), l);
                 push_ref(&raw mut ab); // p_ref r5(ab)
                 if !ab.is_null() {
                     (*t).abil[i] = lnumber_value(eval(lcar(lcdr(ab))));
@@ -462,11 +459,11 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
                 pop_ref();
             }
             pop_ref();
-        } else if f == l_funs {
+        } else if f == (l_funs) as _ {
             let mut l = cdr(car(field));
             push_ref(&raw mut l);
             for i in 0..TOTAL_OFUNS {
-                let mut ab = assoc(make_find_symbol(ofun_names[i]), l);
+                let mut ab = assoc((make_find_symbol((ofun_names[i]) as _) as _), l);
                 push_ref(&raw mut ab);
                 if !ab.is_null() && !lcar(lcdr(ab)).is_null() {
                     (*t).fun_table[i] = lcar(lcdr(ab));
@@ -474,11 +471,11 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
                 pop_ref();
             }
             pop_ref();
-        } else if f == l_flags {
+        } else if f == (l_flags) as _ {
             let mut l = cdr(car(field));
             push_ref(&raw mut l);
             for i in 0..TOTAL_CFLAGS {
-                let mut ab = assoc(make_find_symbol(cflag_names[i]), l);
+                let mut ab = assoc((make_find_symbol((cflag_names[i]) as _) as _), l);
                 push_ref(&raw mut ab);
                 if !ab.is_null() && !eval(lcar(lcdr(ab))).is_null() {
                     (*t).cflags = ((*t).cflags as i32 | (1 << i)) as u16;
@@ -493,21 +490,21 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
                 weapon_types = jrealloc(
                     weapon_types as *mut c_void,
                     4 * total_weapons,
-                    b"weapon map\0".as_ptr() as *const i8,
+                    (b"weapon map\0".as_ptr() as *const i8) as _,
                 ) as *mut i32;
                 *weapon_types.offset((total_weapons - 1) as isize) = total_objects;
             }
-        } else if f == l_range {
+        } else if f == (l_range) as _ {
             (*t).rangex = lnumber_value(eval(lcar(lcdr(lcar(field)))));
             (*t).rangey = lnumber_value(eval(lcar(lcdr(lcdr(lcar(field))))));
-        } else if f == l_draw_range {
+        } else if f == (l_draw_range) as _ {
             (*t).draw_rangex = lnumber_value(eval(lcar(lcdr(lcar(field)))));
             (*t).draw_rangey = lnumber_value(eval(lcar(lcdr(lcdr(lcar(field))))));
-        } else if f == l_states {
+        } else if f == (l_states) as _ {
             let mut l = cdr(car(field));
             push_ref(&raw mut l); // p_ref r4(l)
             let mut fname = [0i8; 100]; // char fn[100]
-            strcpy(fname.as_mut_ptr(), lstring_value(eval(car(l))));
+            strcpy(fname.as_mut_ptr(), (lstring_value(eval(car(l)))) as _);
             l = cdr(l);
             while !l.is_null() {
                 let index = character_type_add_state(t, car(car(l)));
@@ -517,13 +514,13 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
                 l = cdr(l);
             }
             pop_ref();
-        } else if f == l_fields {
+        } else if f == (l_fields) as _ {
             let mut mf = cdr(car(field));
             push_ref(&raw mut mf); // p_ref r4(mf)
             while !mf.is_null() {
                 let real = lstring_value(eval(lcar(car(mf))));
                 let fake = lstring_value(eval(lcar(lcdr(car(mf)))));
-                if character_type_isa_var_name(t, real) == 0 {
+                if character_type_isa_var_name(t, (real) as _) == 0 {
                     lprint(field);
                     lbreak(b"fields : no such var name \"%s\"\n\0".as_ptr() as *const i8, name);
                     exit(0);
@@ -532,17 +529,17 @@ pub unsafe extern "C" fn abuse_chars_ctor(t: *mut character_type, args: *mut c_v
                 (*t).fields = jrealloc(
                     (*t).fields as *mut c_void,
                     PTR * (*t).total_fields,
-                    b"named_fields\0".as_ptr() as *const i8,
+                    (b"named_fields\0".as_ptr() as *const i8) as _,
                 ) as *mut *mut c_void;
-                *(*t).fields.offset(((*t).total_fields - 1) as isize) = abuse_chars_new_named_field(real, fake);
+                *(*t).fields.offset(((*t).total_fields - 1) as isize) = abuse_chars_new_named_field((real) as _, (fake) as _);
                 mf = lcdr(mf);
             }
             pop_ref();
-        } else if f == l_logo {
+        } else if f == (l_logo) as _ {
             let fname = lstring_value(eval(car(cdr(car(field)))));
             let o = lstring_value(eval(car(cdr(cdr(car(field))))));
-            (*t).logo = abuse_chars_reg_logo(fname, o) as i32;
-        } else if f == l_vars {
+            (*t).logo = abuse_chars_reg_logo((fname) as _, (o) as _) as i32;
+        } else if f == (l_vars) as _ {
             let mut l = cdr(car(field));
             push_ref(&raw mut l); // p_ref r8(l)
             while !l.is_null() {
@@ -660,11 +657,11 @@ const SPEC_IMAGE_CHARS: i32 = 4; // specs.hpp SPEC_IMAGE
 
 unsafe fn abuse_chars_new_sequence(fname: *mut i8, e: *mut c_void) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::sequence::sequence>() as u32);
-    sequence_ctor_c1(p, fname, e, null_mut());
+    sequence_ctor_c1((p) as _, (fname) as _, e, null_mut());
     p
 }
 unsafe fn abuse_chars_delete_sequence(s: *mut c_void) {
-    if !s.is_null() { sequence_dtor_d1(s); operator_delete(s) }
+    if !s.is_null() { sequence_dtor_d1((s) as _); operator_delete(s) }
 }
 /// jmalloc(strlen(s)+1) copy of a NUL-terminated name, as chars.hpp's named_field constructor does.
 unsafe fn named_field_copy(s: *const i8) -> *mut i8 {
@@ -689,5 +686,5 @@ unsafe fn abuse_chars_delete_named_field(f: *mut c_void) {
 }
 /// cash.reg(fn, o, SPEC_IMAGE, 1)
 unsafe fn abuse_chars_reg_logo(fname: *mut i8, o: *mut i8) -> i32 {
-    cash_reg(addr_of_mut!(cash) as *mut c_void, fname, o, SPEC_IMAGE_CHARS, 1)
+    cash_reg((addr_of_mut!(cash) as *mut c_void) as _, fname, o, SPEC_IMAGE_CHARS, 1)
 }

@@ -23,15 +23,11 @@ use crate::ports::jwindow::frame_left as frame_left_c;
 use crate::ports::jwindow::frame_right as frame_right_c;
 use crate::ports::jwindow::frame_top as frame_top_c;
 use crate::ports::jwindow::frame_bottom as frame_bottom_c;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::cache::cache_list_foret;
+use crate::ports::jwindow::wm_close_window as window_manager_close_window;
+use crate::ports::jwindow::wm_new_window as window_manager_new_window;
 extern "C" {
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_list_foret(this: *mut c_void, id: i32) -> *mut foretile;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn window_manager_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn window_manager_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
     static mut eh: *mut c_void;         // game.c: window_manager *eh
     static mut cash: u8;                // cache.c: cache_list cash, only its address is used
     static mut foretiles: *mut i32;     // loader2.c: int *foretiles
@@ -156,10 +152,10 @@ pub unsafe extern "C" fn automap_draw(this: *mut automap) {
             if (*fgline) & 0x8000 != 0 {
                 let id = *foretiles.offset(((*fgline) & 0x7fff) as isize);
                 if id >= 0 {
-                    image_put_image((*cache_list_foret(cash_ptr(), id)).micro_image, screen, i as i16, j as i16, 0);
+                    image_put_image((*(cache_list_foret((cash_ptr()) as _, id) as *mut foretile)).micro_image, screen, i as i16, j as i16, 0);
                 } else {
                     image_put_image(
-                        (*cache_list_foret(cash_ptr(), *foretiles)).micro_image,
+                        (*(cache_list_foret((cash_ptr()) as _, *foretiles) as *mut foretile)).micro_image,
                         screen,
                         i as i16,
                         j as i16,
@@ -200,24 +196,24 @@ pub unsafe extern "C" fn automap_draw(this: *mut automap) {
 /// `void automap::toggle_window()`  // automap.c:140
 pub unsafe extern "C" fn automap_toggle_window(this: *mut automap) {
     if !(*this).automap_window.is_null() {
-        window_manager_close_window(eh, (*this).automap_window);
+        window_manager_close_window((eh) as _, ((*this).automap_window) as _);
         (*this).automap_window = null_mut();
     } else {
         (*this).old_dx = -1000; // make sure the map gets drawn the first time
         (*this).old_dy = -1000;
 
-        (*this).automap_window = window_manager_new_window(
-            eh,
+        (*this).automap_window = (window_manager_new_window(
+            (eh) as _,
             0,
             0,
             (*this).w.wrapping_mul(AUTOTILE_WIDTH),
             (*this).h.wrapping_mul(AUTOTILE_HEIGHT),
             null_mut(),
             null_mut(),
-        );
+  ) as _      );
         let scr = abuse_automap_win_screen((*this).automap_window);
         image_bar(scr, 17, 1, 17 + 8 * 6 + 3, 6, abuse_automap_eh_medium_color() as u8);
-        jcfont_put_string(abuse_automap_eh_font(), scr, 20, 2, b"AUTOMAP\0".as_ptr() as *const c_char, -1);
+        jcfont_put_string((abuse_automap_eh_font()) as _, scr, 20, 2, b"AUTOMAP\0".as_ptr() as *mut c_char, -1);
         automap_draw(this);
     }
 }
@@ -248,7 +244,7 @@ pub unsafe extern "C" fn automap_handle_event(this: *mut automap, ev: *mut c_voi
                 }
             }
             EV_CLOSE_WINDOW => {
-                window_manager_close_window(eh, (*this).automap_window);
+                window_manager_close_window((eh) as _, ((*this).automap_window) as _);
                 (*this).automap_window = null_mut();
             }
             _ => {}

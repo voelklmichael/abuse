@@ -132,6 +132,25 @@ use crate::ports::particle::add_panim;
 use crate::ports::particle::scatter_line;
 use crate::ports::particle::ascatter_line;
 use crate::ports::ant::show_stats;
+use crate::ports::jdir::get_directory;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::game::get_option;
+use crate::ports::view::set_login;
+use crate::ports::loadgame::load_game;
+use crate::ports::loadgame::last_savegame_name;
+use crate::ports::jmalloc::mem_report;
+use crate::ports::innet::become_server;
+use crate::ports::text_gui::change_dir;
+use crate::ports::text_gui::nice_copy;
+use crate::ports::chars::chars_ctor_c1 as clisp_ct_ctor;
+use crate::ports::level::level_ctor_size_c1 as clisp_level_ctor;
+use crate::ports::level::level_dtor_d1 as clisp_level_dtor;
+use crate::ports::sound::song_ctor_c1 as clisp_song_ctor;
+use crate::ports::sound::song_dtor_d1 as clisp_song_dtor;
+use crate::ports::specs::sd_ctor_bfile_c1 as clisp_sd_ctor;
+use crate::ports::specs::sd_dtor_d1 as clisp_sd_dtor;
+use crate::ports::palette::palette_ctor_c1_spec as clisp_palette_ctor;
+use crate::ports::filter::color_filter_c1_file as clisp_cf_ctor;
 extern "C" {
     #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
     fn g_mouse_to_game(this: Ptr, x: i32, y: i32, rx: *mut i32, ry: *mut i32, v: Ptr);
@@ -159,8 +178,6 @@ extern "C" {
     fn o_try_move(this: Ptr, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> Ptr;
     #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
     fn o_picture_space(this: Ptr, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_Z13get_directoryPcRPS_RiS1_S2_"]
-    fn get_directory(path: *mut u8, files: *mut *mut *mut u8, tfiles: *mut i32, dirs: *mut *mut *mut u8, tdirs: *mut i32);
     #[link_name = "major_version"] static mut major_version: u8;
     #[link_name = "minor_version"] static mut minor_version: u8;
     static mut has_joystick: i32;
@@ -239,21 +256,15 @@ extern "C" {
     #[link_name = "_Z16set_symbol_valuePvS_"] fn set_symbol_value(sym: Ptr, v: Ptr);
     #[link_name = "_Z12symbol_valuePv"] fn symbol_value(sym: Ptr) -> Ptr;
     #[link_name = "_Z11symbol_namePv"] fn symbol_name(sym: Ptr) -> Ptr;
-    #[link_name = "_Z10symbol_strPc"] fn symbol_str(name: *const u8) -> *mut u8;
     #[link_name = "_Z14add_c_functionPcsss"] fn add_c_function(name: *const u8, min: i16, max: i16, fun: i16);
     #[link_name = "_Z14add_c_bool_funPcsss"] fn add_c_bool_fun(name: *const u8, min: i16, max: i16, fun: i16);
     #[link_name = "_Z17add_lisp_functionPcsss"] fn add_lisp_function(name: *const u8, min: i16, max: i16, fun: i16);
     #[link_name = "_Z13eval_functionP11lisp_symbolPv"] fn eval_function(sym: Ptr, args: Ptr) -> Ptr;
     #[link_name = "_Z10eval_blockPv"] fn eval_block(block: Ptr) -> Ptr;
     #[link_name = "_Z6lprintPv"] fn lprint(x: Ptr);
-    #[link_name = "_Z10get_optionPc"] fn get_option(name: *mut u8) -> i32;
-    #[link_name = "_Z9set_loginPc"] fn set_login(name: *mut u8);
     #[link_name = "_Z10load_tilesPv"] fn load_tiles(args: Ptr);
     #[link_name = "_Z9open_filePcS_"] fn open_file(name: *mut u8, mode: *mut u8) -> Ptr;
     #[link_name = "_Z9write_PCXP5imageP7palettePc"] fn write_PCX(im: Ptr, p: Ptr, name: *mut u8);
-    #[link_name = "_Z9load_gameiPc"] fn load_game(show_all: i32, title: *mut u8) -> i32;
-    #[link_name = "_Z18last_savegame_namePc"] fn last_savegame_name(buf: *mut u8);
-    #[link_name = "_Z10mem_reportPc"] fn mem_report(name: *mut u8);
     #[link_name = "_Z7dprintfPKcz"] fn dprintf(fmt: *const u8, ...);
     fn lbreak(format: *const u8, ...);
     fn exit(code: i32) -> !;
@@ -269,9 +280,6 @@ extern "C" {
     // dev/game/level/view/director/... (non-inline members and free functions)
     #[link_name = "_Z6createillii"] fn create(t: i32, x: i32, y: i32, skip: i32, aitype: i32) -> Ptr;
     #[link_name = "_Z16add_light_sourcecllllll"] fn add_light_source(t: i8, x: i32, y: i32, r1: i32, r2: i32, xs: i32, ys: i32) -> Ptr;
-    #[link_name = "_Z13become_serverPc"] fn become_server(name: *mut u8) -> i32;
-    #[link_name = "_Z10change_dirPc"] fn change_dir(path: *mut u8) -> i32;
-    #[link_name = "_Z9nice_copyPcS_S_"] fn nice_copy(t: *mut u8, s: *mut u8, d: *mut u8) -> i32;
     #[link_name = "_Z10nice_inputPcS_S_"] fn nice_input(t: *mut u8, p: *mut u8, d: *mut u8) -> Ptr;
     #[link_name = "_Z9nice_menuPvS_S_"] fn nice_menu(t: Ptr, mt: Ptr, list: Ptr) -> Ptr;
     #[link_name = "_Z11show_yes_noPvS_S_S_"] fn show_yes_no(t: Ptr, m: Ptr, y: Ptr, n: Ptr) -> Ptr;
@@ -1274,13 +1282,13 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
         44 => {
             // clisp.c:852-857
             let mut nm = [0u8; 50];
-            last_savegame_name(nm.as_mut_ptr());
+            last_savegame_name((nm.as_mut_ptr()) as _);
             new_lisp_string(nm.as_ptr())
         }
         45 => {
             // clisp.c:858-865
             let mut nm = [0u8; 50];
-            sprintf(nm.as_mut_ptr(), b"save%04d.pcx\0".as_ptr(), load_game(1, symbol_str(b"LOAD\0".as_ptr())));
+            sprintf(nm.as_mut_ptr(), b"save%04d.pcx\0".as_ptr(), load_game(1, symbol_str(b"LOAD\0".as_ptr() as _)));
             abuse_clisp_g_reset_keymap(the_game);
             new_lisp_string(nm.as_ptr())
         }
@@ -1419,7 +1427,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let mut dirs: *mut *mut u8 = null_mut();
             let mut tfiles: i32 = 0;
             let mut tdirs: i32 = 0;
-            get_directory(lstring_value(eval(CAR(args))), &raw mut files, &raw mut tfiles, &raw mut dirs, &raw mut tdirs);
+            get_directory((lstring_value(eval(CAR(args)))) as _, (&raw mut files) as _, &raw mut tfiles, (&raw mut dirs) as _, &raw mut tdirs);
             let mut fl: Ptr = null_mut();
             let mut dl: Ptr = null_mut();
             let mut rl: Ptr = null_mut();
@@ -2831,7 +2839,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         }
         263 => {
             abuse_clisp_g_reset_keymap(the_game);
-            load_game(1, symbol_str(b"SAVE\0".as_ptr())) // clisp.c:2095 ("shit" comment kept)
+            load_game(1, symbol_str(b"SAVE\0".as_ptr() as _)) // clisp.c:2095 ("shit" comment kept)
         }
         264 => {
             mem_report(b"mem.rep\0".as_ptr() as *mut u8);
@@ -2868,7 +2876,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if main_net_cfg.is_null() {
                 return 0;
             }
-            become_server(addr_of_mut!(game_name) as *mut u8)
+            become_server((addr_of_mut!(game_name) as *mut u8) as _)
         }
         277 => {
             // clisp.c:2155-2165
@@ -2934,7 +2942,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             0
         }
         284 => {
-            if get_option(lstring_value(CAR(args))) != 0 {
+            if get_option((lstring_value(CAR(args))) as _) != 0 {
                 1
             } else {
                 0
@@ -2944,12 +2952,12 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             // clisp.c:2199-2206
             let mut cd = [0u8; 100];
             getcwd(cd.as_mut_ptr(), 100);
-            let t = change_dir(lstring_value(CAR(args)));
-            change_dir(cd.as_mut_ptr());
+            let t = change_dir((lstring_value(CAR(args))) as _);
+            change_dir((cd.as_mut_ptr()) as _);
             t
         }
         286 => {
-            if change_dir(lstring_value(CAR(args))) != 0 {
+            if change_dir((lstring_value(CAR(args))) as _) != 0 {
                 1
             } else {
                 0
@@ -2963,14 +2971,14 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             args = CDR(args);
             let dest = CAR(args);
             args = CDR(args);
-            nice_copy(lstring_value(title), lstring_value(source), lstring_value(dest))
+            nice_copy((lstring_value(title)) as _, (lstring_value(source)) as _, (lstring_value(dest)) as _)
         }
         288 => {
             abuse_clisp_g_set_delay(the_game, if !CAR(args).is_null() { 1 } else { 0 });
             0
         }
         289 => {
-            set_login(lstring_value(CAR(args)));
+            set_login((lstring_value(CAR(args))) as _);
             0
         }
         290 => {
@@ -3348,15 +3356,6 @@ pub unsafe extern "C" fn abuse_clisp_v_y_suggestion(v: *mut c_void) -> *mut i32 
 // ---- the forwards of tramp_clisp.cc, now in Rust. `new X(args)` is operator new plus the exported constructor;
 // `new event()` value-initialises, so the block is zeroed; inline accessors read the fields directly.
 extern "C" {
-    #[link_name = "_ZN14character_typeC1EPvS0_"] fn clisp_ct_ctor(this: *mut c_void, args: *mut c_void, sym: *mut c_void);
-    #[link_name = "_ZN5levelC1EiiPc"] fn clisp_level_ctor(this: *mut c_void, w: i32, h: i32, name: *const u8);
-    #[link_name = "_ZN5levelD1Ev"] fn clisp_level_dtor(this: *mut c_void);
-    #[link_name = "_ZN4songC1EPc"] fn clisp_song_ctor(this: *mut c_void, fn_: *mut u8);
-    #[link_name = "_ZN4songD1Ev"] fn clisp_song_dtor(this: *mut c_void);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"] fn clisp_sd_ctor(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN14spec_directoryD1Ev"] fn clisp_sd_dtor(this: *mut c_void);
-    #[link_name = "_ZN7paletteC1EP10spec_entryP5bFILE"] fn clisp_palette_ctor(this: *mut c_void, se: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN12color_filterC1EP10spec_entryP5bFILE"] fn clisp_cf_ctor(this: *mut c_void, se: *mut c_void, fp: *mut c_void);
 }
 
 unsafe fn abuse_clisp_o_get_light(o: Ptr, i: i32) -> Ptr {
@@ -3375,7 +3374,7 @@ unsafe fn abuse_clisp_jrandom(x: i32) -> i32 {
 }
 unsafe fn abuse_clisp_new_character_type(args: Ptr, sym: Ptr) -> Ptr {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::character_type::character_type>() as u32);
-    clisp_ct_ctor(p, args, sym);
+    clisp_ct_ctor((p) as _, args, sym);
     p
 }
 unsafe fn abuse_clisp_lv_name(l: Ptr) -> *mut u8 { (*(l as *mut crate::types::level::level)).Name as *mut u8 }
@@ -3413,11 +3412,11 @@ unsafe fn abuse_clisp_lv_get_bg(l: Ptr, x: i32, y: i32) -> i32 {
 unsafe fn abuse_clisp_lv_tick_counter(l: Ptr) -> i32 { (*(l as *mut crate::types::level::level)).ctick as i32 }
 unsafe fn abuse_clisp_new_level(w: i32, h: i32, name: *const u8) -> Ptr {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::level::level>() as u32);
-    clisp_level_ctor(p, w, h, name);
+    clisp_level_ctor((p) as _, w, h, name as _);
     p
 }
 unsafe fn abuse_clisp_delete_level(l: Ptr) {
-    if !l.is_null() { clisp_level_dtor(l); crate::ports::jmalloc::operator_delete(l) }
+    if !l.is_null() { clisp_level_dtor((l) as _); crate::ports::jmalloc::operator_delete(l) }
 }
 unsafe fn abuse_clisp_g_reset_keymap(g: Ptr) { (*(g as *mut crate::types::game::game)).keymap = [0; 64] }
 unsafe fn abuse_clisp_g_set_delay(g: Ptr, on: i32) { (*(g as *mut crate::types::game::game)).no_delay = (on == 0) as i32 }
@@ -3438,7 +3437,7 @@ unsafe fn abuse_clisp_demo_normal() -> i32 { 0 }
 unsafe fn abuse_clisp_pal_delete(p: Ptr) { crate::ports::palette::palette_d0(p) }
 unsafe fn abuse_clisp_new_palette(se: Ptr, fp: Ptr) -> Ptr {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::image::palette>() as u32);
-    clisp_palette_ctor(p, se, fp);
+    clisp_palette_ctor((p) as _, (se) as _, (fp) as _);
     p
 }
 /// color_table[r*32*32 + g*32 + b]; color_table is the first member
@@ -3454,24 +3453,24 @@ unsafe fn abuse_clisp_cf_delete(cf: Ptr) {
 }
 unsafe fn abuse_clisp_new_color_filter(se: Ptr, fp: Ptr) -> Ptr {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::filter::color_filter>() as u32);
-    clisp_cf_ctor(p, se, fp);
+    clisp_cf_ctor((p) as _, se, fp);
     p
 }
 unsafe fn abuse_clisp_new_song(fn_: *mut u8) -> Ptr {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::sound::song>() as u32);
-    clisp_song_ctor(p, fn_);
+    clisp_song_ctor((p) as _, (fn_) as _);
     p
 }
 unsafe fn abuse_clisp_delete_song(s: Ptr) {
-    if !s.is_null() { clisp_song_dtor(s); crate::ports::jmalloc::operator_delete(s) }
+    if !s.is_null() { clisp_song_dtor((s) as _); crate::ports::jmalloc::operator_delete(s) }
 }
 unsafe fn abuse_clisp_new_spec_directory(fp: Ptr) -> Ptr {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::specs::spec_directory>() as u32);
-    clisp_sd_ctor(p, fp);
+    clisp_sd_ctor((p) as _, (fp) as _);
     p
 }
 unsafe fn abuse_clisp_delete_spec_directory(sd: Ptr) {
-    if !sd.is_null() { clisp_sd_dtor(sd); crate::ports::jmalloc::operator_delete(sd) }
+    if !sd.is_null() { clisp_sd_dtor((sd) as _); crate::ports::jmalloc::operator_delete(sd) }
 }
 /// bFILE::open_failure (slot 6) and the virtual deleting destructor (slot 9)
 unsafe fn abuse_clisp_bfile_open_failure(fp: Ptr) -> i32 {

@@ -14,29 +14,18 @@ use crate::ports::lisp::new_lisp_pointer;
 use crate::ports::lisp::push_onto_list;
 use crate::ports::dev::symbol_str_ as symbol_str;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_bar;
+use crate::ports::image::image_clear;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::game::game_play_sound;
+use crate::ports::level::level_foreground_intersect;
+use crate::ports::level::level_boundary_setback;
+use crate::ports::level::level_attacker;
 extern "C" {
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, typ: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut c_void, dest: *mut c_void, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut c_void, color: i16);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, scr: *mut c_void, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN4game10play_soundEiill"]
-    fn game_play_sound(this: *mut c_void, id: i32, vol: i32, x: i32, y: i32);
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn level_foreground_intersect(this: *mut c_void, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
-    fn level_boundary_setback(this: *mut c_void, subject: *mut c_void, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> *mut c_void;
-    #[link_name = "_ZN5level8attackerEP11game_object"]
-    fn level_attacker(this: *mut c_void, who: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
     fn go_try_move(this: *mut c_void, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut c_void;
     #[link_name = "_ZN11game_object5moverEiii"]
@@ -160,11 +149,11 @@ unsafe fn jrand() -> u16 {
 pub unsafe extern "C" fn can_see(o: *mut c_void, x1: i32, y1: i32, mut x2: i32, mut y2: i32) -> c_int {
     let nx2 = x2;
     let ny2 = y2;
-    level_foreground_intersect(current_level, x1, y1, &mut x2, &mut y2);
+    level_foreground_intersect((current_level) as _, x1, y1, &mut x2, &mut y2);
     if x2 != nx2 || y2 != ny2 {
         return 0;
     }
-    level_boundary_setback(current_level, o, x1, y1, &mut x2, &mut y2);
+    level_boundary_setback((current_level) as _, (o) as _, x1, y1, &mut x2, &mut y2);
     (x2 == nx2 && y2 == ny2) as c_int
 }
 
@@ -173,7 +162,7 @@ unsafe fn scream_check(o: *mut c_void, b: *mut c_void) {
     if can_see(o, gx(o), gy(o), gx(b), gy(b)) != 0 {
         let t = *lv(o, ANT_NO_SEE_TIME);
         if t == 0 || t > 20 {
-            game_play_sound(the_game, S_ASCREAM_SND, 127, gx(o), gy(o));
+            game_play_sound((the_game) as _, S_ASCREAM_SND, 127, gx(o), gy(o));
         }
         *lv(o, ANT_NO_SEE_TIME) = 1;
     } else {
@@ -302,7 +291,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         }
         ANT_HIDING => {
             if jrand() % 128 == 0 {
-                game_play_sound(the_game, S_SCARE_SND, 127, gx(o), gy(o));
+                game_play_sound((the_game) as _, S_SCARE_SND, 127, gx(o), gy(o));
             }
             if abuse_ant_otype(o) as i32 != S_HIDDEN_ANT {
                 go_change_type(o, S_HIDDEN_ANT); // switch types so noone hurts us.
@@ -313,7 +302,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             let mut fall = 0;
             if abuse_ant_total_objects(o) == 0 {
                 if !abuse_ant_view_next(player_list).is_null() {
-                    b = level_attacker(current_level, current_object);
+                    b = (level_attacker((current_level) as _, (current_object) as _) as _);
                 } else {
                     b = abuse_ant_view_focus(player_list);
                 }
@@ -336,7 +325,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         ANT_HANGING => {
             let mut fall = 0;
             if jrand() % 128 == 0 {
-                game_play_sound(the_game, S_SCARE_SND, 127, gx(o), gy(o));
+                game_play_sound((the_game) as _, S_SCARE_SND, 127, gx(o), gy(o));
             }
             if *lv(o, ANT_HIDE_FLAG) != 0 {
                 abuse_ant_set_aistate(o, ANT_HIDING);
@@ -348,7 +337,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                     }
                 } else {
                     if !abuse_ant_view_next(player_list).is_null() {
-                        b = level_attacker(current_level, current_object);
+                        b = (level_attacker((current_level) as _, (current_object) as _) as _);
                     } else {
                         b = abuse_ant_view_focus(player_list);
                     }
@@ -369,7 +358,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             go_set_state(o, S_falling, 1);
 
             if !abuse_ant_view_next(player_list).is_null() {
-                b = level_attacker(current_level, current_object);
+                b = (level_attacker((current_level) as _, (current_object) as _) as _);
             } else {
                 b = abuse_ant_view_focus(player_list);
             }
@@ -378,7 +367,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             let ret = go_mover(o, 0, 0, 0);
             if (ret & BLOCKED_DOWN) != 0 || can_see(o, gx(o), gy(o), gx(o), gy(o).wrapping_add(1)) == 0 {
                 go_set_state(o, S_landing, 1);
-                game_play_sound(the_game, S_ALAND_SND, 127, gx(o), gy(o));
+                game_play_sound((the_game) as _, S_ALAND_SND, 127, gx(o), gy(o));
                 abuse_ant_set_aistate(o, ANT_LANDING);
             }
         }
@@ -400,7 +389,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         }
         ANT_RUNNING => {
             if !abuse_ant_view_next(player_list).is_null() {
-                b = level_attacker(current_level, current_object);
+                b = (level_attacker((current_level) as _, (current_object) as _) as _);
             } else {
                 b = abuse_ant_view_focus(player_list);
             }
@@ -475,7 +464,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             if ant_dodge(o) == 0 {
                 go_set_state(o, S_pounce_wait, 1);
                 if abuse_ant_aistate_time(o) as i32 > alien_wait_time() {
-                    game_play_sound(the_game, S_ASLASH_SND, 127, gx(o), gy(o));
+                    game_play_sound((the_game) as _, S_ASLASH_SND, 127, gx(o), gy(o));
                     go_set_state(o, STOPPED, 1);
                     abuse_ant_set_aistate(o, ANT_JUMP);
                 }
@@ -492,7 +481,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                 if abuse_ant_state(o) == S_fire_wait {
                     if go_next_picture(o) == 0 || symbol_value(l_difficulty) == l_extreme {
                         if !abuse_ant_view_next(player_list).is_null() {
-                            b = level_attacker(current_level, current_object);
+                            b = (level_attacker((current_level) as _, (current_object) as _) as _);
                         } else {
                             b = abuse_ant_view_focus(player_list);
                         }
@@ -527,7 +516,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         }
         ANT_ROOF_WALK => {
             if !abuse_ant_view_next(player_list).is_null() {
-                b = level_attacker(current_level, current_object);
+                b = (level_attacker((current_level) as _, (current_object) as _) as _);
             } else {
                 b = abuse_ant_view_focus(player_list);
             }
@@ -572,7 +561,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         ANT_CEIL_SHOOT => {
             if go_next_picture(o) == 0 {
                 if !abuse_ant_view_next(player_list).is_null() {
-                    b = level_attacker(current_level, current_object);
+                    b = (level_attacker((current_level) as _, (current_object) as _) as _);
                 } else {
                     b = abuse_ant_view_focus(player_list);
                 }
@@ -593,17 +582,17 @@ pub unsafe extern "C" fn show_stats() {
     if !current_level.is_null() {
         fade_out(8);
         abuse_ant_eh_set_mouse(0, 0);
-        image_clear(screen, -1);
+        image_clear((screen) as _, -1);
         let cash_p = addr_of_mut!(cash) as *mut c_void;
         let id = cache_reg(
-            cash_p,
+            (cash_p) as _,
             b"art/frame.spe\0".as_ptr() as *mut c_char,
             b"end_level_screen\0".as_ptr() as *mut c_char,
             SPEC_IMAGE,
             1,
         );
-        let im = cache_img(cash_p, id);
-        image_put_image(im, screen, 0, 0, 0);
+        let im = cache_img((cash_p) as _, id);
+        image_put_image((im) as _, (screen) as _, 0, 0, 0);
 
         let x1 = abuse_ant_image_width(im).wrapping_add(1);
         let y1: i32 = 0;
@@ -658,7 +647,7 @@ pub unsafe extern "C" fn show_stats() {
         let medium = abuse_ant_eh_medium_color();
         let dark = abuse_ant_eh_dark_color();
         image_bar(
-            screen,
+            (screen) as _,
             x.wrapping_sub(10) as i16,
             y.wrapping_sub(10) as i16,
             x.wrapping_add(w).wrapping_add(10) as i16,
@@ -666,7 +655,7 @@ pub unsafe extern "C" fn show_stats() {
             bright as u8,
         );
         image_bar(
-            screen,
+            (screen) as _,
             x.wrapping_sub(9) as i16,
             y.wrapping_sub(9) as i16,
             x.wrapping_add(w).wrapping_add(9) as i16,
@@ -674,9 +663,9 @@ pub unsafe extern "C" fn show_stats() {
             medium as u8,
         );
 
-        font_put_string(font, screen, x.wrapping_add(1), y.wrapping_add(1), mp, dark);
-        font_put_string(font, screen, x, y, mp, bright);
-        wm_flush_screen(eh);
+        font_put_string((font) as _, (screen) as _, x.wrapping_add(1), y.wrapping_add(1), mp, dark);
+        font_put_string((font) as _, (screen) as _, x, y, mp, bright);
+        wm_flush_screen((eh) as _);
         milli_wait(500);
     }
 }

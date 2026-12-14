@@ -74,19 +74,27 @@ use crate::ports::lcache::write_level;
 use crate::ports::lisp::lcdr;
 use crate::ports::lisp::lcar;
 use crate::ports::crc::crc_file;
+use crate::ports::specs::bfile_write as bf_write;
+use crate::ports::lisp::lstring_value;
+use crate::ports::game::game_show_help;
+use crate::ports::jmalloc::mem_report;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::specs::jfile_ctor_c1;
+use crate::ports::specs::sd_ctor_bfile_c1 as sd_ctor_c1;
+use crate::ports::specs::sd_dtor_d1;
+use crate::ports::items::figure_ctor_c1;
+use crate::ports::items::backtile_ctor_file_c1 as backtile_ctor_c1;
+use crate::ports::items::foretile_ctor_file_c1 as foretile_ctor_c1;
+use crate::ports::image::image_ctor_fp_c1 as image_ctor_c1;
+use crate::ports::particle::part_frame_ctor_c1 as part_ctor_c1;
+use crate::ports::particle::part_frame_dtor_d1 as part_dtor_d1;
+use crate::ports::items::char_tint_ctor_c1 as ctint_ctor_c1;
+use crate::ports::sound::sound_effect_ctor_c1 as sfx_ctor_c1;
+use crate::ports::sound::sound_effect_dtor_d1 as sfx_dtor_d1;
+use crate::ports::cache::crced_file_ctor_c1 as crced_ctor_c1;
+use crate::ports::cache::crced_file_dtor_d1 as crced_dtor_d1;
 extern "C" {
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bf_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: *mut c_void) -> *mut i8;
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(this: *mut c_void, st: *mut i8);
-    #[link_name = "_Z10mem_reportPc"]
-    fn mem_report(name: *mut i8);
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, n: i32, name: *const i8) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(n: i32, name: *const i8) -> *mut c_void;
     // globals
     static mut sd_cache: spec_directory_cache; // specache.rs
     static mut figures: *mut *mut character_type; // chars.rs
@@ -128,20 +136,6 @@ extern "C" {
     // bFILE methods (non-virtual; bFILE::open_failure is virtual and goes through a trampoline)
 
     // C++ constructors and destructors used by the cache's new/delete
-    #[link_name = "_ZN5jFILEC1EPcS0_"] fn jfile_ctor_c1(this: *mut c_void, name: *mut i8, mode: *mut i8);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"] fn sd_ctor_c1(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN14spec_directoryD1Ev"] fn sd_dtor_d1(this: *mut c_void);
-    #[link_name = "_ZN6figureC1EP5bFILEi"] fn figure_ctor_c1(this: *mut c_void, fp: *mut c_void, t: i32);
-    #[link_name = "_ZN8backtileC1EP5bFILE"] fn backtile_ctor_c1(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN8foretileC1EP5bFILE"] fn foretile_ctor_c1(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN5imageC1EP5bFILE"] fn image_ctor_c1(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN10part_frameC1EP5bFILE"] fn part_ctor_c1(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN10part_frameD1Ev"] fn part_dtor_d1(this: *mut c_void);
-    #[link_name = "_ZN9char_tintC1EP5bFILE"] fn ctint_ctor_c1(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN12sound_effectC1EPc"] fn sfx_ctor_c1(this: *mut c_void, fname: *mut i8);
-    #[link_name = "_ZN12sound_effectD1Ev"] fn sfx_dtor_d1(this: *mut c_void);
-    #[link_name = "_ZN10crced_fileC1EPc"] fn crced_ctor_c1(this: *mut c_void, fname: *mut i8);
-    #[link_name = "_ZN10crced_fileD1Ev"] fn crced_dtor_d1(this: *mut c_void);
 }
 
 // Fully qualified C string literal (mutable pointer type as the C++ API takes char*).
@@ -283,7 +277,7 @@ pub unsafe extern "C" fn crc_manager_write_crc_file(this: *mut crc_manager, file
             bf_write_long(fp, crc);
             let len = strlen(crc_manager_get_filename(this, i)).wrapping_add(1) as u8;
             bf_write_byte(fp, len);
-            bf_write(fp, crc_manager_get_filename(this, i) as *const c_void, len as u32);
+            bf_write(fp, crc_manager_get_filename(this, i) as *mut c_void, len as u32);
             total += 1;
         }
         i += 1;
@@ -333,7 +327,7 @@ pub unsafe extern "C" fn crc_manager_clean_up(this: *mut crc_manager) {
 /// `crced_file::crced_file(char *name)` body (shim/cache.cc forwards here) (cache.c:113)
 #[no_mangle]
 pub unsafe extern "C" fn abuse_crced_file_init(this: *mut crced_file, name: *mut i8) {
-    (*this).filename = strcpy(jmalloc(strlen(name).wrapping_add(1) as i32, c!("crc_file")) as *mut i8, name);
+    (*this).filename = strcpy(jmalloc(strlen(name).wrapping_add(1) as i32, (c!("crc_file")) as _) as *mut i8, name);
     (*this).crc_calculated = 0;
 }
 
@@ -364,7 +358,7 @@ pub unsafe extern "C" fn crc_manager_get_filenumber(this: *mut crc_manager, file
     (*this).files = jrealloc(
         (*this).files as *mut c_void,
         ((*this).total_files as i32).wrapping_mul(4),
-        c!("crc_file_list"),
+        (c!("crc_file_list")) as _,
     ) as *mut *mut crced_file;
     *(*this).files.offset(((*this).total_files - 1) as isize) = abuse_cache_new_crced(filename);
     (*this).total_files - 1
@@ -426,7 +420,7 @@ pub unsafe extern "C" fn cache_list_prof_init(this: *mut cache_list) {
     if !(*this).prof_data.is_null() {
         jfree((*this).prof_data as *mut c_void);
     }
-    (*this).prof_data = jmalloc((*this).total.wrapping_mul(4), c!("cache profile")) as *mut i32;
+    (*this).prof_data = jmalloc((*this).total.wrapping_mul(4), (c!("cache profile")) as _) as *mut i32;
     memset((*this).prof_data as *mut c_void, 0, ((*this).total as u32).wrapping_mul(4));
 }
 
@@ -479,7 +473,7 @@ pub unsafe extern "C" fn cache_list_prof_write(this: *mut cache_list, fp: *mut b
         dprintf(c!("Cache profiling was not initialized\n"));
         return;
     }
-    let ordered_ids = jmalloc((*this).total.wrapping_mul(4), c!("profile order")) as *mut i32;
+    let ordered_ids = jmalloc((*this).total.wrapping_mul(4), (c!("profile order")) as _) as *mut i32;
     let mut i = 0;
     while i < (*this).total {
         *ordered_ids.offset(i as isize) = i;
@@ -493,7 +487,7 @@ pub unsafe extern "C" fn cache_list_prof_write(this: *mut cache_list, fp: *mut b
         while i < crc_manager_total_filenames() {
             let l = strlen(crc_manager_get_filename(crc_man_ptr(), i)) as i32 + 1;
             bf_write_byte(fp, l as u8);
-            bf_write(fp, crc_manager_get_filename(crc_man_ptr(), i) as *const c_void, l as u32);
+            bf_write(fp, crc_manager_get_filename(crc_man_ptr(), i) as *mut c_void, l as u32);
             i += 1;
         }
 
@@ -723,7 +717,7 @@ pub unsafe extern "C" fn cache_list_preload_cache(this: *mut cache_list, lev: *m
 pub unsafe extern "C" fn cache_list_alloc_id(this: *mut cache_list) -> i32 {
     let id: i32;
     if !(*this).prof_data.is_null() {
-        game_show_help(the_game, c!("new id allocated, cache profiling turned off\n"));
+        game_show_help((the_game) as _, c!("new id allocated, cache profiling turned off\n"));
         cache_list_prof_uninit(this);
     }
 
@@ -751,7 +745,7 @@ pub unsafe extern "C" fn cache_list_alloc_id(this: *mut cache_list) -> i32 {
             (*this).list = jrealloc(
                 (*this).list as *mut c_void,
                 (core::mem::size_of::<cache_item>() as i32).wrapping_mul((*this).total.wrapping_add(add_size)),
-                c!("Cache list"),
+                (c!("Cache list")) as _,
             ) as *mut cache_item;
             let mut i: i32 = 0;
             while i < add_size {
@@ -828,10 +822,10 @@ pub unsafe extern "C" fn cache_list_reg_object(
     let name: *mut i8;
     if item_type(object) == L_CONS_CELL {
         // see if we got a object with a filename included
-        filename = lstring_value(lcar(object));
-        name = lstring_value(lcdr(object));
+        filename = (lstring_value(lcar(object))) as _;
+        name = (lstring_value(lcdr(object))) as _;
     } else {
-        name = lstring_value(object); // otherwise should be a string
+        name = (lstring_value(object)) as _; // otherwise should be a string
     }
     cache_list_reg(this, filename, name, ty, rm_dups)
 }
@@ -1072,7 +1066,7 @@ pub unsafe extern "C" fn cache_list_lblock(this: *mut cache_list, id: i32) -> *m
     alloc_space = ALLOC_SPACE_CACHE;
 
     let size = bf_read_long((*this).cache_read_file) as i32;
-    let space: *mut c_void = if size != 0 { jmalloc(size, c!("cached lisp block")) } else { null_mut() };
+    let space: *mut c_void = if size != 0 { jmalloc(size, (c!("cached lisp block")) as _) } else { null_mut() };
 
     let cs = current_space;
     use_user_space(space, size);
@@ -1105,7 +1099,7 @@ pub unsafe extern "C" fn cache_list_free_oldest(this: *mut cache_list) {
     } else {
         close_graphics();
         printf(c!("Out of memory, please remove any TSR's device drivers you can\n"));
-        mem_report(c!("out_of_mem"));
+        mem_report((c!("out_of_mem")) as _);
         exit(0);
     }
 }
@@ -1402,7 +1396,7 @@ pub unsafe extern "C" fn cache_list_load_cache_prof_info(this: *mut cache_list, 
             tnames = bf_read_short(fp) as i32;
             if tnames != 0 {
                 // make sure there isn't bad info in the file
-                fnum_remap = jmalloc(tnames.wrapping_mul(4), c!("pfname remap")) as *mut i32;
+                fnum_remap = jmalloc(tnames.wrapping_mul(4), (c!("pfname remap")) as _) as *mut i32;
 
                 let mut i = 0;
                 while i < tnames {
@@ -1422,11 +1416,11 @@ pub unsafe extern "C" fn cache_list_load_cache_prof_info(this: *mut cache_list, 
 
                 let tsaved = bf_read_long(fp) as i32;
 
-                let priority = jmalloc(tsaved.wrapping_mul(4), c!("priorities")) as *mut i32;
+                let priority = jmalloc(tsaved.wrapping_mul(4), (c!("priorities")) as _) as *mut i32;
                 memset(priority as *mut c_void, 0xff, (tsaved as u32).wrapping_mul(4)); // initialize to -1
                 let mut tmatches: i32 = 0;
 
-                sorted_id_list = jmalloc((*this).total.wrapping_mul(4), c!("sorted ids")) as *mut i32;
+                sorted_id_list = jmalloc((*this).total.wrapping_mul(4), (c!("sorted ids")) as _) as *mut i32;
                 let mut j = 0;
                 while j < (*this).total {
                     *sorted_id_list.offset(j as isize) = j;
@@ -1635,12 +1629,12 @@ use crate::ports::jmalloc::{operator_delete, operator_new};
 /// bFILE::open_failure is virtual (slot 6).
 unsafe fn abuse_cache_new_figure(fp: *mut bFILE, t: i32) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::figure::figure>() as u32);
-    figure_ctor_c1(p, fp as *mut c_void, t);
+    figure_ctor_c1((p) as _, (fp as *mut c_void) as _, t);
     p
 }
 unsafe fn abuse_cache_new_backtile(fp: *mut bFILE) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::backtile::backtile>() as u32);
-    backtile_ctor_c1(p, fp as *mut c_void);
+    backtile_ctor_c1((p) as _, (fp as *mut c_void) as _);
     p
 }
 /// ~backtile() { delete im; }: backtile has no vptr; im is an image (virtual delete, slot 2), then operator delete.
@@ -1652,12 +1646,12 @@ unsafe fn abuse_cache_delete_backtile(p: *mut c_void) {
 }
 unsafe fn abuse_cache_new_foretile(fp: *mut bFILE) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::foretile::foretile>() as u32);
-    foretile_ctor_c1(p, fp as *mut c_void);
+    foretile_ctor_c1((p) as _, (fp as *mut c_void) as _);
     p
 }
 unsafe fn abuse_cache_new_image(fp: *mut bFILE) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::image::image>() as u32);
-    image_ctor_c1(p, fp as *mut c_void);
+    image_ctor_c1((p) as _, (fp as *mut c_void) as _);
     p
 }
 unsafe fn abuse_cache_delete_image(p: *mut c_void) {
@@ -1665,15 +1659,15 @@ unsafe fn abuse_cache_delete_image(p: *mut c_void) {
 }
 unsafe fn abuse_cache_new_part(fp: *mut bFILE) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::particle::part_frame>() as u32);
-    part_ctor_c1(p, fp as *mut c_void);
+    part_ctor_c1((p) as _, (fp as *mut c_void) as _);
     p
 }
 unsafe fn abuse_cache_delete_part(p: *mut c_void) {
-    if !p.is_null() { part_dtor_d1(p); operator_delete(p) }
+    if !p.is_null() { part_dtor_d1((p) as _); operator_delete(p) }
 }
 unsafe fn abuse_cache_new_ctint(fp: *mut bFILE) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::char_tint::char_tint>() as u32);
-    ctint_ctor_c1(p, fp as *mut c_void);
+    ctint_ctor_c1((p) as _, (fp as *mut c_void) as _);
     p
 }
 unsafe fn abuse_cache_delete_ctint(p: *mut c_void) {
@@ -1681,19 +1675,19 @@ unsafe fn abuse_cache_delete_ctint(p: *mut c_void) {
 }
 unsafe fn abuse_cache_new_sfx(fn_: *mut i8) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::sound::sound_effect>() as u32);
-    sfx_ctor_c1(p, fn_);
+    sfx_ctor_c1((p) as _, fn_);
     p
 }
 unsafe fn abuse_cache_delete_sfx(p: *mut c_void) {
-    if !p.is_null() { sfx_dtor_d1(p); operator_delete(p) }
+    if !p.is_null() { sfx_dtor_d1((p) as _); operator_delete(p) }
 }
 unsafe fn abuse_cache_new_crced(fn_: *mut i8) -> *mut crced_file {
     let p = operator_new(size_of::<crced_file>() as u32);
-    crced_ctor_c1(p, fn_);
+    crced_ctor_c1((p) as _, fn_);
     p as *mut crced_file
 }
 unsafe fn abuse_cache_delete_crced(p: *mut crced_file) {
-    if !p.is_null() { crced_dtor_d1(p as *mut c_void); operator_delete(p as *mut c_void) }
+    if !p.is_null() { crced_dtor_d1((p as *mut c_void) as _); operator_delete(p as *mut c_void) }
 }
 
 /// status_manager's virtuals in StatusVt order: push (0), update (1), pop (2).
@@ -1709,7 +1703,7 @@ unsafe fn abuse_cache_stat_pop() {
 
 unsafe fn abuse_cache_new_jfile(name: *mut i8, mode: *mut i8) -> *mut bFILE {
     let p = operator_new(size_of::<crate::types::specs::jFILE>() as u32);
-    jfile_ctor_c1(p, name, mode);
+    jfile_ctor_c1((p) as _, name, mode);
     p as *mut bFILE
 }
 unsafe fn abuse_cache_delete_bfile(f: *mut bFILE) {
@@ -1721,9 +1715,9 @@ pub(crate) unsafe fn abuse_cache_open_failure(f: *mut bFILE) -> i32 {
 }
 unsafe fn abuse_cache_new_sd(fp: *mut bFILE) -> *mut spec_directory {
     let p = operator_new(size_of::<spec_directory>() as u32);
-    sd_ctor_c1(p, fp as *mut c_void);
+    sd_ctor_c1((p) as _, (fp as *mut c_void) as _);
     p as *mut spec_directory
 }
 unsafe fn abuse_cache_delete_sd(sd: *mut spec_directory) {
-    if !sd.is_null() { sd_dtor_d1(sd as *mut c_void); operator_delete(sd as *mut c_void) }
+    if !sd.is_null() { sd_dtor_d1((sd as *mut c_void) as _); operator_delete(sd as *mut c_void) }
 }

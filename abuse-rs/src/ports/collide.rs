@@ -29,9 +29,8 @@ use crate::ports::jmalloc::jmalloc;
 use crate::ports::jmalloc::jrealloc;
 use crate::ports::jmalloc::operator_new;
 use crate::ports::intsect::setback_intersect;
+use crate::ports::level::level_try_pushback;
 extern "C" {
-    #[link_name = "_ZN5level12try_pushbackEP11game_objectS1_"]
-    fn level_try_pushback(this: *mut level, subject: *mut game_object, target: *mut game_object);
     fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void;
 
 
@@ -218,7 +217,7 @@ pub unsafe extern "C" fn level_check_collisions(this: *mut level) {
             go_picture_space(target, &mut tx1, &mut ty1, &mut tx2, &mut ty2);
             // check to see if picture spaces collide
             if !(sx2 < tx1 || sy2 < ty1 || sx1 > tx2 || sy1 > ty2) {
-                level_try_pushback(this, subject, target);
+                level_try_pushback(this as _, (subject) as _, (target) as _);
 
                 // see if we can hurt him before calculating
                 if go_can_hurt(subject, target) != 0 {

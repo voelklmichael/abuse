@@ -21,11 +21,9 @@ use crate::ports::keys::key_name;
 use crate::ports::lisp::lstring_value;
 use crate::ports::lisp::symbol_name;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::lisp::find_symbol;
+use crate::ports::lisp::make_find_symbol;
 extern "C" {
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
     static mut eh: *mut c_void;
     static mut the_game: *mut c_void;
     static l_undefined: *mut c_void;
@@ -71,11 +69,11 @@ pub unsafe extern "C" fn binding_for_player(player: i32) -> i32 {
     let mut tmp = [0u8; 40];
     sprintf(tmp.as_mut_ptr(), b"player%d\0".as_ptr(), player);
     let f = find_symbol(tmp.as_mut_ptr());
-    if !f.is_null() && symbol_value(f) != l_undefined {
-        let what = symbol_value(f);
-        if what == make_find_symbol(b"keyboard\0".as_ptr() as *mut u8) {
+    if !f.is_null() && symbol_value((f) as _) != l_undefined {
+        let what = symbol_value((f) as _);
+        if what == (make_find_symbol(b"keyboard\0".as_ptr() as *mut u8)) as _ {
             return 1;
-        } else if what == make_find_symbol(b"joystick\0".as_ptr() as *mut u8) {
+        } else if what == (make_find_symbol(b"joystick\0".as_ptr() as *mut u8)) as _ {
             return 2;
         }
     }
@@ -88,10 +86,10 @@ pub unsafe extern "C" fn get_key_binding(dir: *mut u8, i: i32) -> i32 {
     let mut kn = [0u8; 50];
     sprintf(tmp.as_mut_ptr(), b"player%d-%s\0".as_ptr(), i, dir);
     let f = find_symbol(tmp.as_mut_ptr());
-    if f.is_null() || symbol_value(f) == l_undefined {
+    if f.is_null() || symbol_value((f) as _) == l_undefined {
         return 0;
     }
-    let k = symbol_value(f);
+    let k = symbol_value((f) as _);
     if item_type(k) != L_SYMBOL {
         return 0;
     }
