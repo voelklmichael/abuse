@@ -13,26 +13,21 @@ use crate::types::image::image;
 use crate::types::time_marker::time_marker;
 use crate::types::view::view;
 
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_in_clip;
+use crate::ports::image::image_set_clip;
+use crate::ports::fonts::jcfont_put_char;
+use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
 extern "C" {
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut u8) -> *mut c_void;
     static mut screen: *mut image;        // headless video.c
     static mut white_light: *mut u8;      // light.c
 
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
 
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_marker_ctor(this: *mut time_marker);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN5image7in_clipEssss"]
-    fn image_in_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
-    fn jcfont_put_char(this: *mut JCFont, screen: *mut image, x: i32, y: i32, ch: i8, color: i32);
 
 }
 

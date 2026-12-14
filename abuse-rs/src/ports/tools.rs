@@ -2,15 +2,18 @@
 use crate::types::tool_picker::tool_picker_tail;
 use core::ffi::c_void;
 
+use crate::ports::jmalloc::operator_delete as tool_op_delete;
 extern "C" {
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(p: *mut c_void) -> *mut c_void;
-    #[link_name = "_ZN7spicker11reconfigureEv"]
-    fn spicker_reconfigure(t: *mut c_void);
-    #[link_name = "_ZN8scroller10draw_firstEP5imageP14window_manager"]
-    fn scroller_draw_first(t: *mut c_void, screen: *mut c_void, wm: *mut c_void);
+    #[link_name = "_ZN6filterC1EP7paletteS1_"]
+    fn tools_filter_ctor_pal(this: *mut c_void, from: *mut c_void, to: *mut c_void);
     #[link_name = "_ZN5image3barEssssh"]
     fn image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, color: i32);
+    #[link_name = "_ZN8scroller10draw_firstEP5imageP14window_manager"]
+    fn scroller_draw_first(t: *mut c_void, screen: *mut c_void, wm: *mut c_void);
+    #[link_name = "_ZN7spicker11reconfigureEv"]
+    fn spicker_reconfigure(t: *mut c_void);
+    #[link_name = "_ZN7palette4copyEv"]
+    fn palette_copy(p: *mut c_void) -> *mut c_void;
 
 }
 
@@ -137,8 +140,6 @@ unsafe extern "C" fn tp_d0(this: *mut c_void) {
     tool_op_delete(this);
 }
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn tool_op_delete(p: *mut c_void);
 }
 
 #[export_name = "_ZTV11tool_picker"]
@@ -204,8 +205,6 @@ pub unsafe extern "C" fn tool_picker_dtor_d1(this: *mut c_void) {
 
 // ---- formerly shim/common/tramp_tools.cc. tool_picker's tail starts at &map = sizeof(spicker) = 72 (layout_frozen).
 extern "C" {
-    #[link_name = "_ZN6filterC1EP7paletteS1_"]
-    fn tools_filter_ctor_pal(this: *mut c_void, from: *mut c_void, to: *mut c_void);
 }
 unsafe fn abuse_tools_tail(t: *mut c_void) -> *mut crate::types::tool_picker::tool_picker_tail {
     (t as *mut u8).add(72) as *mut crate::types::tool_picker::tool_picker_tail
