@@ -81,10 +81,6 @@ extern "C" {
     fn c_select(nfds: c_int, r: *mut FdSet, w: *mut FdSet, e: *mut FdSet, tv: *mut Timeval) -> c_int;
 
     // shim/common/tramp_tcpip.cc
-    fn abuse_tcpip_new_ip_address(a: *const SockAddrIn) -> *mut IpAddress;
-    fn abuse_tcpip_new_ip_address_default() -> *mut IpAddress;
-    fn abuse_tcpip_new_tcp_socket(fd: c_int) -> *mut c_void;
-    fn abuse_tcpip_new_udp_socket(fd: c_int) -> *mut c_void;
 }
 
 // ---- fd_set (glibc: 1024 bits in 32 words; FD_ZERO)
@@ -119,6 +115,31 @@ unsafe fn abuse_tcpip_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int, a
 unsafe fn abuse_tcpip_sock_listen(s: *mut c_void, port: c_int) -> c_int { crate::ports::fileman::vfn::<FnSelfInt>(s, 12)(s, port) }
 /// `delete s` on a net_socket: the deleting destructor (slot 7).
 unsafe fn abuse_tcpip_sock_delete(s: *mut c_void) { crate::ports::fileman::vfn::<FnSelfVoid>(s, 7)(s) }
+/// `new ip_address(sockaddr_in *a)`: net_address has no data, so the object is the vptr and the sockaddr.
+unsafe fn abuse_tcpip_new_ip_address(a: *const SockAddrIn) -> *mut IpAddress {
+    ws_new_ip_from(a) as *mut IpAddress
+}
+/// `new ip_address()`: the vptr only (the address is left as allocated, as in C++).
+unsafe fn abuse_tcpip_new_ip_address_default() -> *mut IpAddress {
+    let p = abuse_tcpip_op_new(size_of::<IpAddress>()) as *mut IpAddress;
+    (*p)._vptr = IP_ADDRESS_VT.vptr();
+    p
+}
+/// `new tcp_socket(fd)`: unix_fd(fd) (vptr, fd), then listening = 0.
+unsafe fn abuse_tcpip_new_tcp_socket(fd: c_int) -> *mut c_void {
+    let p = abuse_tcpip_op_new(12) as *mut u8; // vptr, fd, listening
+    *(p as *mut *const c_void) = TCP_SOCKET_VT.vptr();
+    *(p.add(4) as *mut c_int) = fd;
+    *(p.add(8) as *mut c_int) = 0;
+    p as *mut c_void
+}
+/// `new udp_socket(fd)`: unix_fd(fd) (vptr, fd).
+unsafe fn abuse_tcpip_new_udp_socket(fd: c_int) -> *mut c_void {
+    let p = abuse_tcpip_op_new(8) as *mut u8;
+    *(p as *mut *const c_void) = UDP_SOCKET_VT.vptr();
+    *(p.add(4) as *mut c_int) = fd;
+    p as *mut c_void
+}
 unsafe fn abuse_tcpip_op_new(n: usize) -> *mut c_void { crate::ports::jmalloc::operator_new(n as u32) }
 unsafe fn abuse_tcpip_op_delete(p: *mut c_void) { crate::ports::jmalloc::operator_delete(p) }
 
