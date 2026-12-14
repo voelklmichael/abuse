@@ -89,7 +89,7 @@ CXXFLAGS += --coverage -DHL_COVERAGE
 LDLIBS   += --coverage
 endif
 
-.PHONY: selftest oracle-rs oracle-cargo headless-cargo headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
+.PHONY: selftest oracle-rs oracle-cargo oracle-test oracle-test-run headless-cargo headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
 all: $(OUT)/abuse.x11
 
 headless:
@@ -186,6 +186,17 @@ $(CARGO_BIN): FORCE $(GAME_OBJS) $(SHIM_OBJS) $(OUT)/libimlib.a $(RSLIB)
 oracle-cargo: headless-cargo $(ORACLE_DIFF)
 	$(ROOT)/tools/abi-check $(PORTS)
 	BIN=$(CARGO_BIN) $(ROOT)/oracle/run.sh
+
+# 4.8: the oracle as a cargo test (abuse-rs/tests/oracle.rs). The bin is linked by cargo with the same objects as
+# headless-cargo; the test runs it against the frozen goldens (never regenerated here).
+oracle-test:
+	$(MAKE) BACKEND=headless OPT=-O2 PORTS="$(PORTS)" oracle-test-run
+
+oracle-test-run: headless-cargo
+	ABUSE_PORTS="$(PORTS)" \
+	ABUSE_LINK_OBJS="-Wl,--start-group $(GAME_OBJS) $(filter-out %/main.o,$(SHIM_OBJS)) $(OUT)/libimlib.a $(RSLIB) -Wl,--end-group" \
+	  ABUSE_LINK_LIBS="$(CARGO_LINK_LIBS)" cargo test --release --target i686-unknown-linux-gnu \
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --test oracle -- --nocapture
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
