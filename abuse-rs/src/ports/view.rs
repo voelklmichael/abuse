@@ -138,15 +138,6 @@ extern "C" {
     #[link_name = "_ZN5level16get_random_startEiP4view"]
     fn level_get_random_start(this: P, minx: i32, v: P) -> P;
 
-    // shim/common/tramp_view.cc
-    fn abuse_view_game_draw_default();
-    fn abuse_view_game_draw(scene_mode: i32);
-    fn abuse_view_sbar_associate(v: *mut view);
-    fn abuse_view_sbar_need_refresh();
-    fn abuse_view_demo_state() -> i32;
-    fn abuse_view_packet_write_byte(x: u8);
-    fn abuse_view_packet_write_short(x: u16);
-    fn abuse_view_packet_write_long(x: u32);
 
     fn memset(d: P, c: i32, n: usize) -> P;
     fn memcpy(d: P, s: *const c_void, n: usize) -> P;
@@ -1483,4 +1474,37 @@ unsafe fn abuse_view_new_object_node(me: P, next: *mut view_object_node) -> *mut
 }
 unsafe fn abuse_view_delete_object_node(o: *mut view_object_node) {
     if !o.is_null() { crate::ports::jmalloc::operator_delete(o as *mut c_void) }
+}
+
+// ---- formerly shim/common/tramp_view.cc. game::draw(scene_mode = 0) (game.hpp), sbar.associate/need_refresh (inline
+// writes of statbar's sbar), demo_man.current_state() (its state field), and base->packet writes (netface.hpp).
+extern "C" {
+    #[link_name = "_ZN4game4drawEi"]
+    fn view_game_draw_link(this: *mut c_void, scene_mode: i32);
+}
+unsafe fn abuse_view_game_draw_default() {
+    view_game_draw_link(crate::ports::game::the_game as *mut c_void, 0)
+}
+unsafe fn abuse_view_game_draw(scene_mode: i32) {
+    view_game_draw_link(crate::ports::game::the_game as *mut c_void, scene_mode)
+}
+unsafe fn abuse_view_sbar_associate(v: *mut view) {
+    (*core::ptr::addr_of_mut!(crate::ports::statbar::sbar)).v = v as *mut crate::types::view::view;
+}
+unsafe fn abuse_view_sbar_need_refresh() {
+    (*core::ptr::addr_of_mut!(crate::ports::statbar::sbar)).need_rf = 1;
+}
+unsafe fn abuse_view_demo_state() -> i32 {
+    crate::ports::demo::demo_man.state
+}
+unsafe fn abuse_view_packet_write_byte(x: u8) {
+    crate::ports::demo::demo_pk_add(&x as *const u8, 1);
+}
+unsafe fn abuse_view_packet_write_short(x: u16) {
+    let b = x.to_le_bytes();
+    crate::ports::demo::demo_pk_add(b.as_ptr(), 2);
+}
+unsafe fn abuse_view_packet_write_long(x: u32) {
+    let b = x.to_le_bytes();
+    crate::ports::demo::demo_pk_add(b.as_ptr(), 4);
 }

@@ -379,7 +379,7 @@ pub unsafe extern "C" fn abuse_demo_wm_event_waiting(wm: *mut c_void) -> i32 { e
 // little-endian packet size (lstl is the identity on this build), data[5..] the payload.
 const DEMO_PREFIX: usize = 5;
 const DEMO_PACKET_MAX: i32 = 500;
-unsafe fn demo_pk() -> *mut crate::types::net_packet::net_packet {
+pub(crate) unsafe fn demo_pk() -> *mut crate::types::net_packet::net_packet {
     &mut (*crate::ports::innet::base).packet as *mut crate::types::net_packet::net_packet
 }
 unsafe fn demo_pk_size_of(p: *mut crate::types::net_packet::net_packet) -> u16 {
@@ -391,7 +391,7 @@ unsafe fn demo_pk_set_size(p: *mut crate::types::net_packet::net_packet, x: u16)
     (*p).data[1] = b[1];
 }
 /// net_packet::add_to_packet(buf, size)
-unsafe fn demo_pk_add(buf: *const u8, size: usize) {
+pub(crate) unsafe fn demo_pk_add(buf: *const u8, size: usize) {
     let p = demo_pk();
     let cur = demo_pk_size_of(p) as usize;
     if size != 0 && (size as i32) + (cur as i32) + (DEMO_PREFIX as i32) < DEMO_PACKET_MAX {
