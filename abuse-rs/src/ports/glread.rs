@@ -5,6 +5,7 @@
 use crate::types::image::{image, palette};
 use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
+use crate::ports::palette::abuse_palette_new;
 
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
@@ -16,7 +17,6 @@ extern "C" {
     fn make_block(size: u32);
     #[link_name = "_Z9set_errors"]
     fn set_error(x: i16);
-    fn abuse_palette_new(n: i32) -> *mut palette;
     #[link_name = "_ZN5image5clearEs"]
     fn image_clear(this: *mut image, color: i16);
     #[link_name = "_ZN5image15unpack_scanlineEsc"]

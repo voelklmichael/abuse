@@ -1,11 +1,13 @@
 //! imlib/linked.c -- literal port.
 use crate::types::linked::{linked_list, linked_node};
 
-extern "C" {
-    /// shim: virtual linked_node::compare(void*, int)
-    fn abuse_linked_node_compare(p: *mut linked_node, n1: *mut linked_node, field: i32) -> i32;
-    /// shim: `delete p` (virtual destructor)
-    fn abuse_linked_node_delete(p: *mut linked_node);
+/// virtual linked_node::compare(void*, int) (vtable slot 0). Formerly shim/common/tramp_linked.cc.
+pub(crate) unsafe fn abuse_linked_node_compare(p: *mut linked_node, n1: *mut linked_node, field: i32) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, i32) -> i32>(p as *mut core::ffi::c_void, 0)(p as *mut core::ffi::c_void, n1 as *mut core::ffi::c_void, field)
+}
+/// `delete p` on a linked_node: virtual deleting destructor (slot 2); null is a no-op.
+pub(crate) unsafe fn abuse_linked_node_delete(p: *mut linked_node) {
+    if !p.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void)>(p as *mut core::ffi::c_void, 2)(p as *mut core::ffi::c_void) }
 }
 
 #[inline(always)]

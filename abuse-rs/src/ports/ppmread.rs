@@ -2,6 +2,7 @@
 use crate::types::image::{image, palette};
 use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
+use crate::ports::palette::abuse_palette_new;
 
 extern "C" {
     fn fscanf(fp: *mut c_void, fmt: *const u8, ...) -> i32;
@@ -24,9 +25,6 @@ extern "C" {
     fn palette_find_color(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
     #[link_name = "_ZN7palette9add_colorEjjji"]
     fn palette_add_color(this: *mut palette, r: u32, g: u32, b: u32, closest_only: i32) -> i32;
-    /// tramp: `new image(w,h)`
-    /// tramp: `new palette(n)`
-    fn abuse_palette_new(n: i32) -> *mut palette;
 }
 
 const IM_WRITE_ERROR: i16 = 7;

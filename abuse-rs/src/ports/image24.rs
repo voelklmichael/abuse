@@ -110,3 +110,10 @@ pub unsafe extern "C" fn image24_dither(this: *mut image24, pal: *mut palette) -
 pub unsafe extern "C" fn image24_ctor_c1(this: *mut image24, width: u16, height: u16, buffer: *mut u8) {
     abuse_image24_ctor(this, width, height, buffer)
 }
+
+/// `new image24(w, h)` (buffer NULL). Formerly shim/common/tramp_pcxread.cc.
+pub(crate) unsafe fn abuse_new_image24(w: u16, h: u16) -> *mut image24 {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image24>() as u32);
+    image24_ctor_c1(p as *mut image24, w, h, core::ptr::null_mut());
+    p as *mut image24
+}

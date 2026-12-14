@@ -27,7 +27,6 @@ extern "C" {
     fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
     #[link_name = "_ZN14spec_directory5writeEP5bFILE"]
     fn sd_write(this: *mut spec_directory, fp: *mut bFILE) -> i32;
-    fn abuse_specache_new_sd(fp: *mut bFILE) -> *mut spec_directory;
     fn abuse_bfile_open_failure(fp: *mut bFILE) -> i32;
     fn abuse_bfile_delete(fp: *mut bFILE);
 }
@@ -159,4 +158,15 @@ pub unsafe extern "C" fn clear(this: *mut spec_directory_cache) {
     (*this).size = 0;
     clear_node(this, (*this).fn_root);
     (*this).fn_root = core::ptr::null_mut();
+}
+
+extern "C" {
+    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
+    fn spec_directory_ctor_c1(this: *mut core::ffi::c_void, fp: *mut bFILE);
+}
+/// `new spec_directory(fp)` (formerly shim/common/tramp_specache.cc).
+pub(crate) unsafe fn abuse_specache_new_sd(fp: *mut bFILE) -> *mut spec_directory {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<spec_directory>() as u32);
+    spec_directory_ctor_c1(p as *mut core::ffi::c_void, fp);
+    p as *mut spec_directory
 }

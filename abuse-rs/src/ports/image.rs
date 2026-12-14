@@ -7,6 +7,7 @@ use crate::types::bfile::bFILE;
 use crate::types::image::{dirty_rect, image, image_descriptor, palette};
 use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use crate::types::spec_entry::spec_entry;
+use crate::ports::linked::abuse_linked_node_delete;
 
 extern "C" {
     #[link_name = "_Z7jmalloclPc"]
@@ -25,7 +26,6 @@ extern "C" {
     fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
     #[link_name = "_ZN11linked_list9add_frontEP11linked_node"]
     fn linked_list_add_front(this: *mut linked_list, p: *mut linked_node);
-    fn abuse_linked_node_delete(p: *mut linked_node);
     #[link_name = "_ZN7palette3getEiRhS0_S0_"]
     fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
     #[link_name = "_Z11last_loadedv"]
@@ -37,7 +37,6 @@ extern "C" {
     fn abuse_new_dirty_rect(x1: i16, y1: i16, x2: i16, y2: i16) -> *mut dirty_rect;
     fn abuse_new_image_descriptor(l: i16, h: i16, keep: i32, stat: i32) -> *mut image_descriptor;
     fn abuse_delete_image_descriptor(d: *mut image_descriptor);
-    fn abuse_image_new_wh(w: i16, h: i16) -> *mut image;
     static current_background: u8;
     fn memcpy(d: *mut c_void, s: *const c_void, n: u32) -> *mut c_void;
     fn memset(d: *mut c_void, c: i32, n: u32) -> *mut c_void;
@@ -1552,4 +1551,9 @@ pub(crate) unsafe fn abuse_new_image(w: i16, h: i16) -> *mut image {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32) as *mut image;
     image_ctor_wh_c1(p, w, h, core::ptr::null_mut(), 0);
     p
+}
+
+/// `new image(w, h)` under the name the sprite and layout callers used (formerly shim/common/tramp_sprite.cc).
+pub(crate) unsafe fn abuse_image_new_wh(w: i16, h: i16) -> *mut image {
+    abuse_new_image(w, h)
 }

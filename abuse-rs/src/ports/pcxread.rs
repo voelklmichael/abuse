@@ -3,6 +3,8 @@ use crate::types::image::{image, palette};
 use crate::ports::image::abuse_new_image;
 use crate::types::image24::image24;
 use core::ffi::c_void;
+use crate::ports::image24::abuse_new_image24;
+use crate::ports::palette::abuse_palette_new;
 
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
@@ -20,8 +22,6 @@ extern "C" {
     fn set_error(x: i16);
     #[link_name = "_ZN7palette8defaultsEv"]
     fn palette_defaults(this: *mut palette);
-    fn abuse_new_image24(w: u16, h: u16) -> *mut image24;
-    fn abuse_palette_new(n: i32) -> *mut palette;
 }
 
 const IM_READ_ERROR: i16 = 1;

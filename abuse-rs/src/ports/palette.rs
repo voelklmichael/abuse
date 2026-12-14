@@ -6,6 +6,7 @@ use crate::types::image::{color, palette};
 use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use crate::types::quant::{quant_node, quant_palette};
 use crate::types::spec_entry::spec_entry;
+use crate::ports::linked::abuse_linked_node_delete;
 
 extern "C" {
     #[link_name = "_Z7jmalloclPc"]
@@ -26,12 +27,6 @@ extern "C" {
     fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32;
     #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
     fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
-    /// shim: `delete p` (virtual destructor)
-    fn abuse_linked_node_delete(p: *mut linked_node);
-    /// shim: `new palette(n)`
-    fn abuse_palette_new(n: i32) -> *mut palette;
-    /// shim: `new quant_node(level, dad)`
-    fn abuse_quant_node_new(level: i32, dad: *mut quant_node) -> *mut quant_node;
     fn printf(fmt: *const u8, ...) -> i32;
     fn sqrt(x: f64) -> f64;
 }
@@ -834,4 +829,21 @@ pub unsafe extern "C" fn quant_palette_dtor_d1(this: *mut quant_palette) {
 pub unsafe extern "C" fn quant_palette_dtor_d2(this: *mut quant_palette) {
     abuse_quant_palette_dtor(this);
     quant_palette_members_fini(this);
+}
+
+extern "C" {
+    #[link_name = "_ZN7paletteC1Ei"]
+    fn palette_ctor_c1(this: *mut core::ffi::c_void, n: i32);
+}
+/// `new palette(n)` (formerly shim/common/tramp_palette.cc).
+pub(crate) unsafe fn abuse_palette_new(n: i32) -> *mut palette {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<palette>() as u32);
+    palette_ctor_c1(p as *mut core::ffi::c_void, n);
+    p as *mut palette
+}
+/// `new quant_node(level, dad)` with the default colour (0, 0, 0).
+pub(crate) unsafe fn abuse_quant_node_new(level: i32, dad: *mut quant_node) -> *mut quant_node {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<quant_node>() as u32);
+    quant_node_ctor_c1(p as *mut quant_node, level, dad, 0, 0, 0);
+    p as *mut quant_node
 }

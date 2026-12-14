@@ -3,16 +3,14 @@ use crate::types::image::image;
 use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use core::ffi::c_void;
 use crate::types::sprite::{sprite, sprite_controller};
+use crate::ports::linked::abuse_linked_node_delete;
+use crate::ports::image::abuse_image_new_wh;
 
 extern "C" {
     static xres: u32;
     static yres: u32;
     fn printf(fmt: *const u8, ...) -> i32;
     fn exit(code: i32) -> !;
-    /// shim: `new image(w,h)` (default args page=NULL, descriptor=0)
-    fn abuse_image_new_wh(w: i16, h: i16) -> *mut image;
-    /// shim: `delete p` (virtual destructor)
-    fn abuse_linked_node_delete(p: *mut linked_node);
     #[link_name = "_ZdlPv"]
     fn op_delete(p: *mut c_void);
     #[link_name = "_ZN5image9put_imageEPS_ssc"]

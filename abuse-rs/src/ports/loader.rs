@@ -9,6 +9,7 @@
 use crate::types::image::{image, palette};
 use crate::types::image24::image24;
 use core::ffi::c_void;
+use crate::ports::palette::abuse_palette_new;
 
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
@@ -49,8 +50,6 @@ extern "C" {
     fn read_pcx(filename: *mut i8, pal: *mut *mut palette) -> *mut image;
     #[link_name = "_Z8read_lbmPcRP7palette"]
     fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> *mut image;
-    /// tramp: `new palette(n)`
-    fn abuse_palette_new(n: i32) -> *mut palette;
     #[link_name = "_ZN7palette4copyEv"]
     fn palette_copy(this: *mut palette) -> *mut palette;
 }

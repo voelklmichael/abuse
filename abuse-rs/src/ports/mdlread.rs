@@ -7,6 +7,7 @@
 use crate::types::image::{image, palette};
 use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
+use crate::ports::palette::abuse_palette_new;
 
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
@@ -33,8 +34,6 @@ extern "C" {
     fn palette_shift(this: *mut palette, amount: i32);
     #[link_name = "_ZN7palette12set_all_usedEv"]
     fn palette_set_all_used(this: *mut palette);
-    fn abuse_palette_new(n: i32) -> *mut palette;
-    fn abuse_palette_delete(p: *mut palette);
 }
 
 // image.hpp:13-19
@@ -266,4 +265,9 @@ pub unsafe extern "C" fn read_mdl(
     }
     fclose(fp);
     im
+}
+
+/// `delete np` on a palette: the palette's deleting destructor (formerly shim/common/tramp_mdlread.cc).
+unsafe fn abuse_palette_delete(p: *mut palette) {
+    if !p.is_null() { crate::ports::palette::palette_d0(p as *mut core::ffi::c_void) }
 }

@@ -16,6 +16,8 @@ use crate::types::image::{image, palette};
 use crate::ports::image::abuse_new_image;
 use crate::types::image24::image24;
 use core::ffi::c_void;
+use crate::ports::image24::abuse_new_image24;
+use crate::ports::palette::abuse_palette_new;
 
 type FILE = c_void;
 
@@ -38,9 +40,6 @@ extern "C" {
     fn jfree(p: *mut c_void);
     #[link_name = "_Z9set_errors"]
     fn set_error(x: i16);
-    fn abuse_new_image24(w: u16, h: u16) -> *mut image24;
-    fn abuse_palette_new(n: i32) -> *mut palette;
-    fn abuse_xwdread_delete_palette(p: *mut palette);
     #[link_name = "_ZN7palette3setEihhh"]
     fn palette_set(this: *mut palette, x: i32, r: u8, g: u8, b: u8);
     #[link_name = "_ZN7palette3getEiRhS0_S0_"]
@@ -661,4 +660,9 @@ pub unsafe extern "C" fn write_bmp(im: *mut image, pal: *mut palette, filename: 
         i -= 1;
     }
     fclose(fp);
+}
+
+/// `delete pal` on a palette: the palette's deleting destructor (formerly shim/common/tramp_xwdread.cc).
+unsafe fn abuse_xwdread_delete_palette(p: *mut palette) {
+    if !p.is_null() { crate::ports::palette::palette_d0(p as *mut core::ffi::c_void) }
 }
