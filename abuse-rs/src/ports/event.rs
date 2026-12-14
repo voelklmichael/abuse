@@ -376,6 +376,8 @@ pub unsafe extern "C" fn hl_parse_args(argc: c_int, argv: *mut *mut c_char) {
         } else if strcmp(a, cstr(b"-frames\0")) == 0 && i + 1 < argc {
             i += 1;
             hl_max_frames = atol(*argv.add(i as usize));
+        } else if strcmp(a, cstr(b"-sdl\0")) == 0 {
+            crate::ports::video::hl_sdl_on = 1;
         } else if strcmp(a, cstr(b"-live\0")) == 0 {
             live = 1;
         }
@@ -626,6 +628,9 @@ pub unsafe extern "C" fn event_handler_get_key_flags(_this: *mut event_handler) 
 /// `int event_handler::event_waiting()`  (event.c:305)
 #[export_name = "_ZN13event_handler13event_waitingEv"]
 pub unsafe extern "C" fn event_handler_event_waiting(this: *mut event_handler) -> c_int {
+    if crate::ports::video::hl_sdl_on != 0 {
+        sdl_pump(this);
+    }
     if (*this).ewaiting != 0 {
         return 1;
     }
@@ -658,13 +663,117 @@ pub unsafe extern "C" fn abuse_event_handler_dtor(this: *mut event_handler) {
     crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).sc.sprites);
 }
 
+// ---- SDL2 input (4.9, `-sdl`): SDL events become game events on the event_handler queue ----
+// SDL_Event (SDL 2 ABI, the same on i386): type u32 @0. Keyboard: sym i32 @20 (keysym.sym), state u8 @12.
+// MouseMotion: state u32 @16, x @20, y @24. MouseButton: which u32 @12, button u8 @16, state u8 @17, x @20, y @24.
+const SDL_QUIT: u32 = 0x100;
+const SDL_KEYDOWN: u32 = 0x300;
+const SDL_KEYUP: u32 = 0x301;
+const SDL_MOUSEMOTION: u32 = 0x400;
+const SDL_MOUSEBUTTONDOWN: u32 = 0x401;
+const SDL_MOUSEBUTTONUP: u32 = 0x402;
+const SDL_SCANCODE_MASK: i32 = 1 << 30;
+
+extern "C" {
+    fn SDL_PollEvent(ev: *mut u8) -> c_int;
+    fn SDL_Delay(ms: u32);
+}
+
+/// JK_ key code for an SDL keysym (keys.hpp): ASCII keys keep their code, the named keys map to JK_ values.
+fn sdl_key_code(sym: i32) -> Option<i32> {
+    if sym & SDL_SCANCODE_MASK == 0 {
+        return Some(sym);
+    }
+    let sc = sym & !SDL_SCANCODE_MASK;
+    Some(match sc {
+        58..=67 => JK_F1 + (sc - 58), // F1..F10 (F11, F12 have no JK_ code)
+        73 => JK_INSERT,
+        74 => JK_HOME,
+        75 => JK_PAGEUP,
+        76 => JK_DEL,
+        77 => JK_END,
+        78 => JK_PAGEDOWN,
+        79 => JK_RIGHT,
+        80 => JK_LEFT,
+        81 => JK_DOWN,
+        82 => JK_UP,
+        224 => JK_CTRL_L,
+        225 => JK_SHIFT_L,
+        226 => JK_ALT_L,
+        228 => JK_CTRL_R,
+        229 => JK_SHIFT_R,
+        230 => JK_ALT_R,
+        57 => JK_CAPS,
+        83 => JK_NUM_LOCK,
+        _ => return None,
+    })
+}
+
+/// Queues one event (a new `event` on the handler's list) and marks an event waiting.
+unsafe fn sdl_queue(this: *mut event_handler, ty: i32, mx: i32, my: i32, but: i32, key: i32) {
+    let e = abuse_event_new();
+    (*e).ty = ty;
+    (*e).mouse_move_x = mx;
+    (*e).mouse_move_y = my;
+    (*e).mouse_button = but;
+    (*e).key = key;
+    (*e).window = null_mut();
+    linked_list_add_end(addr_of_mut!((*this).events), e as *mut linked_node);
+    (*this).ewaiting = 1;
+}
+
+/// Drains the SDL event queue into the handler. Button state is kept as the game's bit mask (LEFT_BUTTON 1,
+/// RIGHT_BUTTON 2). SDL_QUIT ends the process, as the headless exit does.
+unsafe fn sdl_pump(this: *mut event_handler) {
+    static mut BUT: i32 = 0;
+    let mut buf = [0u8; 128];
+    while SDL_PollEvent(buf.as_mut_ptr()) != 0 {
+        let ty = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+        let i32_at = |o: usize| i32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]);
+        match ty {
+            SDL_QUIT => hl_exit(),
+            SDL_KEYDOWN | SDL_KEYUP => {
+                if let Some(k) = sdl_key_code(i32_at(20)) {
+                    let t = if ty == SDL_KEYDOWN { EV_KEY } else { EV_KEYRELEASE };
+                    sdl_queue(this, t, 0, 0, 0, k);
+                }
+            }
+            SDL_MOUSEMOTION => {
+                let (x, y) = (i32_at(20), i32_at(24));
+                let st = i32_at(16) as u32;
+                BUT = ((st & 1) != 0) as i32 | ((((st & 4) != 0) as i32) << 1);
+                jcmouse_update((*this).mouse, x, y, BUT);
+                sdl_queue(this, EV_MOUSE_MOVE, x, y, BUT, 0);
+            }
+            SDL_MOUSEBUTTONDOWN | SDL_MOUSEBUTTONUP => {
+                let (x, y) = (i32_at(20), i32_at(24));
+                let bit = match buf[16] {
+                    1 => 1,
+                    3 => 2,
+                    _ => 0,
+                };
+                if bit != 0 {
+                    BUT = if ty == SDL_MOUSEBUTTONDOWN { BUT | bit } else { BUT & !bit };
+                }
+                jcmouse_update((*this).mouse, x, y, BUT);
+                sdl_queue(this, EV_MOUSE_BUTTON, x, y, BUT, 0);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// `void event_handler::get_event(event &ev)`  (event.c:323)
 #[export_name = "_ZN13event_handler9get_eventER5event"]
 pub unsafe extern "C" fn event_handler_get_event(this: *mut event_handler, ev: *mut event) {
     // The real backends spin here until something arrives. With a virtual clock that would hang forever,
     // so the clock advances while waiting.
     while (*this).ewaiting == 0 && event_handler_event_waiting(this) == 0 {
-        hl_clock_us += 1000;
+        if crate::ports::video::hl_sdl_on != 0 {
+            SDL_Delay(1);
+        } else {
+            hl_clock_us += 1000;
+        }
     }
 
     let ep = (*this).events.fn_ as *mut event;

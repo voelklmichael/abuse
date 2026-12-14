@@ -78,6 +78,8 @@ endif
 GAME_SRCS  := $(filter-out $(foreach p,$(PORTS),%/$(p).c),$(GAME_SRCS))
 IMLIB_SRCS := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(IMLIB_SRCS))
 X11_SRCS  := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(X11_SRCS))
+# 4.9: the SDL2 frontend (abuse-rs video.rs/event.rs, selected by -sdl) links the i386 runtime library by path
+SDL_SO := /usr/lib/i386-linux-gnu/libSDL2-2.0.so.0
 RSLIB := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
 
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
@@ -167,11 +169,11 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 # mixed link keeps the duplicate check.
 $(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_DEP)
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) $(if $(PORTS),,-Wl,--allow-multiple-definition) \
-	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
+	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread $(SDL_SO))
 
 # the cargo-built bin (PLAN.md 4.3): rustc links the Rust library with the C/C++ objects of the mixed link
 CARGO_BIN := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/abuse
-CARGO_LINK_LIBS := -no-pie -lstdc++ -ldl -lpthread -lm
+CARGO_LINK_LIBS := -no-pie -lstdc++ -ldl -lpthread -lm $(SDL_SO)
 ifneq ($(COV),)
 CARGO_LINK_LIBS += --coverage
 endif
