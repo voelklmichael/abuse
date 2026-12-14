@@ -2,7 +2,7 @@
 //! Float: image::resize uses `double` accumulators that g++ -O2 keeps in x87 registers (80 bit);
 //! reproduced with inline x87 asm (see F80 below).
 use core::arch::asm;
-use core::ffi::c_void;
+use core::ffi::{c_int, c_void};
 use crate::types::bfile::bFILE;
 use crate::types::image::{dirty_rect, image, image_descriptor, palette};
 use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
@@ -34,9 +34,9 @@ extern "C" {
     fn image_make_page(this: *mut image, width: i16, height: i16, page_buffer: *mut u8);
     #[link_name = "_ZN5image11delete_pageEv"]
     fn image_delete_page(this: *mut image);
-    fn abuse_new_dirty_rect(x1: i16, y1: i16, x2: i16, y2: i16) -> *mut dirty_rect;
-    fn abuse_new_image_descriptor(l: i16, h: i16, keep: i32, stat: i32) -> *mut image_descriptor;
-    fn abuse_delete_image_descriptor(d: *mut image_descriptor);
+    /// dprint.hpp dprintf (variadic; the C shim tramp_dprint.c carries the C++ name)
+    #[link_name = "_Z7dprintfPKcz"]
+    fn dprintf(fmt: *const u8, ...) -> c_int;
     static current_background: u8;
     fn memcpy(d: *mut c_void, s: *const c_void, n: u32) -> *mut c_void;
     fn memset(d: *mut c_void, c: i32, n: u32) -> *mut c_void;
@@ -150,6 +150,66 @@ unsafe fn desc_resize(d: *mut image_descriptor, length: i16, height: i16) {
     (*d).clipx2 = (length as i32 - 1) as i16;
     (*d).clipy2 = (height as i32 - 1) as i16;
 }
+// ---- new/delete of dirty_rect and image_descriptor (formerly shim/common/tramp_image.cc) ----
+// dirty_rect: base linked_node has the virtual compare (slot 0), ~linked_node (slots 1 D1, 2 D0); dirty_rect adds
+// compare(void*, short) as a new virtual (slot 3), so it does not override the base compare.
+#[repr(C)]
+pub struct DirtyRectVt {
+    off_to_top: isize,
+    typeinfo: *const c_void,
+    base_compare: unsafe extern "C" fn(*mut c_void, *mut c_void, c_int) -> c_int,
+    d1: unsafe extern "C" fn(*mut c_void),
+    d0: unsafe extern "C" fn(*mut c_void),
+    compare: unsafe extern "C" fn(*mut c_void, *mut c_void, i16) -> i16,
+}
+unsafe impl Sync for DirtyRectVt {}
+unsafe extern "C" fn dr_base_compare(_this: *mut c_void, _n1: *mut c_void, _field: c_int) -> c_int { 0 }
+unsafe extern "C" fn dr_d1(_this: *mut c_void) {}
+unsafe extern "C" fn dr_d0(this: *mut c_void) { crate::ports::jmalloc::operator_delete(this) }
+unsafe extern "C" fn dr_compare(this: *mut c_void, n1: *mut c_void, _field: i16) -> i16 {
+    ((*(n1 as *mut dirty_rect)).dy1 > (*(this as *mut dirty_rect)).dy1) as i16
+}
+static DIRTY_RECT_VT: DirtyRectVt = DirtyRectVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    base_compare: dr_base_compare,
+    d1: dr_d1,
+    d0: dr_d0,
+    compare: dr_compare,
+};
+
+/// `new dirty_rect(x1, y1, x2, y2)`: linked_node() (nextp = lastp = NULL), the fields, then the vptr.
+unsafe fn abuse_new_dirty_rect(x1: i16, y1: i16, x2: i16, y2: i16) -> *mut dirty_rect {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<dirty_rect>() as u32) as *mut dirty_rect;
+    (*p).node.nextp = core::ptr::null_mut();
+    (*p).node.lastp = core::ptr::null_mut();
+    (*p).dx1 = x1;
+    (*p).dy1 = y1;
+    (*p).dx2 = x2;
+    (*p).dy2 = y2;
+    if x2 < x1 || y2 < y1 {
+        dprintf(b"add incorrect dirty\n\0".as_ptr());
+    }
+    (*p).node.vptr = (&DIRTY_RECT_VT as *const DirtyRectVt as *const u8).add(8) as *const c_void;
+    p
+}
+
+/// `new image_descriptor(l, h, keep, stat)`.
+unsafe fn abuse_new_image_descriptor(l: i16, h: i16, keep: i32, stat: i32) -> *mut image_descriptor {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image_descriptor>() as u32) as *mut image_descriptor;
+    abuse_image_descriptor_ctor(p, l, h, keep, stat);
+    p
+}
+
+/// `delete d` on an image_descriptor: the implicit destructor (its dirties list), then operator delete.
+unsafe fn abuse_delete_image_descriptor(d: *mut image_descriptor) {
+    if d.is_null() {
+        return;
+    }
+    crate::ports::linked::abuse_linked_list_dtor(&raw mut (*d).dirties);
+    crate::ports::jmalloc::operator_delete(d as *mut c_void);
+}
+
 #[inline(always)]
 unsafe fn dirty_next(p: *mut dirty_rect) -> *mut dirty_rect { (*p).node.nextp as *mut dirty_rect }
 #[inline(always)]
