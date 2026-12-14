@@ -9,31 +9,20 @@ use crate::types::linked::{linked_base_init, linked_compare_default, linked_list
 use crate::types::spec_entry::spec_entry;
 use crate::ports::linked::abuse_linked_node_delete;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_seek;
+use crate::ports::video::image_delete_page;
+use crate::ports::video::image_make_page;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::palette::last_loaded;
+use crate::ports::linked::linked_list_add_end;
+use crate::ports::linked::linked_list_add_front;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::jmalloc::operator_delete as op_delete_image;
+use crate::ports::palette::palette_get;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32;
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
-    #[link_name = "_ZN11linked_list9add_frontEP11linked_node"]
-    fn linked_list_add_front(this: *mut linked_list, p: *mut linked_node);
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_Z11last_loadedv"]
-    fn last_loaded() -> *mut palette;
-    #[link_name = "_ZN5image9make_pageEssPh"]
-    fn image_make_page(this: *mut image, width: i16, height: i16, page_buffer: *mut u8);
-    #[link_name = "_ZN5image11delete_pageEv"]
-    fn image_delete_page(this: *mut image);
     /// dprint.hpp dprintf (variadic; the C shim tramp_dprint.c carries the C++ name)
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const u8, ...) -> c_int;
@@ -1581,8 +1570,6 @@ pub unsafe fn static_init() {
 }
 
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn op_delete_image(p: *mut c_void);
 }
 
 unsafe extern "C" fn image_d1_slot(this: *mut c_void) { abuse_image_dtor(this as *mut image); }

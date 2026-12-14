@@ -6,28 +6,23 @@ use crate::types::specs::spec_directory;
 use core::ffi::c_void;
 use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::jmalloc::operator_delete as op_delete;
+use crate::ports::jmalloc::operator_new as op_new;
+use crate::ports::specs::open_file;
+use crate::ports::specs::spec_directory_write_bfile as sd_write;
 extern "C" {
+    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
+    fn spec_directory_ctor_c1(this: *mut core::ffi::c_void, fp: *mut bFILE);
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(n: i32, name: *const i8) -> *mut c_void;
     fn strcmp(a: *const i8, b: *const i8) -> i32;
     fn strlen(s: *const i8) -> u32;
     fn memcpy(d: *mut c_void, s: *const c_void, n: u32) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(n: i32, name: *const i8) -> *mut c_void;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut i8, mode: *mut i8) -> *mut bFILE;
-    #[link_name = "_Znwj"]
-    fn op_new(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn op_delete(p: *mut c_void);
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
-    #[link_name = "_ZN14spec_directory5writeEP5bFILE"]
-    fn sd_write(this: *mut spec_directory, fp: *mut bFILE) -> i32;
 }
 
 #[no_mangle]
@@ -160,8 +155,6 @@ pub unsafe extern "C" fn clear(this: *mut spec_directory_cache) {
 }
 
 extern "C" {
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_directory_ctor_c1(this: *mut core::ffi::c_void, fp: *mut bFILE);
 }
 /// `new spec_directory(fp)` (formerly shim/common/tramp_specache.cc).
 pub(crate) unsafe fn abuse_specache_new_sd(fp: *mut bFILE) -> *mut spec_directory {
