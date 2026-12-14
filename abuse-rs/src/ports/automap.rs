@@ -14,31 +14,27 @@ const AUTOTILE_HEIGHT: i32 = 3;   // items.hpp
 const EV_KEY: i32 = 4;            // event.hpp
 const EV_CLOSE_WINDOW: i32 = 256; // event.hpp
 
+use crate::ports::image::image_bar;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_putpixel;
+use crate::ports::image::image_set_clip;
 extern "C" {
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
+    #[link_name = "_ZN5image9put_imageEPS_ssc"]
+    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
+    #[link_name = "_ZN10cache_list5foretEi"]
+    fn cache_list_foret(this: *mut c_void, id: i32) -> *mut foretile;
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn window_manager_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn window_manager_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
     static mut eh: *mut c_void;         // game.c: window_manager *eh
     static mut cash: u8;                // cache.c: cache_list cash, only its address is used
     static mut foretiles: *mut i32;     // loader2.c: int *foretiles
     static mut f_wid: i32;              // loader2.c
     static mut f_hi: i32;               // loader2.c
 
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn window_manager_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn window_manager_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_list_foret(this: *mut c_void, id: i32) -> *mut foretile;
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image8putpixelEssc"]
-    fn image_putpixel(this: *mut image, x: i16, y: i16, color: i8);
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
 
 }
 

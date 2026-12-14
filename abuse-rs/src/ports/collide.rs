@@ -20,35 +20,20 @@ struct PointList {
     data: *mut u8,
 }
 
+use crate::ports::objects::game_object_can_hurt as go_can_hurt;
+use crate::ports::objects::game_object_do_damage as go_do_damage;
+use crate::ports::objects::game_object_note_attack as go_note_attack;
+use crate::ports::objects::game_object_picture_space as go_picture_space;
+use crate::ports::objects::game_object_x_center as go_x_center;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::intsect::setback_intersect;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Znwj"]
-    fn operator_new(size: u32) -> *mut c_void;
-    fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void;
-
-    #[link_name = "_Z17setback_intersectllRlS_lllll"]
-    fn setback_intersect(
-        x1: i32, y1: i32, x2: *mut i32, y2: *mut i32,
-        xp1: i32, yp1: i32, xp2: i32, yp2: i32, inside: i32,
-    ) -> i32;
-    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
-    fn go_picture_space(this: *mut game_object, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN11game_object8can_hurtEPS_"]
-    fn go_can_hurt(this: *mut game_object, who: *mut game_object) -> i32;
-    #[link_name = "_ZN11game_object8x_centerEv"]
-    fn go_x_center(this: *mut game_object) -> i32;
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn go_do_damage(
-        this: *mut game_object, amount: i32, from: *mut game_object,
-        hitx: i32, hity: i32, push_xvel: i32, push_yvel: i32,
-    );
-    #[link_name = "_ZN11game_object11note_attackEPS_"]
-    fn go_note_attack(this: *mut game_object, whom: *mut game_object);
     #[link_name = "_ZN5level12try_pushbackEP11game_objectS1_"]
     fn level_try_pushback(this: *mut level, subject: *mut game_object, target: *mut game_object);
+    fn memcpy(dst: *mut c_void, src: *const c_void, n: usize) -> *mut c_void;
+
 
     // shim/common/tramp_sensor.cc
     fn abuse_go_x(o: *mut game_object) -> i32;
