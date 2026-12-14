@@ -6,21 +6,16 @@ use crate::types::sprite::{sprite, sprite_controller};
 use crate::ports::linked::abuse_linked_node_delete;
 use crate::ports::image::abuse_image_new_wh;
 
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_put_part;
+use crate::ports::linked::linked_list_add_end;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::jmalloc::operator_delete as op_delete;
 extern "C" {
     static xres: u32;
     static yres: u32;
     fn printf(fmt: *const u8, ...) -> i32;
     fn exit(code: i32) -> !;
-    #[link_name = "_ZdlPv"]
-    fn op_delete(p: *mut c_void);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image8put_partEPS_ssssssc"]
-    fn image_put_part(this: *mut image, screen: *mut image, x: i16, y: i16, x1: i16, y1: i16, x2: i16, y2: i16, transparent: i8);
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32;
 }
 
 #[inline(always)]

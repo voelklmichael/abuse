@@ -4,17 +4,12 @@ use crate::types::bfile::bFILE;
 use crate::ports::specs::{abuse_bfile_file_size};
 
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_tell;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE4tellEv"]
-    fn bfile_tell(this: *mut bFILE) -> i32;
 }
 
 /// `unsigned short calc_crc(unsigned char *buf, long len)`
