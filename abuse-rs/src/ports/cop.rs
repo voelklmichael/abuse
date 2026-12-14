@@ -13,7 +13,7 @@
 //!   bottom_draw's ramp clamp sets r (not ra) to 0 when ra < 0.
 //! - get_object's bounds check (lbreak + exit) is still the C++ inline, reached through abuse_cop_go_get.
 //!   p_ref's pop() underflow check (lbreak) is omitted: the guard always pops what it pushed.
-use core::ffi::c_void;
+use core::ffi::{c_char, c_void};
 use core::ptr::{addr_of, addr_of_mut, null_mut};
 use crate::types::cons_cell::cons_cell;
 
@@ -79,71 +79,8 @@ extern "C" {
     static mut S_fly_end_run_jump: i32;
 
     // shim/common/tramp_cop.cc (inline C++ members, fields by address, p_ref)
-    fn abuse_cop_p_push(r: *mut P);
-    fn abuse_cop_p_pop();
-    fn abuse_cop_go_x(o: P) -> *mut i32;
-    fn abuse_cop_go_y(o: P) -> *mut i32;
-    fn abuse_cop_go_direction(o: P) -> *mut i8;
-    fn abuse_cop_go_otype(o: P) -> *mut u16;
-    fn abuse_cop_go_state(o: P) -> *mut i32;
-    fn abuse_cop_go_current_frame(o: P) -> *mut i16;
-    fn abuse_cop_go_lvars(o: P) -> *mut i32;
-    fn abuse_cop_go_next_active(o: P) -> P;
-    fn abuse_cop_go_total(o: P) -> i32;
-    fn abuse_cop_go_get(o: P, i: i32) -> P;
-    fn abuse_cop_go_controller(o: P) -> P;
-    fn abuse_cop_go_targetable(o: P) -> i32;
-    fn abuse_cop_go_xvel(o: P) -> i32;
-    fn abuse_cop_go_yvel(o: P) -> i32;
-    fn abuse_cop_go_set_xvel(o: P, v: i32);
-    fn abuse_cop_go_set_yvel(o: P, v: i32);
-    fn abuse_cop_go_set_xacel(o: P, v: i32);
-    fn abuse_cop_go_set_yacel(o: P, v: i32);
-    fn abuse_cop_go_set_fxvel(o: P, v: u8);
-    fn abuse_cop_go_set_fyvel(o: P, v: u8);
-    fn abuse_cop_go_set_gravity(o: P, v: i32);
-    fn abuse_cop_go_aistate(o: P) -> u16;
-    fn abuse_cop_go_set_aistate(o: P, s: u16);
-    fn abuse_cop_go_aistate_time(o: P) -> u16;
-    fn abuse_cop_go_set_aistate_time(o: P, t: u16);
-    fn abuse_cop_go_hp(o: P) -> u16;
-    fn abuse_cop_go_aitype(o: P) -> u8;
-    fn abuse_cop_go_fade_count(o: P) -> u8;
-    fn abuse_cop_go_set_fade_count(o: P, f: u8);
     fn abuse_cop_go_picture_height(o: P) -> i32;
-    fn abuse_cop_level_tick(l: P) -> u32;
-    fn abuse_cop_level_first_active(l: P) -> P;
-    fn abuse_cop_view_freeze_time(v: P) -> *mut i32;
-    fn abuse_cop_view_pointer_x(v: P) -> *mut i32;
-    fn abuse_cop_view_pointer_y(v: P) -> *mut i32;
-    fn abuse_cop_view_current_weapon(v: P) -> *mut i32;
-    fn abuse_cop_view_kills(v: P) -> *mut i32;
-    fn abuse_cop_view_tkills(v: P) -> *mut i32;
-    fn abuse_cop_view_player_number(v: P) -> *mut i32;
-    fn abuse_cop_view_pan_y(v: P) -> *mut i32;
-    fn abuse_cop_view_last_y(v: P) -> *mut i32;
-    fn abuse_cop_view_cx1(v: P) -> *mut i32;
-    fn abuse_cop_view_cy1(v: P) -> *mut i32;
-    fn abuse_cop_view_cx2(v: P) -> *mut i32;
-    fn abuse_cop_view_cy2(v: P) -> *mut i32;
-    fn abuse_cop_view_name(v: P) -> *mut u8;
-    fn abuse_cop_view_next(v: P) -> P;
-    fn abuse_cop_view_focus(v: P) -> P;
-    fn abuse_cop_view_key_down(v: P, k: i32) -> i32;
-    fn abuse_cop_figure_unactive_shield(otype: i32) -> i32;
-    fn abuse_cop_figure_hurtable(otype: i32) -> i32;
-    fn abuse_cop_figure_user_fun(otype: i32) -> P;
-    fn abuse_cop_pal_addr(p: P) -> P;
     fn abuse_cop_palette_delete(p: P);
-    fn abuse_cop_image_width(im: P) -> i32;
-    fn abuse_cop_image_height(im: P) -> i32;
-    fn abuse_cop_wm_font(wm: P) -> P;
-    fn abuse_cop_wm_bright(wm: P) -> i32;
-    fn abuse_cop_wm_medium(wm: P) -> i32;
-    fn abuse_cop_wm_dark(wm: P) -> i32;
-    fn abuse_cop_wm_set_mouse(wm: P, x: i32, y: i32);
-    fn abuse_cop_font_height(f: P) -> i32;
-    fn abuse_cop_font_width(f: P) -> i32;
 
     // out-of-line C++ (nm -C baseline: game_object, simple_object, level, view, game, image, ...)
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
@@ -1563,7 +1500,7 @@ pub unsafe extern "C" fn show_kills() -> P {
             *abuse_cop_view_player_number(v) as i32,
         ));
         let mut max_name = [0u8; 18];
-        strncpy(max_name.as_mut_ptr(), abuse_cop_view_name(v), 18 - 1);
+        strncpy(max_name.as_mut_ptr(), abuse_cop_view_name(v) as *const u8, 18 - 1);
         max_name[18 - 1] = 0;
         let mut msg = [0u8; 100];
 
@@ -1584,3 +1521,173 @@ pub unsafe extern "C" fn show_kills() -> P {
     milli_wait(4000); // wait 4 seconds
     null_mut()
 }
+
+// ---- accessors (were shim/common/tramp_cop.cc, PLAN 4.5; palette delete stays C++ until the delete phase) ----
+
+// ---- accessors (were shim/common/tramp_cop.cc, PLAN 4.5; palette delete stays C++ until the delete phase) ----
+use crate::ports::lisp_gc::{ptr_pop1, ptr_push};
+use crate::ports::mouse::jcmouse_set_position;
+use crate::types::event_handler::event_handler;
+use crate::types::fonts::JCFont;
+use crate::types::image::{image, palette};
+use crate::types::level::level;
+use crate::types::simple_object::game_object;
+use crate::types::view::view;
+use crate::types::window_manager::window_manager;
+
+/// CFLAG_HURTABLE and CFLAG_UNACTIVE_SHIELD (chars.hpp enum: HURT_ALL=0 ... UNACTIVE_SHIELD=10); OFUN_USER_FUN=6
+const CFLAG_HURTABLE_BIT: u16 = 4;
+const CFLAG_UNACTIVE_SHIELD_BIT: u16 = 10;
+
+/// `figures[otype]` (chars.hpp: character_type **figures)
+#[inline(always)]
+unsafe fn cop_fig(otype: i32) -> *mut crate::types::character_type::character_type {
+    *figures.offset(otype as isize) as *mut crate::types::character_type::character_type
+}
+#[inline(always)]
+unsafe fn cop_go(o: *mut c_void) -> *mut game_object { o as *mut game_object }
+#[inline(always)]
+unsafe fn cop_view(v: *mut c_void) -> *mut view { v as *mut view }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_p_push(r: *mut *mut c_void) { ptr_push(r); }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_p_pop() { ptr_pop1(); }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_x(o: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_go(o)).base.x) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_y(o: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_go(o)).base.y) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_direction(o: *mut c_void) -> *mut i8 { addr_of_mut!((*cop_go(o)).base.direction) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_otype(o: *mut c_void) -> *mut u16 { addr_of_mut!((*cop_go(o)).base.otype) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_state(o: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_go(o)).base.state) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_current_frame(o: *mut c_void) -> *mut i16 { addr_of_mut!((*cop_go(o)).base.current_frame) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_lvars(o: *mut c_void) -> *mut i32 { (*cop_go(o)).lvars }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_next_active(o: *mut c_void) -> *mut c_void { (*cop_go(o)).next_active as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_total(o: *mut c_void) -> i32 { (*cop_go(o)).base.tobjs as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_get(o: *mut c_void, i: i32) -> *mut c_void {
+    crate::ports::ant::abuse_ant_get_object(o, i)
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_controller(o: *mut c_void) -> *mut c_void { (*cop_go(o)).base.Controller as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_targetable(o: *mut c_void) -> i32 { (*cop_go(o)).base.targetable_on as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_xvel(o: *mut c_void) -> i32 { (*cop_go(o)).base.Xvel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_yvel(o: *mut c_void) -> i32 { (*cop_go(o)).base.Yvel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_xvel(o: *mut c_void, v: i32) { (*cop_go(o)).base.Xvel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_yvel(o: *mut c_void, v: i32) { (*cop_go(o)).base.Yvel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_xacel(o: *mut c_void, v: i32) { (*cop_go(o)).base.Xacel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_yacel(o: *mut c_void, v: i32) { (*cop_go(o)).base.Yacel = v; }
+/// set_fxvel(uchar xv) { Fxvel=abs(xv); } (abs of a uchar is the identity)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_fxvel(o: *mut c_void, v: u8) { (*cop_go(o)).base.Fxvel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_fyvel(o: *mut c_void, v: u8) { (*cop_go(o)).base.Fyvel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_gravity(o: *mut c_void, v: i32) { (*cop_go(o)).base.grav_on = v as u8; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_aistate(o: *mut c_void) -> u16 { (*cop_go(o)).base.Aistate }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_aistate(o: *mut c_void, s: u16) { (*cop_go(o)).base.Aistate = s; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_aistate_time(o: *mut c_void) -> u16 { (*cop_go(o)).base.Aistate_time }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_aistate_time(o: *mut c_void, t: u16) { (*cop_go(o)).base.Aistate_time = t; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_hp(o: *mut c_void) -> u16 { (*cop_go(o)).base.Hp }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_aitype(o: *mut c_void) -> u8 { (*cop_go(o)).base.Aitype }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_fade_count(o: *mut c_void) -> u8 { (*cop_go(o)).base.Fade_count }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_set_fade_count(o: *mut c_void, f: u8) { (*cop_go(o)).base.Fade_count = f; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_level_tick(l: *mut c_void) -> u32 { (*(l as *mut level)).ctick }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_level_first_active(l: *mut c_void) -> *mut c_void { (*(l as *mut level)).first_active as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_freeze_time(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).freeze_time) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_pointer_x(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).pointer_x) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_pointer_y(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).pointer_y) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_current_weapon(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).current_weapon) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_kills(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).kills) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_tkills(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).tkills) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_player_number(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).player_number) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_pan_y(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).pan_y) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_last_y(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).last_y) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_cx1(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).cx1) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_cy1(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).cy1) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_cx2(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).cx2) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_cy2(v: *mut c_void) -> *mut i32 { addr_of_mut!((*cop_view(v)).cy2) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_name(v: *mut c_void) -> *mut c_char { (*cop_view(v)).name.as_mut_ptr() }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_next(v: *mut c_void) -> *mut c_void { (*cop_view(v)).next as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_focus(v: *mut c_void) -> *mut c_void { (*cop_view(v)).focus }
+/// view::key_down(k) = keymap[k/8] & (1<<(k%8))
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_view_key_down(v: *mut c_void, k: i32) -> i32 {
+    ((*cop_view(v)).keymap[(k / 8) as usize] as i32) & (1 << (k % 8))
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_figure_unactive_shield(otype: i32) -> i32 {
+    crate::ports::objects::get_cflag(cop_fig(otype), CFLAG_UNACTIVE_SHIELD_BIT)
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_figure_hurtable(otype: i32) -> i32 {
+    crate::ports::objects::get_cflag(cop_fig(otype), CFLAG_HURTABLE_BIT)
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_figure_user_fun(otype: i32) -> *mut c_void {
+    crate::ports::objects::get_fun(cop_fig(otype), 6)
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_pal_addr(p: *mut c_void) -> *mut c_void { (*(p as *mut palette)).pal as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_image_width(im: *mut c_void) -> i32 { (*(im as *mut image)).w as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_image_height(im: *mut c_void) -> i32 { (*(im as *mut image)).h as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_wm_font(wm: *mut c_void) -> *mut c_void { (*(wm as *mut window_manager)).fnt as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_wm_bright(wm: *mut c_void) -> i32 { (*(wm as *mut window_manager)).hi }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_wm_medium(wm: *mut c_void) -> i32 { (*(wm as *mut window_manager)).med }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_wm_dark(wm: *mut c_void) -> i32 { (*(wm as *mut window_manager)).low }
+/// window_manager::set_mouse_position -> event_handler::set_mouse_position: if (mouse) mouse->set_position
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_wm_set_mouse(wm: *mut c_void, x: i32, y: i32) {
+    let ev = (*(wm as *mut window_manager)).eh as *mut event_handler;
+    if !(*ev).mouse.is_null() { jcmouse_set_position((*ev).mouse, x, y); }
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_font_height(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).th }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_font_width(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).tl }

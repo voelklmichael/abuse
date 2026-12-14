@@ -277,13 +277,13 @@ unsafe fn fig_of(o: GO) -> *mut character_type {
 
 /// character_type::get_fun(name)
 #[inline(always)]
-unsafe fn get_fun(t: *mut character_type, name: usize) -> P {
+pub(crate) unsafe fn get_fun(t: *mut character_type, name: usize) -> P {
     (*t).fun_table[name]
 }
 
 /// character_type::get_cflag(name)
 #[inline(always)]
-unsafe fn get_cflag(t: *mut character_type, name: u16) -> i32 {
+pub(crate) unsafe fn get_cflag(t: *mut character_type, name: u16) -> i32 {
     ((*t).cflags & (1u16 << name)) as i32
 }
 
