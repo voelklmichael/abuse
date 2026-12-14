@@ -1,8 +1,8 @@
 //! abuse/src/net/unix/gserver.c -- literal port of game_server (gserver.hpp).
 //!
 //! The vtable (`_ZTV11game_server`), the constructors and destructors, quit(), the player_client new/delete and
-//! `new game_server` are here. The C++ operations the port still needs (virtual calls on net_socket / net_address /
-//! net_protocol, the wait window and its events) are in shim/common/tramp_gserver.cc.
+//! `new game_server` are here, and so are the virtual calls on net_socket / net_address / net_protocol, the wait
+//! window and its events (vtable slots are listed above their helpers).
 //!
 //! Kept as in C++ (baseline behaviour, not fixed):
 //! - check_collection_complete and process_net read `c->next` after `delete` of a node that was just unlinked
@@ -15,11 +15,18 @@
 use core::ffi::{c_char, c_int, c_void};
 use core::ptr::{addr_of, addr_of_mut, null_mut};
 
+use crate::ports::jmalloc::{operator_delete, operator_new};
 use crate::types::base_memory_struct::base_memory_struct;
+use crate::types::button::button;
+use crate::types::event::event;
 use crate::types::game_server::{game_server, player_client};
+use crate::types::ifield::ifield;
+use crate::types::info_field::info_field;
 use crate::types::join_struct::join_struct;
 use crate::types::net_configuration::net_configuration;
 use crate::types::net_packet::net_packet;
+use crate::types::net_protocol::net_protocol;
+use crate::types::window_manager::window_manager;
 
 // netface.hpp
 const PACKET_MAX_SIZE: c_int = 1024;
@@ -62,25 +69,120 @@ extern "C" {
     #[link_name = "_Z19service_net_requestv"]
     fn service_net_request();
 
-    // shim/common/tramp_gserver.cc
-    fn abuse_gserver_delete_socket(s: *mut c_void);
-    fn abuse_gserver_sock_error(s: *mut c_void) -> c_int;
-    fn abuse_gserver_sock_ready_to_read(s: *mut c_void) -> c_int;
-    fn abuse_gserver_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int;
-    fn abuse_gserver_sock_read_from(s: *mut c_void, buf: *mut c_void, size: c_int, from: *mut *mut c_void) -> c_int;
-    fn abuse_gserver_sock_write(s: *mut c_void, buf: *const c_void, size: c_int, addr: *mut c_void) -> c_int;
-    fn abuse_gserver_sock_read_selectable(s: *mut c_void);
-    fn abuse_gserver_sock_read_unselectable(s: *mut c_void);
-    fn abuse_gserver_addr_equal(a: *mut c_void, b: *mut c_void) -> c_int;
-    fn abuse_gserver_addr_print(a: *mut c_void);
-    fn abuse_gserver_addr_set_port(a: *mut c_void, port: c_int);
-    fn abuse_gserver_delete_address(a: *mut c_void);
-    fn abuse_gserver_prot_select(p: *mut c_void, block: c_int) -> c_int;
-    fn abuse_gserver_prot_debug_level(p: *mut c_void, level: c_int) -> c_int;
-    fn abuse_gserver_open_wait_window(missing: c_int) -> *mut c_void;
-    fn abuse_gserver_close_window(w: *mut c_void);
-    fn abuse_gserver_flush_screen();
-    fn abuse_gserver_poll_wait_events() -> c_int;
+    fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> c_int;
+
+    // window_manager / event_handler / symbols used by the wait window (jwindow.hpp, event.hpp)
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(this: *mut c_void, x: c_int, y: c_int, l: c_int, h: c_int, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn wm_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(this: *mut c_void);
+    #[link_name = "_ZN14window_manager9get_eventER5event"]
+    fn wm_get_event(this: *mut c_void, ev: *mut event);
+    #[link_name = "_ZN13event_handler13event_waitingEv"]
+    fn eh_event_waiting(this: *mut c_void) -> c_int;
+    #[link_name = "_Z10symbol_strPc"]
+    fn symbol_str(name: *mut c_char) -> *mut c_char;
+    #[link_name = "_Z10frame_leftv"]
+    fn frame_left() -> c_int;
+    #[link_name = "_Z9frame_topv"]
+    fn frame_top() -> c_int;
+}
+
+// ---- C++ operations the port calls through vtables or non-inline members (gserver.cc's shim, now here) ----
+// net_socket (sock.hpp) slots: 0 error, 1 ready_to_read, 3 write, 4 read, 7 D0, 8 read_selectable, 9 read_unselectable
+// net_address slots: 1 equal, 2 set_port, 4 print. net_address has no virtual destructor, so `delete` is operator delete.
+// net_protocol slot 6 is select; debug_level is inline (min_level <= debug_setting).
+type FnSelf = unsafe extern "C" fn(*mut c_void) -> c_int;
+type FnSelfInt = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
+type FnSelfPtr = unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int;
+type FnSelfVoid = unsafe extern "C" fn(*mut c_void);
+type FnSelfIntVoid = unsafe extern "C" fn(*mut c_void, c_int);
+type FnRead = unsafe extern "C" fn(*mut c_void, *mut c_void, c_int, *mut *mut c_void) -> c_int;
+type FnWrite = unsafe extern "C" fn(*mut c_void, *const c_void, c_int, *mut c_void) -> c_int;
+
+unsafe fn vf<F: Copy>(obj: *mut c_void, i: usize) -> F {
+    crate::ports::fileman::vfn::<F>(obj, i)
+}
+
+unsafe fn sock_error(s: *mut c_void) -> c_int { vf::<FnSelf>(s, 0)(s) }
+unsafe fn sock_ready_to_read(s: *mut c_void) -> c_int { vf::<FnSelf>(s, 1)(s) }
+unsafe fn sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int { vf::<FnRead>(s, 4)(s, buf, size, null_mut()) }
+unsafe fn sock_read_from(s: *mut c_void, buf: *mut c_void, size: c_int, from: *mut *mut c_void) -> c_int {
+    vf::<FnRead>(s, 4)(s, buf, size, from)
+}
+unsafe fn sock_write(s: *mut c_void, buf: *const c_void, size: c_int, addr: *mut c_void) -> c_int {
+    vf::<FnWrite>(s, 3)(s, buf, size, addr)
+}
+unsafe fn sock_read_selectable(s: *mut c_void) { vf::<FnSelfVoid>(s, 8)(s) }
+unsafe fn sock_read_unselectable(s: *mut c_void) { vf::<FnSelfVoid>(s, 9)(s) }
+/// `delete s` on a net_socket: the deleting destructor (slot 7) frees the object.
+unsafe fn delete_socket(s: *mut c_void) { vf::<FnSelfVoid>(s, 7)(s) }
+
+unsafe fn addr_equal(a: *mut c_void, b: *mut c_void) -> c_int { vf::<FnSelfPtr>(a, 1)(a, b) }
+unsafe fn addr_print(a: *mut c_void) { vf::<FnSelfVoid>(a, 4)(a) }
+unsafe fn addr_set_port(a: *mut c_void, port: c_int) { vf::<FnSelfIntVoid>(a, 2)(a, port) }
+unsafe fn delete_address(a: *mut c_void) { operator_delete(a) }
+
+unsafe fn prot_select(p: *mut c_void, block: c_int) -> c_int { vf::<FnSelfInt>(p, 6)(p, block) }
+unsafe fn prot_debug_level(p: *mut c_void, level: c_int) -> c_int {
+    (level <= (*(p as *mut net_protocol)).debug_setting) as c_int
+}
+
+// ---- the wait window and its event loop (game_start_wait) ----
+const EV_MOUSE_MOVE: i32 = 1;
+const EV_MESSAGE: i32 = 1024;
+const ID_CANCEL: i32 = 3367;
+const ID_NULL: i32 = 0;
+
+unsafe fn open_wait_window(missing: c_int) -> *mut c_void {
+    let mut msg = [0 as c_char; 100];
+    sprintf(msg.as_mut_ptr(), symbol_str(b"min_wait\0".as_ptr() as *mut c_char), missing);
+    let eh = crate::ports::game::eh;
+    let font = (*eh).fnt;
+    let fl = frame_left();
+    let ft = frame_top();
+    let btn = operator_new(size_of::<button>() as u32) as *mut button;
+    crate::ports::input::abuse_input_button_ctor_text(
+        btn,
+        fl,
+        ft + (*font).th * 2,
+        ID_CANCEL,
+        symbol_str(b"cancel_button\0".as_ptr() as *mut c_char),
+        null_mut(),
+    );
+    let info = operator_new(size_of::<info_field>() as u32) as *mut info_field;
+    crate::ports::input::info_field_ctor_c1(info, fl, ft, ID_NULL, msg.as_ptr(), btn as *mut ifield);
+    wm_new_window(eh as *mut c_void, 100, 50, -1, -1, info as *mut c_void, null_mut())
+}
+
+unsafe fn close_window(w: *mut c_void) {
+    wm_close_window(crate::ports::game::eh as *mut c_void, w)
+}
+
+unsafe fn flush_screen() {
+    wm_flush_screen(crate::ports::game::eh as *mut c_void)
+}
+
+// the event block of game_start_wait; returns 1 when the user pressed cancel
+unsafe fn poll_wait_events() -> c_int {
+    let wm = crate::ports::game::eh as *mut c_void;
+    let mut abort = 0;
+    if eh_event_waiting((*(wm as *mut window_manager)).eh) != 0 {
+        let mut ev: event = core::mem::zeroed();
+        loop {
+            wm_get_event(wm, &mut ev);
+            if !(ev.ty == EV_MOUSE_MOVE && eh_event_waiting((*(wm as *mut window_manager)).eh) != 0) {
+                break;
+            }
+        }
+        wm_flush_screen(wm);
+        if ev.ty == EV_MESSAGE && ev.message_id == ID_CANCEL {
+            abort = 1;
+        }
+    }
+    abort
 }
 
 // ---- net_packet inline members (netface.hpp), little endian as in ports/gclient.rs ----
@@ -176,7 +278,7 @@ unsafe fn set_flag(c: *mut player_client, flag: u8, x: bool) {
 }
 
 unsafe fn debug_at_least(level: c_int) -> bool {
-    abuse_gserver_prot_debug_level(prot, level) != 0
+    prot_debug_level(prot, level) != 0
 }
 
 // ---- game_server members ----
@@ -211,21 +313,21 @@ pub unsafe extern "C" fn abuse_gserver_game_start_wait(this: *mut game_server) {
     while abort == 0 && abuse_gserver_total_players(this) < (*main_net_cfg).min_players as c_int {
         if last_count != abuse_gserver_total_players(this) {
             if !stat.is_null() {
-                abuse_gserver_close_window(stat);
+                close_window(stat);
             }
             let missing = (*main_net_cfg).min_players as c_int - abuse_gserver_total_players(this);
-            stat = abuse_gserver_open_wait_window(missing);
-            abuse_gserver_flush_screen();
+            stat = open_wait_window(missing);
+            flush_screen();
             last_count = abuse_gserver_total_players(this);
         }
-        if abuse_gserver_poll_wait_events() != 0 {
+        if poll_wait_events() != 0 {
             abort = 1;
         }
         service_net_request();
     }
     if !stat.is_null() {
-        abuse_gserver_close_window(stat);
-        abuse_gserver_flush_screen();
+        close_window(stat);
+        flush_screen();
     }
 }
 
@@ -279,7 +381,7 @@ pub unsafe extern "C" fn abuse_gserver_check_collection_complete(this: *mut game
             if has_joined(c) {
                 set_wait_input(c, true);
                 let pack = addr_of!((*base).packet);
-                abuse_gserver_sock_write(
+                sock_write(
                     game_sock,
                     addr_of!((*pack).data) as *const c_void,
                     packet_size(pack) as c_int + packet_prefix_size(),
@@ -289,7 +391,7 @@ pub unsafe extern "C" fn abuse_gserver_check_collection_complete(this: *mut game
             c = (*c).next;
         }
         (*base).input_state = INPUT_PROCESSING; // tell engine to start processing
-        abuse_gserver_sock_read_unselectable(game_sock); // don't listen until we are ready for next tick's game data
+        sock_read_unselectable(game_sock); // don't listen until we are ready for next tick's game data
         (*this).waiting_server_input = 1;
     }
 }
@@ -300,7 +402,7 @@ pub unsafe extern "C" fn abuse_gserver_add_engine_input(this: *mut game_server) 
     (*this).waiting_server_input = 0;
     (*base).input_state = INPUT_COLLECTING;
     set_tick_received(addr_of_mut!((*base).packet), (*base).current_tick as u8);
-    abuse_gserver_sock_read_selectable(game_sock); // we can listen for game data now that we have server input
+    sock_read_selectable(game_sock); // we can listen for game data now that we have server input
     abuse_gserver_check_collection_complete(this);
 }
 
@@ -334,13 +436,13 @@ pub unsafe extern "C" fn abuse_gserver_check_reload_wait(this: *mut game_server)
 pub unsafe extern "C" fn abuse_gserver_process_client_command(this: *mut game_server, c: *mut c_void) -> c_int {
     let c = c as *mut player_client;
     let mut cmd: u8 = 0;
-    if abuse_gserver_sock_read((*c).comm, addr_of_mut!(cmd) as *mut c_void, 1) != 1 {
+    if sock_read((*c).comm, addr_of_mut!(cmd) as *mut c_void, 1) != 1 {
         return 0;
     }
     match cmd {
         CLCMD_REQUEST_RESEND => {
             let mut tick: u8 = 0;
-            if abuse_gserver_sock_read((*c).comm, addr_of_mut!(tick) as *mut c_void, 1) != 1 {
+            if sock_read((*c).comm, addr_of_mut!(tick) as *mut c_void, 1) != 1 {
                 return 0;
             }
             fprintf(
@@ -353,7 +455,7 @@ pub unsafe extern "C" fn abuse_gserver_process_client_command(this: *mut game_se
             );
             if tick == tick_received(addr_of!((*base).last_packet)) {
                 let pack = addr_of!((*base).last_packet);
-                abuse_gserver_sock_write(
+                sock_write(
                     game_sock,
                     addr_of!((*pack).data) as *const c_void,
                     packet_size(pack) as c_int + packet_prefix_size(),
@@ -365,7 +467,7 @@ pub unsafe extern "C" fn abuse_gserver_process_client_command(this: *mut game_se
         CLCMD_RELOAD_START => {
             if (*this).reload_state != 0 {
                 // already in reload state, notify client ok to start reloading
-                if abuse_gserver_sock_write((*c).comm, addr_of!(cmd) as *const c_void, 1, null_mut()) != 1 {
+                if sock_write((*c).comm, addr_of!(cmd) as *const c_void, 1, null_mut()) != 1 {
                     set_delete_me(c, true);
                 }
             } else {
@@ -378,7 +480,7 @@ pub unsafe extern "C" fn abuse_gserver_process_client_command(this: *mut game_se
             1
         }
         CLCMD_UNJOIN => {
-            abuse_gserver_sock_write((*c).comm, addr_of!(cmd) as *const c_void, 1, null_mut()); // don't care weither this works or not
+            sock_write((*c).comm, addr_of!(cmd) as *const c_void, 1, null_mut()); // don't care weither this works or not
             set_delete_me(c, true);
             if (*base).input_state == INPUT_COLLECTING {
                 abuse_gserver_check_collection_complete(this);
@@ -395,12 +497,12 @@ pub unsafe extern "C" fn abuse_gserver_process_net(this: *mut game_server) -> c_
     let mut ret = 0;
     // Any game data waiting?
     if ((*base).input_state == INPUT_COLLECTING || (*base).input_state == INPUT_RELOAD)
-        && abuse_gserver_sock_ready_to_read(game_sock) != 0
+        && sock_ready_to_read(game_sock) != 0
     {
         let mut tmp: net_packet = core::mem::zeroed();
         let use_ = addr_of_mut!(tmp);
         let mut from: *mut c_void = null_mut();
-        let bytes_received = abuse_gserver_sock_read_from(
+        let bytes_received = sock_read_from(
             game_sock,
             addr_of_mut!((*use_).data) as *mut c_void,
             PACKET_MAX_SIZE,
@@ -415,7 +517,7 @@ pub unsafe extern "C" fn abuse_gserver_process_net(this: *mut game_server) -> c_
                     let mut f = (*this).player_list;
                     let mut found: *mut player_client = null_mut();
                     while found.is_null() && !f.is_null() {
-                        if has_joined(f) && abuse_gserver_addr_equal(from, (*f).data_address) != 0 {
+                        if has_joined(f) && addr_equal(from, (*f).data_address) != 0 {
                             found = f;
                         }
                         f = (*f).next;
@@ -439,7 +541,7 @@ pub unsafe extern "C" fn abuse_gserver_process_net(this: *mut game_server) -> c_
                             }
                             // if they are sending stale data we need to send them the last packet so they can catchup
                             let pack = addr_of!((*base).last_packet);
-                            abuse_gserver_sock_write(
+                            sock_write(
                                 game_sock,
                                 addr_of!((*pack).data) as *const c_void,
                                 packet_size(pack) as c_int + packet_prefix_size(),
@@ -456,9 +558,9 @@ pub unsafe extern "C" fn abuse_gserver_process_net(this: *mut game_server) -> c_
                     } else if debug_at_least(DB_MAJOR_EVENT) {
                         fprintf(stderr, b"received data from unknown client\n\0".as_ptr() as *const c_char);
                         printf(b"from address \0".as_ptr() as *const c_char);
-                        abuse_gserver_addr_print(from);
+                        addr_print(from);
                         printf(b" first addr \0".as_ptr() as *const c_char);
-                        abuse_gserver_addr_print((*(*this).player_list).data_address);
+                        addr_print((*(*this).player_list).data_address);
                         printf(b"\n\0".as_ptr() as *const c_char);
                     }
                 } else {
@@ -474,15 +576,15 @@ pub unsafe extern "C" fn abuse_gserver_process_net(this: *mut game_server) -> c_
         }
         ret = 1;
         if !from.is_null() {
-            abuse_gserver_delete_address(from);
+            delete_address(from);
         }
     }
 
     // Any client with commands?
     let mut c = (*this).player_list;
     while !c.is_null() {
-        if abuse_gserver_sock_error((*c).comm) != 0
-            || (abuse_gserver_sock_ready_to_read((*c).comm) != 0 && abuse_gserver_process_client_command(this, c as *mut c_void) == 0)
+        if sock_error((*c).comm) != 0
+            || (sock_ready_to_read((*c).comm) != 0 && abuse_gserver_process_client_command(this, c as *mut c_void) == 0)
         {
             set_delete_me(c, true);
             abuse_gserver_check_collection_complete(this);
@@ -501,7 +603,7 @@ pub unsafe extern "C" fn abuse_gserver_process_net(this: *mut game_server) -> c_
 #[no_mangle]
 pub unsafe extern "C" fn abuse_gserver_end_reload(this: *mut game_server, disconnect: c_int) -> c_int {
     let mut c = (*this).player_list;
-    abuse_gserver_prot_select(prot, 0);
+    prot_select(prot, 0);
     while !c.is_null() {
         if !delete_me(c) && wait_reload(c) {
             if disconnect != 0 {
@@ -526,12 +628,12 @@ pub unsafe extern "C" fn abuse_gserver_end_reload(this: *mut game_server, discon
 pub unsafe extern "C" fn abuse_gserver_start_reload(this: *mut game_server) -> c_int {
     let mut c = (*this).player_list;
     (*this).reload_state = 1;
-    abuse_gserver_prot_select(prot, 0);
+    prot_select(prot, 0);
     while !c.is_null() {
         // if the client is already waiting for reload state to start, send ok
         if !delete_me(c) && need_reload_start_ok(c) {
             let cmd: u8 = CLCMD_RELOAD_START;
-            if abuse_gserver_sock_write((*c).comm, addr_of!(cmd) as *const c_void, 1, null_mut()) != 1 {
+            if sock_write((*c).comm, addr_of!(cmd) as *const c_void, 1, null_mut()) != 1 {
                 set_delete_me(c, true);
             }
             set_need_reload_start_ok(c, false);
@@ -567,12 +669,12 @@ pub unsafe extern "C" fn abuse_gserver_add_client(this: *mut game_server, ty: c_
     let cfg = main_net_cfg;
     if abuse_gserver_total_players(this) >= (*cfg).max_players as c_int {
         let too_many: u8 = 2;
-        abuse_gserver_sock_write(sock, addr_of!(too_many) as *const c_void, 1, null_mut());
+        sock_write(sock, addr_of!(too_many) as *const c_void, 1, null_mut());
         return 0;
     }
 
     let reg: u8 = if registered != 0 { 1 } else { 0 };
-    if abuse_gserver_sock_write(sock, addr_of!(reg) as *const c_void, 1, null_mut()) != 1 {
+    if sock_write(sock, addr_of!(reg) as *const c_void, 1, null_mut()) != 1 {
         return 0;
     }
 
@@ -582,11 +684,11 @@ pub unsafe extern "C" fn abuse_gserver_add_client(this: *mut game_server, ty: c_
     let mut len: u8 = 0;
     let nkills: i16 = (*cfg).kills;
 
-    if abuse_gserver_sock_read(sock, addr_of_mut!(len) as *mut c_void, 1) != 1
-        || abuse_gserver_sock_read(sock, name.as_mut_ptr() as *mut c_void, len as c_int) != len as c_int
-        || abuse_gserver_sock_read(sock, addr_of_mut!(cport) as *mut c_void, 2) != 2
-        || abuse_gserver_sock_write(sock, addr_of!(our_port) as *const c_void, 2, null_mut()) != 2
-        || abuse_gserver_sock_write(sock, addr_of!(nkills) as *const c_void, 2, null_mut()) != 2
+    if sock_read(sock, addr_of_mut!(len) as *mut c_void, 1) != 1
+        || sock_read(sock, name.as_mut_ptr() as *mut c_void, len as c_int) != len as c_int
+        || sock_read(sock, addr_of_mut!(cport) as *mut c_void, 2) != 2
+        || sock_write(sock, addr_of!(our_port) as *const c_void, 2, null_mut()) != 2
+        || sock_write(sock, addr_of!(nkills) as *const c_void, 2, null_mut()) != 2
     {
         return 0;
     }
@@ -611,10 +713,10 @@ pub unsafe extern "C" fn abuse_gserver_add_client(this: *mut game_server, ty: c_
         return 0;
     }
 
-    abuse_gserver_addr_set_port(from, cport as c_int);
+    addr_set_port(from, cport as c_int);
 
     let client_id_wire: u16 = f as u16;
-    if abuse_gserver_sock_write(sock, addr_of!(client_id_wire) as *const c_void, 2, null_mut()) != 2 {
+    if sock_write(sock, addr_of!(client_id_wire) as *const c_void, 2, null_mut()) != 2 {
         return 0;
     }
     let client_id = f as usize;
@@ -709,7 +811,7 @@ pub unsafe extern "C" fn abuse_gserver_new_player_client(id: c_int, s: *mut c_vo
     // flags = 0; set_wait_input(1); comm->read_selectable()
     (*p).flags = 0;
     (*p).flags |= 4; // Wait_input
-    abuse_gserver_sock_read_selectable(s);
+    sock_read_selectable(s);
     p as *mut c_void
 }
 
@@ -734,8 +836,8 @@ pub unsafe extern "C" fn player_client_dtor_d2(p: *mut player_client) {
     player_client_dtor(p)
 }
 unsafe fn player_client_dtor(p: *mut player_client) {
-    abuse_gserver_delete_socket((*p).comm);
-    abuse_gserver_delete_address((*p).data_address);
+    delete_socket((*p).comm);
+    delete_address((*p).data_address);
 }
 
 // Itanium-named entry points for the members the C++ selftest harness (hl_selftest_gserver.c) calls. Each forwards
