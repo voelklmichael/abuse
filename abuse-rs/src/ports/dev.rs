@@ -486,6 +486,9 @@ extern "C" {
 /// are not built.
 #[no_mangle]
 pub unsafe extern "C" fn abuse_dev_controll_ctor(this: *mut dev_controll) {
+    // member initialisation first (C++ order): last_area_click's time_marker() ctor (one get_time, +50 us on the
+    // headless clock, which the oracle traces record)
+    crate::ports::timing::abuse_time_marker_ctor(&raw mut (*this).last_area_click);
     let d = this;
     (*d).area_win = null_mut();
     (*d).current_area = null_mut();
@@ -900,3 +903,46 @@ pub unsafe extern "C" fn pal_win_ctor2(_this: *mut c_void, _args: *mut c_void) {
 pub unsafe extern "C" fn pal_win_dtor(_this: *mut c_void) {}
 #[export_name = "_ZN7pal_winD2Ev"]
 pub unsafe extern "C" fn pal_win_dtor2(_this: *mut c_void) {}
+
+// ---- dev_controll constructor/destructor, dev_term's vtable and entry points (were in shim/dev.cc). dev_term is a
+// shell_term (vptr at 0, console base at 4, shcmd) followed by `dev_controll *dv`. ----
+#[export_name = "_ZN12dev_controllC2Ev"]
+pub unsafe extern "C" fn dev_controll_ctor_c2(this: *mut dev_controll) {
+    abuse_dev_controll_ctor(this)
+}
+#[export_name = "_ZN12dev_controllC1Ev"]
+pub unsafe extern "C" fn dev_controll_ctor_c1(this: *mut dev_controll) {
+    abuse_dev_controll_ctor(this)
+}
+#[export_name = "_ZN12dev_controllD2Ev"]
+pub unsafe extern "C" fn dev_controll_dtor_d2(this: *mut dev_controll) {
+    abuse_dev_controll_dtor(this)
+}
+#[export_name = "_ZN12dev_controllD1Ev"]
+pub unsafe extern "C" fn dev_controll_dtor_d1(this: *mut dev_controll) {
+    abuse_dev_controll_dtor(this)
+}
+
+unsafe extern "C" fn dt_prompt(this: *mut c_void) {
+    crate::ports::console::abuse_shell_term_prompt(this as *mut crate::types::shell_term::shell_term)
+}
+/// `void dev_term::execute(char *st) { abuse_dev_term_execute((console *)this, dv, st); }`
+unsafe fn dev_term_execute_body(this: *mut c_void, st: *mut c_char) {
+    let dv = *((this as *mut u8).add(core::mem::size_of::<crate::types::shell_term::shell_term>()) as *mut *mut dev_controll);
+    abuse_dev_term_execute((this as *mut u8).add(4) as *mut c_void, dv, st)
+}
+unsafe extern "C" fn dt_execute(this: *mut c_void, st: *mut c_char) {
+    dev_term_execute_body(this, st)
+}
+#[export_name = "_ZTV8dev_term"]
+pub static DEV_TERM_VT: crate::ports::console::ShellTermVt = crate::ports::console::ShellTermVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    prompt: dt_prompt,
+    execute: dt_execute,
+};
+#[export_name = "_ZN8dev_term7executeEPc"]
+pub unsafe extern "C" fn dev_term_execute_x(this: *mut c_void, st: *mut c_char) {
+    dev_term_execute_body(this, st)
+}
+

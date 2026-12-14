@@ -15,9 +15,6 @@ void abuse_dev_controll_dtor(dev_controll *d);
 void abuse_dev_term_execute(console *con, dev_controll *dv, char *st);
 }
 
-dev_controll::dev_controll() { abuse_dev_controll_ctor(this); }
-dev_controll::~dev_controll() { abuse_dev_controll_dtor(this); }
-void dev_term::execute(char *st) { abuse_dev_term_execute((console *)this, dv, st); }
 
 extern "C" {
 void *abuse_dev_new_term(int w, int h, dev_controll *d) { return new dev_term(w, h, d); }
