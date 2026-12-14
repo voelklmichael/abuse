@@ -15,6 +15,7 @@ use crate::types::specs::spec_directory;
 use core::ffi::c_void;
 use core::mem::{size_of, MaybeUninit};
 use core::ptr::{addr_of, addr_of_mut, null_mut};
+use crate::ports::lisp::{abuse_lisp_stat_push, abuse_lisp_stat_update, abuse_lisp_stat_pop};
 
 #[allow(clashing_extern_declarations)] // same ABI as the declarations in other ports
 extern "C" {
@@ -89,10 +90,7 @@ extern "C" {
     #[link_name = "_ZN6filterC1EP7paletteS1_"]
     fn filter_ctor_pal(this: *mut filter, from: *mut palette, to: *mut palette);
 
-    // shim/common/tramp_lisp.cc (stat_man virtuals), tramp_specs.cc (bFILE virtuals)
-    fn abuse_lisp_stat_push(s: *mut c_void, name: *mut u8, show: *mut c_void);
-    fn abuse_lisp_stat_update(s: *mut c_void, percentage: i32);
-    fn abuse_lisp_stat_pop(s: *mut c_void);
+    // shim/common/tramp_specs.cc (bFILE virtuals)
     fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
     fn abuse_bfile_delete(f: *mut bFILE);
 }

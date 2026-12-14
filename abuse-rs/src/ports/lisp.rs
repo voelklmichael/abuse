@@ -97,9 +97,6 @@ extern "C" {
     fn abuse_bfile_delete(f: *mut c_void);
     fn abuse_bfile_file_size(f: *mut c_void) -> i32;
     fn abuse_jfile_new(name: *mut u8, mode: *mut u8) -> *mut c_void;
-    fn abuse_lisp_stat_push(s: *mut c_void, name: *mut u8, show: *mut c_void);
-    fn abuse_lisp_stat_update(s: *mut c_void, percentage: i32);
-    fn abuse_lisp_stat_pop(s: *mut c_void);
 
     // lisp_opt.c (ported) and clisp.c (C++ until stage 2)
     #[link_name = "_Z11l_comp_initv"]
@@ -3567,3 +3564,14 @@ core::arch::global_asm!(
     "ret",
     f = sym abuse_lisp_lbreak_v,
 );
+
+/// status_manager virtuals (StatusVt order): push (0), update (1), pop (2). Formerly shim/common/tramp_lisp.cc.
+pub(crate) unsafe fn abuse_lisp_stat_push(s: *mut c_void, name: *mut u8, show: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut u8, *mut c_void)>(s, 0)(s, name, show)
+}
+pub(crate) unsafe fn abuse_lisp_stat_update(s: *mut c_void, percentage: i32) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32)>(s, 1)(s, percentage)
+}
+pub(crate) unsafe fn abuse_lisp_stat_pop(s: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(s, 2)(s)
+}
