@@ -87,7 +87,64 @@ const RC_L: i32 = 2;
 
 // ---- externs ---------------------------------------------------------------------------------------------------
 
+use crate::ports::lisp::eval_function;
+use crate::ports::lisp::eval_user_fun;
+use crate::ports::chars::flinch_state;
+use crate::ports::objects::game_object_ctor_c1 as game_object_ctor_ext;
+use crate::ports::ability::get_ability;
+use crate::ports::jmalloc::jfree;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::lprint;
+use crate::ports::lisp::mark_heap;
+use crate::ports::morpher::morph_char_ctor_c1 as morph_char_ctor;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::new_lisp_pointer;
+use crate::ports::jmalloc::operator_delete as op_delete;
+use crate::ports::jmalloc::operator_new as op_new;
+use crate::ports::profile::profiling;
+use crate::ports::lisp::push_onto_list;
+use crate::ports::lisp::restore_heap;
+use crate::ports::extend::simple_object_add_object as so_add_object;
+use crate::ports::extend::simple_object_clean_up as so_clean_up;
+use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::timage::trans_image_put_double_remaped as ti_put_double_remaped;
+use crate::ports::timage::trans_image_put_fade as ti_put_fade;
+use crate::ports::timage::trans_image_put_fade_tint as ti_put_fade_tint;
+use crate::ports::timage::trans_image_put_image as ti_put_image;
+use crate::ports::timage::trans_image_put_predator as ti_put_predator;
+use crate::ports::timage::trans_image_put_remaped as ti_put_remaped;
+use crate::ports::timage::trans_image_put_scan_line as ti_put_scan_line;
 extern "C" {
+    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
+    fn level_foreground_intersect(this: P, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
+    fn level_all_boundary_setback(this: P, subject: GO, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> GO;
+    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
+    fn level_boundary_setback(this: P, subject: GO, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> GO;
+    #[link_name = "_ZN5level11is_attackerEP11game_object"]
+    fn level_is_attacker(this: P, who: GO) -> i32;
+    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
+    fn game_to_mouse(this: P, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
+    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
+    fn ct_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
+    #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
+    fn so_add_light(this: *mut simple_object, ls: P);
+    #[link_name = "_ZN13simple_object16set_morph_statusEP10morph_char"]
+    fn so_set_morph_status(this: *mut simple_object, mc: *mut morph_char);
+    #[link_name = "_ZN10morph_char4drawEP11game_objectP4view"]
+    fn morph_char_draw(this: *mut morph_char, who: GO, v: *mut view);
+    #[link_name = "_ZN10cache_list5ctintEi"]
+    fn cache_ctint(this: P, id: i32) -> *mut char_tint;
+    #[link_name = "_ZN10cache_list3figEi"]
+    fn cache_fig(this: P, id: i32) -> *mut figure;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, name: *const i8) -> P;
+    #[link_name = "_Z13new_cons_cellv"]
+    fn new_cons_cell() -> P;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(x: P) -> *mut i8;
+    #[link_name = "_Z11symbol_namePv"]
+    fn symbol_name(s: P) -> P;
     static mut cash: u8; // cache_list; only its address is used as `this`
     static mut color_table: *mut color_filter;
     static mut current_level: P;
@@ -114,91 +171,6 @@ extern "C" {
     fn memset(p: P, c: i32, n: usize) -> P;
     fn strcmp(a: *const i8, b: *const i8) -> i32;
 
-    #[link_name = "_Z11get_abilityi7ability"]
-    fn get_ability(who: i32, a: i32) -> i32;
-    #[link_name = "_Z11symbol_namePv"]
-    fn symbol_name(s: P) -> P;
-    #[link_name = "_Z12flinch_state15character_state"]
-    fn flinch_state(state: i32) -> i32;
-    #[link_name = "_Z12restore_heapPvi"]
-    fn restore_heap(m: P, heap: i32);
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(s: P) -> P;
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: P, args: P) -> P;
-    #[link_name = "_Z13eval_user_funP11lisp_symbolPv"]
-    fn eval_user_fun(sym: P, args: P) -> P;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: P) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: P) -> *mut i8;
-    #[link_name = "_Z13new_cons_cellv"]
-    fn new_cons_cell() -> P;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(obj: P, list: *mut P);
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(x: i32) -> P;
-    #[link_name = "_Z16new_lisp_pointerPv"]
-    fn new_lisp_pointer(x: P) -> P;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: P);
-    #[link_name = "_Z6lprintPv"]
-    fn lprint(x: P);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const i8) -> P;
-    #[link_name = "_Z9mark_heapi"]
-    fn mark_heap(heap: i32) -> P;
-    #[link_name = "_Z9profilingv"]
-    fn profiling() -> i32;
-    #[link_name = "_Znwj"]
-    fn op_new(size: u32) -> P;
-    #[link_name = "_ZdlPv"]
-    fn op_delete(p: P);
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: P, id: i32) -> *mut figure;
-    #[link_name = "_ZN10cache_list5ctintEi"]
-    fn cache_ctint(this: P, id: i32) -> *mut char_tint;
-    #[link_name = "_ZN10morph_char4drawEP11game_objectP4view"]
-    fn morph_char_draw(this: *mut morph_char, who: GO, v: *mut view);
-    #[link_name = "_ZN10morph_charC1EP11game_objectiPFviEii"]
-    fn morph_char_ctor(this: *mut morph_char, who: GO, to_type: i32, stat_fun: Option<unsafe extern "C" fn(i32)>,
-                       anneal: i32, frames: i32);
-    #[link_name = "_ZN11trans_image11put_remapedEP5imageiiPh"]
-    fn ti_put_remaped(this: *mut trans_image, dst: *mut image, x: i32, y: i32, remap: *mut u8);
-    #[link_name = "_ZN11trans_image12put_predatorEP5imageii"]
-    fn ti_put_predator(this: *mut trans_image, dst: *mut image, x: i32, y: i32);
-    #[link_name = "_ZN11trans_image13put_fade_tintEP5imageiiiiPhP12color_filterP7palette"]
-    fn ti_put_fade_tint(this: *mut trans_image, dst: *mut image, x: i32, y: i32, fade: i32, max: i32, tint: *mut u8,
-                        cf: *mut color_filter, pal: *mut palette);
-    #[link_name = "_ZN11trans_image13put_scan_lineEP5imageiii"]
-    fn ti_put_scan_line(this: *mut trans_image, dst: *mut image, x: i32, y: i32, line: i32);
-    #[link_name = "_ZN11trans_image18put_double_remapedEP5imageiiPhS2_"]
-    fn ti_put_double_remaped(this: *mut trans_image, dst: *mut image, x: i32, y: i32, r1: *mut u8, r2: *mut u8);
-    #[link_name = "_ZN11trans_image8put_fadeEP5imageiiiiP12color_filterP7palette"]
-    fn ti_put_fade(this: *mut trans_image, dst: *mut image, x: i32, y: i32, fade: i32, max: i32,
-                   cf: *mut color_filter, pal: *mut palette);
-    #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
-    fn ti_put_image(this: *mut trans_image, dst: *mut image, x: i32, y: i32);
-    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
-    fn so_add_object(this: *mut simple_object, o: GO);
-    #[link_name = "_ZN13simple_object16set_morph_statusEP10morph_char"]
-    fn so_set_morph_status(this: *mut simple_object, mc: *mut morph_char);
-    #[link_name = "_ZN13simple_object8clean_upEv"]
-    fn so_clean_up(this: *mut simple_object);
-    #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
-    fn so_add_light(this: *mut simple_object, ls: P);
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn ct_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: P, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_ZN5level11is_attackerEP11game_object"]
-    fn level_is_attacker(this: P, who: GO) -> i32;
-    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
-    fn level_boundary_setback(this: P, subject: GO, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> GO;
-    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
-    fn level_all_boundary_setback(this: P, subject: GO, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> GO;
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn level_foreground_intersect(this: P, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
 
     // shim/common/tramp_objects.cc
 }
@@ -1664,8 +1636,6 @@ pub unsafe extern "C" fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, 
 }
 
 extern "C" {
-    #[link_name = "_ZN11game_objectC1Eii"]
-    fn game_object_ctor_ext(this: GO, ty: i32, load: i32);
 }
 
 /// `int base_size()`  // objects.c:1170

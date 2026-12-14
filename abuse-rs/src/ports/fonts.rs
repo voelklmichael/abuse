@@ -3,22 +3,16 @@ use crate::types::fonts::{trans_image, JCFont, texture_font};
 use crate::types::image::image;
 use core::mem::MaybeUninit;
 
+use crate::ports::image::image_clear;
+use crate::ports::image::image_ctor_wh_c1 as image_ctor;
+use crate::ports::image::image_dtor_d1 as image_dtor;
+use crate::ports::image::image_put_part;
+use crate::ports::image::image_put_part_masked;
 extern "C" {
-    #[link_name = "_ZN5imageC1EssPhs"]
-    fn image_ctor(this: *mut image, w: i16, h: i16, d: *mut u8, a: i16);
-    #[link_name = "_ZN5imageD1Ev"]
-    fn image_dtor(this: *mut image);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN5image8put_partEPS_ssssssc"]
-    fn image_put_part(this: *mut image, screen: *mut image, x: i16, y: i16, x1: i16, y1: i16, x2: i16, y2: i16, t: i8);
-    #[link_name = "_ZN5image15put_part_maskedEPS_S0_ssssssss"]
-    fn image_put_part_masked(this: *mut image, screen: *mut image, mask: *mut image, x: i16, y: i16,
-        mx: i16, my: i16, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN11trans_image9put_colorEP5imageiii"]
-    fn trans_put_color(this: *mut trans_image, screen: *mut image, x: i32, y: i32, color: i32);
     #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
     fn trans_put_image(this: *mut trans_image, screen: *mut image, x: i32, y: i32);
+    #[link_name = "_ZN11trans_image9put_colorEP5imageiii"]
+    fn trans_put_color(this: *mut trans_image, screen: *mut image, x: i32, y: i32, color: i32);
 }
 
 /// `texture_font::texture_font(image*, image*)` body  // fonts.c:4
