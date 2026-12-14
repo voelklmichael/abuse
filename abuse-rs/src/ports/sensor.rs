@@ -3,15 +3,15 @@
 use core::ffi::c_void;
 
 extern "C" {
+    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
+    fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
+    #[link_name = "_ZN5level8attackerEP11game_object"]
+    fn level_attacker(this: *mut c_void, o: *mut c_void) -> *mut c_void;
     static mut current_object: *mut c_void; // game_object*
     static mut player_list: *mut c_void;    // view*
     static mut current_level: *mut c_void;  // level*
     static mut true_symbol: *mut c_void;
     static mut S_blocking: i32;             // extern long (compiled.hpp)
-    #[link_name = "_ZN5level8attackerEP11game_object"]
-    fn level_attacker(this: *mut c_void, o: *mut c_void) -> *mut c_void;
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
 }
 
 /// `enum character_state {dead, dieing, stopped, ...}` (chars.hpp:12)

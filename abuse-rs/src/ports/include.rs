@@ -2,16 +2,14 @@
 use core::ffi::c_void;
 use crate::types::image::{image, palette};
 
+use crate::ports::image::image_pixel;
+use crate::ports::image::set_error;
 extern "C" {
     fn fopen(path: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
     fn fprintf(fp: *mut c_void, fmt: *const u8, ...) -> i32;
     fn strlen(s: *const u8) -> u32;
     fn toupper(c: i32) -> i32;
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN5image5pixelEss"]
-    fn image_pixel(this: *mut image, x: i16, y: i16) -> u8;
 }
 
 // include.c:4

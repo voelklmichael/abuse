@@ -8,9 +8,8 @@
 //! raw pointers, so the port is only as good as the C++ there (the selftest avoids those inputs).
 use crate::types::image::image;
 
+use crate::ports::image::image_get_clip;
 extern "C" {
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
     static current_background: u8;
 }
 

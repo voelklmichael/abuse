@@ -5,13 +5,12 @@
 use core::ffi::{c_char, c_void};
 use crate::types::sound::{song, sound_effect};
 
+use crate::ports::event::hl_trace_sound;
 extern "C" {
     fn malloc(n: usize) -> *mut c_void;
     fn free(p: *mut c_void);
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn strlen(s: *const c_char) -> usize;
-    #[link_name = "_Z14hl_trace_soundPKcS0_iii"]
-    fn hl_trace_sound(what: *const c_char, name: *const c_char, a: i32, b: i32, c: i32);
 }
 
 /// `sound_effect::sound_effect(char *filename)`  // sound.c:118

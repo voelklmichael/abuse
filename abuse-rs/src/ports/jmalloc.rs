@@ -8,6 +8,7 @@ use core::ffi::c_void;
 use core::ptr::{addr_of_mut, null_mut};
 use crate::types::block_manager::{BlockManager, MemoryNode, SmallBlock, BM_ZERO, JM_SMALL_SIZE};
 
+use crate::ports::cache::free_up_memory;
 extern "C" {
     fn malloc(n: usize) -> *mut c_void;
     fn realloc(p: *mut c_void, n: usize) -> *mut c_void;
@@ -19,8 +20,6 @@ extern "C" {
     fn fclose(f: *mut c_void) -> i32;
     fn fprintf(f: *mut c_void, fmt: *const u8, ...) -> i32;
     static mut stderr: *mut c_void;
-    #[link_name = "_Z14free_up_memoryv"]
-    fn free_up_memory();
 }
 
 const JM_SMALL_SIZE_I: i32 = JM_SMALL_SIZE as i32;
