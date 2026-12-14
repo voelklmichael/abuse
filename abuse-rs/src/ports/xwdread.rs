@@ -192,7 +192,6 @@ unsafe fn scan_line24(im: *mut image24, y: i32) -> *mut u8 {
 }
 
 /// `image *readxwd(char *input_file, palette *&pal)`  // xwdread.c:84
-#[export_name = "_Z7readxwdPcRP7palette"]
 pub unsafe extern "C" fn readxwd(input_file: *mut i8, pal: *mut *mut palette) -> *mut image {
     let ifd: *mut FILE = if strcmp(input_file, b"-\0".as_ptr() as *const i8) == 0 {
         stdin
@@ -213,7 +212,6 @@ pub unsafe extern "C" fn readxwd(input_file: *mut i8, pal: *mut *mut palette) ->
 }
 
 /// `image *getinit(FILE *file, palette *&pal, int *padrightP)`  // xwdread.c:135
-#[export_name = "_Z7getinitP8_IO_FILERP7palettePi"]
 pub unsafe extern "C" fn getinit(file: *mut FILE, pal: *mut *mut palette, padright_p: *mut i32) -> *mut image {
     let mut header = [0u8; 100];
     let h11p = header.as_mut_ptr() as *mut X11WDFileHeader;
@@ -349,7 +347,6 @@ pub unsafe extern "C" fn getinit(file: *mut FILE, pal: *mut *mut palette, padrig
 }
 
 /// `void getimage(FILE *file, image *im, int pad)`  // xwdread.c:282
-#[export_name = "_Z8getimageP8_IO_FILEP5imagei"]
 pub unsafe extern "C" fn getimage(file: *mut FILE, im: *mut image, pad: i32) {
     puts(b"little guys\0".as_ptr() as *const i8); // printf("little guys\n") on a little-endian build
     printf(
@@ -376,7 +373,6 @@ pub unsafe extern "C" fn getimage(file: *mut FILE, im: *mut image, pad: i32) {
 }
 
 /// `int getpixnum(FILE *file)`  // xwdread.c:302
-#[export_name = "_Z9getpixnumP8_IO_FILE"]
 pub unsafe extern "C" fn getpixnum(file: *mut FILE) -> i32 {
     let mut p: i32 = 0; // C++ leaves p uninitialised in the "can't happen" default arm
     if bits_used == bits_per_item {
@@ -418,7 +414,6 @@ pub unsafe extern "C" fn getpixnum(file: *mut FILE) -> i32 {
 }
 
 /// `short bs_short(short s)`  // xwdread.c:358
-#[export_name = "_Z8bs_shorts"]
 pub unsafe extern "C" fn bs_short(s: i16) -> i16 {
     let mut ss = s;
     let bp = &mut ss as *mut i16 as *mut u8;
@@ -429,7 +424,6 @@ pub unsafe extern "C" fn bs_short(s: i16) -> i16 {
 }
 
 /// `int bs_int(int i)`  // xwdread.c:371
-#[export_name = "_Z6bs_inti"]
 pub unsafe extern "C" fn bs_int(i: i32) -> i32 {
     let mut ii = i;
     let bp = &mut ii as *mut i32 as *mut u8;
@@ -443,13 +437,11 @@ pub unsafe extern "C" fn bs_int(i: i32) -> i32 {
 }
 
 /// `long bs_long(long l)`  // xwdread.c:387
-#[export_name = "_Z7bs_longl"]
 pub unsafe extern "C" fn bs_long(l: i32) -> i32 {
     bs_int(l)
 }
 
 /// `int read_BMP_header(FILE *fp)`  // xwdread.c:403
-#[export_name = "_Z15read_BMP_headerP8_IO_FILE"]
 pub unsafe extern "C" fn read_BMP_header(fp: *mut FILE) -> i32 {
     let b = core::ptr::addr_of_mut!(bmp);
     if fread((*b).id.as_mut_ptr() as *mut c_void, 1, 2, fp) == 0 {
@@ -475,7 +467,6 @@ pub unsafe extern "C" fn read_BMP_header(fp: *mut FILE) -> i32 {
 }
 
 /// `int bmp_bits(char *filename)`  // xwdread.c:427
-#[export_name = "_Z8bmp_bitsPc"]
 pub unsafe extern "C" fn bmp_bits(filename: *mut i8) -> i32 {
     let fp = fopen(filename, b"rb\0".as_ptr() as *const i8);
     if fp.is_null() {
@@ -494,7 +485,6 @@ pub unsafe extern "C" fn bmp_bits(filename: *mut i8) -> i32 {
 }
 
 /// `image24 *read_bmp24(char *filename)`  // xwdread.c:440
-#[export_name = "_Z10read_bmp24Pc"]
 pub unsafe extern "C" fn read_bmp24(filename: *mut i8) -> *mut image24 {
     let b = core::ptr::addr_of_mut!(bmp);
     let fp = fopen(filename, b"rb\0".as_ptr() as *const i8);
@@ -546,7 +536,6 @@ pub unsafe extern "C" fn read_bmp24(filename: *mut i8) -> *mut image24 {
 }
 
 /// `image *read_bmp(palette *&pal, char *filename)`  // xwdread.c:484
-#[export_name = "_Z8read_bmpRP7palettePc"]
 pub unsafe extern "C" fn read_bmp(pal: *mut *mut palette, filename: *mut i8) -> *mut image {
     let b = core::ptr::addr_of_mut!(bmp);
     let fp = fopen(filename, b"rb\0".as_ptr() as *const i8);
@@ -590,7 +579,6 @@ pub unsafe extern "C" fn read_bmp(pal: *mut *mut palette, filename: *mut i8) -> 
 }
 
 /// `int write_BMP_header(FILE *fp)`  // xwdread.c:528
-#[export_name = "_Z16write_BMP_headerP8_IO_FILE"]
 pub unsafe extern "C" fn write_BMP_header(fp: *mut FILE) -> i32 {
     let b = core::ptr::addr_of_mut!(bmp);
     if fwrite((*b).id.as_ptr() as *const c_void, 1, 2, fp) == 0 {
@@ -616,7 +604,6 @@ pub unsafe extern "C" fn write_BMP_header(fp: *mut FILE) -> i32 {
 }
 
 /// `void write_bmp(image *im, palette *pal, char *filename)`  // xwdread.c:549
-#[export_name = "_Z9write_bmpP5imageP7palettePc"]
 pub unsafe extern "C" fn write_bmp(im: *mut image, pal: *mut palette, filename: *mut i8) {
     let fp = fopen(filename, b"wb\0".as_ptr() as *const i8);
     if fp.is_null() {

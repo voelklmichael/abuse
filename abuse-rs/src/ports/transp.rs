@@ -32,7 +32,6 @@ unsafe fn add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
 }
 
 /// `void transp_put(image *im, image *screen, uchar *table, int x, int y)`  // transp.c:3
-#[export_name = "_Z10transp_putP5imageS0_Phii"]
 pub unsafe extern "C" fn transp_put(im: *mut image, screen: *mut image, table: *mut u8, mut x: i32, mut y: i32) {
     let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i16, 0i16, 0i16, 0i16);
     image_get_clip(screen, &mut cx1, &mut cy1, &mut cx2, &mut cy2);

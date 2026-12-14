@@ -150,7 +150,6 @@ unsafe extern "C" fn image_vis_width(this: *mut c_void, _wm: *mut c_void) -> i32
 unsafe extern "C" fn image_vis_height(this: *mut c_void, _wm: *mut c_void) -> i32 {
     (*(*(this as *mut image_visual)).im).h as i32
 }
-#[export_name = "_ZTV12image_visual"]
 pub static IMAGE_VISUAL_VT: VisualVt = VisualVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -168,7 +167,6 @@ unsafe extern "C" fn string_vis_width(this: *mut c_void, wm: *mut c_void) -> i32
 unsafe extern "C" fn string_vis_height(this: *mut c_void, wm: *mut c_void) -> i32 {
     abuse_visobj_string_height(this as *mut string_visual, wm)
 }
-#[export_name = "_ZTV13string_visual"]
 pub static STRING_VISUAL_VT: VisualVt = VisualVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -178,29 +176,23 @@ pub static STRING_VISUAL_VT: VisualVt = VisualVt {
 };
 
 /// `string_visual::string_visual(char *string, int Color)`: the vptr, then the body.
-#[export_name = "_ZN13string_visualC2EPci"]
 pub unsafe extern "C" fn string_visual_ctor_c2(this: *mut string_visual, string: *mut u8, color: i32) {
     (*this).vptr = STRING_VISUAL_VT.vptr();
     abuse_visobj_string_ctor(this, string, color)
 }
-#[export_name = "_ZN13string_visualC1EPci"]
 pub unsafe extern "C" fn string_visual_ctor_c1(this: *mut string_visual, string: *mut u8, color: i32) {
     string_visual_ctor_c2(this, string, color)
 }
 // Itanium names of the non-virtual-dispatch entry points the C++ selftest harness calls.
-#[export_name = "_ZN12image_visual4drawEP5imageiiP14window_managerP6filter"]
 pub unsafe extern "C" fn image_visual_draw_x(this: *mut image_visual, screen: *mut image, x: i32, y: i32, wm: *mut c_void, f: *mut c_void) {
     abuse_visobj_image_draw(this, screen, x, y, wm, f)
 }
-#[export_name = "_ZN13string_visual4drawEP5imageiiP14window_managerP6filter"]
 pub unsafe extern "C" fn string_visual_draw_x(this: *mut string_visual, screen: *mut image, x: i32, y: i32, wm: *mut c_void, f: *mut c_void) {
     abuse_visobj_string_draw(this, screen, x, y, wm, f)
 }
-#[export_name = "_ZN13string_visual5widthEP14window_manager"]
 pub unsafe extern "C" fn string_visual_width_x(this: *mut string_visual, wm: *mut c_void) -> i32 {
     abuse_visobj_string_width(this, wm)
 }
-#[export_name = "_ZN13string_visual6heightEP14window_manager"]
 pub unsafe extern "C" fn string_visual_height_x(this: *mut string_visual, wm: *mut c_void) -> i32 {
     abuse_visobj_string_height(this, wm)
 }

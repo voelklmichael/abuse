@@ -257,7 +257,6 @@ pub unsafe extern "C" fn view_xoff(this: *mut view) -> i32 {
 }
 
 // view.c:108
-#[export_name = "_ZN4view17interpolated_xoffEv"]
 pub unsafe extern "C" fn view_interpolated_xoff(this: *mut view) -> i32 {
     let v = &mut *this;
     if !v.focus.is_null() {
@@ -284,7 +283,6 @@ pub unsafe extern "C" fn view_yoff(this: *mut view) -> i32 {
 }
 
 // view.c:130
-#[export_name = "_ZN4view17interpolated_yoffEv"]
 pub unsafe extern "C" fn view_interpolated_yoff(this: *mut view) -> i32 {
     let v = &mut *this;
     if !v.focus.is_null() {
@@ -299,7 +297,6 @@ pub unsafe extern "C" fn view_interpolated_yoff(this: *mut view) -> i32 {
 }
 
 // view.c:141
-#[export_name = "_ZN4view13update_scrollEv"]
 pub unsafe extern "C" fn view_update_scroll(this: *mut view) {
     let v = &mut *this;
     if !v.focus.is_null() {
@@ -420,7 +417,6 @@ pub unsafe extern "C" fn abuse_view_ctor(this: *mut view, focus: P, next: *mut v
 }
 
 // view.c:270
-#[export_name = "_ZN4view8x_centerEv"]
 pub unsafe extern "C" fn view_x_center(this: *mut view) -> i32 {
     let v = &mut *this;
     if v.focus.is_null() {
@@ -431,7 +427,6 @@ pub unsafe extern "C" fn view_x_center(this: *mut view) -> i32 {
 }
 
 // view.c:278
-#[export_name = "_ZN4view8y_centerEv"]
 pub unsafe extern "C" fn view_y_center(this: *mut view) -> i32 {
     let v = &mut *this;
     if v.focus.is_null() {
@@ -442,7 +437,6 @@ pub unsafe extern "C" fn view_y_center(this: *mut view) -> i32 {
 }
 
 // view.c:286
-#[export_name = "_ZN4view21draw_character_damageEv"]
 pub unsafe extern "C" fn view_draw_character_damage(this: *mut view) {
     if !(*this).focus.is_null() && view_drawable(this) != 0 {
         if (*this).last_hp != abuse_view_obj_hp((*this).focus) as i32 {
@@ -480,7 +474,6 @@ pub unsafe extern "C" fn make_sync() -> u16 {
 }
 
 // view.c:326
-#[export_name = "_ZN4view9get_inputEv"]
 pub unsafe extern "C" fn view_get_input(this: *mut view) {
     let mut sug_x: i32 = 0;
     let mut sug_y: i32 = 0;
@@ -572,7 +565,6 @@ pub unsafe extern "C" fn view_get_input(this: *mut view) {
 }
 
 // view.c:408  (view::add_chat_key is exported: it is public in view.hpp)
-#[export_name = "_ZN4view12add_chat_keyEi"]
 pub unsafe extern "C" fn view_add_chat_key(this: *mut view, key: i32) {
     let v = &mut *this;
     let cb = v.chat_buf.as_mut_ptr();
@@ -615,7 +607,6 @@ pub unsafe extern "C" fn view_add_chat_key(this: *mut view, key: i32) {
 }
 
 // view.c:453
-#[export_name = "_ZN4view13process_inputEcRPh"]
 pub unsafe extern "C" fn view_process_input(this: *mut view, cmd: i8, pk: *mut *mut u8) -> i32 {
     let v = &mut *this;
     match cmd as u8 {
@@ -729,7 +720,6 @@ pub unsafe extern "C" fn view_local_player(this: *mut view) -> i32 {
 }
 
 // view.c:534
-#[export_name = "_ZN4view11next_weaponEv"]
 pub unsafe extern "C" fn view_next_weapon(this: *mut view) {
     let mut c = (*this).current_weapon;
 
@@ -754,7 +744,6 @@ pub unsafe extern "C" fn view_next_weapon(this: *mut view) {
 }
 
 // view.c:562
-#[export_name = "_ZN4view11last_weaponEv"]
 pub unsafe extern "C" fn view_last_weapon(this: *mut view) {
     let mut c = (*this).current_weapon;
 
@@ -779,7 +768,6 @@ pub unsafe extern "C" fn view_last_weapon(this: *mut view) {
 }
 
 // view.c:592
-#[export_name = "_ZN4view12handle_eventER5event"]
 pub unsafe extern "C" fn view_handle_event(this: *mut view, ev: *mut event) -> i32 {
     if (*ev).ty == EV_KEY {
         let key = (*ev).key;
@@ -810,7 +798,6 @@ pub unsafe extern "C" fn view_handle_event(this: *mut view, ev: *mut event) -> i
 }
 
 // view.c:625
-#[export_name = "_ZN4view7draw_hpEv"]
 pub unsafe extern "C" fn view_draw_hp(this: *mut view) {
     if !(*this).focus.is_null() {
         let h = abuse_view_obj_hp((*this).focus) as i32;
@@ -822,13 +809,11 @@ pub unsafe extern "C" fn view_draw_hp(this: *mut view) {
 }
 
 // view.c:636
-#[export_name = "_ZN4view8drawableEv"]
 pub unsafe extern "C" fn view_drawable(this: *mut view) -> i32 {
     view_local_player(this)
 }
 
 // view.c:642
-#[export_name = "_Z23recalc_local_view_spacev"]
 pub unsafe extern "C" fn recalc_local_view_space() {
     if !screen.is_null() {
         let t = total_local_players();
@@ -957,7 +942,6 @@ pub unsafe extern "C" fn total_local_players() -> i32 {
 }
 
 // view.c:753
-#[export_name = "_ZN4view11resize_viewEllll"]
 pub unsafe extern "C" fn view_resize_view(this: *mut view, cx1: i32, cy1: i32, cx2: i32, cy2: i32) {
     let v = &mut *this;
     if v.cx1 != cx1 || v.cx2 != cx2 || v.cy1 != cy1 || v.cy2 != cy2 {
@@ -972,7 +956,6 @@ pub unsafe extern "C" fn view_resize_view(this: *mut view, cx1: i32, cy1: i32, c
 }
 
 // view.c:765
-#[export_name = "_ZN4view9set_inputEiiiiiiii"]
 pub unsafe extern "C" fn view_set_input(this: *mut view, cx: i32, cy: i32, b1: i32, b2: i32, b3: i32, b4: i32, px: i32, py: i32) {
     let v = &mut *this;
     v.x_suggestion = cx;
@@ -1096,7 +1079,6 @@ static VV_NAMES: [&[u8]; 44] = [
 ];
 
 // view.c:908
-#[export_name = "_Z15total_view_varsv"]
 pub unsafe extern "C" fn total_view_vars() -> i32 {
     TVV
 }
@@ -1108,7 +1090,6 @@ pub unsafe extern "C" fn get_view_var_name(num: i32) -> *const u8 {
 }
 
 // view.c:915  (enum order of V_*)
-#[export_name = "_ZN4view18get_view_var_valueEi"]
 pub unsafe extern "C" fn view_get_view_var_value(this: *mut view, num: i32) -> i32 {
     let v = &mut *this;
     match num {
@@ -1160,7 +1141,6 @@ pub unsafe extern "C" fn view_get_view_var_value(this: *mut view, num: i32) -> i
 }
 
 // view.c:970
-#[export_name = "_ZN4view18set_view_var_valueEil"]
 pub unsafe extern "C" fn view_set_view_var_value(this: *mut view, num: i32, x: i32) -> i32 {
     let v = &mut *this;
     match num {
@@ -1271,7 +1251,6 @@ pub unsafe extern "C" fn view_configure_for_area(this: *mut view, a: *mut view_a
 }
 
 // view.c:1080
-#[export_name = "_Z23process_packet_commandsPhi"]
 pub unsafe extern "C" fn process_packet_commands(mut pk: *mut u8, size: i32) {
     let mut sync_short: i32 = -1;
 
@@ -1427,7 +1406,6 @@ pub unsafe extern "C" fn abuse_view_tick_counter() -> u32 { (*crate::ports::leve
 pub unsafe extern "C" fn abuse_view_game_state() -> i32 { (*crate::ports::game::the_game).state }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN4viewC2EP11game_objectPS_i"]
 pub unsafe extern "C" fn view_ctor_c2(this: *mut view, focus: *mut c_void, next: *mut view, number: i32) {
     abuse_view_ctor(this, focus, next, number)
 }
@@ -1435,7 +1413,6 @@ pub unsafe extern "C" fn view_ctor_c2(this: *mut view, focus: *mut c_void, next:
 pub unsafe extern "C" fn view_ctor_c1(this: *mut view, focus: *mut c_void, next: *mut view, number: i32) {
     abuse_view_ctor(this, focus, next, number)
 }
-#[export_name = "_ZN4viewD2Ev"]
 pub unsafe extern "C" fn view_dtor_d2(this: *mut view) {
     abuse_view_dtor(this)
 }

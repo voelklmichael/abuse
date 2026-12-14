@@ -113,13 +113,11 @@ extern "C" {
 }
 
 /// `int get_vmode()`  (video.c:26)
-#[export_name = "_Z9get_vmodev"]
 pub unsafe extern "C" fn get_vmode() -> c_int {
     vmode
 }
 
 /// `void image::make_page(short width, short height, unsigned char *page_buffer)`  (video.c:29)
-#[export_name = "_ZN5image9make_pageEssPh"]
 pub unsafe extern "C" fn image_make_page(this: *mut image, mut width: i16, height: i16, mut page_buffer: *mut u8) {
     let special = (*this).special;
     if !special.is_null() && (*special).static_mem == 0 {
@@ -151,7 +149,6 @@ pub unsafe extern "C" fn image_make_page(this: *mut image, mut width: i16, heigh
 }
 
 /// `void image::delete_page()`  (video.c:52)
-#[export_name = "_ZN5image11delete_pageEv"]
 pub unsafe extern "C" fn image_delete_page(this: *mut image) {
     let special = (*this).special;
     if !special.is_null() && (*special).static_mem == 0 {
@@ -162,7 +159,6 @@ pub unsafe extern "C" fn image_delete_page(this: *mut image) {
 }
 
 /// `void set_mode(int mode, int argc, char **argv)`  (video.c:60)
-#[export_name = "_Z8set_modeiiPPc"]
 pub unsafe extern "C" fn set_mode(_mode: c_int, argc: c_int, argv: *mut *mut c_char) {
     vmode = 256; // XWINDOWS_256
     hl_parse_args(argc, argv);
@@ -192,7 +188,6 @@ pub unsafe extern "C" fn set_mode(_mode: c_int, argc: c_int, argv: *mut *mut c_c
 }
 
 /// `void close_graphics()`  (video.c:78)
-#[export_name = "_Z14close_graphicsv"]
 pub unsafe extern "C" fn close_graphics() {
     if !lastl.is_null() {
         abuse_video_delete_palette(lastl);
@@ -202,7 +197,6 @@ pub unsafe extern "C" fn close_graphics() {
 }
 
 /// `void update_dirty(image *im, int xoff, int yoff)`  (video.c:84)
-#[export_name = "_Z12update_dirtyP5imageii"]
 pub unsafe extern "C" fn update_dirty(im: *mut image, _xoff: c_int, _yoff: c_int) {
     let special = (*im).special;
     if (*special).keep_dirt != 0 {
@@ -244,7 +238,6 @@ pub unsafe extern "C" fn palette_load(this: *mut palette) {
 }
 
 /// `void palette::load_nice()`  (video.c:119)
-#[export_name = "_ZN7palette9load_niceEv"]
 pub unsafe extern "C" fn palette_load_nice(this: *mut palette) {
     current_background = (*this).bg as u8;
 }
