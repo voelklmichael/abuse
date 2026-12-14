@@ -56,9 +56,6 @@ extern "C" {
     #[link_name = "_Znwj"]
     fn op_new(size: u32) -> *mut c_void;
     // real C++ destructors (virtual image dtor, jfree in trans_image/super_morph): shim/common/tramp_morpher.cc
-    fn abuse_morpher_delete_image(i: *mut image);
-    fn abuse_morpher_delete_trans_image(t: *mut trans_image);
-    fn abuse_morpher_delete_super_morph(s: *mut super_morph);
 }
 
 #[inline(always)]
@@ -172,7 +169,6 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
 extern "C" {
     #[link_name = "_ZdlPv"]
     fn morpher_op_delete(p: *mut c_void);
-    fn abuse_morpher_delete_smorph_player(p: *mut c_void);
 }
 
 #[repr(C)]
@@ -235,3 +231,26 @@ pub unsafe extern "C" fn morph_char_dtor_d1_x(this: *mut morph_char) {
     morph_char_dtor_body(this)
 }
 
+
+// ---- deletes of the morpher's objects (formerly shim/common/tramp_morpher.cc). image: virtual deleting destructor
+// (slot 2); trans_image: jfree(data) then operator delete (no virtuals); super_morph and smorph_player: inline
+// non-virtual destructors that jfree their members, then operator delete.
+pub(crate) unsafe fn abuse_morpher_delete_image(i: *mut image) {
+    if !i.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(i as *mut c_void, 2)(i as *mut c_void) }
+}
+pub(crate) unsafe fn abuse_morpher_delete_trans_image(t: *mut trans_image) {
+    if !t.is_null() { crate::ports::fonts::abuse_delete_trans_image(t) }
+}
+pub(crate) unsafe fn abuse_morpher_delete_super_morph(s: *mut super_morph) {
+    if s.is_null() { return; }
+    if (*s).t != 0 { crate::ports::jmalloc::jfree((*s).movers as *mut c_void); }
+    crate::ports::jmalloc::operator_delete(s as *mut c_void);
+}
+/// morph_char::~morph_char() { if (mor) delete mor; } runs smorph_player's destructor here.
+pub(crate) unsafe fn abuse_morpher_delete_smorph_player(p: *mut c_void) {
+    if p.is_null() { return; }
+    let sp = p as *mut smorph_player;
+    crate::ports::jmalloc::jfree((*sp).hole as *mut c_void);
+    crate::ports::jmalloc::jfree((*sp).steps as *mut c_void);
+    crate::ports::jmalloc::operator_delete(p);
+}
