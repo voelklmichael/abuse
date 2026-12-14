@@ -89,18 +89,6 @@ extern "C" {
     fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> i32;
 
     // tramp_demo.cc
-    fn abuse_demo_bfile_open_failure(f: *mut crate::types::bfile::bFILE) -> i32;
-    fn abuse_demo_bfile_delete(f: *mut crate::types::bfile::bFILE);
-    fn abuse_demo_level_name(lev: *mut c_void) -> *const c_char;
-    fn abuse_demo_level_delete(lev: *mut c_void);
-    fn abuse_demo_pk_reset();
-    fn abuse_demo_pk_write_byte(x: u8);
-    fn abuse_demo_pk_write_short(x: u16);
-    fn abuse_demo_pk_data() -> *mut u8;
-    fn abuse_demo_pk_size() -> i32;
-    fn abuse_demo_push_null_event();
-    fn abuse_demo_reset_keymap();
-    fn abuse_demo_set_input_processing();
 }
 
 // demo.c:19 void get_event(event &ev, window_manager *wm)
@@ -386,3 +374,73 @@ pub unsafe extern "C" fn abuse_demo_set_mouse_position(x: i32, y: i32) { let ev 
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_demo_wm_event_waiting(wm: *mut c_void) -> i32 { ev_waiting((*(wm as *mut crate::types::window_manager::window_manager)).eh) }
+
+// ---- formerly shim/common/tramp_demo.cc. The net_packet members (netface.hpp) are written here: data[0..2] is the
+// little-endian packet size (lstl is the identity on this build), data[5..] the payload.
+const DEMO_PREFIX: usize = 5;
+const DEMO_PACKET_MAX: i32 = 500;
+unsafe fn demo_pk() -> *mut crate::types::net_packet::net_packet {
+    &mut (*crate::ports::innet::base).packet as *mut crate::types::net_packet::net_packet
+}
+unsafe fn demo_pk_size_of(p: *mut crate::types::net_packet::net_packet) -> u16 {
+    u16::from_le_bytes([(*p).data[0], (*p).data[1]])
+}
+unsafe fn demo_pk_set_size(p: *mut crate::types::net_packet::net_packet, x: u16) {
+    let b = x.to_le_bytes();
+    (*p).data[0] = b[0];
+    (*p).data[1] = b[1];
+}
+/// net_packet::add_to_packet(buf, size)
+unsafe fn demo_pk_add(buf: *const u8, size: usize) {
+    let p = demo_pk();
+    let cur = demo_pk_size_of(p) as usize;
+    if size != 0 && (size as i32) + (cur as i32) + (DEMO_PREFIX as i32) < DEMO_PACKET_MAX {
+        core::ptr::copy_nonoverlapping(buf, (*p).data.as_mut_ptr().add(cur + DEMO_PREFIX), size);
+        demo_pk_set_size(p, (cur + size) as u16);
+    }
+}
+unsafe fn abuse_demo_bfile_open_failure(f: *mut crate::types::bfile::bFILE) -> i32 {
+    crate::ports::specs::abuse_bfile_open_failure(f)
+}
+unsafe fn abuse_demo_bfile_delete(f: *mut crate::types::bfile::bFILE) {
+    crate::ports::specs::abuse_bfile_delete(f)
+}
+/// `lev->name()`: the Name member (level.hpp).
+unsafe fn abuse_demo_level_name(lev: *mut c_void) -> *const c_char {
+    (*(lev as *mut crate::types::level::level)).Name as *const c_char
+}
+/// `delete lev`: level's destructor (D1) then operator delete.
+extern "C" {
+    #[link_name = "_ZN5levelD1Ev"]
+    fn demo_level_dtor_d1(this: *mut c_void);
+}
+unsafe fn abuse_demo_level_delete(lev: *mut c_void) {
+    if !lev.is_null() { demo_level_dtor_d1(lev); crate::ports::jmalloc::operator_delete(lev) }
+}
+unsafe fn abuse_demo_pk_reset() {
+    demo_pk_set_size(demo_pk(), 0);
+}
+unsafe fn abuse_demo_pk_write_byte(x: u8) {
+    demo_pk_add(&x as *const u8, 1);
+}
+unsafe fn abuse_demo_pk_write_short(x: u16) {
+    let b = x.to_le_bytes();
+    demo_pk_add(b.as_ptr(), 2);
+}
+unsafe fn abuse_demo_pk_data() -> *mut u8 {
+    (*demo_pk()).data.as_mut_ptr().add(DEMO_PREFIX)
+}
+unsafe fn abuse_demo_pk_size() -> i32 {
+    demo_pk_size_of(demo_pk()) as i32
+}
+/// eh->push_event(new event(ID_NULL, NULL)) (ID_NULL is 0).
+unsafe fn abuse_demo_push_null_event() {
+    crate::ports::game::abuse_game_push_new_event(crate::ports::game::eh, 0, core::ptr::null_mut())
+}
+unsafe fn abuse_demo_reset_keymap() {
+    (*crate::ports::game::the_game).keymap = [0; 64];
+}
+/// base->input_state = INPUT_PROCESSING (1).
+unsafe fn abuse_demo_set_input_processing() {
+    (*crate::ports::innet::base).input_state = 1;
+}
