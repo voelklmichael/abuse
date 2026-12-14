@@ -163,11 +163,9 @@ pub unsafe extern "C" fn frame_right() -> i32 {
 }
 
 // jwindow.c:14 (the ifield destructor body is empty)
-#[export_name = "_ZN6ifieldD2Ev"]
 pub unsafe extern "C" fn abuse_jwindow_ifield_dtor(_f: *mut ifield) {}
 
 // jwindow.c:16
-#[export_name = "_Z14set_frame_sizei"]
 pub unsafe extern "C" fn set_frame_size(x: i32) {
     let mut x = x;
     if x < 1 {
@@ -182,7 +180,6 @@ pub unsafe extern "C" fn set_frame_size(x: i32) {
 // ---------------------------------------------------------------- window_manager
 
 // jwindow.c:27 (window_in_area: true if a window lies in this area)
-#[export_name = "_ZN14window_manager14window_in_areaEiiii"]
 pub unsafe extern "C" fn wm_window_in_area(this: *mut window_manager, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 {
     let mut f = (*this).first;
     while !f.is_null() {
@@ -205,7 +202,6 @@ pub unsafe extern "C" fn wm_grab_focus(this: *mut window_manager, j: *mut jwindo
 }
 
 // jwindow.c:37
-#[export_name = "_ZN14window_manager13release_focusEv"]
 pub unsafe extern "C" fn wm_release_focus(this: *mut window_manager) {
     (*this).grab = null_mut();
 }
@@ -241,7 +237,6 @@ pub unsafe extern "C" fn wm_close_window(this: *mut window_manager, j: *mut jwin
 }
 
 // jwindow.c:65
-#[export_name = "_ZN14window_manager12hide_windowsEv"]
 pub unsafe extern "C" fn wm_hide_windows(this: *mut window_manager) {
     let mut p = (*this).first;
     while !p.is_null() {
@@ -254,7 +249,6 @@ pub unsafe extern "C" fn wm_hide_windows(this: *mut window_manager) {
 }
 
 // jwindow.c:78
-#[export_name = "_ZN14window_manager12show_windowsEv"]
 pub unsafe extern "C" fn wm_show_windows(this: *mut window_manager) {
     let mut p = (*this).first;
     while !p.is_null() {
@@ -266,7 +260,6 @@ pub unsafe extern "C" fn wm_show_windows(this: *mut window_manager) {
 }
 
 // jwindow.c:85
-#[export_name = "_ZN14window_manager11hide_windowEP7jwindow"]
 pub unsafe extern "C" fn wm_hide_window(this: *mut window_manager, j: *mut jwindow) {
     if j == (*this).first {
         (*this).first = (*(*this).first).next;
@@ -288,7 +281,6 @@ pub unsafe extern "C" fn wm_hide_window(this: *mut window_manager, j: *mut jwind
 }
 
 // jwindow.c:109
-#[export_name = "_ZN14window_manager11show_windowEP7jwindow"]
 pub unsafe extern "C" fn wm_show_window(_this: *mut window_manager, j: *mut jwindow) {
     if (*j).property.hidden != 0 {
         (*j).property.hidden = 0;
@@ -431,7 +423,6 @@ pub unsafe extern "C" fn wm_get_event(this: *mut window_manager, ev: *mut event)
 }
 
 // jwindow.c:211 (window_manager::resize_window)
-#[export_name = "_ZN14window_manager13resize_windowEP7jwindowii"]
 pub unsafe extern "C" fn wm_resize_window(this: *mut window_manager, j: *mut jwindow, l: i32, h: i32) {
     add_dirty((*this).screen, (*j).x, (*j).y, (*j).x.wrapping_add((*j).l).wrapping_sub(1), (*j).y.wrapping_add((*j).h).wrapping_sub(1));
     let mut p = (*this).first;
@@ -448,7 +439,6 @@ pub unsafe extern "C" fn wm_resize_window(this: *mut window_manager, j: *mut jwi
 }
 
 // jwindow.c:226 (window_manager::move_window)
-#[export_name = "_ZN14window_manager11move_windowEP7jwindowii"]
 pub unsafe extern "C" fn wm_move_window(this: *mut window_manager, j: *mut jwindow, x: i32, y: i32) {
     add_dirty((*this).screen, (*j).x, (*j).y, (*j).x.wrapping_add((*j).l).wrapping_sub(1), (*j).y.wrapping_add((*j).h).wrapping_sub(1));
     let mut p = (*this).first;
@@ -464,7 +454,6 @@ pub unsafe extern "C" fn wm_move_window(this: *mut window_manager, j: *mut jwind
 }
 
 // jwindow.c:240 (window_manager::window_manager; C1/C2 forwarded from shim/jwindow.cc)
-#[export_name = "_ZN14window_managerC2EP5imageP7paletteiiiP6JCFont"]
 pub unsafe extern "C" fn abuse_jwindow_wm_ctor(this: *mut window_manager, Screen: *mut image, Pal: *mut palette,
                                                 Hi: i32, Med: i32, Low: i32, Font: *mut JCFont) {
     (*this).screen = Screen;
@@ -582,7 +571,6 @@ pub unsafe extern "C" fn wm_flush_screen(this: *mut window_manager) {
 // ---------------------------------------------------------------- input_manager
 
 // jwindow.c:468 (input_manager ctor; C1/C2 forwarded from shim/jwindow.cc)
-#[export_name = "_ZN13input_managerC2EP5imageP14window_managerP6ifield"]
 pub unsafe extern "C" fn abuse_jwindow_im_ctor(this: *mut input_manager, Screen: *mut image, WM: *mut window_manager, First: *mut ifield) {
     (*this).no_selections_allowed = 0;
     (*this).cur = null_mut();
@@ -598,7 +586,6 @@ pub unsafe extern "C" fn abuse_jwindow_im_ctor(this: *mut input_manager, Screen:
 }
 
 // jwindow.c:402 (input_manager dtor; D1/D2 forwarded from shim/jwindow.cc)
-#[export_name = "_ZN13input_managerD2Ev"]
 pub unsafe extern "C" fn abuse_jwindow_im_dtor(this: *mut input_manager) {
     while !(*this).first.is_null() {
         let i = (*this).first;
@@ -736,7 +723,6 @@ pub unsafe extern "C" fn im_release_focus(this: *mut input_manager) {
 }
 
 // jwindow.c:523
-#[export_name = "_ZN13input_manager5remapEP6filter"]
 pub unsafe extern "C" fn im_remap(this: *mut input_manager, f: *mut filter) {
     let mut i = (*this).first;
     while !i.is_null() {
@@ -777,7 +763,6 @@ pub unsafe extern "C" fn im_get(this: *mut input_manager, id: i32) -> *mut ifiel
 }
 
 // jwindow.c:375 (unlink ID from the fields list and return the pointer to it)
-#[export_name = "_ZN13input_manager6unlinkEi"]
 pub unsafe extern "C" fn im_unlink(this: *mut input_manager, id: i32) -> *mut ifield {
     let mut last: *mut ifield = null_mut();
     let mut i = (*this).first;
@@ -806,7 +791,6 @@ pub unsafe extern "C" fn im_unlink(this: *mut input_manager, id: i32) -> *mut if
 // ---------------------------------------------------------------- jwindow
 
 // jwindow.c:560 (jwindow::resize)
-#[export_name = "_ZN7jwindow6resizeEii"]
 pub unsafe extern "C" fn jwindow_resize(this: *mut jwindow, L: i32, H: i32) {
     image_change_size((*this).screen, L as i16, H as i16, null_mut());
     (*this).l = L;
@@ -814,7 +798,6 @@ pub unsafe extern "C" fn jwindow_resize(this: *mut jwindow, L: i32, H: i32) {
 }
 
 // jwindow.c:564 (jwindow::set_moveability)
-#[export_name = "_ZN7jwindow15set_moveabilityEi"]
 pub unsafe extern "C" fn jwindow_set_moveability(this: *mut jwindow, x: i32) {
     (*this).property.moveable = x as u8;
 }
@@ -824,7 +807,6 @@ pub unsafe extern "C" fn jwindow_set_moveability(this: *mut jwindow, x: i32) {
 pub unsafe extern "C" fn jwindow_local_close(_this: *mut jwindow) {}
 
 // jwindow.c:568 (jwindow ctor; C1/C2 forwarded from shim/jwindow.cc)
-#[export_name = "_ZN7jwindowC2EiiiiP14window_managerP6ifieldPc"]
 pub unsafe extern "C" fn abuse_jwindow_ctor(this: *mut jwindow, X: i32, Y: i32, L: i32, H: i32,
                                              wm: *mut window_manager, fields: *mut ifield, name_arg: *mut c_char) {
     let mut x1: i32 = 0;
@@ -902,7 +884,6 @@ pub unsafe extern "C" fn abuse_jwindow_ctor(this: *mut jwindow, X: i32, Y: i32, 
 }
 
 // jwindow.c:589 (jwindow::redraw)
-#[export_name = "_ZN7jwindow6redrawEiiiP6JCFont"]
 pub unsafe extern "C" fn jwindow_redraw_export(this: *mut jwindow, hi: i32, med: i32, low: i32, fnt: *mut JCFont) {
     jwindow_redraw(this, hi, med, low, fnt);
 }
@@ -961,7 +942,6 @@ unsafe fn jwindow_redraw(this: *mut jwindow, hi: i32, med: i32, low: i32, fnt: *
     im_redraw((*this).inm as *mut input_manager);
 }
 
-#[export_name = "_ZN6ifieldD1Ev"]
 pub unsafe extern "C" fn jwindow_ifield_dtor_d1(_f: *mut ifield) {
     abuse_jwindow_ifield_dtor(_f)
 }

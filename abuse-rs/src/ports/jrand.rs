@@ -14,7 +14,6 @@ pub static mut rtable: [u16; RAND_TABLE_SIZE] = [0; RAND_TABLE_SIZE];
 pub static mut rand_on: u16 = 0;
 
 /// `void jrand_init()`
-#[export_name = "_Z10jrand_initv"]
 pub unsafe extern "C" fn jrand_init() {
     // make sure random table is always the same.
     let mut rseed: u32 = ((b'F' as u32) << 24) | ((b'U' as u32) << 16) | ((b'C' as u32) << 8) | b'K' as u32;

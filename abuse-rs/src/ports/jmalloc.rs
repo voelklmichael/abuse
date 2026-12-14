@@ -80,7 +80,6 @@ fn shl(v: u32, n: i32) -> u32 {
 // ---------------------------------------------------------------- block_manager
 
 // jmalloc.c:89 valid_static_ptr
-#[export_name = "_ZN13block_manager16valid_static_ptrEPv"]
 pub unsafe extern "C" fn bm_valid_static_ptr(this: *mut BlockManager, ptr: *mut c_void) -> i32 {
     let next = word_before(ptr);
     if next != 0 && (*(next as *mut SmallBlock)).size < JM_SMALL_SIZE as u32 {
@@ -109,7 +108,6 @@ pub unsafe extern "C" fn bm_valid_static_ptr(this: *mut BlockManager, ptr: *mut 
 }
 
 // jmalloc.c:110 valid_cache_ptr
-#[export_name = "_ZN13block_manager15valid_cache_ptrEPv"]
 pub unsafe extern "C" fn bm_valid_cache_ptr(this: *mut BlockManager, ptr: *mut c_void) -> i32 {
     let next = word_before(ptr);
     if next != 0 && (*(next as *mut SmallBlock)).size < JM_SMALL_SIZE as u32 {
@@ -140,7 +138,6 @@ pub unsafe extern "C" fn bm_valid_cache_ptr(this: *mut BlockManager, ptr: *mut c
 // jmalloc.c:167 block_manager::inspect
 /// BUG (preserved in shape): `bit` is never initialised in the C++ (`int i,bit;`); the first small block's
 /// slots are tested against whatever the caller left in edx. Here it starts at 0 (no check on that block).
-#[export_name = "_ZN13block_manager7inspectEv"]
 pub unsafe extern "C" fn bm_inspect(this: *mut BlockManager) {
     let mut f = (*this).sfirst;
     while !f.is_null() {
@@ -168,7 +165,6 @@ pub unsafe extern "C" fn bm_inspect(this: *mut BlockManager) {
 }
 
 // jmalloc.c:197 block_manager::report
-#[export_name = "_ZN13block_manager6reportEP8_IO_FILE"]
 pub unsafe extern "C" fn bm_report(this: *mut BlockManager, fp: *mut c_void) {
     fprintf(fp, b"************** Block size = %d ***************\n\0".as_ptr(), (*this).block_size);
     fprintf(fp, b"************** STATIC SPACE ******************\n\0".as_ptr());
@@ -241,7 +237,6 @@ pub unsafe extern "C" fn bm_report(this: *mut BlockManager, fp: *mut c_void) {
 /// BUG (preserved): the word before a big block is its memory_node::next. If that is NULL (last node) the C++
 /// dereferences NULL (`((small_block*)0)->size`) and crashes. If it is below the block (the cache list is not
 /// address ordered, see cache_alloc) the size read is garbage, and jrealloc then copies that many bytes.
-#[export_name = "_ZN13block_manager12pointer_sizeEPv"]
 pub unsafe extern "C" fn bm_pointer_size(_this: *mut BlockManager, ptr: *mut c_void) -> i32 {
     let next = word_before(ptr);
     if next > ptr as usize {
@@ -252,7 +247,6 @@ pub unsafe extern "C" fn bm_pointer_size(_this: *mut BlockManager, ptr: *mut c_v
 }
 
 // jmalloc.c:283 block_manager::available
-#[export_name = "_ZN13block_manager9availableEv"]
 pub unsafe extern "C" fn bm_available(this: *mut BlockManager) -> i32 {
     let mut size: i32 = 0;
     let mut f = (*this).sfirst;
@@ -273,7 +267,6 @@ pub unsafe extern "C" fn bm_available(this: *mut BlockManager) -> i32 {
 }
 
 // jmalloc.c:295 block_manager::allocated
-#[export_name = "_ZN13block_manager9allocatedEv"]
 pub unsafe extern "C" fn bm_allocated(this: *mut BlockManager) -> i32 {
     let mut size: i32 = 0;
     let mut f = (*this).sfirst;
@@ -294,7 +287,6 @@ pub unsafe extern "C" fn bm_allocated(this: *mut BlockManager) -> i32 {
 }
 
 // jmalloc.c:307 block_manager::init
-#[export_name = "_ZN13block_manager4initEPvlh"]
 pub unsafe extern "C" fn bm_init(this: *mut BlockManager, block: *mut c_void, block_size: i32, ty: u8) {
     (*this).block_size = block_size;
     (*this).addr = block;
@@ -313,7 +305,6 @@ pub unsafe extern "C" fn bm_init(this: *mut BlockManager, block: *mut c_void, bl
 }
 
 // jmalloc.c:327 block_manager::static_alloc
-#[export_name = "_ZN13block_manager12static_allocElPc"]
 pub unsafe extern "C" fn bm_static_alloc(this: *mut BlockManager, size: i32, name: *const u8) -> *mut c_void {
     if size < JM_SMALL_SIZE_I {
         let slot = (*this).sblocks.as_mut_ptr().offset(size as isize);
@@ -377,7 +368,6 @@ pub unsafe extern "C" fn bm_static_alloc(this: *mut BlockManager, size: i32, nam
 }
 
 // jmalloc.c:407 block_manager::cache_alloc
-#[export_name = "_ZN13block_manager11cache_allocElPc"]
 pub unsafe extern "C" fn bm_cache_alloc(this: *mut BlockManager, size: i32, name: *const u8) -> *mut c_void {
     if size < JM_SMALL_SIZE_I {
         let slot = (*this).cblocks.as_mut_ptr().offset(size as isize);
@@ -464,7 +454,6 @@ pub unsafe extern "C" fn bm_cache_alloc(this: *mut BlockManager, size: i32, name
 }
 
 // jmalloc.c:513 block_manager::cache_free
-#[export_name = "_ZN13block_manager10cache_freeEPv"]
 pub unsafe extern "C" fn bm_cache_free(this: *mut BlockManager, ptr: *mut c_void) {
     // see if this was a small_block allocation
     let next = word_before(ptr);
@@ -548,7 +537,6 @@ pub unsafe extern "C" fn bm_cache_free(this: *mut BlockManager, ptr: *mut c_void
 }
 
 // jmalloc.c:596 block_manager::static_free
-#[export_name = "_ZN13block_manager11static_freeEPv"]
 pub unsafe extern "C" fn bm_static_free(this: *mut BlockManager, ptr: *mut c_void) {
     // see if this was a small_block allocation
     let next = word_before(ptr);
@@ -611,7 +599,6 @@ pub unsafe extern "C" fn bm_static_free(this: *mut BlockManager, ptr: *mut c_voi
 // ---------------------------------------------------------------- module level
 
 // jmalloc.c:664 jmalloc_uninit
-#[export_name = "_Z14jmalloc_uninitv"]
 pub unsafe extern "C" fn jmalloc_uninit() {
     for i in 0..bmanage_total {
         let bm = bm_at(i);
@@ -624,13 +611,11 @@ pub unsafe extern "C" fn jmalloc_uninit() {
 }
 
 // jmalloc.c:681 jmem_cleanup
-#[export_name = "_Z12jmem_cleanupiPv"]
 pub unsafe extern "C" fn jmem_cleanup(_ret: i32, _arg: *mut c_void) {
     jmalloc_uninit();
 }
 
 // jmalloc.c:697 jmalloc_init
-#[export_name = "_Z12jmalloc_initl"]
 pub unsafe extern "C" fn jmalloc_init(min_size: i32) {
     if bmanage_total != 0 {
         fprintf(stderr, b"warning : jmalloc_init called twice\n\0".as_ptr());
@@ -658,7 +643,6 @@ pub unsafe extern "C" fn jmalloc_init(min_size: i32) {
 }
 
 // jmalloc.c:770 j_available
-#[export_name = "_Z11j_availablev"]
 pub unsafe extern "C" fn j_available() -> i32 {
     let mut size: i32 = 0;
     for i in 0..bmanage_total {
@@ -668,7 +652,6 @@ pub unsafe extern "C" fn j_available() -> i32 {
 }
 
 // jmalloc.c:778 j_allocated
-#[export_name = "_Z11j_allocatedv"]
 pub unsafe extern "C" fn j_allocated() -> i32 {
     let mut size: i32 = 0;
     for i in 0..bmanage_total {
@@ -784,7 +767,6 @@ pub unsafe extern "C" fn jrealloc(ptr: *mut c_void, size: i32, name: *const u8) 
 }
 
 // jmalloc.c:875 dmem_report
-#[export_name = "_Z11dmem_reportv"]
 pub unsafe extern "C" fn dmem_report() {
     mem_report(b"debug.mem\0".as_ptr());
 }
@@ -812,13 +794,11 @@ pub unsafe extern "C" fn operator_delete(ptr: *mut c_void) {
 }
 
 // jmalloc.c:900 small_ptr_size
-#[export_name = "_Z14small_ptr_sizePv"]
 pub unsafe extern "C" fn small_ptr_size(ptr: *mut c_void) -> i32 {
     (*(word_before(ptr) as *mut SmallBlock)).size as i32
 }
 
 // jmalloc.c:906 valid_ptr
-#[export_name = "_Z9valid_ptrPv"]
 pub unsafe extern "C" fn valid_ptr(ptr: *mut c_void) -> i32 {
     if bmanage_total == 0 {
         return 0;
@@ -840,7 +820,6 @@ pub unsafe extern "C" fn valid_ptr(ptr: *mut c_void) -> i32 {
 }
 
 // jmalloc.c:130 small_static_allocation_summary
-#[export_name = "_Z31small_static_allocation_summaryRiRPiS1_"]
 pub unsafe extern "C" fn small_static_allocation_summary(
     total: *mut i32,
     static_list: *mut *mut i32,
@@ -883,7 +862,6 @@ pub unsafe extern "C" fn small_static_allocation_summary(
 }
 
 // jmalloc.c:82 inspect_memory
-#[export_name = "_Z14inspect_memoryv"]
 pub unsafe extern "C" fn inspect_memory() {
     for i in 0..bmanage_total {
         bm_inspect(bm_at(i));
