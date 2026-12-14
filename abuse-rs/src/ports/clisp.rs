@@ -374,95 +374,12 @@ extern "C" {
 // ---- trampolines (shim/common/tramp_clisp.cc): inline members and C++ new/delete ----
 extern "C" {
     // game_object inline members (objects.hpp, extend.hpp)
-    fn abuse_clisp_o_controller(o: Ptr) -> Ptr;
-    fn abuse_clisp_o_total_objects(o: Ptr) -> i32;
-    fn abuse_clisp_o_get_object(o: Ptr, i: i32) -> Ptr;
     fn abuse_clisp_o_get_light(o: Ptr, i: i32) -> Ptr;
-    fn abuse_clisp_o_total_lights(o: Ptr) -> i32;
-    fn abuse_clisp_o_total_frames(o: Ptr) -> i32;
-    fn abuse_clisp_o_aitype(o: Ptr) -> i32;
-    fn abuse_clisp_o_aistate(o: Ptr) -> i32;
-    fn abuse_clisp_o_aistate_time_get(o: Ptr) -> i32;
-    fn abuse_clisp_o_set_aistate(o: Ptr, s: i32);
-    fn abuse_clisp_o_aistate_time_set(o: Ptr, t: i32);
-    fn abuse_clisp_o_keep_ai_info(o: Ptr) -> i32;
-    fn abuse_clisp_o_picture_width(o: Ptr) -> i32;
     fn abuse_clisp_o_picture_height(o: Ptr) -> i32;
-    fn abuse_clisp_o_xvel(o: Ptr) -> i32;
-    fn abuse_clisp_o_yvel(o: Ptr) -> i32;
-    fn abuse_clisp_o_set_xvel(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_yvel(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_xacel(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_yacel(o: Ptr, v: i32);
-    fn abuse_clisp_o_xacel(o: Ptr) -> i32;
-    fn abuse_clisp_o_yacel(o: Ptr) -> i32;
-    fn abuse_clisp_o_set_fx(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_fy(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_fxvel(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_fyvel(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_fxacel(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_fyacel(o: Ptr, v: i32);
-    fn abuse_clisp_o_fx(o: Ptr) -> i32;
-    fn abuse_clisp_o_fy(o: Ptr) -> i32;
-    fn abuse_clisp_o_fxvel(o: Ptr) -> i32;
-    fn abuse_clisp_o_fyvel(o: Ptr) -> i32;
-    fn abuse_clisp_o_fxacel(o: Ptr) -> i32;
-    fn abuse_clisp_o_fyacel(o: Ptr) -> i32;
-    fn abuse_clisp_o_fade_count(o: Ptr) -> i32;
-    fn abuse_clisp_o_fade_dir(o: Ptr) -> i32;
-    fn abuse_clisp_o_set_fade_count(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_fade_dir(o: Ptr, v: i32);
-    fn abuse_clisp_o_hp(o: Ptr) -> i32;
-    fn abuse_clisp_o_set_hp(o: Ptr, v: i32);
-    fn abuse_clisp_o_set_gravity(o: Ptr, v: i32);
-    fn abuse_clisp_o_gravity(o: Ptr) -> i32;
-    fn abuse_clisp_o_morph_status(o: Ptr) -> i32;
-    fn abuse_clisp_o_targetable(o: Ptr) -> i32;
-    fn abuse_clisp_o_set_targetable(o: Ptr, v: i32);
-    fn abuse_clisp_o_get_fun(ct: Ptr, which: i32) -> Ptr;
-    fn abuse_clisp_seq_length(seq: Ptr) -> i32;
 
     // view fields and inline members (view.hpp)
-    fn abuse_clisp_v_name(v: Ptr) -> *mut u8;
-    fn abuse_clisp_v_kills(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_tkills(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_secrets(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_tsecrets(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_shift_right(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_shift_down(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_no_xleft(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_no_ytop(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_no_xright(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_no_ybottom(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_last_y(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_cx1(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_cy1(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_cx2(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_cy2(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_ambient(v: Ptr) -> *mut i16;
-    fn abuse_clisp_v_freeze_time(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_draw_solid(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_x_suggestion(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_y_suggestion(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_b1_suggestion(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_b2_suggestion(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_b3_suggestion(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_pointer_x(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_pointer_y(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_player_number(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_current_weapon(v: Ptr) -> *mut i32;
-    fn abuse_clisp_v_next(v: Ptr) -> *mut Ptr;
-    fn abuse_clisp_v_focus(v: Ptr) -> *mut Ptr;
-    fn abuse_clisp_v_has_weapon(v: Ptr, w: i32) -> i32;
-    fn abuse_clisp_v_key_down(v: Ptr, k: i32) -> i32;
 
     // light_source fields (light.hpp)
-    fn abuse_clisp_l_inner_radius(l: Ptr) -> *mut i32;
-    fn abuse_clisp_l_outer_radius(l: Ptr) -> *mut i32;
-    fn abuse_clisp_l_x(l: Ptr) -> *mut i32;
-    fn abuse_clisp_l_y(l: Ptr) -> *mut i32;
-    fn abuse_clisp_l_xshift(l: Ptr) -> *mut i32;
-    fn abuse_clisp_l_yshift(l: Ptr) -> *mut i32;
 
     // level inline members (level.hpp)
     fn abuse_clisp_lv_name(l: Ptr) -> *mut u8;
@@ -479,9 +396,6 @@ extern "C" {
     fn abuse_clisp_delete_level(l: Ptr);
 
     // game / director / demo / event handler / cache / image / font / palette / net / chat (inline parts)
-    fn abuse_clisp_g_zoom(g: Ptr) -> *mut i32;
-    fn abuse_clisp_g_first_view(g: Ptr) -> Ptr;
-    fn abuse_clisp_g_key_down(g: Ptr, k: i32) -> i32;
     fn abuse_clisp_g_reset_keymap(g: Ptr);
     fn abuse_clisp_g_set_delay(g: Ptr, on: i32);
     fn abuse_clisp_dir_set_text_region(d: Ptr, x1: i32, y1: i32, x2: i32, y2: i32);
@@ -491,16 +405,6 @@ extern "C" {
     fn abuse_clisp_dir_set_pan(d: Ptr, x: i32, y: i32, z: i32);
     fn abuse_clisp_demo_state(d: Ptr) -> i32;
     fn abuse_clisp_demo_normal() -> i32;
-    fn abuse_clisp_eh_font(e: Ptr) -> Ptr;
-    fn abuse_clisp_eh_dark_color(e: Ptr) -> i32;
-    fn abuse_clisp_eh_medium_color(e: Ptr) -> i32;
-    fn abuse_clisp_eh_bright_color(e: Ptr) -> i32;
-    fn abuse_clisp_eh_set_mouse_shape(e: Ptr, im: Ptr, x: i32, y: i32);
-    fn abuse_clisp_img_width(im: Ptr) -> i32;
-    fn abuse_clisp_img_height(im: Ptr) -> i32;
-    fn abuse_clisp_font_width(f: Ptr) -> i32;
-    fn abuse_clisp_font_height(f: Ptr) -> i32;
-    fn abuse_clisp_pal_addr(p: Ptr) -> *mut u8;
     fn abuse_clisp_pal_delete(p: Ptr);
     fn abuse_clisp_new_palette(se: Ptr, fp: Ptr) -> Ptr;
     fn abuse_clisp_cf_lookup(cf: Ptr, r: i32, g: i32, b: i32) -> i32;
@@ -517,11 +421,6 @@ extern "C" {
     fn abuse_clisp_delete_time_marker(t: Ptr);
     fn abuse_clisp_new_event() -> Ptr;
     fn abuse_clisp_delete_event(e: Ptr);
-    fn abuse_clisp_net_state(n: Ptr) -> i32;
-    fn abuse_clisp_net_client() -> i32;
-    fn abuse_clisp_net_server() -> i32;
-    fn abuse_clisp_net_kills(n: Ptr) -> i32;
-    fn abuse_clisp_net_set_min_players(n: Ptr, v: i32);
     fn abuse_clisp_jrandom(x: i32) -> i32;
 }
 
@@ -3184,3 +3083,308 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         }
     }
 }
+
+// ---- accessors (were shim/common/tramp_clisp.cc, PLAN 4.5; the rest stays C++ until the new/delete and method phases) ----
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_eh_bright_color(e: *mut c_void) -> i32 { (*(e as *mut crate::types::window_manager::window_manager)).hi }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_eh_dark_color(e: *mut c_void) -> i32 { (*(e as *mut crate::types::window_manager::window_manager)).low }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_eh_font(e: *mut c_void) -> *mut c_void { (*(e as *mut crate::types::window_manager::window_manager)).fnt as *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_eh_medium_color(e: *mut c_void) -> i32 { (*(e as *mut crate::types::window_manager::window_manager)).med }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_eh_set_mouse_shape(e: *mut c_void, im: *mut c_void, x: i32, y: i32) { let ev = (*(e as *mut crate::types::window_manager::window_manager)).eh as *mut crate::types::event_handler::event_handler; crate::ports::mouse::jcmouse_set_shape((*ev).mouse, im as *mut crate::types::image::image, -x, -y); }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_font_height(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).th }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_font_width(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).tl }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_g_first_view(g: *mut c_void) -> *mut c_void { (*(g as *mut crate::types::game::game)).first_view as *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_g_key_down(g: *mut c_void, k: i32) -> i32 { ((*(g as *mut crate::types::game::game)).keymap[(k / 8) as usize] as i32) & (1 << (k % 8)) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_g_zoom(g: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(g as *mut crate::types::game::game)).zoom) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_img_height(im: *mut c_void) -> i32 { (*(im as *mut crate::types::image::image)).h as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_img_width(im: *mut c_void) -> i32 { (*(im as *mut crate::types::image::image)).w as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_l_inner_radius(l: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(l as *mut crate::types::light_source::light_source)).inner_radius) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_l_outer_radius(l: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(l as *mut crate::types::light_source::light_source)).outer_radius) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_l_x(l: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(l as *mut crate::types::light_source::light_source)).x) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_l_xshift(l: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(l as *mut crate::types::light_source::light_source)).xshift) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_l_y(l: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(l as *mut crate::types::light_source::light_source)).y) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_l_yshift(l: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(l as *mut crate::types::light_source::light_source)).yshift) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_net_client() -> i32 { 2 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_net_kills(n: *mut c_void) -> i32 { (*(n as *mut crate::types::net_configuration::net_configuration)).kills as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_net_server() -> i32 { 1 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_net_set_min_players(n: *mut c_void, v: i32) { (*(n as *mut crate::types::net_configuration::net_configuration)).min_players = v as i8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_net_state(n: *mut c_void) -> i32 { (*(n as *mut crate::types::net_configuration::net_configuration)).state }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_aistate(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Aistate as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_aistate_time_get(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Aistate_time as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_aistate_time_set(o: *mut c_void, t: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Aistate_time = t as u16; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_aitype(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Aitype as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_controller(o: *mut c_void) -> *mut c_void { (*(o as *mut crate::types::simple_object::game_object)).base.Controller as *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fade_count(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fade_count as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fade_dir(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fade_dir as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fx(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fx as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fxacel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fxacel as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fxvel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fxvel as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fy(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fy as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fyacel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fyacel as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_fyvel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Fyvel as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_get_fun(ct: *mut c_void, which: i32) -> *mut c_void { crate::ports::objects::get_fun(ct as *mut crate::types::character_type::character_type, which as usize) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_get_object(o: *mut c_void, i: i32) -> *mut c_void { crate::ports::ant::abuse_ant_get_object(o, i) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_gravity(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.grav_on as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_hp(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Hp as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_keep_ai_info(o: *mut c_void) -> i32 { 1 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_morph_status(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.mc as usize as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_picture_width(o: *mut c_void) -> i32 { (*crate::ports::objects::go_picture(o as *mut crate::types::simple_object::game_object)).w as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_aistate(o: *mut c_void, s: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Aistate = s as u16; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fade_count(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fade_count = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fade_dir(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fade_dir = v as i8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fx(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fx = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fxacel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fxacel = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fxvel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fxvel = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fy(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fy = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fyacel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fyacel = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_fyvel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Fyvel = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_gravity(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.grav_on = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_hp(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Hp = v as u16; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_targetable(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.targetable_on = v as u8; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_xacel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Xacel = v; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_xvel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Xvel = v; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_yacel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Yacel = v; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_set_yvel(o: *mut c_void, v: i32) { (*(o as *mut crate::types::simple_object::game_object)).base.Yvel = v; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_targetable(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.targetable_on as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_total_frames(o: *mut c_void) -> i32 { (*crate::ports::objects::go_current_sequence(o as *mut crate::types::simple_object::game_object)).total }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_total_lights(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.tlights as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_total_objects(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.tobjs as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_xacel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Xacel }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_xvel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Xvel }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_yacel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Yacel }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_yvel(o: *mut c_void) -> i32 { (*(o as *mut crate::types::simple_object::game_object)).base.Yvel }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_pal_addr(p: *mut c_void) -> *mut u8 { (*(p as *mut crate::types::image::palette)).pal as *mut u8 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_seq_length(seq: *mut c_void) -> i32 { (*(seq as *mut crate::types::sequence::sequence)).total }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_ambient(v: *mut c_void) -> *mut i16 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).ambient) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_b1_suggestion(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).b1_suggestion) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_b2_suggestion(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).b2_suggestion) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_b3_suggestion(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).b3_suggestion) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_current_weapon(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).current_weapon) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_cx1(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).cx1) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_cx2(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).cx2) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_cy1(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).cy1) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_cy2(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).cy2) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_draw_solid(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).draw_solid) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_focus(v: *mut c_void) -> *mut *mut c_void { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).focus) as *mut *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_freeze_time(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).freeze_time) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_has_weapon(v: *mut c_void, w: i32) -> i32 { ((*(v as *mut crate::types::view::view)).god != 0 || *(*(v as *mut crate::types::view::view)).weapons.add(w as usize) != -1) as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_key_down(v: *mut c_void, k: i32) -> i32 { ((*(v as *mut crate::types::view::view)).keymap[(k / 8) as usize] as i32) & (1 << (k % 8)) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_kills(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).kills) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_last_y(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).last_y) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_name(v: *mut c_void) -> *mut u8 { (*(v as *mut crate::types::view::view)).name.as_mut_ptr() as *mut u8 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_next(v: *mut c_void) -> *mut *mut c_void { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).next) as *mut *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_no_xleft(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).no_xleft) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_no_xright(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).no_xright) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_no_ybottom(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).no_ybottom) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_no_ytop(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).no_ytop) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_player_number(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).player_number) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_pointer_x(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).pointer_x) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_pointer_y(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).pointer_y) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_secrets(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).secrets) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_shift_down(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).shift_down) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_shift_right(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).shift_right) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_tkills(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).tkills) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_tsecrets(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).tsecrets) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_x_suggestion(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).x_suggestion) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_v_y_suggestion(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).y_suggestion) }
