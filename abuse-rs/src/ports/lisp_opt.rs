@@ -1,5 +1,6 @@
 //! lisp_opt.c -- literal port.  p_ref RAII guards become explicit push/pop pairs on l_ptr_stack
 //! (via shim/lisp_opt.cc), popped at the same scope exits as the C++ destructors.
+use crate::ports::lisp_gc::{l_ptr_stack, stack_pop, stack_push};
 use crate::types::cons_cell::cons_cell;
 use crate::types::lisp_symbol::lisp_symbol;
 use core::ffi::c_void;
@@ -7,17 +8,11 @@ use core::ptr::null_mut;
 
 const L_CONS_CELL: i32 = 1;
 
+use crate::ports::lisp::lcar;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::push_onto_list;
+use crate::ports::lisp::make_find_symbol;
 extern "C" {
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(object: *mut c_void, list: *mut *mut c_void);
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    fn abuse_lisp_opt_push(ref_: *mut *mut c_void);
-    fn abuse_lisp_opt_pop();
 }
 
 // lisp_opt.c:9-20 globals (all NULL until l_comp_init)
@@ -61,16 +56,15 @@ unsafe fn cons_car(x: *mut c_void) -> *mut c_void {
 
 #[inline(always)]
 unsafe fn push_ref(r: *mut *mut c_void) {
-    abuse_lisp_opt_push(r as *mut *mut c_void);
+    stack_push(&raw mut l_ptr_stack, r as *mut c_void);
 }
 
 #[inline(always)]
 unsafe fn pop_ref() {
-    abuse_lisp_opt_pop();
+    stack_pop(&raw mut l_ptr_stack, 1);
 }
 
 /// `void *comp_optimize(void *list)`  // lisp_opt.c:24
-#[export_name = "_Z13comp_optimizePv"]
 pub unsafe extern "C" fn comp_optimize(mut list: *mut c_void) -> *mut c_void {
     let mut return_val = list;
     push_ref(&raw mut list); // p_ref r1(list)
@@ -132,35 +126,34 @@ pub unsafe extern "C" fn comp_optimize(mut list: *mut c_void) -> *mut c_void {
 }
 
 /// `void l_comp_init()`  // lisp_opt.c:105
-#[export_name = "_Z11l_comp_initv"]
 pub unsafe extern "C" fn l_comp_init() {
-    l_undefined = make_find_symbol(b":UNDEFINED\0".as_ptr() as *mut u8); // this needs to be defined first
+    l_undefined = (make_find_symbol(b":UNDEFINED\0".as_ptr() as *mut u8)) as _; // this needs to be defined first
     (*(l_undefined as *mut lisp_symbol)).function = null_mut(); // collection problems result if we don't do this
     (*(l_undefined as *mut lisp_symbol)).value = null_mut();
 
-    true_symbol = make_find_symbol(b"T\0".as_ptr() as *mut u8);
+    true_symbol = (make_find_symbol(b"T\0".as_ptr() as *mut u8)) as _;
 
-    list_symbol = make_find_symbol(b"list\0".as_ptr() as *mut u8);
-    string_symbol = make_find_symbol(b"string\0".as_ptr() as *mut u8);
-    quote_symbol = make_find_symbol(b"quote\0".as_ptr() as *mut u8);
-    backquote_symbol = make_find_symbol(b"backquote\0".as_ptr() as *mut u8);
-    comma_symbol = make_find_symbol(b"comma\0".as_ptr() as *mut u8);
-    in_symbol = make_find_symbol(b"in\0".as_ptr() as *mut u8);
-    do_symbol = make_find_symbol(b"do\0".as_ptr() as *mut u8);
-    aref_symbol = make_find_symbol(b"aref\0".as_ptr() as *mut u8);
-    colon_initial_contents = make_find_symbol(b":initial-contents\0".as_ptr() as *mut u8);
-    colon_initial_element = make_find_symbol(b":initial-element\0".as_ptr() as *mut u8);
+    list_symbol = (make_find_symbol(b"list\0".as_ptr() as *mut u8)) as _;
+    string_symbol = (make_find_symbol(b"string\0".as_ptr() as *mut u8)) as _;
+    quote_symbol = (make_find_symbol(b"quote\0".as_ptr() as *mut u8)) as _;
+    backquote_symbol = (make_find_symbol(b"backquote\0".as_ptr() as *mut u8)) as _;
+    comma_symbol = (make_find_symbol(b"comma\0".as_ptr() as *mut u8)) as _;
+    in_symbol = (make_find_symbol(b"in\0".as_ptr() as *mut u8)) as _;
+    do_symbol = (make_find_symbol(b"do\0".as_ptr() as *mut u8)) as _;
+    aref_symbol = (make_find_symbol(b"aref\0".as_ptr() as *mut u8)) as _;
+    colon_initial_contents = (make_find_symbol(b":initial-contents\0".as_ptr() as *mut u8)) as _;
+    colon_initial_element = (make_find_symbol(b":initial-element\0".as_ptr() as *mut u8)) as _;
 
-    if_1progn = make_find_symbol(b"if-1progn\0".as_ptr() as *mut u8);
-    if_2progn = make_find_symbol(b"if-2progn\0".as_ptr() as *mut u8);
-    if_12progn = make_find_symbol(b"if-12progn\0".as_ptr() as *mut u8);
-    if_symbol = make_find_symbol(b"if\0".as_ptr() as *mut u8);
-    progn_symbol = make_find_symbol(b"progn\0".as_ptr() as *mut u8);
-    not_symbol = make_find_symbol(b"not\0".as_ptr() as *mut u8);
-    eq_symbol = make_find_symbol(b"eq\0".as_ptr() as *mut u8);
-    zero_symbol = make_find_symbol(b"0\0".as_ptr() as *mut u8);
-    eq0_symbol = make_find_symbol(b"eq0\0".as_ptr() as *mut u8);
-    car_symbol = make_find_symbol(b"car\0".as_ptr() as *mut u8);
-    cdr_symbol = make_find_symbol(b"cdr\0".as_ptr() as *mut u8);
-    load_warning = make_find_symbol(b"load_warning\0".as_ptr() as *mut u8);
+    if_1progn = (make_find_symbol(b"if-1progn\0".as_ptr() as *mut u8)) as _;
+    if_2progn = (make_find_symbol(b"if-2progn\0".as_ptr() as *mut u8)) as _;
+    if_12progn = (make_find_symbol(b"if-12progn\0".as_ptr() as *mut u8)) as _;
+    if_symbol = (make_find_symbol(b"if\0".as_ptr() as *mut u8)) as _;
+    progn_symbol = (make_find_symbol(b"progn\0".as_ptr() as *mut u8)) as _;
+    not_symbol = (make_find_symbol(b"not\0".as_ptr() as *mut u8)) as _;
+    eq_symbol = (make_find_symbol(b"eq\0".as_ptr() as *mut u8)) as _;
+    zero_symbol = (make_find_symbol(b"0\0".as_ptr() as *mut u8)) as _;
+    eq0_symbol = (make_find_symbol(b"eq0\0".as_ptr() as *mut u8)) as _;
+    car_symbol = (make_find_symbol(b"car\0".as_ptr() as *mut u8)) as _;
+    cdr_symbol = (make_find_symbol(b"cdr\0".as_ptr() as *mut u8)) as _;
+    load_warning = (make_find_symbol(b"load_warning\0".as_ptr() as *mut u8)) as _;
 }

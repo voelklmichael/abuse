@@ -5,6 +5,9 @@
 // Not covered: the error paths of load() (missing '=', bad number, missing quote) call exit(1).
 #include <stdio.h>
 #include <string.h>
+#include <dirent.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include "hl_selftest.hpp"
 #include "property.hpp"
 #include "specs.hpp"      // get_filename_prefix(): open_FILE prefixes relative names
@@ -51,6 +54,31 @@ static void pr_get_all(property_manager *pm, const char *tag)
     if (s) st_bytes(key,s,strlen(s)+1); else st_out(key,0);
     sprintf(key,"%s.getd",tag);  st_out(key,(unsigned long)(unsigned)pm->getd(nm,7));
   }
+}
+
+// property_manager::load (property.c) never fcloses the FILE it opens, so every load leaves one descriptor
+// open. The driver closes those descriptors after each load (the descriptors that point at PR_FILE); the
+// FILE objects are never used again, so this changes no output. Without it a few hundred loads exhaust the
+// descriptor table, and glibc aborts on FD_SET/FD_CLR for fd >= FD_SETSIZE in tcpip.
+static void pr_close_leaked_loads()
+{
+  DIR *d=opendir("/proc/self/fd");
+  if (!d) return;
+  struct dirent *e;
+  while ((e=readdir(d)))
+  {
+    char *end;
+    long fd=strtol(e->d_name,&end,10);
+    if (*end || fd<3) continue;
+    char link[64],target[512];
+    sprintf(link,"/proc/self/fd/%ld",fd);
+    ssize_t n=readlink(link,target,sizeof(target)-1);
+    if (n<0) continue;
+    target[n]=0;
+    size_t tl=strlen(target), pl=strlen(PR_FILE);
+    if (tl>=pl && strcmp(target+tl-pl,PR_FILE)==0) close((int)fd);
+  }
+  closedir(d);
 }
 
 static void pr_read_file(const char *path, unsigned char *buf, unsigned *len)
@@ -130,6 +158,7 @@ ST_TEST(property)
         st_bytes("prop.file",b,n);
         property_manager pm2;
         pm2.load((char *)PR_FILE);
+        pr_close_leaked_loads();
         pr_get_all(&pm2,"prop.reload");
         remove(pr_path());
       }
@@ -142,6 +171,7 @@ ST_TEST(property)
         fclose(fp);
         property_manager pm3;
         pm3.load((char *)PR_FILE);
+        pr_close_leaked_loads();
         pr_get_all(&pm3,"prop.load");
         remove(pr_path());
       }

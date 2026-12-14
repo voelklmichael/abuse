@@ -2,43 +2,30 @@
 //! Float: image::resize uses `double` accumulators that g++ -O2 keeps in x87 registers (80 bit);
 //! reproduced with inline x87 asm (see F80 below).
 use core::arch::asm;
-use core::ffi::c_void;
+use core::ffi::{c_int, c_void};
 use crate::types::bfile::bFILE;
 use crate::types::image::{dirty_rect, image, image_descriptor, palette};
-use crate::types::linked::{linked_list, linked_node};
+use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use crate::types::spec_entry::spec_entry;
+use crate::ports::linked::abuse_linked_node_delete;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_seek;
+use crate::ports::video::image_delete_page;
+use crate::ports::video::image_make_page;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::palette::last_loaded;
+use crate::ports::linked::linked_list_add_end;
+use crate::ports::linked::linked_list_add_front;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::jmalloc::operator_delete as op_delete_image;
+use crate::ports::palette::palette_get;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32;
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
-    #[link_name = "_ZN11linked_list9add_frontEP11linked_node"]
-    fn linked_list_add_front(this: *mut linked_list, p: *mut linked_node);
-    fn abuse_linked_node_delete(p: *mut linked_node);
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_Z11last_loadedv"]
-    fn last_loaded() -> *mut palette;
-    #[link_name = "_ZN5image9make_pageEssPh"]
-    fn image_make_page(this: *mut image, width: i16, height: i16, page_buffer: *mut u8);
-    #[link_name = "_ZN5image11delete_pageEv"]
-    fn image_delete_page(this: *mut image);
-    fn abuse_new_dirty_rect(x1: i16, y1: i16, x2: i16, y2: i16) -> *mut dirty_rect;
-    fn abuse_new_image_descriptor(l: i16, h: i16, keep: i32, stat: i32) -> *mut image_descriptor;
-    fn abuse_delete_image_descriptor(d: *mut image_descriptor);
-    fn abuse_image_new_wh(w: i16, h: i16) -> *mut image;
-    static mut image_list: linked_list;
+    /// dprint.hpp dprintf (variadic; the C shim tramp_dprint.c carries the C++ name)
+    #[link_name = "_Z7dprintfPKcz"]
+    fn dprintf(fmt: *const u8, ...) -> c_int;
     static current_background: u8;
     fn memcpy(d: *mut c_void, s: *const c_void, n: u32) -> *mut c_void;
     fn memset(d: *mut c_void, c: i32, n: u32) -> *mut c_void;
@@ -74,11 +61,9 @@ pub static mut swpfile_num: i16 = 0;
 pub static mut dither_matrix: [u8; 16] = [0, 136, 24, 170, 68, 204, 102, 238, 51, 187, 17, 153, 119, 255, 85, 221];
 
 // image.c:25
-#[export_name = "_Z13current_errorv"]
 pub unsafe extern "C" fn current_error() -> i16 { imerror }
 
 // image.c:28
-#[export_name = "_Z12clear_errorsv"]
 pub unsafe extern "C" fn clear_errors() {
     if imerror != 0 {
         printf(b"Program stopped, error : \0".as_ptr());
@@ -93,11 +78,9 @@ pub unsafe extern "C" fn clear_errors() {
 }
 
 // image.c:45
-#[export_name = "_Z9set_errors"]
 pub unsafe extern "C" fn set_error(x: i16) { imerror = x; }
 
 // image.c:48
-#[export_name = "_Z10last_errorv"]
 pub unsafe extern "C" fn last_error() -> i16 {
     let ec = imerror;
     imerror = 0;
@@ -152,6 +135,66 @@ unsafe fn desc_resize(d: *mut image_descriptor, length: i16, height: i16) {
     (*d).clipx2 = (length as i32 - 1) as i16;
     (*d).clipy2 = (height as i32 - 1) as i16;
 }
+// ---- new/delete of dirty_rect and image_descriptor (formerly shim/common/tramp_image.cc) ----
+// dirty_rect: base linked_node has the virtual compare (slot 0), ~linked_node (slots 1 D1, 2 D0); dirty_rect adds
+// compare(void*, short) as a new virtual (slot 3), so it does not override the base compare.
+#[repr(C)]
+pub struct DirtyRectVt {
+    off_to_top: isize,
+    typeinfo: *const c_void,
+    base_compare: unsafe extern "C" fn(*mut c_void, *mut c_void, c_int) -> c_int,
+    d1: unsafe extern "C" fn(*mut c_void),
+    d0: unsafe extern "C" fn(*mut c_void),
+    compare: unsafe extern "C" fn(*mut c_void, *mut c_void, i16) -> i16,
+}
+unsafe impl Sync for DirtyRectVt {}
+unsafe extern "C" fn dr_base_compare(_this: *mut c_void, _n1: *mut c_void, _field: c_int) -> c_int { 0 }
+unsafe extern "C" fn dr_d1(_this: *mut c_void) {}
+unsafe extern "C" fn dr_d0(this: *mut c_void) { crate::ports::jmalloc::operator_delete(this) }
+unsafe extern "C" fn dr_compare(this: *mut c_void, n1: *mut c_void, _field: i16) -> i16 {
+    ((*(n1 as *mut dirty_rect)).dy1 > (*(this as *mut dirty_rect)).dy1) as i16
+}
+static DIRTY_RECT_VT: DirtyRectVt = DirtyRectVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    base_compare: dr_base_compare,
+    d1: dr_d1,
+    d0: dr_d0,
+    compare: dr_compare,
+};
+
+/// `new dirty_rect(x1, y1, x2, y2)`: linked_node() (nextp = lastp = NULL), the fields, then the vptr.
+unsafe fn abuse_new_dirty_rect(x1: i16, y1: i16, x2: i16, y2: i16) -> *mut dirty_rect {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<dirty_rect>() as u32) as *mut dirty_rect;
+    (*p).node.nextp = core::ptr::null_mut();
+    (*p).node.lastp = core::ptr::null_mut();
+    (*p).dx1 = x1;
+    (*p).dy1 = y1;
+    (*p).dx2 = x2;
+    (*p).dy2 = y2;
+    if x2 < x1 || y2 < y1 {
+        dprintf(b"add incorrect dirty\n\0".as_ptr());
+    }
+    (*p).node.vptr = (&DIRTY_RECT_VT as *const DirtyRectVt as *const u8).add(8) as *const c_void;
+    p
+}
+
+/// `new image_descriptor(l, h, keep, stat)`.
+unsafe fn abuse_new_image_descriptor(l: i16, h: i16, keep: i32, stat: i32) -> *mut image_descriptor {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image_descriptor>() as u32) as *mut image_descriptor;
+    abuse_image_descriptor_ctor(p, l, h, keep, stat);
+    p
+}
+
+/// `delete d` on an image_descriptor: the implicit destructor (its dirties list), then operator delete.
+unsafe fn abuse_delete_image_descriptor(d: *mut image_descriptor) {
+    if d.is_null() {
+        return;
+    }
+    crate::ports::linked::abuse_linked_list_dtor(&raw mut (*d).dirties);
+    crate::ports::jmalloc::operator_delete(d as *mut c_void);
+}
+
 #[inline(always)]
 unsafe fn dirty_next(p: *mut dirty_rect) -> *mut dirty_rect { (*p).node.nextp as *mut dirty_rect }
 #[inline(always)]
@@ -169,8 +212,8 @@ fn imin(a: i32, b: i32) -> i32 { if a < b { a } else { b } }
 
 // ---------------------------------------------------------------- image_descriptor
 // image.c:61  image_descriptor::image_descriptor(short, short, int, int)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_image_descriptor_ctor(this: *mut image_descriptor, length: i16, height: i16, keep_dirties: i32, static_memory: i32) {
+    crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).dirties, core::ptr::null_mut()); // member ctor first
     (*this).clipx1 = 0;
     (*this).clipy1 = 0;
     (*this).l = length;
@@ -182,7 +225,6 @@ pub unsafe extern "C" fn abuse_image_descriptor_ctor(this: *mut image_descriptor
 }
 
 // image.c:72  image::change_size
-#[export_name = "_ZN5image11change_sizeEssPh"]
 pub unsafe extern "C" fn image_change_size(this: *mut image, new_width: i16, new_height: i16, page: *mut u8) {
     image_delete_page(this);
     (*this).w = new_width;
@@ -191,7 +233,6 @@ pub unsafe extern "C" fn image_change_size(this: *mut image, new_width: i16, new
 }
 
 // image.c:82  image::~image() body
-#[no_mangle]
 pub unsafe extern "C" fn abuse_image_dtor(this: *mut image) {
     linked_list_unlink(&mut image_list, this as *mut linked_node);
     image_delete_page(this);
@@ -201,7 +242,6 @@ pub unsafe extern "C" fn abuse_image_dtor(this: *mut image) {
 }
 
 // image.c:92
-#[export_name = "_Z10make_blockj"]
 pub unsafe extern "C" fn make_block(size: u32) {
     let dat = jmalloc(size as i32, b"make_block : tmp\0".as_ptr());
     if !dat.is_null() {
@@ -210,13 +250,11 @@ pub unsafe extern "C" fn make_block(size: u32) {
 }
 
 // image.c:99
-#[export_name = "_ZN5image5pixelEss"]
 pub unsafe extern "C" fn image_pixel(this: *mut image, x: i16, y: i16) -> u8 {
     *scan_line(this, y).offset(x as isize)
 }
 
 // image.c:106
-#[export_name = "_ZN5image8putpixelEssc"]
 pub unsafe extern "C" fn image_putpixel(this: *mut image, x: i16, y: i16, color: i8) {
     if !(*this).special.is_null() {
         let s = (*this).special;
@@ -229,8 +267,8 @@ pub unsafe extern "C" fn image_putpixel(this: *mut image, x: i16, y: i16, color:
 }
 
 // image.c:119  image::image(short, short, uchar*, short)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_image_ctor_wh(this: *mut image, width: i16, height: i16, page_buffer: *mut u8, create_descriptor: i16) {
+    linked_base_init(&raw mut (*this).node, &IMAGE_VT);
     (*this).w = width;
     (*this).h = height;
     if create_descriptor != 0 || !page_buffer.is_null() {
@@ -247,8 +285,8 @@ pub unsafe extern "C" fn abuse_image_ctor_wh(this: *mut image, width: i16, heigh
 }
 
 // image.c:133  image::image(spec_entry*, bFILE*)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_image_ctor_spec(this: *mut image, e: *mut spec_entry, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &IMAGE_VT);
     bfile_seek(fp, (*e).offset as i32, 0);
     (*this).w = bfile_read_short(fp) as i16;
     (*this).h = bfile_read_short(fp) as i16;
@@ -263,8 +301,8 @@ pub unsafe extern "C" fn abuse_image_ctor_spec(this: *mut image, e: *mut spec_en
 }
 
 // image.c:146  image::image(bFILE*)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_image_ctor_fp(this: *mut image, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &IMAGE_VT);
     (*this).w = bfile_read_short(fp) as i16;
     (*this).h = bfile_read_short(fp) as i16;
     (*this).special = core::ptr::null_mut();
@@ -278,15 +316,12 @@ pub unsafe extern "C" fn abuse_image_ctor_fp(this: *mut image, fp: *mut bFILE) {
 }
 
 // image.c:158
-#[export_name = "_Z12image_uninitv"]
 pub unsafe extern "C" fn image_uninit() {}
 
 // image.c:170
-#[export_name = "_Z13image_cleanupiPv"]
 pub unsafe extern "C" fn image_cleanup(_ret: i32, _arg: *mut c_void) { image_uninit(); }
 
 // image.c:174
-#[export_name = "_Z10image_initv"]
 pub unsafe extern "C" fn image_init() {
     let bt: [u8; 2] = [1, 0];
     let up = bt.as_ptr() as *const u16;
@@ -300,7 +335,6 @@ pub unsafe extern "C" fn image_init() {
 }
 
 // image.c:190
-#[export_name = "_ZN5image12total_pixelsEh"]
 pub unsafe extern "C" fn image_total_pixels(this: *mut image, background: u8) -> i32 {
     let mut co: i32 = 0;
     let mut i: i16 = (*this).h - 1;
@@ -318,7 +352,6 @@ pub unsafe extern "C" fn image_total_pixels(this: *mut image, background: u8) ->
 }
 
 // image.c:202
-#[export_name = "_ZN5image5clearEs"]
 pub unsafe extern "C" fn image_clear(this: *mut image, mut color: i16) {
     if color == -1 { color = current_background as i16; }
     if !(*this).special.is_null() {
@@ -342,7 +375,6 @@ pub unsafe extern "C" fn image_clear(this: *mut image, mut color: i16) {
 }
 
 // image.c:221
-#[export_name = "_ZN5image4copyEv"]
 pub unsafe extern "C" fn image_copy(this: *mut image) -> *mut image {
     let dat = jmalloc((*this).w as i32, b"image copy\0".as_ptr()) as *mut u8;
     let im = abuse_image_new_wh((*this).w, (*this).h);
@@ -359,7 +391,6 @@ pub unsafe extern "C" fn image_copy(this: *mut image) -> *mut image {
 }
 
 // image.c:238
-#[export_name = "_ZN5image4lineEssssh"]
 pub unsafe extern "C" fn image_line(this: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, color: u8) {
     let mut i: i16;
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
@@ -477,7 +508,6 @@ pub unsafe extern "C" fn image_line(this: *mut image, mut x1: i16, mut y1: i16, 
 }
 
 // image.c:391
-#[export_name = "_ZN5image9put_imageEPS_ssc"]
 pub unsafe extern "C" fn image_put_image(this: *mut image, screen: *mut image, mut x: i16, mut y: i16, transparent: i8) {
     if !(*screen).special.is_null() {
         image_put_part(this, screen, x, y, 0, 0, ((*this).w as i32 - 1) as i16, ((*this).h as i32 - 1) as i16, transparent);
@@ -520,7 +550,6 @@ pub unsafe extern "C" fn image_put_image(this: *mut image, screen: *mut image, m
 }
 
 // image.c:438
-#[export_name = "_ZN5image10fill_imageEPS_sssss"]
 pub unsafe extern "C" fn image_fill_image(this: *mut image, screen: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, allign: i16) {
     if !(*screen).special.is_null() {
         let s = (*screen).special;
@@ -565,7 +594,6 @@ pub unsafe extern "C" fn image_fill_image(this: *mut image, screen: *mut image, 
 }
 
 // image.c:488
-#[export_name = "_ZN5image8put_partEPS_ssssssc"]
 pub unsafe extern "C" fn image_put_part(this: *mut image, screen: *mut image, mut x: i16, mut y: i16,
     mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, transparent: i8) {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
@@ -615,7 +643,6 @@ pub unsafe extern "C" fn image_put_part(this: *mut image, screen: *mut image, mu
 }
 
 // image.c:561
-#[export_name = "_ZN5image13put_part_xrevEPS_ssssssc"]
 pub unsafe extern "C" fn image_put_part_xrev(this: *mut image, screen: *mut image, mut x: i16, mut y: i16,
     mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, transparent: i8) {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
@@ -672,7 +699,6 @@ pub unsafe extern "C" fn image_put_part_xrev(this: *mut image, screen: *mut imag
 }
 
 // image.c:630
-#[export_name = "_ZN5image15put_part_maskedEPS_S0_ssssssss"]
 pub unsafe extern "C" fn image_put_part_masked(this: *mut image, screen: *mut image, mask: *mut image, mut x: i16, mut y: i16,
     mut maskx: i16, mut masky: i16, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16) {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
@@ -719,7 +745,6 @@ pub unsafe extern "C" fn image_put_part_masked(this: *mut image, screen: *mut im
 }
 
 // image.c:688
-#[export_name = "_ZN5image15brightest_colorEP7palette"]
 pub unsafe extern "C" fn image_brightest_color(this: *mut image, pal: *mut palette) -> u8 {
     let (mut r, mut g, mut b): (u8, u8, u8) = (0, 0, 0);
     let mut brv: i32 = 0;
@@ -742,7 +767,6 @@ pub unsafe extern "C" fn image_brightest_color(this: *mut image, pal: *mut palet
 }
 
 // image.c:706
-#[export_name = "_ZN5image13darkest_colorEP7palettes"]
 pub unsafe extern "C" fn image_darkest_color(this: *mut image, pal: *mut palette, noblack: i16) -> u8 {
     let (mut r, mut g, mut b): (u8, u8, u8) = (0, 0, 0);
     let mut brv: i32 = 258i32.wrapping_mul(258).wrapping_mul(258);
@@ -766,7 +790,6 @@ pub unsafe extern "C" fn image_darkest_color(this: *mut image, pal: *mut palette
 }
 
 // image.c:724
-#[export_name = "_ZN5image9rectangleEssssh"]
 pub unsafe extern "C" fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8) {
     image_line(this, x1, y1, x2, y1, color);
     image_line(this, x2, y1, x2, y2, color);
@@ -775,7 +798,6 @@ pub unsafe extern "C" fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2:
 }
 
 // image.c:732
-#[export_name = "_ZN5image8set_clipEssss"]
 pub unsafe extern "C" fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16) {
     if (*this).special.is_null() {
         (*this).special = abuse_new_image_descriptor((*this).w, (*this).h, 0, 0);
@@ -784,7 +806,6 @@ pub unsafe extern "C" fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: 
 }
 
 // image.c:743
-#[export_name = "_ZN5image8get_clipERsS0_S0_S0_"]
 pub unsafe extern "C" fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16) {
     if !(*this).special.is_null() {
         desc_get_clip((*this).special, x1, y1, x2, y2);
@@ -797,7 +818,6 @@ pub unsafe extern "C" fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut
 }
 
 // image.c:751
-#[export_name = "_ZN5image7in_clipEssss"]
 pub unsafe extern "C" fn image_in_clip(this: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16) {
     if !(*this).special.is_null() {
         let s = (*this).special;
@@ -810,7 +830,6 @@ pub unsafe extern "C" fn image_in_clip(this: *mut image, mut x1: i16, mut y1: i1
 }
 
 // image.c:770
-#[export_name = "_ZN16image_descriptor14reduce_dirtiesEv"]
 pub unsafe extern "C" fn image_descriptor_reduce_dirties(this: *mut image_descriptor) {
     let mut x1: i16 = 6000;
     let mut y1: i16 = 6000;
@@ -833,7 +852,6 @@ pub unsafe extern "C" fn image_descriptor_reduce_dirties(this: *mut image_descri
 }
 
 // image.c:793
-#[export_name = "_ZN16image_descriptor12delete_dirtyEiiii"]
 pub unsafe extern "C" fn image_descriptor_delete_dirty(this: *mut image_descriptor, mut x1: i32, mut y1: i32, mut x2: i32, mut y2: i32) {
     let (mut ax1, mut ay1, mut ax2, mut ay2): (i16, i16, i16, i16);
     if (*this).keep_dirt != 0 {
@@ -927,7 +945,6 @@ pub unsafe extern "C" fn image_descriptor_delete_dirty(this: *mut image_descript
 }
 
 // image.c:880  specifies that an area is a dirty
-#[export_name = "_ZN16image_descriptor9add_dirtyEiiii"]
 pub unsafe extern "C" fn image_descriptor_add_dirty(this: *mut image_descriptor, mut x1: i32, mut y1: i32, mut x2: i32, mut y2: i32) {
     if (*this).keep_dirt != 0 {
         if x1 < 0 { x1 = 0; }
@@ -1005,7 +1022,6 @@ pub unsafe extern "C" fn image_bar(this: *mut image, mut x1: i16, mut y1: i16, m
 }
 
 // image.c:978
-#[export_name = "_ZN5image7xor_barEssssh"]
 pub unsafe extern "C" fn image_xor_bar(this: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, color: u8) {
     if x1 > x2 || y1 > y2 { return; }
     if !(*this).special.is_null() {
@@ -1038,7 +1054,6 @@ pub unsafe extern "C" fn image_xor_bar(this: *mut image, mut x1: i16, mut y1: i1
 }
 
 // image.c:1006
-#[export_name = "_ZN5image15unpack_scanlineEsc"]
 pub unsafe extern "C" fn image_unpack_scanline(this: *mut image, line: i16, bitsperpixel: i8) {
     let ex = jmalloc((*this).w as i32, b"image::unpacked scanline\0".as_ptr()) as *mut u8;
     let sl = scan_line(this, line);
@@ -1060,7 +1075,6 @@ pub unsafe extern "C" fn image_unpack_scanline(this: *mut image, line: i16, bits
 }
 
 // image.c:1025
-#[export_name = "_ZN5image6ditherEP7palette"]
 pub unsafe extern "C" fn image_dither(this: *mut image, pal: *mut palette) {
     let dt_matrix: [u8; 16] = [0, 136, 24, 170, 68, 204, 102, 238, 51, 187, 17, 153, 119, 255, 85, 221];
     let mut y: i16 = ((*this).h as i32 - 1) as i16;
@@ -1084,7 +1098,6 @@ pub unsafe extern "C" fn image_dither(this: *mut image, pal: *mut palette) {
 }
 
 // image.c:1042
-#[export_name = "_ZN16image_descriptor13clear_dirtiesEv"]
 pub unsafe extern "C" fn image_descriptor_clear_dirties(this: *mut image_descriptor) {
     let mut dr = (*this).dirties.fn_ as *mut dirty_rect;
     while !dr.is_null() {
@@ -1137,7 +1150,6 @@ unsafe fn f80_trunc(a: F80) -> i32 {
 }
 
 // image.c:1050
-#[export_name = "_ZN5image6resizeEss"]
 pub unsafe extern "C" fn image_resize(this: *mut image, new_width: i16, new_height: i16) {
     let old_width: i32 = (*this).w as i32;
     let old_height: i32 = (*this).h as i32;
@@ -1174,7 +1186,6 @@ pub unsafe extern "C" fn image_resize(this: *mut image, new_width: i16, new_heig
 }
 
 // image.c:1083
-#[export_name = "_ZN5image6scrollEssssss"]
 pub unsafe extern "C" fn image_scroll(this: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16, xd: i16, yd: i16) {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
     if !(*this).special.is_null() {
@@ -1225,7 +1236,6 @@ pub unsafe extern "C" fn image_scroll(this: *mut image, mut x1: i16, mut y1: i16
 }
 
 // image.c:1109
-#[export_name = "_ZN5image13create_smoothEs"]
 pub unsafe extern "C" fn image_create_smooth(this: *mut image, smoothness: i16) -> *mut image {
     if smoothness == 0 { return core::ptr::null_mut(); }
     let mut d: i16 = (smoothness as i32 * 2 + 1) as i16;
@@ -1260,7 +1270,6 @@ pub unsafe extern "C" fn image_create_smooth(this: *mut image, smoothness: i16) 
 }
 
 // image.c:1131
-#[export_name = "_ZN5image9wiget_barEsssshhh"]
 pub unsafe extern "C" fn image_wiget_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, light: u8, med: u8, dark: u8) {
     image_line(this, x1, y1, x2, y1, light);
     image_line(this, x1, y1, x1, y2, light);
@@ -1285,7 +1294,6 @@ unsafe fn new_fill_rec(x: i16, y: i16, last: *mut fill_rec) -> *mut fill_rec {
 }
 
 // image.c:1157
-#[export_name = "_ZN5image10flood_fillEssh"]
 pub unsafe extern "C" fn image_flood_fill(this: *mut image, mut x: i16, mut y: i16, color: u8) {
     let mut recs: *mut fill_rec = core::ptr::null_mut();
     let mut sl = scan_line(this, y);
@@ -1351,7 +1359,6 @@ pub unsafe extern "C" fn image_flood_fill(this: *mut image, mut x: i16, mut y: i
 }
 
 // image.c:1236
-#[export_name = "_ZN5image8burn_ledEsslss"]
 pub unsafe extern "C" fn image_burn_led(this: *mut image, mut x: i16, y: i16, num: i32, color: i16, scale: i16) {
     let mut st = [0u8; 100];
     let ledx: [i16; 14] = [1, 2, 1, 2, 3, 3, 3, 3, 1, 2, 0, 0, 0, 0];
@@ -1384,7 +1391,6 @@ pub unsafe extern "C" fn image_burn_led(this: *mut image, mut x: i16, y: i16, nu
 }
 
 // image.c:1264
-#[export_name = "_ZN5image18copy_part_ditheredEssss"]
 pub unsafe extern "C" fn image_copy_part_dithered(this: *mut image, mut x1: i16, mut y1: i16, mut x2: i16, mut y2: i16) -> *mut image {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
     image_get_clip(this, &mut cx1, &mut cy1, &mut cx2, &mut cy2);
@@ -1434,7 +1440,6 @@ pub unsafe extern "C" fn image_copy_part_dithered(this: *mut image, mut x1: i16,
 }
 
 // image.c:1302
-#[export_name = "_ZN5image6flip_xEv"]
 pub unsafe extern "C" fn image_flip_x(this: *mut image) {
     let rev = jmalloc((*this).w as i32, b"image tmp::flipped_x\0".as_ptr()) as *mut u8;
     let mut y: i32 = 0;
@@ -1454,7 +1459,6 @@ pub unsafe extern "C" fn image_flip_x(this: *mut image) {
 }
 
 // image.c:1316  (the original never frees `rev`)
-#[export_name = "_ZN5image6flip_yEv"]
 pub unsafe extern "C" fn image_flip_y(this: *mut image) {
     let rev = jmalloc((*this).w as i32, b"image::flipped_y\0".as_ptr()) as *mut u8;
     let mut y: i32 = 0;
@@ -1468,7 +1472,6 @@ pub unsafe extern "C" fn image_flip_y(this: *mut image) {
 }
 
 // image.c:1329
-#[export_name = "_ZN5image10make_colorEh"]
 pub unsafe extern "C" fn image_make_color(this: *mut image, color: u8) {
     let mut y: i32 = 0;
     while y < (*this).h as i32 {
@@ -1481,4 +1484,69 @@ pub unsafe extern "C" fn image_make_color(this: *mut image, color: u8) {
         }
         y += 1;
     }
+}
+
+pub unsafe extern "C" fn image_descriptor_ctor_c1(this: *mut image_descriptor, length: i16, height: i16, keep_dirties: i32, static_memory: i32) {
+    abuse_image_descriptor_ctor(this, length, height, keep_dirties, static_memory)
+}
+
+#[export_name = "_ZN5imageC1EssPhs"]
+pub unsafe extern "C" fn image_ctor_wh_c1(this: *mut image, width: i16, height: i16, page_buffer: *mut u8, create_descriptor: i16) {
+    abuse_image_ctor_wh(this, width, height, page_buffer, create_descriptor)
+}
+
+pub unsafe extern "C" fn image_ctor_spec_c1(this: *mut image, e: *mut spec_entry, fp: *mut bFILE) {
+    abuse_image_ctor_spec(this, e, fp)
+}
+
+pub unsafe extern "C" fn image_ctor_fp_c1(this: *mut image, fp: *mut bFILE) {
+    abuse_image_ctor_fp(this, fp)
+}
+
+pub unsafe extern "C" fn image_dtor_d1(this: *mut image) {
+    abuse_image_dtor(this)
+}
+
+// ---- image_list (the C++ global `linked_list image_list`, constructed by static_init from game_main) and the
+// image vtable (image derives linked_node; its only own virtual is the destructor).
+#[no_mangle]
+pub static mut image_list: linked_list = unsafe { core::mem::zeroed() };
+
+/// C++ static initialiser of image.cc (`linked_list image_list;`), called first in game_main.
+pub unsafe fn static_init() {
+    crate::ports::linked::abuse_linked_list_ctor(&raw mut image_list, core::ptr::null_mut());
+}
+
+extern "C" {
+}
+
+unsafe extern "C" fn image_d1_slot(this: *mut c_void) { abuse_image_dtor(this as *mut image); }
+unsafe extern "C" fn image_d0_slot(this: *mut c_void) {
+    abuse_image_dtor(this as *mut image);
+    op_delete_image(this);
+}
+pub static IMAGE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: image_d1_slot,
+    d0: image_d0_slot,
+};
+
+pub unsafe extern "C" fn image_dtor_d0(this: *mut image) {
+    abuse_image_dtor(this);
+    op_delete_image(this as *mut c_void);
+}
+
+/// `new image(w, h)`: operator new, then the image constructor with its default arguments (NULL page, 0 descriptor).
+/// Formerly shim/common/tramp_image24.cc; the callers in the readers and timage import this function.
+pub(crate) unsafe fn abuse_new_image(w: i16, h: i16) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32) as *mut image;
+    image_ctor_wh_c1(p, w, h, core::ptr::null_mut(), 0);
+    p
+}
+
+/// `new image(w, h)` under the name the sprite and layout callers used (formerly shim/common/tramp_sprite.cc).
+pub(crate) unsafe fn abuse_image_new_wh(w: i16, h: i16) -> *mut image {
+    abuse_new_image(w, h)
 }

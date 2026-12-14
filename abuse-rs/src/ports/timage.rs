@@ -1,21 +1,17 @@
 //! imlib/timage.c -- literal port.
 use crate::types::filter::color_filter;
+use crate::ports::image::abuse_new_image;
 use crate::types::image::{image, palette};
 use crate::types::timage::trans_image;
 use core::ffi::c_void;
 
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::image::image_descriptor_add_dirty;
 extern "C" {
     fn printf(fmt: *const u8, ...) -> i32;
     fn memcpy(d: *mut u8, s: *const u8, n: u32) -> *mut u8;
     fn memset(d: *mut u8, c: i32, n: u32) -> *mut u8;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    /// tramp: `new image(w,h)`
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
 }
 
 // image::scan_line(short y) is inline: data+y*w
@@ -26,7 +22,7 @@ unsafe fn scan_line(im: *mut image, y: i32) -> *mut u8 {
 #[inline(always)]
 unsafe fn add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
     if !(*im).special.is_null() {
-        image_descriptor_add_dirty((*im).special as *mut c_void, x1, y1, x2, y2);
+        image_descriptor_add_dirty(((*im).special as *mut c_void) as _, x1, y1, x2, y2);
     }
 }
 #[inline(always)]
@@ -35,7 +31,6 @@ unsafe fn lookup_color(f: *mut color_filter, r: i32, g: i32, b: i32) -> u8 {
 }
 
 /// `void trans_image::make_color(int c)`  // timage.c:3
-#[export_name = "_ZN11trans_image10make_colorEi"]
 pub unsafe extern "C" fn trans_image_make_color(this: *mut trans_image, c: i32) {
     let t = &mut *this;
     let w = t.w as i32;
@@ -59,7 +54,6 @@ pub unsafe extern "C" fn trans_image_make_color(this: *mut trans_image, c: i32) 
 }
 
 /// `image *trans_image::make_image()`  // timage.c:21
-#[export_name = "_ZN11trans_image10make_imageEv"]
 pub unsafe extern "C" fn trans_image_make_image(this: *mut trans_image) -> *mut image {
     let t = &mut *this;
     let w = t.w as i32;
@@ -154,17 +148,14 @@ unsafe fn trans_image_ctor(this: *mut trans_image, im: *mut image, _name: *mut i
         y += 1;
     }
 }
-#[export_name = "_ZN11trans_imageC1EP5imagePc"]
 pub unsafe extern "C" fn trans_image_c1(this: *mut trans_image, im: *mut image, name: *mut i8) {
     trans_image_ctor(this, im, name)
 }
-#[export_name = "_ZN11trans_imageC2EP5imagePc"]
 pub unsafe extern "C" fn trans_image_c2(this: *mut trans_image, im: *mut image, name: *mut i8) {
     trans_image_ctor(this, im, name)
 }
 
 /// `void trans_image::put_scan_line(image*, int x, int y, int line)`  // timage.c:116
-#[export_name = "_ZN11trans_image13put_scan_lineEP5imageiii"]
 pub unsafe extern "C" fn trans_image_put_scan_line(this: *mut trans_image, screen: *mut image, x: i32, mut y: i32, mut line: i32) {
     let t = &mut *this;
     let w = t.w as i32;
@@ -265,7 +256,6 @@ unsafe fn clip_y(this: *mut trans_image, screen: *mut image, x1: i32, y1: i32, x
 }
 
 /// `void trans_image::put_image_filled(image*, int, int, uchar)`  // timage.c:220
-#[export_name = "_ZN11trans_image16put_image_filledEP5imageiih"]
 pub unsafe extern "C" fn trans_image_put_image_filled(this: *mut trans_image, screen: *mut image, x: i32, mut y: i32, fill_color: u8) {
     let w = (*this).w as i32;
     let (mut x1, mut y1, mut x2, mut y2) = (0i16, 0i16, 0i16, 0i16);
@@ -328,7 +318,6 @@ pub unsafe extern "C" fn trans_image_put_image_filled(this: *mut trans_image, sc
 }
 
 /// `void trans_image::put_image_offseted(image*, uchar*)`  // timage.c:303
-#[export_name = "_ZN11trans_image18put_image_offsetedEP5imagePh"]
 pub unsafe extern "C" fn trans_image_put_image_offseted(this: *mut trans_image, screen: *mut image, mut s_off: *mut u8) {
     let t = &mut *this;
     let w = t.w as i32;
@@ -453,19 +442,16 @@ pub unsafe extern "C" fn trans_image_put_image(this: *mut trans_image, screen: *
 }
 
 /// `void trans_image::put_remaped(image*, int, int, uchar*)`  // timage.c:410
-#[export_name = "_ZN11trans_image11put_remapedEP5imageiiPh"]
 pub unsafe extern "C" fn trans_image_put_remaped(this: *mut trans_image, screen: *mut image, x: i32, y: i32, remap: *mut u8) {
     put_rel(this, screen, x, y, 1, remap, core::ptr::null_mut())
 }
 
 /// `void trans_image::put_double_remaped(...)`  // timage.c:487
-#[export_name = "_ZN11trans_image18put_double_remapedEP5imageiiPhS2_"]
 pub unsafe extern "C" fn trans_image_put_double_remaped(this: *mut trans_image, screen: *mut image, x: i32, y: i32, remap: *mut u8, remap2: *mut u8) {
     put_rel(this, screen, x, y, 2, remap, remap2)
 }
 
 /// `void trans_image::put_predator(image*, int, int)`  // timage.c:903
-#[export_name = "_ZN11trans_image12put_predatorEP5imageii"]
 pub unsafe extern "C" fn trans_image_put_predator(this: *mut trans_image, screen: *mut image, x: i32, y: i32) {
     put_rel(this, screen, x, y, 3, core::ptr::null_mut(), core::ptr::null_mut())
 }
@@ -590,14 +576,12 @@ unsafe fn put_abs(this: *mut trans_image, screen: *mut image, blend: *mut image,
 }
 
 /// `void trans_image::put_fade(...)`  // timage.c:566
-#[export_name = "_ZN11trans_image8put_fadeEP5imageiiiiP12color_filterP7palette"]
 pub unsafe extern "C" fn trans_image_put_fade(this: *mut trans_image, screen: *mut image, x: i32, y: i32,
     frame_on: i32, total_frames: i32, f: *mut color_filter, pal: *mut palette) {
     put_abs(this, screen, core::ptr::null_mut(), x, y, 0, frame_on, total_frames, core::ptr::null_mut(), f, pal, 0, 0, 0, 0)
 }
 
 /// `void trans_image::put_fade_tint(...)`  // timage.c:670
-#[export_name = "_ZN11trans_image13put_fade_tintEP5imageiiiiPhP12color_filterP7palette"]
 pub unsafe extern "C" fn trans_image_put_fade_tint(this: *mut trans_image, screen: *mut image, x: i32, y: i32,
     frame_on: i32, total_frames: i32, tint: *mut u8, f: *mut color_filter, pal: *mut palette) {
     put_abs(this, screen, core::ptr::null_mut(), x, y, 1, frame_on, total_frames, tint, f, pal, 0, 0, 0, 0)
@@ -610,14 +594,12 @@ pub unsafe extern "C" fn trans_image_put_color(this: *mut trans_image, screen: *
 }
 
 /// `void trans_image::put_blend16(...)`  // timage.c:841
-#[export_name = "_ZN11trans_image11put_blend16EP5imageS1_iiiiiP12color_filterP7palette"]
 pub unsafe extern "C" fn trans_image_put_blend16(this: *mut trans_image, screen: *mut image, blend: *mut image, x: i32, y: i32,
     blendx: i32, blendy: i32, blend_amount: i32, f: *mut color_filter, pal: *mut palette) {
     put_abs(this, screen, blend, x, y, 3, 0, 0, core::ptr::null_mut(), f, pal, 0, blendx, blendy, blend_amount)
 }
 
 /// `int trans_image::size()`  // timage.c:991
-#[export_name = "_ZN11trans_image4sizeEv"]
 pub unsafe extern "C" fn trans_image_size(this: *mut trans_image) -> i32 {
     let t = &mut *this;
     let w = t.w as i32;

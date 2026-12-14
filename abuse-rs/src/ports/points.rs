@@ -2,13 +2,10 @@
 use core::ffi::c_void;
 use crate::types::bfile::bFILE;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_write;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
     fn memcpy(d: *mut c_void, s: *const c_void, n: usize) -> *mut c_void;
     static scale_mult: i32;
     static scale_div: i32;
@@ -52,10 +49,25 @@ pub unsafe extern "C" fn abuse_point_list_ctor_file(this: *mut point_list, fp: *
 }
 
 // points.c:33  void point_list::save(bFILE *fp)
-#[export_name = "_ZN10point_list4saveEP5bFILE"]
 pub unsafe extern "C" fn point_list_save(this: *mut point_list, fp: *mut bFILE) {
     bfile_write(fp, core::ptr::addr_of_mut!((*this).tot) as *mut c_void, 1);
     if (*this).tot != 0 {
         bfile_write(fp, (*this).data as *mut c_void, ((*this).tot as i32).wrapping_mul(2) as u32);
     }
+}
+
+// ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
+pub unsafe extern "C" fn point_list_ctor_data_c2(this: *mut point_list, how_many: u8, data: *mut u8) {
+    abuse_point_list_ctor_data(this, how_many, data)
+}
+#[export_name = "_ZN10point_listC1EhPh"]
+pub unsafe extern "C" fn point_list_ctor_data_c1(this: *mut point_list, how_many: u8, data: *mut u8) {
+    abuse_point_list_ctor_data(this, how_many, data)
+}
+pub unsafe extern "C" fn point_list_ctor_file_c2(this: *mut point_list, fp: *mut bFILE) {
+    abuse_point_list_ctor_file(this, fp)
+}
+#[export_name = "_ZN10point_listC1EP5bFILE"]
+pub unsafe extern "C" fn point_list_ctor_file_c1(this: *mut point_list, fp: *mut bFILE) {
+    abuse_point_list_ctor_file(this, fp)
 }

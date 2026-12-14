@@ -6,26 +6,19 @@ use core::ffi::c_void;
 const L_CONS_CELL: i32 = 1;
 const L_NUMBER: i32 = 2;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::lisp::find_symbol;
 extern "C" {
     static mut total_objects: i32; // extern int (defined in the C++ object code)
     static mut last_save_game_number: i32; // loadgame.c:23
     static mut l_undefined: *mut c_void; // lisp.c
     fn memset(s: *mut c_void, c: i32, n: u32) -> *mut c_void;
     fn lbreak(fmt: *const i8, ...); // extern "C" in lisp.hpp
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(name: *mut i8) -> *mut lisp_symbol;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut i8) -> *mut lisp_symbol;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(s: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(n: *mut c_void) -> i32;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const i8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
 }
 
 // lisp.hpp: item_type(c) = c ? *(ltype*)c : L_CONS_CELL  (ltype = long = i32)
@@ -99,9 +92,8 @@ unsafe fn item_type(c: *mut c_void) -> i32 {
 #[no_mangle] pub static mut compile_error: i32 = 0;
 
 /// `long c_state(char *name)`  // compiled.c:14
-#[export_name = "_Z7c_statePc"]
 pub unsafe extern "C" fn c_state(name: *mut i8) -> i32 {
-    let sym = find_symbol(name);
+    let sym = find_symbol((name) as _);
     if !sym.is_null() {
         if item_type((*sym).value) != L_NUMBER {
             compile_error = 1;
@@ -121,7 +113,6 @@ unsafe fn cs(name: &[u8]) -> i32 {
 }
 
 /// `void compiled_init()`  // compiled.c:46
-#[export_name = "_Z13compiled_initv"]
 pub unsafe extern "C" fn compiled_init() {
     S_fall_start = cs(b"fall_start\0");
     S_falling = cs(b"falling\0");
@@ -188,10 +179,10 @@ pub unsafe extern "C" fn compiled_init() {
     S_LINK_SND = cs(b"LINK_OBJECT_SND\0");
     S_DELETE_SND = cs(b"DEL_OBJECT_SND\0");
 
-    let mut b = make_find_symbol(b"bad_guy_list\0".as_ptr() as *mut i8) as *mut c_void;
+    let mut b = make_find_symbol((b"bad_guy_list\0".as_ptr() as *mut i8) as _) as *mut c_void;
     if !b.is_null() && symbol_value(b) != l_undefined {
         b = symbol_value(b);
-        bad_guy_array = jmalloc(total_objects, b"bad_guy_array\0".as_ptr() as *const i8) as *mut u8;
+        bad_guy_array = jmalloc(total_objects, (b"bad_guy_array\0".as_ptr() as *const i8) as _) as *mut u8;
         memset(bad_guy_array as *mut c_void, 0, total_objects as u32);
         while !b.is_null() {
             let x = lnumber_value((*(b as *mut cons_cell)).car);
@@ -204,7 +195,7 @@ pub unsafe extern "C" fn compiled_init() {
         }
     }
 
-    let v = symbol_value(make_find_symbol(b"last_save_game\0".as_ptr() as *mut i8) as *mut c_void);
+    let v = symbol_value(make_find_symbol((b"last_save_game\0".as_ptr() as *mut i8) as _) as *mut c_void);
     if v != l_undefined {
         last_save_game_number = lnumber_value(v);
     } else {
@@ -213,7 +204,6 @@ pub unsafe extern "C" fn compiled_init() {
 }
 
 /// `void compiled_uninit()`  // compiled.c:127
-#[export_name = "_Z15compiled_uninitv"]
 pub unsafe extern "C" fn compiled_uninit() {
     if !bad_guy_array.is_null() {
         jfree(bad_guy_array as *mut c_void);

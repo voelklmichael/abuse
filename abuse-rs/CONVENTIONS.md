@@ -90,7 +90,10 @@ Add the new port to PORTS only in your worktree command line; the integrator edi
 A looping selftest once wrote a 50 GB `cpp.out` and filled the root disk, which also blocked every tool.
 - Run games, selftests and oracle cases only through `tools/selftest.sh`, `oracle/run.sh` or `tools/guard.sh`'s `guard_run SECS cmd...` (wall-clock timeout + 1 GiB per-file cap). Never run `abuse.headless` bare, and never redirect its output to a file without a cap.
 - `tools/guard.sh`'s `guard_space N` aborts if less than N GB are free; the scripts call it (10 GB). Do not remove it.
-- Run at most one build/selftest/oracle at a time per worktree, and at most 2 in parallel overall (workers share the disk).
+- Run at most one build/selftest/oracle at a time per worktree, and at most 25 workers in parallel overall (user-approved limit, raised from 5 on 2026-12-13; the machine has 12 cores and ~99 GB free, so keep an eye on load and disk; each worker keeps make -j4 and JOBS=2) (workers share the disk).
 - Use a bounded loop in new selftests (fixed iteration counts, no `while(1)`/reading until EOF on interactive input), and test a new `hl_selftest_<name>.c` alone first: `tools/selftest.sh <group>`.
 - Do not leave build output behind: when your port is merged, the integrator removes the worktree (`git worktree remove --force`), including its `abuse-rs/target` and `build/out.*`.
 - If a run is killed by the guard (exit 124 = timeout, 153 = file size cap), treat it as a bug in your test or port and report it. Do not raise the limits.
+- **Lisp tests and `lbreak`:** in headless, any Lisp error enters the Break loop (`lisp.c:112-116`), whose `dgets` never ends on EOF and floods stdout until the guard cap. Every selftest that evaluates Lisp must install a `dgets` hook that `exit(3)`s with a marker (see `hl_selftest_lisp.c`), use only well-typed, bounded programs, and never read stdin.
+
+- **Never run two `tools/selftest.sh` at the same time on one machine** (`hl_selftest_specache.c` uses fixed `/tmp/hl_sc_*` names that are part of the compared output). The shared lisp cache file is already isolated per run via `ABUSE_TMP_PATH` in `tools/selftest.sh`; any other way of starting `abuse.headless` must set `ABUSE_TMP_PATH` (with a trailing `/`) to a private directory.

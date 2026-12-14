@@ -17,7 +17,6 @@ extern "C" {
 const HEADLESS: bool = true;
 
 /// `char *get_username()`  // username.c:14
-#[export_name = "_Z12get_usernamev"]
 pub unsafe extern "C" fn get_username() -> *mut c_char {
     if HEADLESS {
         return b"headless\0".as_ptr() as *mut c_char; // username.c:20

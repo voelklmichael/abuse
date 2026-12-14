@@ -24,7 +24,6 @@ unsafe fn setup() {
 }
 
 /// `void show_verinfo(int argc, char **argv)`  // version.c:41
-#[export_name = "_Z12show_verinfoiPPc"]
 pub unsafe extern "C" fn show_verinfo(_argc: c_int, _argv: *mut *mut c_char) {
     setup();
     if major_version < 1 {

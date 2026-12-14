@@ -2,17 +2,13 @@
 use crate::types::text_status_manager::text_status_manager;
 use core::ffi::c_void;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
-    #[link_name = "_Znwj"]
-    fn operator_new(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
     fn strlen(s: *const u8) -> usize;
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;
@@ -51,22 +47,20 @@ unsafe fn node_delete(p: *mut text_status_node) {
     operator_delete(p as *mut c_void);
 }
 
-// status.c:25
-#[no_mangle]
+// status.c:25  text_status_manager::text_status_manager(): vptr first, then the body
 pub unsafe extern "C" fn abuse_status_ctor(t: *mut text_status_manager) {
+    (*t).vptr = STATUS_VT.vptr();
     (*t).first = core::ptr::null_mut();
     (*t).level = 0;
 }
 
 // status.c:31
-#[no_mangle]
 pub unsafe extern "C" fn abuse_status_push(t: *mut text_status_manager, name: *mut u8, show: *mut c_void) {
     (*t).level = (*t).level.wrapping_add(1);
     (*t).first = node_new(name, show, (*t).first as *mut text_status_node) as *mut u8;
 }
 
 // status.c:37
-#[no_mangle]
 pub unsafe extern "C" fn abuse_status_update(t: *mut text_status_manager, percentage: i32) {
     let first = (*t).first as *mut text_status_node;
     if (*t).level == 1 && percentage.wrapping_sub((*first).last_update) > 4 {
@@ -93,7 +87,6 @@ pub unsafe extern "C" fn abuse_status_update(t: *mut text_status_manager, percen
 }
 
 // status.c:55
-#[no_mangle]
 pub unsafe extern "C" fn abuse_status_pop(t: *mut text_status_manager) {
     if (*t).level == 1 {
         dprintf(b"\n\0".as_ptr());
@@ -102,4 +95,46 @@ pub unsafe extern "C" fn abuse_status_pop(t: *mut text_status_manager) {
     let p = (*t).first as *mut text_status_node;
     (*t).first = (*p).next as *mut u8;
     node_delete(p);
+}
+
+// ---- vtable of text_status_manager (status.hpp): status_manager has no virtual dtor, so the slots are
+// push, update, pop, force_display (the inline `{ ; }` default). No typeinfo (-fno-rtti).
+#[repr(C)]
+pub struct StatusVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub push: unsafe extern "C" fn(*mut c_void, *mut u8, *mut c_void),
+    pub update: unsafe extern "C" fn(*mut c_void, i32),
+    pub pop: unsafe extern "C" fn(*mut c_void),
+    pub force_display: unsafe extern "C" fn(*mut c_void),
+}
+unsafe impl Sync for StatusVt {}
+impl StatusVt {
+    pub fn vptr(&'static self) -> *const c_void {
+        (self as *const StatusVt as *const u8).wrapping_add(8) as *const c_void
+    }
+}
+
+unsafe extern "C" fn status_push_slot(this: *mut c_void, name: *mut u8, show: *mut c_void) {
+    abuse_status_push(this as *mut text_status_manager, name, show);
+}
+unsafe extern "C" fn status_update_slot(this: *mut c_void, percentage: i32) {
+    abuse_status_update(this as *mut text_status_manager, percentage);
+}
+unsafe extern "C" fn status_pop_slot(this: *mut c_void) {
+    abuse_status_pop(this as *mut text_status_manager);
+}
+unsafe extern "C" fn status_force_display_slot(_this: *mut c_void) {}
+
+static STATUS_VT: StatusVt = StatusVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    push: status_push_slot,
+    update: status_update_slot,
+    pop: status_pop_slot,
+    force_display: status_force_display_slot,
+};
+
+pub unsafe extern "C" fn abuse_status_ctor_c1(t: *mut text_status_manager) {
+    abuse_status_ctor(t)
 }

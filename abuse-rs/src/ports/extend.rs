@@ -6,23 +6,16 @@ use core::ffi::c_void;
 const KNOWN_FLAG: i32 = 8;
 const STOPPED: i32 = 2; // chars.hpp: character_state, stopped
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jrealloc;
 extern "C" {
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
-    /// shim: simple_object::flags() on a game_object (inline in C++)
-    fn abuse_game_object_flags(o: *mut game_object) -> u8;
-    /// shim: simple_object::set_flags() on a game_object (inline in C++)
-    fn abuse_game_object_set_flags(o: *mut game_object, f: u8);
-    /// byte offsets: [0] = view::focus, [1] = light_source::known (shim/common/layout_simple_object.cc)
-    static abuse_layout_extend_offs: [u32; 2];
 }
 
+// byte offsets of view::focus and light_source::known (checked against the C++ layout by layout_frozen.rs)
 #[inline(always)]
-unsafe fn focus_off() -> usize { abuse_layout_extend_offs[0] as usize }
+unsafe fn focus_off() -> usize { core::mem::offset_of!(crate::types::view::view, focus) }
 #[inline(always)]
-unsafe fn known_off() -> usize { abuse_layout_extend_offs[1] as usize }
+unsafe fn known_off() -> usize { core::mem::offset_of!(crate::types::light_source::light_source, known) }
 
 /// `simple_object::simple_object()` body, called from shim (C1/C2)  // extend.c:91
 /// `link` is left untouched, as in the C++ ctor (it is never initialised there).
@@ -73,7 +66,6 @@ pub unsafe extern "C" fn abuse_simple_object_ctor(this: *mut simple_object) {
 }
 
 /// `void simple_object::add_light(light_source *ls)`  // extend.c:39
-#[export_name = "_ZN13simple_object9add_lightEP12light_source"]
 pub unsafe extern "C" fn simple_object_add_light(this: *mut simple_object, ls: *mut light_source) {
     if ls.is_null() {
         return;
@@ -91,13 +83,12 @@ pub unsafe extern "C" fn simple_object_add_light(this: *mut simple_object, ls: *
     (*this).lights = jrealloc(
         (*this).lights as *mut c_void,
         n.wrapping_mul(4) as i32,
-        b"Light list\0".as_ptr() as *const i8,
+        (b"Light list\0".as_ptr() as *const i8) as _,
     ) as *mut *mut light_source;
     *(*this).lights.add(n as usize - 1) = ls;
 }
 
 /// `void simple_object::add_object(game_object *o)`  // extend.c:49
-#[export_name = "_ZN13simple_object10add_objectEP11game_object"]
 pub unsafe extern "C" fn simple_object_add_object(this: *mut simple_object, o: *mut game_object) {
     if o.is_null() {
         return;
@@ -115,13 +106,12 @@ pub unsafe extern "C" fn simple_object_add_object(this: *mut simple_object, o: *
     (*this).objs = jrealloc(
         (*this).objs as *mut c_void,
         n.wrapping_mul(4) as i32,
-        b"Object list\0".as_ptr() as *const i8,
+        (b"Object list\0".as_ptr() as *const i8) as _,
     ) as *mut *mut game_object;
     *(*this).objs.add(n as usize - 1) = o;
 }
 
 /// `void simple_object::remove_light(light_source *ls)`  // extend.c:60
-#[export_name = "_ZN13simple_object12remove_lightEP12light_source"]
 pub unsafe extern "C" fn simple_object_remove_light(this: *mut simple_object, ls: *mut light_source) {
     let mut i: i32 = 0;
     while i < (*this).tlights as i32 {
@@ -136,7 +126,7 @@ pub unsafe extern "C" fn simple_object_remove_light(this: *mut simple_object, ls
             (*this).lights = jrealloc(
                 (*this).lights as *mut c_void,
                 ((*this).tlights as u32).wrapping_mul(4) as i32,
-                b"object's lights\0".as_ptr() as *const i8,
+                (b"object's lights\0".as_ptr() as *const i8) as _,
             ) as *mut *mut light_source;
             return;
         }
@@ -145,7 +135,6 @@ pub unsafe extern "C" fn simple_object_remove_light(this: *mut simple_object, ls
 }
 
 /// `void simple_object::remove_object(game_object *o)`  // extend.c:75
-#[export_name = "_ZN13simple_object13remove_objectEP11game_object"]
 pub unsafe extern "C" fn simple_object_remove_object(this: *mut simple_object, o: *mut game_object) {
     let mut i: i32 = 0;
     while i < (*this).tobjs as i32 {
@@ -160,7 +149,7 @@ pub unsafe extern "C" fn simple_object_remove_object(this: *mut simple_object, o
             (*this).objs = jrealloc(
                 (*this).objs as *mut c_void,
                 ((*this).tobjs as u32).wrapping_mul(4) as i32,
-                b"object's lights\0".as_ptr() as *const i8,
+                (b"object's lights\0".as_ptr() as *const i8) as _,
             ) as *mut *mut game_object;
             return;
         }
@@ -175,7 +164,6 @@ pub unsafe extern "C" fn simple_object_set_morph_status(this: *mut simple_object
 }
 
 /// `void simple_object::clean_up()`  // extend.c:130
-#[export_name = "_ZN13simple_object8clean_upEv"]
 pub unsafe extern "C" fn simple_object_clean_up(this: *mut simple_object) {
     if (*this).tlights != 0 {
         jfree((*this).lights as *mut c_void);
@@ -188,4 +176,27 @@ pub unsafe extern "C" fn simple_object_clean_up(this: *mut simple_object) {
         // Controller->focus=NULL (view::focus is at a layout-checked byte offset)
         *((c as *mut u8).add(focus_off()) as *mut *mut game_object) = core::ptr::null_mut();
     }
+}
+
+// ---- accessors (were shim/common/tramp_extend.cc, PLAN 4.5) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_game_object_flags(o: *mut game_object) -> u8 { (*o).base.Flags }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_game_object_set_flags(o: *mut game_object, f: u8) { (*o).base.Flags = f; }
+
+// ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
+pub unsafe extern "C" fn simple_object_ctor_c2(this: *mut simple_object) {
+    abuse_simple_object_ctor(this)
+}
+pub unsafe extern "C" fn simple_object_ctor_c1(this: *mut simple_object) {
+    abuse_simple_object_ctor(this)
+}
+
+/// The C++ global `simple_object default_simple` (was shim/extend.cc). Built by `static_init` at the start of
+/// game_main, as the C++ static initialiser ran before main.
+#[no_mangle]
+pub static mut default_simple: simple_object = unsafe { core::mem::zeroed() };
+
+pub unsafe fn static_init() {
+    abuse_simple_object_ctor(&raw mut default_simple);
 }

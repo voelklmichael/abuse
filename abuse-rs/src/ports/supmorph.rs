@@ -4,13 +4,10 @@ use crate::types::image::{image, image_descriptor, palette};
 use crate::types::supmorph::{smorph_player, stepper, super_morph, trans_image};
 use core::ffi::c_void;
 
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
     fn memset(p: *mut c_void, c: i32, n: usize) -> *mut c_void;
     static mut rtable: [u16; 1024];
 }
@@ -207,12 +204,10 @@ unsafe fn super_morph_ctor(this: *mut super_morph, hint1: *mut trans_image, hint
     }
 }
 
-#[export_name = "_ZN11super_morphC1EP11trans_imageS1_iPFviE"]
 pub unsafe extern "C" fn super_morph_c1(this: *mut super_morph, hint1: *mut trans_image, hint2: *mut trans_image,
                                         aneal_steps: i32, stat_fun: Option<unsafe extern "C" fn(i32)>) {
     super_morph_ctor(this, hint1, hint2, aneal_steps, stat_fun)
 }
-#[export_name = "_ZN11super_morphC2EP11trans_imageS1_iPFviE"]
 pub unsafe extern "C" fn super_morph_c2(this: *mut super_morph, hint1: *mut trans_image, hint2: *mut trans_image,
                                         aneal_steps: i32, stat_fun: Option<unsafe extern "C" fn(i32)>) {
     super_morph_ctor(this, hint1, hint2, aneal_steps, stat_fun)
@@ -274,12 +269,10 @@ unsafe fn smorph_player_ctor(this: *mut smorph_player, m: *mut super_morph, pal:
     (*this).hole = jmalloc(w.wrapping_mul(h), b"hole image\0".as_ptr()) as *mut u8;
 }
 
-#[export_name = "_ZN13smorph_playerC1EP11super_morphP7paletteP5imageS5_ii"]
 pub unsafe extern "C" fn smorph_player_c1(this: *mut smorph_player, m: *mut super_morph, pal: *mut palette,
                                           i1: *mut image, i2: *mut image, frames: i32, dir: i32) {
     smorph_player_ctor(this, m, pal, i1, i2, frames, dir)
 }
-#[export_name = "_ZN13smorph_playerC2EP11super_morphP7paletteP5imageS5_ii"]
 pub unsafe extern "C" fn smorph_player_c2(this: *mut smorph_player, m: *mut super_morph, pal: *mut palette,
                                           i1: *mut image, i2: *mut image, frames: i32, dir: i32) {
     smorph_player_ctor(this, m, pal, i1, i2, frames, dir)
@@ -291,7 +284,6 @@ unsafe fn lookup_color(f: *mut color_filter, r: i32, g: i32, b: i32) -> u8 {
 }
 
 /// `int smorph_player::show(image*, int, int, color_filter*, palette*, int)`  // supmorph.c:243
-#[export_name = "_ZN13smorph_player4showEP5imageiiP12color_filterP7palettei"]
 pub unsafe extern "C" fn smorph_player_show(this: *mut smorph_player, screen: *mut image, x: i32, y: i32,
                                             fil: *mut color_filter, pal: *mut palette, blur_threshold: i32) -> i32 {
     let s = &mut *this;

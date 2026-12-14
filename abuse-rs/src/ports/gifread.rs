@@ -3,23 +3,19 @@
 //! on the success path the C++ calls fclose(fp) twice (use after free); the global palette leaks when a
 //! local one follows.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
+use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::image::clear_errors;
+use crate::ports::decoder::decode_gif_data;
+use crate::ports::image::make_block;
+use crate::ports::image::set_error;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
     fn fread(p: *mut u8, sz: u32, n: u32, fp: *mut c_void) -> u32;
     fn strcmp(a: *const u8, b: *const u8) -> i32;
-    #[link_name = "_Z12clear_errorsv"]
-    fn clear_errors();
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_Z10make_blockj"]
-    fn make_block(size: u32);
-    #[link_name = "_Z15decode_gif_dataP5imageP8_IO_FILE"]
-    fn decode_gif_data(im: *mut image, fp: *mut c_void) -> i16;
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
-    fn abuse_palette_new(n: i32) -> *mut palette;
 }
 
 const IM_READ_ERROR: i8 = 1;
@@ -67,7 +63,6 @@ struct GifImage {
 static mut GIF_IMAGE: GifImage = GifImage { xoff: 0, yoff: 0, w: 0, h: 0, color_info: 0 };
 
 /// `image *read_gif(char *fn, palette *&pal)`  // gifread.c:41
-#[export_name = "_Z8read_gifPcRP7palette"]
 pub unsafe extern "C" fn read_gif(fn_: *mut i8, pal: *mut *mut palette) -> *mut image {
     let mut buf = [0u8; 100];
     let mut er: i8;

@@ -14,17 +14,12 @@ struct Property {
     next: *mut Property,
 }
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::game::open_FILE;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn operator_new(size: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_FILE(filename: *mut u8, mode: *const u8) -> *mut c_void;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
     fn fprintf(fp: *mut c_void, format: *const u8, ...) -> i32;
@@ -86,7 +81,6 @@ unsafe fn property_delete(this: *mut Property) {
 }
 
 /// property.c:54  property *property_manager::find(char *name)
-#[export_name = "_ZN16property_manager4findEPc"]
 pub unsafe extern "C" fn property_manager_find(this: *mut property_manager, name: *mut u8) -> *mut Property {
     let mut i = (*this).first as *mut Property;
     while !i.is_null() {
@@ -99,7 +93,6 @@ pub unsafe extern "C" fn property_manager_find(this: *mut property_manager, name
 }
 
 /// property.c:63  property_manager::~property_manager()  (D1 and D2 are aliases in the baseline)
-#[export_name = "_ZN16property_managerD1Ev"]
 pub unsafe extern "C" fn property_manager_dtor_d1(this: *mut property_manager) {
     while !(*this).first.is_null() {
         let i = (*this).first as *mut Property;
@@ -108,13 +101,11 @@ pub unsafe extern "C" fn property_manager_dtor_d1(this: *mut property_manager) {
     }
 }
 
-#[export_name = "_ZN16property_managerD2Ev"]
 pub unsafe extern "C" fn property_manager_dtor_d2(this: *mut property_manager) {
     property_manager_dtor_d1(this);
 }
 
 /// property.c:73  double property_manager::get(char *name, double def)
-#[export_name = "_ZN16property_manager3getEPcd"]
 pub unsafe extern "C" fn property_manager_get_num(this: *mut property_manager, name: *mut u8, def: f64) -> f64 {
     let f = property_manager_find(this, name);
     if f.is_null() || !(*f).def_str.is_null() {
@@ -125,7 +116,6 @@ pub unsafe extern "C" fn property_manager_get_num(this: *mut property_manager, n
 }
 
 /// property.c:82  char *property_manager::get(char *name, char *def)
-#[export_name = "_ZN16property_manager3getEPcS0_"]
 pub unsafe extern "C" fn property_manager_get_str(this: *mut property_manager, name: *mut u8, def: *mut u8) -> *mut u8 {
     let f = property_manager_find(this, name);
     if f.is_null() || (*f).def_str.is_null() {
@@ -136,7 +126,6 @@ pub unsafe extern "C" fn property_manager_get_str(this: *mut property_manager, n
 }
 
 /// property.c:91  void property_manager::set(char *name, double def)
-#[export_name = "_ZN16property_manager3setEPcd"]
 pub unsafe extern "C" fn property_manager_set_num(this: *mut property_manager, name: *mut u8, def: f64) {
     let f = property_manager_find(this, name);
     if !f.is_null() {
@@ -149,7 +138,6 @@ pub unsafe extern "C" fn property_manager_set_num(this: *mut property_manager, n
 }
 
 /// property.c:104  void property_manager::set(char *name, char *def)
-#[export_name = "_ZN16property_manager3setEPcS0_"]
 pub unsafe extern "C" fn property_manager_set_str(this: *mut property_manager, name: *mut u8, def: *mut u8) {
     let f = property_manager_find(this, name);
     if !f.is_null() {
@@ -164,7 +152,7 @@ pub unsafe extern "C" fn property_manager_set_str(this: *mut property_manager, n
 /// property.c:120  void property_manager::save(char *filename)
 #[export_name = "_ZN16property_manager4saveEPc"]
 pub unsafe extern "C" fn property_manager_save(this: *mut property_manager, filename: *mut u8) {
-    let fp = open_FILE(filename, b"wb\0".as_ptr() as *mut u8);
+    let fp = open_FILE((filename) as _, (b"wb\0".as_ptr() as *mut u8) as _);
     if fp.is_null() {
         dprintf(b"Error opening %s to save properties\n\0".as_ptr(), filename);
     } else {
@@ -190,7 +178,7 @@ pub unsafe extern "C" fn property_manager_load(this: *mut property_manager, file
     let mut str_ = [0u8; 100];
     let mut c1: *mut u8;
     let mut c2: *mut u8;
-    let fp = open_FILE(filename, b"rb\0".as_ptr() as *mut u8);
+    let fp = open_FILE((filename) as _, (b"rb\0".as_ptr() as *mut u8) as _);
     if !fp.is_null() {
         while feof(fp) == 0 {
             if !fgets(buf.as_mut_ptr(), 100, fp).is_null() {

@@ -2,7 +2,12 @@
 //! "/cam/amur/set/city/city1.lbm" (preserved); a missing file makes fread() dereference NULL (preserved).
 use crate::types::image::{image, palette};
 use core::ffi::c_void;
+use crate::ports::image::abuse_new_image;
+use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::specs::read_other_long;
+use crate::ports::specs::read_other_short;
+use crate::ports::image::set_error;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
@@ -11,18 +16,6 @@ extern "C" {
     fn fseek(fp: *mut c_void, off: i32, whence: i32) -> i32;
     fn ftell(fp: *mut c_void) -> i32;
     // specs.c: both return the value truncated to their declared width (read_other_long -> unsigned short)
-    #[link_name = "_Z15read_other_longP8_IO_FILE"]
-    fn read_other_long(fp: *mut c_void) -> u16;
-    #[link_name = "_Z16read_other_shortP8_IO_FILE"]
-    fn read_other_short(fp: *mut c_void) -> u32;
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    /// shim/lbmread.cc: `new image(w, h)`
-    fn abuse_lbm_new_image(w: i16, h: i16) -> *mut image;
-    /// shim/lbmread.cc: `new palette(n)`
-    fn abuse_lbm_new_palette(n: i32) -> *mut palette;
-    /// shim/lbmread.cc: `delete im`
-    fn abuse_lbm_delete_image(im: *mut image);
 }
 
 const SEEK_CUR: i32 = 1;
@@ -30,7 +23,6 @@ const imFILE_CORRUPTED: i16 = 3;
 const imNOT_SUPPORTED: i16 = 6;
 
 /// `image *read_lbm(char *filename, palette *&pal)`  // lbmread.c:8
-#[export_name = "_Z8read_lbmPcRP7palette"]
 #[allow(unused_variables, unused_assignments)]
 pub unsafe extern "C" fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> *mut image {
     let fp = fopen(b"/cam/amur/set/city/city1.lbm\0".as_ptr(), b"rb\0".as_ptr());
@@ -86,7 +78,7 @@ pub unsafe extern "C" fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> 
             pagew = read_other_short(fp) as i16;
             pageh = read_other_short(fp) as i16;
         } else if stype == *b"CMAP" {
-            let p = abuse_lbm_new_palette(256);
+            let p = abuse_palette_new(256);
             *pal = p;
             fread((*p).pal as *mut u8, 1, 768, fp);
         } else if stype == *b"BODY" && w != 0 && h != 0 {
@@ -94,7 +86,7 @@ pub unsafe extern "C" fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> 
             if !im.is_null() {
                 abuse_lbm_delete_image(im); // shouldn't be two BODY's but just in case...
             }
-            im = abuse_lbm_new_image(w, h);
+            im = abuse_new_image(w, h);
             let mut y: i32;
             if compr == 0 {
                 // BUG preserved: `h++` instead of `y++`; h is a short, so the loop only ends when h wraps
@@ -145,4 +137,9 @@ pub unsafe extern "C" fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> 
         set_error(imFILE_CORRUPTED);
     }
     im
+}
+
+/// `delete im` on an image: the image's deleting destructor (vtable slot 2). Formerly shim/common/tramp_lbmread.cc.
+unsafe fn abuse_lbm_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void)>(im as *mut core::ffi::c_void, 2)(im as *mut core::ffi::c_void) }
 }

@@ -2,7 +2,6 @@
 
 /// `void pushback(long,long,long&,long&,long,long,long,long,int,int,int)` -- empty body in C++.
 // intsect.c:4
-#[export_name = "_Z8pushbackllRlS_lllliii"]
 pub unsafe extern "C" fn pushback(
     _x1: i32, _y1: i32, _x2: *mut i32, _y2: *mut i32,
     _xp1: i32, _yp1: i32, _xp2: i32, _yp2: i32,
@@ -12,7 +11,6 @@ pub unsafe extern "C" fn pushback(
 
 /// `int setback_intersect(long x1,long y1,long &x2,long &y2,long xp1,long yp1,long xp2,long yp2,long inside)`
 // intsect.c:~133
-#[export_name = "_Z17setback_intersectllRlS_lllll"]
 pub unsafe extern "C" fn setback_intersect(
     x1: i32, y1: i32, x2p: *mut i32, y2p: *mut i32,
     mut xp1: i32, mut yp1: i32, mut xp2: i32, mut yp2: i32,

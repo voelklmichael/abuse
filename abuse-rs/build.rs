@@ -27,4 +27,16 @@ fn main() {
     }
     out += "}\n";
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("gen.rs"), out).unwrap();
+
+    // The bin (src/main.rs) links the C/C++ objects that the game still needs. The Makefile passes them
+    // in ABUSE_LINK_OBJS (object files) and ABUSE_LINK_LIBS (extra -l/-Wl options); absent, the bin is
+    // not linkable on its own and the C++ link (build/Makefile) is the only one.
+    println!("cargo:rerun-if-env-changed=ABUSE_LINK_OBJS");
+    println!("cargo:rerun-if-env-changed=ABUSE_LINK_LIBS");
+    for o in env::var("ABUSE_LINK_OBJS").unwrap_or_default().split_whitespace() {
+        println!("cargo:rustc-link-arg-bin=abuse={o}");
+    }
+    for l in env::var("ABUSE_LINK_LIBS").unwrap_or_default().split_whitespace() {
+        println!("cargo:rustc-link-arg-bin=abuse={l}");
+    }
 }

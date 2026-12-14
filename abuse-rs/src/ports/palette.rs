@@ -3,35 +3,23 @@ use core::arch::asm;
 use core::ffi::c_void;
 use crate::types::bfile::bFILE;
 use crate::types::image::{color, palette};
-use crate::types::linked::{linked_list, linked_node};
+use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use crate::types::quant::{quant_node, quant_palette};
 use crate::types::spec_entry::spec_entry;
+use crate::ports::linked::abuse_linked_node_delete;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::linked::linked_list_add_end;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::jmalloc::operator_delete as op_delete;
+use crate::ports::palette::palette_ctor_c1_int as palette_ctor_c1;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut bFILE, x: u16);
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32;
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
-    /// shim: `delete p` (virtual destructor)
-    fn abuse_linked_node_delete(p: *mut linked_node);
-    /// shim: `new palette(n)`
-    fn abuse_palette_new(n: i32) -> *mut palette;
-    /// shim: `new quant_node(level, dad)`
-    fn abuse_quant_node_new(level: i32, dad: *mut quant_node) -> *mut quant_node;
     fn printf(fmt: *const u8, ...) -> i32;
     fn sqrt(x: f64) -> f64;
 }
@@ -69,13 +57,11 @@ pub unsafe extern "C" fn abuse_palette_ctor_spec(this: *mut palette, e: *mut spe
 }
 
 // palette.c:32
-#[export_name = "_ZN7palette4sizeEv"]
 pub unsafe extern "C" fn palette_size(this: *mut palette) -> i32 {
     ((*this).ncolors as i32).wrapping_mul(3).wrapping_add(2)
 }
 
 // palette.c:37
-#[export_name = "_ZN7palette5writeEP5bFILE"]
 pub unsafe extern "C" fn palette_write(this: *mut palette, fp: *mut bFILE) -> i32 {
     bfile_write_short(fp, (*this).ncolors as u16);
     let n = (*this).ncolors as i32;
@@ -106,7 +92,6 @@ pub unsafe extern "C" fn palette_find_closest(this: *mut palette, r: u8, g: u8, 
 }
 
 // palette.c:59
-#[export_name = "_ZN7palette17find_closest_non0Ehhh"]
 pub unsafe extern "C" fn palette_find_closest_non0(this: *mut palette, r: u8, g: u8, b: u8) -> i32 {
     let mut cl = ((*this).pal as *const u8).add(3);
     let mut c = 1i32;
@@ -129,7 +114,6 @@ pub unsafe extern "C" fn palette_find_closest_non0(this: *mut palette, r: u8, g:
 }
 
 // palette.c:76
-#[export_name = "_ZN7palette10find_colorEhhh"]
 pub unsafe extern "C" fn palette_find_color(this: *mut palette, r: u8, g: u8, b: u8) -> i32 {
     let mut i = 0i32;
     let mut ub = 0i32;
@@ -153,7 +137,6 @@ pub unsafe extern "C" fn palette_find_color(this: *mut palette, r: u8, g: u8, b:
 }
 
 // palette.c:90
-#[export_name = "_ZN7palette7getquadEi"]
 pub unsafe extern "C" fn palette_getquad(this: *mut palette, x: i32) -> i32 {
     let mut entry = [0u8; 4];
     entry[3] = 0;
@@ -210,7 +193,6 @@ unsafe fn bw_level_x87(i: i32, ncolors: i16) -> i32 {
 }
 
 // palette.c:109
-#[export_name = "_ZN7palette11black_whiteEv"]
 pub unsafe extern "C" fn palette_black_white(this: *mut palette) {
     let mut i = 0i32;
     while i < 256 {
@@ -223,7 +205,6 @@ pub unsafe extern "C" fn palette_black_white(this: *mut palette) {
 }
 
 // palette.c:121
-#[export_name = "_ZN7palette16make_black_whiteEv"]
 pub unsafe extern "C" fn palette_make_black_white(this: *mut palette) {
     palette_set(this, 0, 0, 0, 0);
     let mut i = 1i32;
@@ -235,7 +216,6 @@ pub unsafe extern "C" fn palette_make_black_white(this: *mut palette) {
 }
 
 // palette.c:130
-#[export_name = "_ZN7palette8set_rgbsEv"]
 pub unsafe extern "C" fn palette_set_rgbs(this: *mut palette) {
     let mut i = 0i32;
     while i < 64 {
@@ -256,7 +236,6 @@ pub unsafe extern "C" fn palette_set_rgbs(this: *mut palette) {
 }
 
 // palette.c:150
-#[export_name = "_ZN7palette12set_all_usedEv"]
 pub unsafe extern "C" fn palette_set_all_used(this: *mut palette) {
     let mut i = 0i32;
     while i < (*this).ncolors as i32 {
@@ -266,7 +245,6 @@ pub unsafe extern "C" fn palette_set_all_used(this: *mut palette) {
 }
 
 // palette.c:156
-#[export_name = "_ZN7palette14set_all_unusedEv"]
 pub unsafe extern "C" fn palette_set_all_unused(this: *mut palette) { set_all_unused(this) }
 
 unsafe fn set_all_unused(this: *mut palette) {
@@ -278,7 +256,6 @@ unsafe fn set_all_unused(this: *mut palette) {
 }
 
 // palette.c:163
-#[export_name = "_ZN7palette4copyEv"]
 pub unsafe extern "C" fn palette_copy(this: *mut palette) -> *mut palette {
     let p = abuse_palette_new((*this).ncolors as i32);
     let mut i = 0i32;
@@ -296,7 +273,6 @@ pub unsafe extern "C" fn palette_copy(this: *mut palette) -> *mut palette {
 }
 
 // palette.c:177
-#[export_name = "_ZN7palette8set_usedEi"]
 pub unsafe extern "C" fn palette_set_used(this: *mut palette, color_num: i32) {
     let x = color_num / 8;
     let b = color_num % 8;
@@ -305,7 +281,6 @@ pub unsafe extern "C" fn palette_set_used(this: *mut palette, color_num: i32) {
 }
 
 // palette.c:186
-#[export_name = "_ZN7palette10set_unusedEi"]
 pub unsafe extern "C" fn palette_set_unused(this: *mut palette, color_num: i32) {
     let x = color_num / 8;
     let b = color_num % 8;
@@ -314,7 +289,6 @@ pub unsafe extern "C" fn palette_set_unused(this: *mut palette, color_num: i32) 
 }
 
 // palette.c:195
-#[export_name = "_ZN7palette4usedEi"]
 pub unsafe extern "C" fn palette_used(this: *mut palette, color_num: i32) -> i32 {
     let x = color_num / 8;
     let b = color_num % 8;
@@ -322,7 +296,6 @@ pub unsafe extern "C" fn palette_used(this: *mut palette, color_num: i32) -> i32
 }
 
 // palette.c:204
-#[export_name = "_ZN7palette9add_colorEjjji"]
 pub unsafe extern "C" fn palette_add_color(this: *mut palette, r: u32, g: u32, b: u32, closest_only: i32) -> i32 {
     let mut f: i32;
     let mut u: i32;
@@ -375,7 +348,6 @@ pub unsafe extern "C" fn palette_add_color(this: *mut palette, r: u32, g: u32, b
 }
 
 // palette.c:240
-#[export_name = "_ZN7palette8defaultsEv"]
 pub unsafe extern "C" fn palette_defaults(this: *mut palette) {
     palette_set(this, 0, 0, 0, 0);
     palette_set_used(this, 0);
@@ -410,7 +382,6 @@ pub unsafe extern "C" fn palette_defaults(this: *mut palette) {
 }
 
 // palette.c:257
-#[export_name = "_ZN7palette5shiftEi"]
 pub unsafe extern "C" fn palette_shift(this: *mut palette, amount: i32) {
     if amount < 0 {
         let m = amount.wrapping_neg() as u8 as u32;
@@ -432,7 +403,6 @@ pub unsafe extern "C" fn palette_shift(this: *mut palette, amount: i32) {
 }
 
 // palette.c:278
-#[export_name = "_ZN7palette3setEihhh"]
 pub unsafe extern "C" fn palette_set(this: *mut palette, x: i32, red: u8, green: u8, blue: u8) {
     let p = pal_at(this, x);
     (*p).red = red;
@@ -441,7 +411,6 @@ pub unsafe extern "C" fn palette_set(this: *mut palette, x: i32, red: u8, green:
 }
 
 // palette.c:286
-#[export_name = "_ZN7palette3getEiRhS0_S0_"]
 pub unsafe extern "C" fn palette_get(this: *mut palette, x: i32, red: *mut u8, green: *mut u8, blue: *mut u8) {
     let p = pal_at(this, x);
     *red = (*p).red;
@@ -472,7 +441,6 @@ pub unsafe extern "C" fn abuse_palette_ctor_int(this: *mut palette, number_color
 }
 
 // palette.c:337  quant_node::total
-#[export_name = "_ZN10quant_node5totalERiS0_S0_S0_"]
 pub unsafe extern "C" fn quant_node_total(this: *mut quant_node, tnodes: *mut i32, tr: *mut i32, tg: *mut i32, tb: *mut i32) {
     if (*this).children[0] == this {
         let tot = (*this).tot;
@@ -520,7 +488,6 @@ pub unsafe extern "C" fn abuse_quant_palette_ctor(this: *mut quant_palette, max_
 }
 
 // palette.c:373  quant_palette::re_delete
-#[export_name = "_ZN13quant_palette9re_deleteEP10quant_nodei"]
 pub unsafe extern "C" fn quant_palette_re_delete(this: *mut quant_palette, who: *mut quant_node, lev: i32) {
     if !who.is_null() {
         if (*who).children[0] != who {
@@ -540,7 +507,6 @@ pub unsafe extern "C" fn quant_palette_re_delete(this: *mut quant_palette, who: 
 }
 
 // palette.c:385
-#[export_name = "_ZN13quant_palette5pruneEv"]
 pub unsafe extern "C" fn quant_palette_prune(this: *mut quant_palette) {
     let mut pruned = 0i32;
     let mut lev = 8i32;
@@ -593,7 +559,6 @@ pub unsafe extern "C" fn quant_palette_prune(this: *mut quant_palette) {
 }
 
 // palette.c:425
-#[export_name = "_ZN13quant_palette9add_colorEhhh"]
 pub unsafe extern "C" fn quant_palette_add_color(this: *mut quant_palette, r: u8, g: u8, b: u8) {
     let mut p: *mut *mut quant_node = &mut (*this).root;
     let mut lev = 0i32;
@@ -633,7 +598,6 @@ pub unsafe extern "C" fn quant_palette_add_color(this: *mut quant_palette, r: u8
 // palette.c:455  quant_palette::create_pal
 // The C++ loop `for (x=0,i=7;i>=0;i++) for (pn=first; pn!=first; ...)` has an empty body and
 // is an infinite loop (UB); g++ -O2 drops it, so the compiled code is just `new palette(mx)`.
-#[export_name = "_ZN13quant_palette10create_palEv"]
 pub unsafe extern "C" fn quant_palette_create_pal(this: *mut quant_palette) -> *mut palette {
     abuse_palette_new((*this).mx)
 }
@@ -648,7 +612,6 @@ pub unsafe extern "C" fn abuse_quant_palette_dtor(this: *mut quant_palette) {
 }
 
 // palette.c:476
-#[export_name = "_ZN7palette9brightestEi"]
 pub unsafe extern "C" fn palette_brightest(this: *mut palette, all: i32) -> u8 {
     let mut brv = 0i32;
     let mut bri = 0u8;
@@ -668,7 +631,6 @@ pub unsafe extern "C" fn palette_brightest(this: *mut palette, all: i32) -> u8 {
 }
 
 // palette.c:495
-#[export_name = "_ZN7palette7darkestEii"]
 pub unsafe extern "C" fn palette_darkest(this: *mut palette, all: i32, noblack: i32) -> u8 {
     let mut brv = 258i32 * 258 * 258;
     let mut bri = 0u8;
@@ -689,11 +651,9 @@ pub unsafe extern "C" fn palette_darkest(this: *mut palette, all: i32, noblack: 
 }
 
 // palette.c:517
-#[export_name = "_Z11last_loadedv"]
 pub unsafe extern "C" fn last_loaded() -> *mut palette { lastl }
 
 // palette.c:520
-#[export_name = "_ZN7palette7fade_toEiiiii"]
 pub unsafe extern "C" fn palette_fade_to(this: *mut palette, total_fades: i32, fade_on: i32, dest_r: i32, dest_g: i32, dest_b: i32) {
     let mut sl = (*this).pal as *mut u8;
     let mut i = 0i32;
@@ -709,4 +669,124 @@ pub unsafe extern "C" fn palette_fade_to(this: *mut palette, total_fades: i32, f
         sl = sl.add(1);
         i += 1;
     }
+}
+
+// ---- C++ ABI surface: constructors, destructors and vtables (was shim/palette.cc; PLAN 4.5b) ----
+// palette and quant_node derive from linked_node (virtual dtor, compare): each has its own vtable.
+// quant_palette is not polymorphic.
+
+extern "C" {
+}
+
+unsafe extern "C" fn palette_d1(this: *mut c_void) { abuse_palette_dtor(this as *mut palette); }
+pub(crate) unsafe extern "C" fn palette_d0(this: *mut c_void) {
+    abuse_palette_dtor(this as *mut palette);
+    op_delete(this);
+}
+static PALETTE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: palette_d1,
+    d0: palette_d0,
+};
+
+pub unsafe extern "C" fn palette_ctor_c1_int(this: *mut palette, n: i32) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_int(this, n);
+}
+pub unsafe extern "C" fn palette_ctor_c2_int(this: *mut palette, n: i32) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_int(this, n);
+}
+pub unsafe extern "C" fn palette_ctor_c1_spec(this: *mut palette, e: *mut spec_entry, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_spec(this, e, fp);
+}
+pub unsafe extern "C" fn palette_ctor_c2_spec(this: *mut palette, e: *mut spec_entry, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_spec(this, e, fp);
+}
+pub unsafe extern "C" fn palette_ctor_c1_file(this: *mut palette, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_file(this, fp);
+}
+pub unsafe extern "C" fn palette_ctor_c2_file(this: *mut palette, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_file(this, fp);
+}
+pub unsafe extern "C" fn palette_dtor_d1(this: *mut palette) { abuse_palette_dtor(this); }
+pub unsafe extern "C" fn palette_dtor_d2(this: *mut palette) { abuse_palette_dtor(this); }
+pub unsafe extern "C" fn palette_dtor_d0(this: *mut palette) { abuse_palette_dtor(this); op_delete(this as *mut c_void); }
+
+// quant_node: linked_node-derived, its dtor body is empty (palette.c, shim/palette.cc)
+unsafe extern "C" fn quant_node_d1(_this: *mut c_void) {}
+unsafe extern "C" fn quant_node_d0(this: *mut c_void) { op_delete(this); }
+static QUANT_NODE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: quant_node_d1,
+    d0: quant_node_d0,
+};
+
+pub unsafe extern "C" fn quant_node_ctor_c1(this: *mut quant_node, level: i32, dad: *mut quant_node, r: u8, g: u8, b: u8) {
+    linked_base_init(this as *mut linked_node, &QUANT_NODE_VT);
+    abuse_quant_node_ctor(this, level, dad, r, g, b);
+}
+pub unsafe extern "C" fn quant_node_ctor_c2(this: *mut quant_node, level: i32, dad: *mut quant_node, r: u8, g: u8, b: u8) {
+    linked_base_init(this as *mut linked_node, &QUANT_NODE_VT);
+    abuse_quant_node_ctor(this, level, dad, r, g, b);
+}
+pub unsafe extern "C" fn quant_node_dtor_d1(_this: *mut quant_node) {}
+pub unsafe extern "C" fn quant_node_dtor_d2(_this: *mut quant_node) {}
+pub unsafe extern "C" fn quant_node_dtor_d0(this: *mut quant_node) { op_delete(this as *mut c_void); }
+
+/// The C++ ctor first runs the member constructors (`linked_list level[8]`), then the body.
+unsafe fn quant_palette_members_init(this: *mut quant_palette) {
+    let mut i = 0;
+    while i < 8 {
+        crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).level[i], core::ptr::null_mut());
+        i += 1;
+    }
+}
+/// The C++ dtor runs the body, then the member destructors in reverse order.
+unsafe fn quant_palette_members_fini(this: *mut quant_palette) {
+    let mut i = 8;
+    while i > 0 {
+        i -= 1;
+        crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).level[i]);
+    }
+}
+
+pub unsafe extern "C" fn quant_palette_ctor_c1(this: *mut quant_palette, max_colors: i32) {
+    quant_palette_members_init(this);
+    abuse_quant_palette_ctor(this, max_colors);
+}
+pub unsafe extern "C" fn quant_palette_ctor_c2(this: *mut quant_palette, max_colors: i32) {
+    quant_palette_members_init(this);
+    abuse_quant_palette_ctor(this, max_colors);
+}
+pub unsafe extern "C" fn quant_palette_dtor_d1(this: *mut quant_palette) {
+    abuse_quant_palette_dtor(this);
+    quant_palette_members_fini(this);
+}
+pub unsafe extern "C" fn quant_palette_dtor_d2(this: *mut quant_palette) {
+    abuse_quant_palette_dtor(this);
+    quant_palette_members_fini(this);
+}
+
+extern "C" {
+}
+/// `new palette(n)` (formerly shim/common/tramp_palette.cc).
+pub(crate) unsafe fn abuse_palette_new(n: i32) -> *mut palette {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<palette>() as u32);
+    palette_ctor_c1(p as *mut palette, n);
+    p as *mut palette
+}
+/// `new quant_node(level, dad)` with the default colour (0, 0, 0).
+pub(crate) unsafe fn abuse_quant_node_new(level: i32, dad: *mut quant_node) -> *mut quant_node {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<quant_node>() as u32);
+    quant_node_ctor_c1(p as *mut quant_node, level, dad, 0, 0, 0);
+    p as *mut quant_node
 }

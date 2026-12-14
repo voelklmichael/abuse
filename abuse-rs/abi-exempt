@@ -1,0 +1,3 @@
+# abi-check exemptions: "<port> <mangled symbol> <reason>". Only for symbols that no other object of the program uses.
+dev _ZTV12cached_image editor-only class (dev.c cached_image, editor visual objects); its vtable is not used outside the editor
+dev _ZTV8amb_cont editor-only class (dev.c amb_cont, editor ambient scroller); its vtable is not used outside the editor

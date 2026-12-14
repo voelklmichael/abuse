@@ -1,8 +1,15 @@
 //! imlib/pcxread.c -- literal port.  NOTE: oracle coverage of this file is 0%.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use crate::types::image24::image24;
 use core::ffi::c_void;
+use crate::ports::image24::abuse_new_image24;
+use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::palette::palette_defaults;
+use crate::ports::specs::read_short_file as read_short;
+use crate::ports::image::set_error;
+use crate::ports::specs::write_short_file as write_short;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
@@ -11,17 +18,6 @@ extern "C" {
     fn fread(p: *mut u8, sz: u32, n: u32, fp: *mut c_void) -> u32;
     fn fwrite(p: *const u8, sz: u32, n: u32, fp: *mut c_void) -> u32;
     fn memset(p: *mut u8, c: i32, n: u32) -> *mut u8;
-    #[link_name = "_Z10read_shortP8_IO_FILE"]
-    fn read_short(fp: *mut c_void) -> u16;
-    #[link_name = "_Z11write_shortP8_IO_FILEt"]
-    fn write_short(fp: *mut c_void, x: u16);
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN7palette8defaultsEv"]
-    fn palette_defaults(this: *mut palette);
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
-    fn abuse_new_image24(w: u16, h: u16) -> *mut image24;
-    fn abuse_palette_new(n: i32) -> *mut palette;
 }
 
 const IM_READ_ERROR: i16 = 1;
@@ -71,7 +67,6 @@ unsafe fn wr1(p: *const i8, fp: *mut c_void) -> bool {
 }
 
 /// `int read_PCX_header(FILE *fp)`  // pcxread.c:16
-#[export_name = "_Z15read_PCX_headerP8_IO_FILE"]
 pub unsafe extern "C" fn read_PCX_header(fp: *mut c_void) -> i32 {
     let h = &raw mut PCX_header;
     if !rd1(&raw mut (*h).manufactururer, fp) { return 0; }
@@ -94,7 +89,6 @@ pub unsafe extern "C" fn read_PCX_header(fp: *mut c_void) -> i32 {
 }
 
 /// `int write_PCX_header(FILE *fp)`  // pcxread.c:42
-#[export_name = "_Z16write_PCX_headerP8_IO_FILE"]
 pub unsafe extern "C" fn write_PCX_header(fp: *mut c_void) -> i32 {
     let h = &raw mut PCX_header;
     if !wr1(&raw const (*h).manufactururer, fp) { return 0; }
@@ -117,7 +111,6 @@ pub unsafe extern "C" fn write_PCX_header(fp: *mut c_void) -> i32 {
 }
 
 /// `PCX_type PCX_file_type(char *filename)`  // pcxread.c:68
-#[export_name = "_Z13PCX_file_typePc"]
 pub unsafe extern "C" fn PCX_file_type(filename: *mut i8) -> i32 {
     let fp = fopen(filename as *const u8, b"rb\0".as_ptr());
     if fp.is_null() {
@@ -144,7 +137,6 @@ pub unsafe extern "C" fn PCX_file_type(filename: *mut i8) -> i32 {
 }
 
 /// `void read_PCX_line(FILE *fp, unsigned char *start, short skip, int width)`  // pcxread.c:92
-#[export_name = "_Z13read_PCX_lineP8_IO_FILEPhsi"]
 pub unsafe extern "C" fn read_PCX_line(fp: *mut c_void, mut start: *mut u8, skip: i16, width: i32) {
     let mut n: i32 = 0;
     loop {
@@ -175,7 +167,6 @@ pub unsafe extern "C" fn read_PCX_line(fp: *mut c_void, mut start: *mut u8, skip
 }
 
 /// `image24 *read_PCX24(char *filename)`  // pcxread.c:117
-#[export_name = "_Z10read_PCX24Pc"]
 pub unsafe extern "C" fn read_PCX24(filename: *mut i8) -> *mut image24 {
     if PCX_file_type(filename) != PCX_24 {
         return core::ptr::null_mut();
@@ -202,7 +193,6 @@ pub unsafe extern "C" fn read_PCX24(filename: *mut i8) -> *mut image24 {
 }
 
 /// `image *read_PCX(char *filename, palette *&pal)`  // pcxread.c:135
-#[export_name = "_Z8read_PCXPcRP7palette"]
 pub unsafe extern "C" fn read_PCX(filename: *mut i8, pal: *mut *mut palette) -> *mut image {
     if PCX_file_type(filename) != PCX_8 {
         return core::ptr::null_mut();

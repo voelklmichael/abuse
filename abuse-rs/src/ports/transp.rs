@@ -5,11 +5,9 @@
 use core::ffi::c_void;
 use crate::types::image::image;
 
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_descriptor_add_dirty;
 extern "C" {
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
 }
 
 // image.hpp: `unsigned char *scan_line(short y) { return data+y*w; }`
@@ -28,12 +26,11 @@ unsafe fn height(im: *mut image) -> i16 { (*im).h }
 #[inline(always)]
 unsafe fn add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
     if !(*im).special.is_null() {
-        image_descriptor_add_dirty((*im).special as *mut c_void, x1, y1, x2, y2);
+        image_descriptor_add_dirty(((*im).special as *mut c_void) as _, x1, y1, x2, y2);
     }
 }
 
 /// `void transp_put(image *im, image *screen, uchar *table, int x, int y)`  // transp.c:3
-#[export_name = "_Z10transp_putP5imageS0_Phii"]
 pub unsafe extern "C" fn transp_put(im: *mut image, screen: *mut image, table: *mut u8, mut x: i32, mut y: i32) {
     let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i16, 0i16, 0i16, 0i16);
     image_get_clip(screen, &mut cx1, &mut cy1, &mut cx2, &mut cy2);

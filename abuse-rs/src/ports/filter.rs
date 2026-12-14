@@ -3,31 +3,19 @@ use crate::types::filter::{color_filter, filter};
 use crate::types::image::{image, palette};
 use core::ffi::c_void;
 
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::image::make_block;
+use crate::ports::palette::palette_darkest;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::palette::palette_get;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_read;
+use crate::ports::image::image_descriptor_add_dirty;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z10make_blockj"]
-    fn make_block(size: u32);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_ZN7palette7darkestEii"]
-    fn palette_darkest(this: *mut palette, all: i32, noblack: i32) -> u8;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut c_void, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut c_void) -> u16;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut c_void, x: u16);
     static current_background: u8;
 }
 
@@ -71,17 +59,14 @@ unsafe fn filter_ctor_pal(this: *mut filter, from: *mut palette, to: *mut palett
     }
 }
 
-#[export_name = "_ZN6filterC1EP7paletteS1_"]
 pub unsafe extern "C" fn filter_c1_pal(this: *mut filter, from: *mut palette, to: *mut palette) {
     filter_ctor_pal(this, from, to)
 }
-#[export_name = "_ZN6filterC2EP7paletteS1_"]
 pub unsafe extern "C" fn filter_c2_pal(this: *mut filter, from: *mut palette, to: *mut palette) {
     filter_ctor_pal(this, from, to)
 }
 
 // filter.c:30
-#[export_name = "_ZN6filter5clearEv"]
 pub unsafe extern "C" fn filter_clear(this: *mut filter) {
     let mut i = 0;
     while i < (*this).nc {
@@ -91,7 +76,6 @@ pub unsafe extern "C" fn filter_clear(this: *mut filter) {
 }
 
 // filter.c:37
-#[export_name = "_ZN6filter13max_thresholdEic"]
 pub unsafe extern "C" fn filter_max_threshold(this: *mut filter, minv: i32, blank: i8) {
     let mut i = 0;
     while i < minv {
@@ -101,7 +85,6 @@ pub unsafe extern "C" fn filter_max_threshold(this: *mut filter, minv: i32, blan
 }
 
 // filter.c:45
-#[export_name = "_ZN6filter13min_thresholdEic"]
 pub unsafe extern "C" fn filter_min_threshold(this: *mut filter, maxv: i32, blank: i8) {
     let mut i = (*this).nc - 1;
     while i >= maxv {
@@ -111,7 +94,6 @@ pub unsafe extern "C" fn filter_min_threshold(this: *mut filter, maxv: i32, blan
 }
 
 // filter.c:54
-#[export_name = "_ZN6filter3setEic"]
 pub unsafe extern "C" fn filter_set(this: *mut filter, color_num: i32, change_to: i8) {
     *(*this).fdat.offset(color_num as isize) = change_to as u8;
 }
@@ -123,13 +105,10 @@ unsafe fn filter_ctor_int(this: *mut filter, colors: i32) {
     (*this).fdat = jmalloc((*this).nc, b"filter\0".as_ptr()) as *mut u8;
     filter_clear(this);
 }
-#[export_name = "_ZN6filterC1Ei"]
 pub unsafe extern "C" fn filter_c1_int(this: *mut filter, colors: i32) { filter_ctor_int(this, colors) }
-#[export_name = "_ZN6filterC2Ei"]
 pub unsafe extern "C" fn filter_c2_int(this: *mut filter, colors: i32) { filter_ctor_int(this, colors) }
 
 // filter.c:71
-#[export_name = "_ZN6filter5applyEP5image"]
 pub unsafe extern "C" fn filter_apply(this: *mut filter, im: *mut image) {
     let mut y = (*im).h as i32 - 1;
     while y >= 0 {
@@ -148,7 +127,6 @@ pub unsafe extern "C" fn filter_apply(this: *mut filter, im: *mut image) {
 pub static mut compare_pal: *mut palette = core::ptr::null_mut();
 
 // filter.c:88
-#[export_name = "_Z13color_comparePvS_"]
 pub unsafe extern "C" fn color_compare(c1: *mut c_void, c2: *mut c_void) -> i32 {
     let (mut r1, mut g1, mut b1, mut r2, mut g2, mut b2) = (0u8, 0u8, 0u8, 0u8, 0u8, 0u8);
     palette_get(compare_pal, *(c1 as *mut u8) as i32, &mut r1, &mut g1, &mut b1);
@@ -204,49 +182,42 @@ unsafe fn color_filter_ctor_pal(this: *mut color_filter, pal: *mut palette, _col
         r += 1;
     }
 }
-#[export_name = "_ZN12color_filterC1EP7paletteiPFviE"]
 pub unsafe extern "C" fn color_filter_c1_pal(this: *mut color_filter, pal: *mut palette, color_bits: i32, stat_fun: Option<unsafe extern "C" fn(i32)>) {
     color_filter_ctor_pal(this, pal, color_bits, stat_fun)
 }
-#[export_name = "_ZN12color_filterC2EP7paletteiPFviE"]
 pub unsafe extern "C" fn color_filter_c2_pal(this: *mut color_filter, pal: *mut palette, color_bits: i32, stat_fun: Option<unsafe extern "C" fn(i32)>) {
     color_filter_ctor_pal(this, pal, color_bits, stat_fun)
 }
 
 // filter.c:175 (spec_entry: name@0, size@4, offset@8)
 unsafe fn color_filter_ctor_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
-    bfile_seek(fp, *(e as *mut u32).add(2) as i32, 0);
-    bfile_read_short(fp);
+    bfile_seek((fp) as _, *(e as *mut u32).add(2) as i32, 0);
+    bfile_read_short((fp) as _);
     let colors = 32;
     (*this).color_table = jmalloc(colors * colors * colors, b"color_filter : loaded\0".as_ptr()) as *mut u8;
-    bfile_read(fp, (*this).color_table as *mut c_void, (colors * colors * colors) as u32);
+    bfile_read((fp) as _, (*this).color_table as *mut c_void, (colors * colors * colors) as u32);
 }
-#[export_name = "_ZN12color_filterC1EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn color_filter_c1_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
     color_filter_ctor_file(this, e, fp)
 }
-#[export_name = "_ZN12color_filterC2EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn color_filter_c2_file(this: *mut color_filter, e: *mut c_void, fp: *mut c_void) {
     color_filter_ctor_file(this, e, fp)
 }
 
 // filter.c:184
-#[export_name = "_ZN12color_filter4sizeEv"]
 pub unsafe extern "C" fn color_filter_size(_this: *mut color_filter) -> i32 {
     let colors = 32;
     2 + colors * colors * colors
 }
 
 // filter.c:190
-#[export_name = "_ZN12color_filter5writeEP5bFILE"]
 pub unsafe extern "C" fn color_filter_write(this: *mut color_filter, fp: *mut c_void) -> i32 {
     let colors = 32;
-    bfile_write_short(fp, colors as u16);
-    (bfile_write(fp, (*this).color_table as *mut c_void, (colors * colors * colors) as u32) == colors * colors * colors) as i32
+    bfile_write_short((fp) as _, colors as u16);
+    (bfile_write((fp) as _, (*this).color_table as *mut c_void, (colors * colors * colors) as u32) == colors * colors * colors) as i32
 }
 
 // filter.c:198
-#[export_name = "_ZN6filter9put_imageEP5imageS1_ssc"]
 pub unsafe extern "C" fn filter_put_image(this: *mut filter, screen: *mut image, im: *mut image, x: i16, y: i16, transparent: i8) {
     let (mut x, mut y) = (x, y);
     let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i16, 0i16, 0i16, 0i16);
@@ -282,7 +253,7 @@ pub unsafe extern "C" fn filter_put_image(this: *mut filter, screen: *mut image,
     let yl = y2 as i32 - y1 as i32 + 1;
 
     if !(*screen).special.is_null() {
-        image_descriptor_add_dirty((*screen).special as *mut c_void, x as i32, y as i32, x as i32 + xl - 1, y as i32 + yl - 1);
+        image_descriptor_add_dirty(((*screen).special as *mut c_void) as _, x as i32, y as i32, x as i32 + xl - 1, y as i32 + yl - 1);
     }
 
     let mut pg1 = scan_line(screen, y);

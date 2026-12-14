@@ -5,3 +5,19 @@ version = 4
 [[package]]
 name = "abuse-rs"
 version = "0.1.0"
+dependencies = [
+ "hmi2mid",
+ "rustysynth",
+]
+
+[[package]]
+name = "hmi2mid"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a1256adf7184e88c572f00e550103803e8fe66a6ccaad8d5e9f0a05715f1e04"
+
+[[package]]
+name = "rustysynth"
+version = "1.3.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fa4bcfea87b1b7f7a4c3eecc18934a88943b0cd3c16b69965aed94ffa4868954"

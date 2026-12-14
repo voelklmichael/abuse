@@ -1,7 +1,13 @@
 //! imlib/ppmread.c -- literal port.
 use crate::types::image::{image, palette};
+use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
+use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::image::clear_errors;
+use crate::ports::palette::palette_add_color;
+use crate::ports::palette::palette_find_color;
+use crate::ports::image::set_error;
 extern "C" {
     fn fscanf(fp: *mut c_void, fmt: *const u8, ...) -> i32;
     fn sscanf(s: *const u8, fmt: *const u8, ...) -> i32;
@@ -15,18 +21,6 @@ extern "C" {
     fn printf(fmt: *const u8, ...) -> i32;
     fn strcmp(a: *const u8, b: *const u8) -> i32;
     fn exit(c: i32) -> !;
-    #[link_name = "_Z12clear_errorsv"]
-    fn clear_errors();
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN7palette10find_colorEhhh"]
-    fn palette_find_color(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN7palette9add_colorEjjji"]
-    fn palette_add_color(this: *mut palette, r: u32, g: u32, b: u32, closest_only: i32) -> i32;
-    /// tramp: `new image(w,h)`
-    fn abuse_new_image(w: i16, h: i16) -> *mut image;
-    /// tramp: `new palette(n)`
-    fn abuse_palette_new(n: i32) -> *mut palette;
 }
 
 const IM_WRITE_ERROR: i16 = 7;
@@ -49,7 +43,6 @@ unsafe fn condition(ok: bool, line: i32) {
 }
 
 /// `int read_ppm_header(FILE *fp, int *parm)`  // ppmread.c:7
-#[export_name = "_Z15read_ppm_headerP8_IO_FILEPi"]
 pub unsafe extern "C" fn read_ppm_header(fp: *mut c_void, mut parm: *mut i32) -> i32 {
     let mut nr: i32 = 0;
     let mut st = [0u8; 100];
@@ -77,7 +70,6 @@ pub unsafe extern "C" fn read_ppm_header(fp: *mut c_void, mut parm: *mut i32) ->
 }
 
 /// `void write_ppm(image *im, palette *pal, char *fn)`  // ppmread.c:30
-#[export_name = "_Z9write_ppmP5imageP7palettePc"]
 pub unsafe extern "C" fn write_ppm(im: *mut image, pal: *mut palette, fn_: *mut u8) {
     condition(!im.is_null() && !pal.is_null() && !fn_.is_null(), 37);
     let mut r = [0u8; 3];
@@ -108,7 +100,6 @@ pub unsafe extern "C" fn write_ppm(im: *mut image, pal: *mut palette, fn_: *mut 
 }
 
 /// `image *read_ppm(char *fn, palette *&pal, int pal_type)`  // ppmread.c:61
-#[export_name = "_Z8read_ppmPcRP7palettei"]
 pub unsafe extern "C" fn read_ppm(fn_: *mut u8, pal: *mut *mut palette, pal_type: i32) -> *mut image {
     let mut col = [0u8; 3];
     let mut buf = [0u8; 30];

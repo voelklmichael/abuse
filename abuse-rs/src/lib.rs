@@ -4,5 +4,6 @@
 
 #[macro_use]
 mod layout;
+mod layout_frozen;
 
 include!(concat!(env!("OUT_DIR"), "/gen.rs"));

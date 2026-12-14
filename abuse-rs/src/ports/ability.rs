@@ -28,13 +28,11 @@ pub static mut ability_names: [*mut i8; TOTAL_ABILITIES] = [
 pub static mut abil_def: [i32; TOTAL_ABILITIES] = [6, 3, 4, 2, -16, 10, 6, 0, 0, 6];
 
 /// `long get_ability_default(ability a)`  // ability.c:36
-#[export_name = "_Z19get_ability_default7ability"]
 pub unsafe extern "C" fn get_ability_default(a: i32) -> i32 {
     *(&raw const abil_def as *const i32).offset(a as isize)
 }
 
 /// `long get_ability(int who, ability a)`  // ability.c:41
-#[export_name = "_Z11get_abilityi7ability"]
 pub unsafe extern "C" fn get_ability(who: i32, a: i32) -> i32 {
     let ch: *mut character_type = *(figures).offset(who as isize);
     *(*ch).abil.as_ptr().offset(a as isize)

@@ -16,6 +16,17 @@ const MEDIUM_DETAIL: i32 = 1;
 const LOW_DETAIL: i32 = 2;
 const POOR_DETAIL: i32 = 3;
 
+use crate::ports::jmalloc::operator_delete as morpher_op_delete;
+use crate::ports::jmalloc::operator_new as op_new;
+use crate::ports::supmorph::smorph_player_c1 as smorph_player_ctor;
+use crate::ports::supmorph::smorph_player_show;
+use crate::ports::supmorph::super_morph_c1 as super_morph_ctor;
+use crate::ports::timage::trans_image_make_image;
+use crate::ports::game::game_game_to_mouse as game_to_mouse;
+use crate::ports::timage::trans_image_c1 as trans_image_ctor;
+use crate::ports::chars::character_type_get_sequence;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::cache::cache_list_fig as cache_fig;
 extern "C" {
     #[link_name = "figures"]
     static mut FIGURES: *mut *mut character_type;
@@ -32,33 +43,7 @@ extern "C" {
     #[link_name = "cash"]
     static mut CASH: u8; // cache_list cash; only its address is used as `this`
 
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn character_type_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
-    #[link_name = "_ZN11trans_imageC1EP5imagePc"]
-    fn trans_image_ctor(this: *mut trans_image, im: *mut image, name: *const u8);
-    #[link_name = "_ZN11trans_image10make_imageEv"]
-    fn trans_image_make_image(this: *mut trans_image) -> *mut image;
-    #[link_name = "_ZN11super_morphC1EP11trans_imageS1_iPFviE"]
-    fn super_morph_ctor(this: *mut super_morph, h1: *mut trans_image, h2: *mut trans_image,
-                        aneal_steps: i32, stat_fun: Option<unsafe extern "C" fn(i32)>);
-    #[link_name = "_ZN13smorph_playerC1EP11super_morphP7paletteP5imageS5_ii"]
-    fn smorph_player_ctor(this: *mut smorph_player, m: *mut super_morph, pal: *mut palette,
-                          i1: *mut image, i2: *mut image, frames: i32, dir: i32);
-    #[link_name = "_ZN13smorph_player4showEP5imageiiP12color_filterP7palettei"]
-    fn smorph_player_show(this: *mut smorph_player, screen: *mut image, x: i32, y: i32,
-                          fil: *mut color_filter, pal: *mut palette, blur_threshold: i32) -> i32;
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_Znwj"]
-    fn op_new(size: u32) -> *mut c_void;
     // real C++ destructors (virtual image dtor, jfree in trans_image/super_morph): shim/common/tramp_morpher.cc
-    fn abuse_morpher_delete_image(i: *mut image);
-    fn abuse_morpher_delete_trans_image(t: *mut trans_image);
-    fn abuse_morpher_delete_super_morph(s: *mut super_morph);
 }
 
 #[inline(always)]
@@ -74,8 +59,8 @@ unsafe fn has_sequence(t: *mut character_type, s: i32) -> bool {
 
 // seq.hpp: `figure *get_figure(short current) { return cash.fig(seq[current]); }` (inline in C++)
 #[inline(always)]
-unsafe fn get_figure(s: *mut sequence, current: i16) -> *mut figure {
-    cache_fig(cash(), *(*s).seq.wrapping_offset(current as isize))
+pub(crate) unsafe fn get_figure(s: *mut sequence, current: i16) -> *mut figure {
+    (cache_fig((cash()) as _, *(*s).seq.wrapping_offset(current as isize))) as _
 }
 
 // items.hpp: `short height() { return h; }` on trans_image, `int height() { return forward->height(); }` on figure
@@ -92,7 +77,7 @@ pub unsafe extern "C" fn abuse_morph_char_draw(this: *mut morph_char, who: *mut 
     if m.fleft != 0 {
         let mut rx: i32 = 0;
         let mut ry: i32 = 0;
-        game_to_mouse(THE_GAME, (*who_o).x.wrapping_sub(m.cx >> 16), (*who_o).y.wrapping_sub(m.cy >> 16), v, &mut rx, &mut ry);
+        game_to_mouse((THE_GAME) as _, (*who_o).x.wrapping_sub(m.cx >> 16), (*who_o).y.wrapping_sub(m.cy >> 16), v as _, &mut rx, &mut ry);
         smorph_player_show(m.mor, SCREEN, rx, ry, COLOR_TABLE, PAL, 1000);
         m.cx = m.cx.wrapping_add(m.dcx);
         m.cy = m.cy.wrapping_add(m.dcy);
@@ -126,17 +111,17 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
         m.fleft = frames;
         // new trans_image(cash.img(..), "morph tmp") twice; operator new before ctor, as g++ does
         let h1 = op_new(core::mem::size_of::<trans_image>() as u32) as *mut trans_image;
-        trans_image_ctor(h1, cache_img(cash(), (*t1).morph_mask), b"morph tmp\0".as_ptr());
+        trans_image_ctor(h1, (cache_img((cash()) as _, (*t1).morph_mask)) as _, (b"morph tmp\0".as_ptr()) as _);
         let h2 = op_new(core::mem::size_of::<trans_image>() as u32) as *mut trans_image;
-        trans_image_ctor(h2, cache_img(cash(), (*t2).morph_mask), b"morph tmp\0".as_ptr());
+        trans_image_ctor(h2, (cache_img((cash()) as _, (*t2).morph_mask)) as _, (b"morph tmp\0".as_ptr()) as _);
         // new super_morph(h1,h2,anneal,stat_fun)
         let sm = op_new(core::mem::size_of::<super_morph>() as u32) as *mut super_morph;
         super_morph_ctor(sm, h1, h2, anneal, stat_fun);
         if (*sm).t != 0 {
             abuse_morpher_delete_trans_image(h1);
             abuse_morpher_delete_trans_image(h2);
-            let f1 = get_figure(character_type_get_sequence(t1, MORPH_POSE), 0);
-            let f2 = get_figure(character_type_get_sequence(t2, MORPH_POSE), 0);
+            let f1 = get_figure((character_type_get_sequence(t1, MORPH_POSE)) as _, 0);
+            let f2 = get_figure((character_type_get_sequence(t2, MORPH_POSE)) as _, 0);
             let i1 = trans_image_make_image((*f1).forward);
             let i2 = trans_image_make_image((*f2).forward);
 
@@ -165,4 +150,88 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
             m.fleft = 0;
         }
     }
+}
+
+// ---- morph_char's vtable and Itanium entry points (were in shim/morpher.cc). Its only virtual is the destructor
+// (draw is not virtual), so the table is D1, D0 after the two header words. ----
+extern "C" {
+}
+
+#[repr(C)]
+pub struct MorphCharVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub d1: unsafe extern "C" fn(*mut morph_char),
+    pub d0: unsafe extern "C" fn(*mut morph_char),
+}
+unsafe impl Sync for MorphCharVt {}
+impl MorphCharVt {
+    pub fn vptr(&'static self) -> *mut c_void {
+        (self as *const MorphCharVt as *const u8).wrapping_add(8) as *mut c_void
+    }
+}
+
+pub static MORPH_CHAR_VT: MorphCharVt = MorphCharVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    d1: morph_char_dtor_d1,
+    d0: morph_char_dtor_d0,
+};
+
+/// `morph_char::~morph_char() { if (mor) delete mor; }`
+unsafe fn morph_char_dtor_body(this: *mut morph_char) {
+    if !(*this).mor.is_null() {
+        abuse_morpher_delete_smorph_player((*this).mor as *mut c_void);
+    }
+}
+unsafe extern "C" fn morph_char_dtor_d1(this: *mut morph_char) {
+    morph_char_dtor_body(this)
+}
+unsafe extern "C" fn morph_char_dtor_d0(this: *mut morph_char) {
+    morph_char_dtor_body(this);
+    morpher_op_delete(this as *mut c_void);
+}
+
+pub unsafe extern "C" fn morph_char_ctor_c2(this: *mut morph_char, who: *mut game_object, to_type: i32,
+                                            stat_fun: Option<unsafe extern "C" fn(i32)>, anneal: i32, frames: i32) {
+    (*this).vptr = MORPH_CHAR_VT.vptr();
+    abuse_morph_char_ctor(this, who, to_type, stat_fun, anneal, frames)
+}
+pub unsafe extern "C" fn morph_char_ctor_c1(this: *mut morph_char, who: *mut game_object, to_type: i32,
+                                            stat_fun: Option<unsafe extern "C" fn(i32)>, anneal: i32, frames: i32) {
+    morph_char_ctor_c2(this, who, to_type, stat_fun, anneal, frames)
+}
+#[export_name = "_ZN10morph_char4drawEP11game_objectP4view"]
+pub unsafe extern "C" fn morph_char_draw_x(this: *mut morph_char, who: *mut game_object, v: *mut view) {
+    abuse_morph_char_draw(this, who, v)
+}
+pub unsafe extern "C" fn morph_char_dtor_d2(this: *mut morph_char) {
+    morph_char_dtor_body(this)
+}
+pub unsafe extern "C" fn morph_char_dtor_d1_x(this: *mut morph_char) {
+    morph_char_dtor_body(this)
+}
+
+
+// ---- deletes of the morpher's objects (formerly shim/common/tramp_morpher.cc). image: virtual deleting destructor
+// (slot 2); trans_image: jfree(data) then operator delete (no virtuals); super_morph and smorph_player: inline
+// non-virtual destructors that jfree their members, then operator delete.
+pub(crate) unsafe fn abuse_morpher_delete_image(i: *mut image) {
+    if !i.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(i as *mut c_void, 2)(i as *mut c_void) }
+}
+pub(crate) unsafe fn abuse_morpher_delete_trans_image(t: *mut trans_image) {
+    if !t.is_null() { crate::ports::fonts::abuse_delete_trans_image(t) }
+}
+pub(crate) unsafe fn abuse_morpher_delete_super_morph(s: *mut super_morph) {
+    if s.is_null() { return; }
+    if (*s).t != 0 { crate::ports::jmalloc::jfree((*s).movers as *mut c_void); }
+    crate::ports::jmalloc::operator_delete(s as *mut c_void);
+}
+/// morph_char::~morph_char() { if (mor) delete mor; } runs smorph_player's destructor here.
+pub(crate) unsafe fn abuse_morpher_delete_smorph_player(p: *mut c_void) {
+    if p.is_null() { return; }
+    let sp = p as *mut smorph_player;
+    crate::ports::jmalloc::jfree((*sp).hole as *mut c_void);
+    crate::ports::jmalloc::jfree((*sp).steps as *mut c_void);
+    crate::ports::jmalloc::operator_delete(p);
 }

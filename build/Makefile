@@ -77,9 +77,16 @@ endif
 # drop the C++ objects of every ported file (matched by basename)
 GAME_SRCS  := $(filter-out $(foreach p,$(PORTS),%/$(p).c),$(GAME_SRCS))
 IMLIB_SRCS := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(IMLIB_SRCS))
+X11_SRCS  := $(filter-out $(foreach p,$(PORTS),$(p).c %/$(p).c),$(X11_SRCS))
+# 4.9: the SDL2 frontend (abuse-rs video.rs/event.rs, selected by -sdl) links the i386 runtime library by path
+SDL_SO := /usr/lib/i386-linux-gnu/libSDL2-2.0.so.0
 RSLIB := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
 
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
+# 4.6: the Rust build does not link the C++ differential harness (hl_selftest_*, hl_selftest); the golden build does
+ifneq ($(PORTS),)
+GAME_OBJS := $(filter-out $(OUT)/abuse/src/hl_selftest%,$(GAME_OBJS))
+endif
 IMLIB_OBJS := $(patsubst %.c,$(OUT)/imlib/%.o,$(IMLIB_SRCS))
 X11_OBJS   := $(patsubst %.c,$(OUT)/imlib/%.o,$(X11_SRCS))
 
@@ -88,7 +95,7 @@ CXXFLAGS += --coverage -DHL_COVERAGE
 LDLIBS   += --coverage
 endif
 
-.PHONY: selftest oracle-rs headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
+.PHONY: selftest oracle-rs oracle-cargo oracle-test oracle-test-run headless-cargo headless-rs FORCE all clean run play headless headless-O2 headless-cov oracle oracle-update coverage
 all: $(OUT)/abuse.x11
 
 headless:
@@ -122,6 +129,7 @@ headless-O2:
 # run the oracle against the mixed C++/Rust binary, after checking the ABI
 oracle-rs: headless-O2 headless-rs $(ORACLE_DIFF)
 	$(ROOT)/tools/abi-check $(PORTS)
+	$(ROOT)/tools/freeze-layout --check
 	BIN=$(ROOT)/build/out.headless-O2-rs/abuse.headless $(ROOT)/oracle/run.sh
 
 selftest:
@@ -138,19 +146,24 @@ $(OUT)/ports.stamp: FORCE
 	@mkdir -p $(OUT); echo "$(PORTS)" | cmp -s - $@ || echo "$(PORTS)" > $@
 
 $(OUT)/libimlib.a: $(IMLIB_OBJS) $(OUT)/ports.stamp
-	rm -f $@ && ar rcs $@ $^
+	rm -f $@ && ar rcs $@ $(filter-out %.stamp,$^) && ar s $@
 
 $(OUT)/libwinman_x11.a: $(X11_OBJS) $(OUT)/ports.stamp
-	rm -f $@ && ar rcs $@ $^
+	rm -f $@ && ar rcs $@ $(filter-out %.stamp,$^) && ar s $@
 
 # FORCE: cargo decides whether the Rust staticlib is stale
 $(RSLIB): FORCE
 	ABUSE_PORTS="$(PORTS)" cargo build --release --target i686-unknown-linux-gnu \
-	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --lib
 FORCE:
 
-SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
-SHIM_OBJS := $(patsubst $(ROOT)/abuse-rs/shim/%.cc,$(OUT)/shim/%.o,$(SHIM_SRCS))
+SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc $(ROOT)/abuse-rs/shim/common/*.c) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
+# 4.7: the Rust build links only shim/common/main.cc and the tramp_*.cc; the layout_*.cc tables are checked
+# through src/layout_frozen.rs (tools/freeze-layout), not linked
+ifneq ($(PORTS),)
+SHIM_SRCS := $(filter-out $(ROOT)/abuse-rs/shim/common/layout%,$(SHIM_SRCS))
+endif
+SHIM_OBJS := $(patsubst $(ROOT)/abuse-rs/shim/%.cc,$(OUT)/shim/%.o,$(patsubst $(ROOT)/abuse-rs/shim/%.c,$(OUT)/shim/%.o,$(SHIM_SRCS)))
 RS_DEP := $(if $(PORTS),$(RSLIB) $(SHIM_OBJS))
 RS_LIB := $(if $(PORTS),$(RSLIB))
 RS_OBJ := $(if $(PORTS),$(SHIM_OBJS))
@@ -159,9 +172,47 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -x c++ $(CXXFLAGS) $(DEFS) $(INCLUDES) -c $< -o $@
 
-$(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_DEP)
-	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) \
-	  -Wl,--start-group $(OUT)/libimlib.a $(OUT)/libwinman_x11.a $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread)
+# C shims (4.7: the Rust build has no C++ shim left): plain C, same -m32 target
+$(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(ARCH) $(OPT) -g -fno-common -Wall -c $< -o $@
+
+# The C++ baseline has one duplicate definition, net_uninit() in innet.c and in port/unix/jnet.c. jnet.o is only
+# pulled in when referenced (nothing built references it, except the jnet selftest), and then innet.o's definition
+# (linked first) must win, as the game's link order has it. The flag is therefore on for the baseline only; the
+# mixed link keeps the duplicate check.
+$(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_DEP)
+	$(if $(PORTS),$(CC),$(CXX)) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) $(if $(PORTS),,-Wl,--allow-multiple-definition) \
+	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread $(SDL_SO))
+
+# the cargo-built bin (PLAN.md 4.3): rustc links the Rust library with the C/C++ objects of the mixed link
+CARGO_BIN := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/abuse
+CARGO_LINK_LIBS := -no-pie -ldl -lpthread -lm $(SDL_SO)
+ifneq ($(COV),)
+CARGO_LINK_LIBS += --coverage
+endif
+headless-cargo:
+	$(MAKE) BACKEND=headless OPT=-O2 PORTS="$(PORTS)" $(CARGO_BIN)
+$(CARGO_BIN): FORCE $(GAME_OBJS) $(SHIM_OBJS) $(OUT)/libimlib.a $(RSLIB)
+	ABUSE_PORTS="$(PORTS)" ABUSE_LINK_OBJS="-Wl,--start-group $(GAME_OBJS) $(filter-out %/main.o,$(SHIM_OBJS)) $(OUT)/libimlib.a $(RSLIB) -Wl,--end-group" \
+	  ABUSE_LINK_LIBS="$(CARGO_LINK_LIBS)" cargo build --release --target i686-unknown-linux-gnu \
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --bin abuse
+
+# the same oracle corpus, against the cargo-built bin
+oracle-cargo: headless-cargo $(ORACLE_DIFF)
+	$(ROOT)/tools/abi-check $(PORTS)
+	BIN=$(CARGO_BIN) $(ROOT)/oracle/run.sh
+
+# 4.8: the oracle as a cargo test (abuse-rs/tests/oracle.rs). The bin is linked by cargo with the same objects as
+# headless-cargo; the test runs it against the frozen goldens (never regenerated here).
+oracle-test:
+	$(MAKE) BACKEND=headless OPT=-O2 PORTS="$(PORTS)" oracle-test-run
+
+oracle-test-run: headless-cargo
+	ABUSE_PORTS="$(PORTS)" \
+	ABUSE_LINK_OBJS="-Wl,--start-group $(GAME_OBJS) $(filter-out %/main.o,$(SHIM_OBJS)) $(OUT)/libimlib.a $(RSLIB) -Wl,--end-group" \
+	  ABUSE_LINK_LIBS="$(CARGO_LINK_LIBS)" cargo test --release --target i686-unknown-linux-gnu \
+	  --manifest-path $(ROOT)/abuse-rs/Cargo.toml --test oracle -- --nocapture
 
 $(OUT)/abuse.x11: $(GAME_OBJS) $(OUT)/libimlib.a $(OUT)/libwinman_x11.a
 	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) \
@@ -179,6 +230,12 @@ $(OUT)/imlib/%.o: $(SRC)/imlib/%.c
 # `make play` runs it inside an 8-bit Xephyr window (display :5).
 run: $(OUT)/abuse.x11
 	cd $(DATA) && $(OUT)/abuse.x11 $(ARGS)
+
+# the Rust build in an SDL2 window with sound; ARGS e.g. "-scale 3". Only data/abuse-200 has the music files.
+play-sdl: DATA := $(ROOT)/data/abuse-200
+play-sdl:
+	$(MAKE) headless-cargo PORTS="$(shell cat $(ROOT)/abuse-rs/PORTS_DONE)"
+	cd $(DATA) && $(CARGO_BIN) -sdl $(ARGS)
 
 play: $(OUT)/abuse.x11
 	Xephyr :5 -screen 320x200x8 -title abuse >/dev/null 2>&1 & XPID=$$!; sleep 1; \

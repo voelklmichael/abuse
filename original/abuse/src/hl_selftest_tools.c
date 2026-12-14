@@ -4,7 +4,13 @@
 #include <string.h>
 #include <stdlib.h>
 #include "hl_selftest.hpp"
+#define class struct     // protected/private scroller members (bw, bh, b1x, ...)
+#define private public
+#define protected public
 #include "tools.hpp"
+#undef class
+#undef private
+#undef protected
 #include "fonts.hpp"
 #include "filter.hpp"
 #include "palette.hpp"
@@ -27,6 +33,23 @@ static window_manager *tl_wm(JCFont *f)
   wm->fnt=f; wm->wframe_fnt=f;
   wm->hi=1+st_range(255); wm->med=1+st_range(255); wm->low=1+st_range(255); wm->bk=st_range(256);
   return wm;
+}
+
+// scroller.c draw_first draws the arrows from an 80-byte bitmap with ich=bh-4 rows of icw=bw-4 bytes; rows
+// past 80/icw read the bytes after the bitmap, which is undefined in C++ (differs between the C++ and the
+// Rust scroller). Those pixels are masked (set to 0) in the observation of both builds.
+static void tl_mask_arrows(scroller *sc, image *screen)
+{
+  int icw=sc->bw()-4, ich=sc->bh()-4;
+  int rows_in=80/icw;
+  int ox[2]={sc->b1x()+2, sc->b2x()+2}, oy[2]={sc->b1y()+2, sc->b2y()+2};
+  for (int a=0;a<2;a++)
+    for (int r=rows_in;r<ich;r++)
+      for (int c=0;c<icw;c++)
+      {
+        int x=ox[a]+c, y=oy[a]+r;
+        if (x>=0 && y>=0 && x<screen->width() && y<screen->height()) screen->putpixel(x,y,0);
+      }
 }
 
 static void tl_hash(const char *n, image *s)
@@ -94,10 +117,10 @@ ST_TEST(tools)
     // full draw (draw_first -> scroll_event -> draw_item for visible items)
     screen->clear(st_range(256));
     tp->draw_first(screen,wm);
-    tl_hash("draw_first",screen);
+    tl_mask_arrows(tp,screen); tl_hash("draw_first",screen);
     int sx=st_range(n);
     tp->set_x(sx,screen,wm);
-    tl_hash("set_x",screen);
+    tl_mask_arrows(tp,screen); tl_hash("set_x",screen);
     st_out("sel",tp->first_selected()); st_out("get_sel",tp->get_select(sx));
 
     { color *c=(color *)ip->addr(); for (int i=0;i<256;i++) { c[i].red=st_rand(); c[i].green=st_rand(); c[i].blue=st_rand(); } }  // caller changes its palette: tp must use its own copy
@@ -106,9 +129,9 @@ ST_TEST(tools)
     {
       screen->clear(st_range(256));
       tp->remap(r==0 ? np2 : np,wm,screen);
-      tl_hash("remap",screen);
+      tl_mask_arrows(tp,screen); tl_hash("remap",screen);
       tp->draw_item(wm,screen,st_range(SW-40),st_range(SH-40),st_range(n),r);
-      tl_hash("remap_item",screen);
+      tl_mask_arrows(tp,screen); tl_hash("remap_item",screen);
     }
     delete tp;     // deletes ip copy, map and the icons (and their string/image owners leak images on purpose)
     delete ip; delete np; delete np2;

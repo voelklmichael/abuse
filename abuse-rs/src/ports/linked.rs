@@ -1,11 +1,13 @@
 //! imlib/linked.c -- literal port.
 use crate::types::linked::{linked_list, linked_node};
 
-extern "C" {
-    /// shim: virtual linked_node::compare(void*, int)
-    fn abuse_linked_node_compare(p: *mut linked_node, n1: *mut linked_node, field: i32) -> i32;
-    /// shim: `delete p` (virtual destructor)
-    fn abuse_linked_node_delete(p: *mut linked_node);
+/// virtual linked_node::compare(void*, int) (vtable slot 0). Formerly shim/common/tramp_linked.cc.
+pub(crate) unsafe fn abuse_linked_node_compare(p: *mut linked_node, n1: *mut linked_node, field: i32) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, i32) -> i32>(p as *mut core::ffi::c_void, 0)(p as *mut core::ffi::c_void, n1 as *mut core::ffi::c_void, field)
+}
+/// `delete p` on a linked_node: virtual deleting destructor (slot 2); null is a no-op.
+pub(crate) unsafe fn abuse_linked_node_delete(p: *mut linked_node) {
+    if !p.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void)>(p as *mut core::ffi::c_void, 2)(p as *mut core::ffi::c_void) }
 }
 
 #[inline(always)]
@@ -18,7 +20,6 @@ unsafe fn set_next(p: *mut linked_node, q: *mut linked_node) { (*p).nextp = q; }
 unsafe fn set_last(p: *mut linked_node, q: *mut linked_node) { (*p).lastp = q; }
 
 /// `int linked_list::unlink(linked_node *p)`  // linked.c:9
-#[export_name = "_ZN11linked_list6unlinkEP11linked_node"]
 pub unsafe extern "C" fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32 {
     let l = &mut *this;
     if !l.fn_.is_null() {
@@ -66,7 +67,6 @@ pub unsafe extern "C" fn abuse_linked_list_dtor(this: *mut linked_list) {
 }
 
 /// `int linked_list::node_number(linked_node *p)`  // linked.c:58
-#[export_name = "_ZN11linked_list11node_numberEP11linked_node"]
 pub unsafe extern "C" fn linked_list_node_number(this: *mut linked_list, mut p: *mut linked_node) -> i32 {
     let mut x: i32 = 1;
     while p != (*this).fn_ {
@@ -77,7 +77,6 @@ pub unsafe extern "C" fn linked_list_node_number(this: *mut linked_list, mut p: 
 }
 
 /// `linked_node *linked_list::get_node(int x)`  // linked.c:70
-#[export_name = "_ZN11linked_list8get_nodeEi"]
 pub unsafe extern "C" fn linked_list_get_node(this: *mut linked_list, mut x: i32) -> *mut linked_node {
     let mut p = (*this).fn_;
     loop {
@@ -92,7 +91,6 @@ pub unsafe extern "C" fn linked_list_get_node(this: *mut linked_list, mut x: i32
 }
 
 /// `void linked_list::add_end(linked_node *p)`  // linked.c:80
-#[export_name = "_ZN11linked_list7add_endEP11linked_node"]
 pub unsafe extern "C" fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node) {
     let l = &mut *this;
     l.nn = l.nn.wrapping_add(1);
@@ -109,14 +107,12 @@ pub unsafe extern "C" fn linked_list_add_end(this: *mut linked_list, p: *mut lin
 }
 
 /// `void linked_list::add_front(linked_node *p)`  // linked.c:100
-#[export_name = "_ZN11linked_list9add_frontEP11linked_node"]
 pub unsafe extern "C" fn linked_list_add_front(this: *mut linked_list, p: *mut linked_node) {
     linked_list_add_end(this, p);
     (*this).fn_ = p;
 }
 
 /// `void linked_list::insert(linked_node *p)`  // linked.c:108
-#[export_name = "_ZN11linked_list6insertEP11linked_node"]
 pub unsafe extern "C" fn linked_list_insert(this: *mut linked_list, p: *mut linked_node) {
     let l = &mut *this;
     if l.fn_.is_null() || abuse_linked_node_compare(p, l.fn_, l.sortby as i32) > 0 {
@@ -164,4 +160,18 @@ pub unsafe extern "C" fn abuse_linked_list_ctor(this: *mut linked_list, first: *
         }
         l.cn = first;
     }
+}
+
+// ---- C++ ctor and dtor names of linked_list (was shim/linked.cc; PLAN 4.5b F2) ----
+pub unsafe extern "C" fn linked_list_ctor_c1(this: *mut linked_list, first: *mut linked_node) {
+    abuse_linked_list_ctor(this, first);
+}
+pub unsafe extern "C" fn linked_list_ctor_c2(this: *mut linked_list, first: *mut linked_node) {
+    abuse_linked_list_ctor(this, first);
+}
+pub unsafe extern "C" fn linked_list_dtor_d1(this: *mut linked_list) {
+    abuse_linked_list_dtor(this);
+}
+pub unsafe extern "C" fn linked_list_dtor_d2(this: *mut linked_list) {
+    abuse_linked_list_dtor(this);
 }
