@@ -32,20 +32,16 @@ extern "C" {
     fn wm_close_window(wm: *mut c_void, j: *mut c_void);
     #[link_name = "_ZN14window_manager12flush_screenEv"]
     fn wm_flush_screen(wm: *mut c_void);
-    fn abuse_console_jwin_x1(j: *mut c_void) -> i32;
-    fn abuse_console_jwin_y1(j: *mut c_void) -> i32;
-    fn abuse_console_jwin_x2(j: *mut c_void) -> i32;
-    fn abuse_console_jwin_y2(j: *mut c_void) -> i32;
-    fn abuse_console_jwin_x(j: *mut c_void) -> i32;
-    fn abuse_console_jwin_y(j: *mut c_void) -> i32;
-    fn abuse_console_jwin_clear(j: *mut c_void);
-    fn abuse_console_jwin_screen(j: *mut c_void) -> *mut c_void;
-    fn abuse_console_wm_black(wm: *mut c_void) -> i32;
-    fn abuse_console_font_width(f: *mut c_void) -> i32;
-    fn abuse_console_font_height(f: *mut c_void) -> i32;
-    fn abuse_console_font_put_char(f: *mut c_void, im: *mut c_void, x: i32, y: i32, ch: i32);
-    fn abuse_console_image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, c: i32);
-    fn abuse_console_image_set_clip(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
+    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
+    fn jcfont_put_char(this: *mut c_void, screen: *mut c_void, x: i32, y: i32, ch: i8, color: i32);
+    #[link_name = "_ZN5image3barEssssh"]
+    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
+    #[link_name = "_ZN5image8set_clipEssss"]
+    fn image_set_clip(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16);
+    #[link_name = "_Z10frame_leftv"] fn frame_left() -> i32;
+    #[link_name = "_Z11frame_rightv"] fn frame_right() -> i32;
+    #[link_name = "_Z9frame_topv"] fn frame_top() -> i32;
+    #[link_name = "_Z12frame_bottomv"] fn frame_bottom() -> i32;
     fn abuse_console_call_prompt(t: *mut shell_term);
     fn abuse_console_call_execute(t: *mut shell_term, st: *mut c_char);
     fn abuse_console_screen_w(c: *mut console) -> i32;
@@ -351,4 +347,55 @@ pub unsafe extern "C" fn shell_term_handle_event(this: *mut shell_term, ev: *mut
         return 1;
     }
     0
+}
+
+// ---- accessors (were shim/common/tramp_console.cc, PLAN 4.5; call_prompt/call_execute stay C++ until vtables) ----
+use crate::types::fonts::JCFont;
+use crate::types::jwindow::jwindow;
+use crate::types::window_manager::window_manager;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_x1(j: *mut c_void) -> i32 { let _ = j; frame_left() }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_y1(j: *mut c_void) -> i32 { let _ = j; frame_top() }
+/// jwindow::x2() = l - WINDOW_FRAME_RIGHT - 1
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_x2(j: *mut c_void) -> i32 { (*(j as *mut jwindow)).l - frame_right() - 1 }
+/// jwindow::y2() = h - WINDOW_FRAME_BOTTOM - 1
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_y2(j: *mut c_void) -> i32 { (*(j as *mut jwindow)).h - frame_bottom() - 1 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_x(j: *mut c_void) -> i32 { (*(j as *mut jwindow)).x }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_y(j: *mut c_void) -> i32 { (*(j as *mut jwindow)).y }
+/// jwindow::clear(int color=0) -> screen->bar(x1(), y1(), x2(), y2(), color)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_clear(j: *mut c_void) {
+    let j = j as *mut jwindow;
+    let x1 = frame_left();
+    let y1 = frame_top();
+    let x2 = (*j).l - frame_right() - 1;
+    let y2 = (*j).h - frame_bottom() - 1;
+    image_bar((*j).screen as *mut c_void, x1 as i16, y1 as i16, x2 as i16, y2 as i16, 0);
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_jwin_screen(j: *mut c_void) -> *mut c_void { (*(j as *mut jwindow)).screen as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_wm_black(wm: *mut c_void) -> i32 { (*(wm as *mut window_manager)).bk }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_font_width(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).tl }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_font_height(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).th }
+/// JCFont::put_char(im, x, y, (char)ch) with the default color -1
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_font_put_char(f: *mut c_void, im: *mut c_void, x: i32, y: i32, ch: i32) {
+    jcfont_put_char(f, im, x, y, ch as i8, -1);
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, c: i32) {
+    image_bar(im, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_image_set_clip(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32) {
+    image_set_clip(im, x1 as i16, y1 as i16, x2 as i16, y2 as i16);
 }
