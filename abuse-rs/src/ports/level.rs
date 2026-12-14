@@ -127,6 +127,18 @@ use crate::ports::specs::bfile_write_byte as bf_write_byte;
 use crate::ports::specs::bfile_read_byte as bf_read_byte;
 use crate::ports::specs::bfile_read_long as bf_read_long;
 use crate::ports::specs::bfile_read_short as bf_read_short;
+use crate::ports::view::make_player_onodes;
+use crate::ports::view::view_ctor_c1 as view_ctor;
+use crate::ports::view::view_configure_for_area;
+use crate::ports::chars::character_type_get_sequence as ct_get_sequence;
+use crate::ports::objects::simple_object_get_var as so_get_var;
+use crate::ports::objects::simple_object_set_var as so_set_var;
+use crate::ports::objects::simple_object_total_vars as so_total_vars;
+use crate::ports::extend::simple_object_remove_object as so_remove_object;
+use crate::ports::extend::simple_object_add_object as so_add_object;
+use crate::ports::level::area_controller_ctor_c1 as lvl_area_ctor;
+use crate::ports::image::image_ctor_wh_c1 as lvl_image_ctor;
+use crate::ports::sound::song_dtor_d1 as lvl_song_dtor;
 extern "C" {
     #[link_name = "_ZN5level16check_collisionsEv"]
     fn level_check_collisions(l: *mut level);
@@ -178,30 +190,12 @@ extern "C" {
     fn game_show_help(g: P, st: CS);
     #[link_name = "_Z17get_view_var_namei"]
     fn get_view_var_name(n: i32) -> CS;
-    #[link_name = "_Z18make_player_onodesi"]
-    fn make_player_onodes(player_num: i32) -> *mut object_node;
-    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
-    fn view_ctor(v: *mut view, focus: *mut go, next: *mut view, number: i32);
-    #[link_name = "_ZN4view18configure_for_areaEP15area_controller"]
-    fn view_configure_for_area(v: *mut view, a: *mut area_controller);
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn ct_get_sequence(t: *mut character_type, s: i32) -> *mut sequence;
-    #[link_name = "_ZN13simple_object7get_varEi"]
-    fn so_get_var(o: *mut go, x: i32) -> i32;
-    #[link_name = "_ZN13simple_object7set_varEim"]
-    fn so_set_var(o: *mut go, x: i32, v: u32);
     #[link_name = "_ZN13simple_object8var_nameEi"]
     fn so_var_name(o: *mut c_void, x: i32) -> CS;
-    #[link_name = "_ZN13simple_object10total_varsEv"]
-    fn so_total_vars(o: *mut c_void) -> i32;
     #[link_name = "_ZN13simple_object12remove_lightEP12light_source"]
     fn so_remove_light(o: *mut go, l: P);
     #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
     fn so_add_light(o: *mut go, l: P);
-    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"]
-    fn so_remove_object(o: *mut go, other: *mut go);
-    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
-    fn so_add_object(o: *mut go, other: *mut go);
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
     fn go_set_state(o: *mut go, s: i32, frame_direction: i32);
     #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
@@ -723,7 +717,7 @@ pub unsafe extern "C" fn level_make_view_list(this: *mut level, nplayers: i32) -
             // first, then create() (argument), then the constructor (checked in the disassembly)
             let vm = operator_new(core::mem::size_of::<view>() as u32) as *mut view;
             let fo = create(use_type, (*o).base.x, (*o).base.y, 0, 0);
-            view_ctor(vm, fo, f, num);
+            view_ctor(vm, (fo) as _, f, num);
             f = vm;
             num += 1;
             (*vfocus(f)).base.Controller = f as *mut _;
@@ -980,7 +974,7 @@ pub unsafe extern "C" fn level_tick(this: *mut level) -> i32 {
                 }
 
                 if !smallest.is_null() {
-                    view_configure_for_area(c, smallest);
+                    view_configure_for_area(c, (smallest) as _);
                 }
 
                 go_move(o, (*c).x_suggestion, (*c).y_suggestion, (*c).b1_suggestion | ((*c).b2_suggestion << 1) | ((*c).b3_suggestion << 2));
@@ -1203,7 +1197,7 @@ unsafe fn load_default_vars(this: *mut level, sd: *mut spec_directory, fp: *mut 
     }
 
     let mut j: i32 = 0;
-    while j < so_total_vars(addr_of_mut!(default_simple) as P) {
+    while j < so_total_vars((addr_of_mut!(default_simple) as P) as _) {
         let se = sd_find(sd, (*addr_of!(object_descriptions))[j as usize].name);
         if !se.is_null() {
             bf_seek(fp, (*se).offset as i32, 0);
@@ -1214,9 +1208,9 @@ unsafe fn load_default_vars(this: *mut level, sd: *mut spec_directory, fp: *mut 
                 let mut f = (*this).first;
                 while !f.is_null() {
                     match t {
-                        RC_C => so_set_var(f, j, bf_read_byte(fp) as u32),
-                        RC_S => so_set_var(f, j, bf_read_short(fp) as u32),
-                        RC_L => so_set_var(f, j, bf_read_long(fp)),
+                        RC_C => so_set_var((f) as _, j, bf_read_byte(fp) as u32),
+                        RC_S => so_set_var((f) as _, j, bf_read_short(fp) as u32),
+                        RC_L => so_set_var((f) as _, j, bf_read_long(fp)),
                         _ => {}
                     }
 
@@ -1225,7 +1219,7 @@ unsafe fn load_default_vars(this: *mut level, sd: *mut spec_directory, fp: *mut 
                     if j == frame_var {
                         if (*f).base.otype != 0xffff
                             && (*f).base.current_frame as i32
-                                >= seq_length(ct_get_sequence(*figures.add((*f).base.otype as usize), (*f).base.state))
+                                >= seq_length((ct_get_sequence(*figures.add((*f).base.otype as usize), (*f).base.state)) as _)
                         {
                             (*f).base.current_frame = 0;
                         }
@@ -1712,7 +1706,7 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
     level_load_objects(this, sd, fp);
     abuse_level_stat_update(25);
 
-    let players: *mut object_node = make_player_onodes(-1);
+    let players: *mut object_node = (make_player_onodes(-1)) as _;
     let objs: *mut object_node = level_make_not_list(this, players);
 
     read_lights(sd, fp, lev_name);
@@ -2295,15 +2289,15 @@ pub unsafe extern "C" fn level_write_objects(this: *mut level, fp: *mut bFILE, s
     }
 
     i = 0;
-    while i < so_total_vars(addr_of_mut!(default_simple) as P) {
+    while i < so_total_vars((addr_of_mut!(default_simple) as P) as _) {
         let t2: i32 = (*addr_of!(object_descriptions))[i as usize].type_;
         bf_write_byte(fp, t2 as u8);
         o = save_list;
         while !o.is_null() {
             match t2 {
-                RC_C => bf_write_byte(fp, so_get_var((*o).me, i) as u8),
-                RC_S => bf_write_short(fp, so_get_var((*o).me, i) as u16),
-                RC_L => bf_write_long(fp, so_get_var((*o).me, i) as u32),
+                RC_C => bf_write_byte(fp, so_get_var(((*o).me) as _, i) as u8),
+                RC_S => bf_write_short(fp, so_get_var(((*o).me) as _, i) as u16),
+                RC_L => bf_write_long(fp, so_get_var(((*o).me) as _, i) as u32),
                 _ => {}
             }
             o = (*o).next;
@@ -2395,7 +2389,7 @@ pub unsafe extern "C" fn level_load_links(this: *mut level, fp: *mut bFILE, sd: 
                     p = number_to_object_in_list(x2.wrapping_neg(), exclude_list);
                 }
                 if !q.is_null() {
-                    so_add_object(q, p);
+                    so_add_object((q) as _, (p) as _);
                 } else {
                     dprintf(cs!("bad object link\n"));
                 }
@@ -2617,7 +2611,7 @@ pub unsafe extern "C" fn level_save(this: *mut level, filename: CS, save_all: i3
     if save_all != 0 {
         players = null_mut();
     } else {
-        players = make_player_onodes(-1);
+        players = (make_player_onodes(-1)) as _;
     }
 
     objs = level_make_not_list(this, players); // negate the above list
@@ -2858,7 +2852,7 @@ pub unsafe extern "C" fn level_remove_object(this: *mut level, who: *mut go) {
             let mut i: i32 = 0;
             while i < t {
                 if get_object(o, i) == who {
-                    so_remove_object(o, who);
+                    so_remove_object((o) as _, (who) as _);
                     t = total_objects_of(o);
                 }
                 i += 1;
@@ -2879,7 +2873,7 @@ pub unsafe extern "C" fn level_remove_object(this: *mut level, who: *mut go) {
 
     let mut t = total_objects_of(who);
     while t != 0 {
-        so_remove_object(who, get_object(who, 0));
+        so_remove_object((who) as _, (get_object(who, 0)) as _);
         t -= 1;
     }
 
@@ -3800,10 +3794,7 @@ pub unsafe extern "C" fn area_controller_ctor_c1(this: *mut area_controller, x: 
 extern "C" {
     #[link_name = "_ZN11game_objectC1Eii"] fn lvl_go_ctor(this: *mut c_void, ty: i32, load: i32);
     #[link_name = "_ZN11game_objectD1Ev"] fn lvl_go_dtor(this: *mut c_void);
-    #[link_name = "_ZN15area_controllerC1EllllPS_"] fn lvl_area_ctor(this: *mut c_void, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller);
-    #[link_name = "_ZN5imageC1EssPhs"] fn lvl_image_ctor(this: *mut c_void, w: i16, h: i16, buf: *mut u8, create: i16);
     #[link_name = "_ZN4songC1EPc"] fn lvl_song_ctor(this: *mut c_void, name: CS);
-    #[link_name = "_ZN4songD1Ev"] fn lvl_song_dtor(this: *mut c_void);
 }
 unsafe fn abuse_level_go_new(ty: i32, load: i32) -> *mut go {
     let p = crate::ports::jmalloc::operator_new(size_of::<go>() as u32);
@@ -3819,7 +3810,7 @@ unsafe fn abuse_level_view_new(focus: *mut go, next: *mut view, number: i32) -> 
 unsafe fn abuse_level_view_delete(v: *mut view) { crate::ports::view::abuse_view_delete(v) }
 unsafe fn abuse_level_area_new(x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) -> *mut area_controller {
     let p = crate::ports::jmalloc::operator_new(size_of::<area_controller>() as u32);
-    lvl_area_ctor(p, x, y, w, h, next);
+    lvl_area_ctor((p) as _, x, y, w, h, next);
     p as *mut area_controller
 }
 unsafe fn abuse_level_area_delete(a: *mut area_controller) {
@@ -3834,7 +3825,7 @@ unsafe fn abuse_level_game_get_fg(x: i32) -> *mut foretile {
 }
 unsafe fn abuse_level_image_new(w: i16, h: i16) -> P {
     let p = crate::ports::jmalloc::operator_new(size_of::<image_t>() as u32);
-    lvl_image_ctor(p, w, h, null_mut(), 0);
+    lvl_image_ctor((p) as _, w, h, null_mut(), 0);
     p
 }
 /// image is virtual (LinkedVt); its deleting destructor is slot 2
@@ -3857,5 +3848,5 @@ unsafe fn abuse_level_song_new(name: CS) -> P {
     p
 }
 unsafe fn abuse_level_song_delete(s: P) {
-    if !s.is_null() { lvl_song_dtor(s); crate::ports::jmalloc::operator_delete(s) }
+    if !s.is_null() { lvl_song_dtor((s) as _); crate::ports::jmalloc::operator_delete(s) }
 }

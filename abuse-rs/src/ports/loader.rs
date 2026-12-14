@@ -28,9 +28,8 @@ use crate::ports::pcxread::read_PCX24 as read_pcx24;
 use crate::ports::glread::read_pic;
 use crate::ports::xwdread::readxwd;
 use crate::ports::image::set_error;
+use crate::ports::ppmread::read_ppm;
 extern "C" {
-    #[link_name = "_Z8read_ppmPcRP7palettei"]
-    fn read_ppm(filename: *mut i8, pal: *mut *mut palette, pal_type: i32) -> *mut image;
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
     #[link_name = "__fread_chk"]
@@ -109,7 +108,7 @@ pub unsafe extern "C" fn load_any(
             *images = jmalloc(4, b"loader::ppm image * array\0".as_ptr()) as *mut *mut image;
             *total_read = 1;
             *pal = abuse_palette_new(256); // pal=new palette;
-            *(*images) = read_ppm(filename, pal, PPM_REG);
+            *(*images) = read_ppm((filename) as _, pal, PPM_REG);
         }
         LOADER_PIC => {
             *images = jmalloc(4, b"loader::pic image * array\0".as_ptr()) as *mut *mut image;

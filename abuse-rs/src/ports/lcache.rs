@@ -31,11 +31,9 @@ use crate::ports::lisp::new_cons_cell;
 use crate::ports::lisp::new_lisp_character;
 use crate::ports::lisp::new_lisp_number;
 use crate::ports::lisp::new_lisp_string_size as new_lisp_string;
+use crate::ports::specs::bfile_write;
+use crate::ports::lisp::lstring_value;
 extern "C" {
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(p: *mut c_void) -> *mut i8;
     fn strlen(s: *const i8) -> usize;
 }
 
@@ -84,7 +82,7 @@ pub unsafe extern "C" fn block_size(level: *mut c_void) -> i32 {
         } else if ty == L_CHARACTER {
             ret = SZ_CHARACTER;
         } else if ty == L_STRING {
-            let mut r = SZ_STRING_HDR.wrapping_add((strlen(lstring_value(level)) as u32).wrapping_add(1)) as i32;
+            let mut r = SZ_STRING_HDR.wrapping_add((strlen((lstring_value(level)) as _) as u32).wrapping_add(1)) as i32;
             if r < 8 {
                 r = 8;
             }
@@ -111,9 +109,9 @@ pub unsafe extern "C" fn write_level(fp: *mut bFILE, level: *mut c_void) {
             bfile_write_short(fp, lcharacter_value(level));
         }
         L_STRING => {
-            let l = (strlen(lstring_value(level)) as u32).wrapping_add(1);
+            let l = (strlen((lstring_value(level)) as _) as u32).wrapping_add(1);
             bfile_write_long(fp, l);
-            bfile_write(fp, lstring_value(level) as *const c_void, l);
+            bfile_write(fp, (lstring_value(level) as *const c_void) as _, l);
         }
         L_SYMBOL => {
             bfile_write_long(fp, level as usize as u32);

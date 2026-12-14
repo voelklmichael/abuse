@@ -42,13 +42,10 @@ use crate::ports::palette::palette_find_closest;
 use crate::ports::palette::palette_get;
 use crate::ports::palette::palette_set;
 use crate::ports::specs::spec_directory_add_by_hand;
+use crate::ports::specs::spec_directory_find_name as spec_directory_find;
+use crate::ports::dev::dev_notify_deleted_light;
+use crate::ports::specs::open_file;
 extern "C" {
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn spec_directory_find(this: *mut spec_directory, name: *const u8) -> *mut spec_entry;
-    #[link_name = "_ZN12dev_controll20notify_deleted_lightEP12light_source"]
-    fn dev_notify_deleted_light(this: *mut c_void, l: *mut light_source);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const u8, mode: *const u8) -> *mut bFILE;
     static stderr: *mut c_void;
     static mut disable_autolight: i8;       // dev.hpp
     static mut dev_cont: *mut c_void;       // dev_controll *
@@ -170,7 +167,7 @@ pub unsafe extern "C" fn light_source_copy(this: *mut light_source) -> *mut ligh
 pub unsafe extern "C" fn delete_all_lights() {
     while !first_light_source.is_null() {
         if !dev_cont.is_null() {
-            dev_notify_deleted_light(dev_cont, first_light_source);
+            dev_notify_deleted_light(dev_cont as _, first_light_source as _);
         }
         let p = first_light_source;
         first_light_source = (*first_light_source).next;
@@ -182,7 +179,7 @@ pub unsafe extern "C" fn delete_all_lights() {
 #[export_name = "_Z12delete_lightP12light_source"]
 pub unsafe extern "C" fn delete_light(which: *mut light_source) {
     if !dev_cont.is_null() {
-        dev_notify_deleted_light(dev_cont, which);
+        dev_notify_deleted_light(dev_cont as _, which as _);
     }
     if which == first_light_source {
         first_light_source = (*first_light_source).next;
@@ -341,7 +338,7 @@ pub unsafe extern "C" fn calc_light_table(pal: *mut palette) {
         i += 1;
     }
 
-    let fp = open_file(b"light.tbl\0".as_ptr() as *mut u8, b"rb\0".as_ptr() as *mut u8);
+    let fp = open_file((b"light.tbl\0".as_ptr() as *mut u8) as _, (b"rb\0".as_ptr() as *mut u8) as _);
     let mut recalc: i32 = 0;
     if abuse_bfile_open_failure(fp) != 0 {
         recalc = 1;
@@ -443,7 +440,7 @@ pub unsafe extern "C" fn calc_light_table(pal: *mut palette) {
         }
         abuse_lisp_stat_pop(stat_man);
 
-        let f = open_file(b"light.tbl\0".as_ptr() as *mut u8, b"wb\0".as_ptr() as *mut u8);
+        let f = open_file((b"light.tbl\0".as_ptr() as *mut u8) as _, (b"wb\0".as_ptr() as *mut u8) as _);
         if abuse_bfile_open_failure(f) != 0 {
             dprintf(b"Unable to open file light.tbl for writing\n\0".as_ptr());
         } else {
@@ -1133,7 +1130,7 @@ pub unsafe extern "C" fn write_lights(fp: *mut bFILE) {
 #[export_name = "_Z11read_lightsP14spec_directoryP5bFILEPc"]
 pub unsafe extern "C" fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, _level_name: *mut u8) {
     delete_all_lights();
-    let se = spec_directory_find(sd, b"lights\0".as_ptr());
+    let se = spec_directory_find(sd, (b"lights\0".as_ptr()) as _);
     if !se.is_null() {
         bfile_seek(fp, (*se).offset as i32, SEEK_SET);
         let mut t = bfile_read_long(fp) as i32;

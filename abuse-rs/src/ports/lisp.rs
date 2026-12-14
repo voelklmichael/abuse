@@ -56,21 +56,14 @@ use crate::ports::lisp_opt::l_comp_init;
 use crate::ports::chars::l_obj_get;
 use crate::ports::chars::l_obj_print;
 use crate::ports::chars::l_obj_set;
+use crate::ports::specs::open_file;
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_write_byte;
+use crate::ports::cache::crc_manager_get_filenumber as crc_get_filenumber;
+use crate::ports::cache::cache_list_lblock as cache_lblock;
+use crate::ports::cache::cache_list_reg_lisp_block as cache_reg_lisp_block;
 extern "C" {
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const u8, mode: *const u8) -> *mut c_void;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bfile_write_byte(this: *mut c_void, x: u8);
-    #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
-    fn crc_get_filenumber(this: *mut c_void, name: *mut u8) -> i32;
-    #[link_name = "_ZN10cache_list6lblockEi"]
-    fn cache_lblock(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list14reg_lisp_blockEPv"]
-    fn cache_reg_lisp_block(this: *mut c_void, block: *mut c_void) -> i32;
     // dprint.c / jmalloc / libc
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
@@ -1442,7 +1435,7 @@ unsafe fn lprint_string(st: *const u8) {
     if !current_print_file.is_null() {
         let mut s = st;
         while *s != 0 {
-            bfile_write_byte(current_print_file, *s);
+            bfile_write_byte((current_print_file) as _, *s);
             s = s.add(1);
         }
     } else {
@@ -1521,7 +1514,7 @@ pub unsafe extern "C" fn lprint(i: *mut c_void) {
                 if !current_print_file.is_null() {
                     let ch = (*(i as *mut lisp_character)).ch as u8;
                     let mut chb = ch;
-                    bfile_write(current_print_file, &raw mut chb as *mut c_void, 1);
+                    bfile_write((current_print_file) as _, &raw mut chb as *mut c_void, 1);
                 } else {
                     let ch = (*(i as *mut lisp_character)).ch;
                     dprintf(b"#\\\0".as_ptr());
@@ -1956,7 +1949,7 @@ unsafe fn sys_load(fun_number: i32, arg_list: *mut c_void) -> *mut c_void {
         // local load
         fp = abuse_jfile_new(st as *mut i8, b"rb\0".as_ptr() as *mut i8) as *mut c_void;
     } else {
-        fp = open_file(st, b"rb\0".as_ptr());
+        fp = (open_file((st) as _, (b"rb\0".as_ptr()) as _)) as _;
     }
 
     if abuse_bfile_open_failure(fp as *mut crate::types::bfile::bFILE) != 0 {
@@ -1973,7 +1966,7 @@ unsafe fn sys_load(fun_number: i32, arg_list: *mut c_void) -> *mut c_void {
             exit(0);
         }
 
-        bfile_read(fp, s as *mut c_void, l as u32);
+        bfile_read((fp) as _, s as *mut c_void, l as u32);
         *s.add(l as usize) = 0;
         abuse_bfile_delete(fp as *mut crate::types::bfile::bFILE);
         let mut cs = s;
@@ -1982,7 +1975,7 @@ unsafe fn sys_load(fun_number: i32, arg_list: *mut c_void) -> *mut c_void {
         if !stat_man.is_null() {
             abuse_lisp_stat_push(stat_man, msg.as_mut_ptr(), null_mut());
         }
-        crc_get_filenumber(&raw mut CRC_MAN as *mut c_void, st); // make sure this file gets crc'ed
+        crc_get_filenumber((&raw mut CRC_MAN as *mut c_void) as _, (st) as _); // make sure this file gets crc'ed
 
         let mut compiled_form: *mut c_void = null_mut();
         let _r11 = PRef::new(&raw mut compiled_form);
@@ -2380,8 +2373,8 @@ pub unsafe extern "C" fn eval_sys_function(fun: *mut lisp_sys_function, mut arg_
             }
             let block_list = CDR(CDR(arg_list));
 
-            let a = cache_reg_lisp_block(&raw mut CASH as *mut c_void, lcar(lcdr(arg_list)));
-            let b = cache_reg_lisp_block(&raw mut CASH as *mut c_void, block_list);
+            let a = cache_reg_lisp_block((&raw mut CASH as *mut c_void) as _, lcar(lcdr(arg_list)));
+            let b = cache_reg_lisp_block((&raw mut CASH as *mut c_void) as _, block_list);
             let ufun = new_lisp_user_function(a, b);
             set_symbol_function(symbol, ufun);
             ret = symbol;
@@ -2757,7 +2750,7 @@ pub unsafe extern "C" fn eval_sys_function(fun: *mut lisp_sys_function, mut arg_
             let _r1 = PRef::new(&raw mut str1);
             let str2 = eval(CAR(CDR(arg_list)));
 
-            current_print_file = open_file(lstring_value(str1), lstring_value(str2));
+            current_print_file = (open_file((lstring_value(str1)) as _, (lstring_value(str2)) as _)) as _;
 
             if abuse_bfile_open_failure(current_print_file as *mut crate::types::bfile::bFILE) == 0 {
                 while !arg_list.is_null() {
@@ -3145,8 +3138,8 @@ pub unsafe extern "C" fn eval_user_fun(sym: *mut c_void, mut arg_list: *mut c_vo
         lbreak(b"is not a user defined function\n\0".as_ptr());
     }
 
-    let mut fun_arg_list = cache_lblock(&raw mut CASH as *mut c_void, (*fun).alist);
-    let mut block_list = cache_lblock(&raw mut CASH as *mut c_void, (*fun).blist);
+    let mut fun_arg_list = cache_lblock((&raw mut CASH as *mut c_void) as _, (*fun).alist);
+    let mut block_list = cache_lblock((&raw mut CASH as *mut c_void) as _, (*fun).blist);
     let _r9 = PRef::new(&raw mut block_list);
     let _r10 = PRef::new(&raw mut fun_arg_list);
 

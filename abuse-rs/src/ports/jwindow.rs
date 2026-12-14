@@ -61,21 +61,14 @@ use crate::ports::image::image_wiget_bar;
 use crate::ports::fonts::jcfont_put_string;
 use crate::ports::palette::palette_find_closest;
 use crate::ports::video::update_dirty;
+use crate::ports::event::event_handler_ctor_c1 as jwindow_event_handler_ctor;
+use crate::ports::jwindow::im_dtor_d1 as jwindow_input_manager_dtor;
+use crate::ports::jwindow::im_ctor_c1 as jwindow_input_manager_ctor;
+use crate::ports::jwindow::jwindow_local_close as jwindow_local_close_link;
+use crate::ports::jwindow::jwindow_ctor_c1 as jwindow_ctor_c1_link;
+use crate::ports::event::event_handler_get_event;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_ZN13event_handlerC1EP5imageP7palette"]
-    fn jwindow_event_handler_ctor(this: *mut c_void, screen: *mut image, pal: *mut palette);
-    #[link_name = "_ZN13input_managerD1Ev"]
-    fn jwindow_input_manager_dtor(this: *mut c_void);
-    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
-    fn jwindow_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
-    #[link_name = "_ZN7jwindow11local_closeEv"]
-    fn jwindow_local_close_link(this: *mut c_void);
-    #[link_name = "_ZN7jwindowC1EiiiiP14window_managerP6ifieldPc"]
-    fn jwindow_ctor_c1_link(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char);
-    #[link_name = "_ZN13event_handler9get_eventER5event"]
-    fn event_handler_get_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     static xres: u32; // video.hpp: unsigned int xres,yres
     static yres: u32;
 
@@ -291,7 +284,7 @@ pub unsafe extern "C" fn wm_show_window(_this: *mut window_manager, j: *mut jwin
 // jwindow.c:118
 #[export_name = "_ZN14window_manager9get_eventER5event"]
 pub unsafe extern "C" fn wm_get_event(this: *mut window_manager, ev: *mut event) {
-    event_handler_get_event((*this).eh, ev);
+    event_handler_get_event(((*this).eh) as _, ev);
     if (*ev).ty == EV_KEY {
         *addr_of_mut!((*this).key_state).cast::<i32>().offset((*ev).key as isize) = 1;
     } else if (*ev).ty == EV_KEYRELEASE {
@@ -876,10 +869,10 @@ pub unsafe extern "C" fn abuse_jwindow_ctor(this: *mut jwindow, X: i32, Y: i32, 
     (*this).inm = abuse_jwindow_new_input_manager((*this).screen, wm, fields) as *mut c_void;
 
     if name_arg.is_null() {
-        (*this).name = strcpy(jmalloc(2, c"jwindow::window name".as_ptr()) as *mut c_char, c" ".as_ptr());
+        (*this).name = strcpy(jmalloc(2, (c"jwindow::window name".as_ptr()) as _) as *mut c_char, c" ".as_ptr());
     } else {
         let n = strlen(name_arg) as i32 + 1;
-        (*this).name = strcpy(jmalloc(n, c"jwindow::window name".as_ptr()) as *mut c_char, name_arg);
+        (*this).name = strcpy(jmalloc(n, (c"jwindow::window name".as_ptr()) as _) as *mut c_char, name_arg);
     }
 }
 
@@ -1002,17 +995,17 @@ unsafe fn abuse_jwindow_delete_ifield(f: *mut ifield) {
 /// `new jwindow(X, Y, L, H, wm, fields, Name)`.
 unsafe fn abuse_jwindow_new(x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char) -> *mut jwindow {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<jwindow>() as u32);
-    jwindow_ctor_c1_link(p, x, y, l, h, wm, fields, name);
+    jwindow_ctor_c1_link((p) as _, x, y, l, h, wm, fields, name);
     p as *mut jwindow
 }
 /// `delete j`: ~jwindow() { local_close(); delete screen; delete inm; jfree(name); } then operator delete.
 unsafe fn abuse_jwindow_delete(j: *mut jwindow) {
     if j.is_null() { return; }
-    jwindow_local_close_link(j as *mut c_void);
+    jwindow_local_close_link((j as *mut c_void) as _);
     let screen = (*j).screen;
     if !screen.is_null() { abuse_jwindow_image_delete(screen) }
     let inm = (*j).inm;
-    if !inm.is_null() { jwindow_input_manager_dtor(inm as *mut c_void); crate::ports::jmalloc::operator_delete(inm as *mut c_void) }
+    if !inm.is_null() { jwindow_input_manager_dtor((inm as *mut c_void) as _); crate::ports::jmalloc::operator_delete(inm as *mut c_void) }
     crate::ports::jmalloc::jfree((*j).name as *mut c_void);
     crate::ports::jmalloc::operator_delete(j as *mut c_void);
 }
@@ -1023,7 +1016,7 @@ unsafe fn abuse_jwindow_image_delete(im: *mut image) {
 /// `new input_manager(screen, wm, first)`.
 unsafe fn abuse_jwindow_new_input_manager(screen: *mut image, wm: *mut window_manager, first: *mut ifield) -> *mut input_manager {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<input_manager>() as u32);
-    jwindow_input_manager_ctor(p, screen, wm, first);
+    jwindow_input_manager_ctor((p) as _, screen, wm, first);
     p as *mut input_manager
 }
 /// `new image(w, h, NULL, 2)`.
@@ -1033,7 +1026,7 @@ unsafe fn abuse_jwindow_new_image(w: i16, h: i16) -> *mut image {
 /// `new event_handler(screen, pal)`.
 unsafe fn abuse_jwindow_new_event_handler(screen: *mut image, pal: *mut palette) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::event_handler::event_handler>() as u32);
-    jwindow_event_handler_ctor(p, screen, pal);
+    jwindow_event_handler_ctor((p) as _, screen, pal);
     p
 }
 /// wm->has_mouse(): eh->has_mouse() -> mouse->exsist() (the `here` flag).
