@@ -158,10 +158,6 @@ extern "C" {
     #[link_name = "_ZN5bFILE20set_read_buffer_sizeEl"]
     fn bf_set_read_buffer_size(this: *mut bFILE, size: i32);
 
-    // C++ only: figure and foretile are deleted in shim/common/tramp_cache.cc (their C++ destructors inline the
-    // destructors of trans_image, point_list and boundary)
-    fn abuse_cache_delete_figure(p: *mut c_void);
-    fn abuse_cache_delete_foretile(p: *mut c_void);
     // C++ constructors and destructors used by the cache's new/delete
     #[link_name = "_ZN5jFILEC1EPcS0_"] fn jfile_ctor_c1(this: *mut c_void, name: *mut i8, mode: *mut i8);
     #[link_name = "_ZN14spec_directoryC1EP5bFILE"] fn sd_ctor_c1(this: *mut c_void, fp: *mut c_void);
@@ -440,8 +436,8 @@ pub unsafe extern "C" fn crc_manager_set_crc(this: *mut crc_manager, filenumber:
 pub unsafe extern "C" fn cache_list_unmalloc(this: *mut cache_list, i: *mut cache_item) {
     let _ = this;
     match (*i).type_ as i32 {
-        SPEC_CHARACTER2 | SPEC_CHARACTER => abuse_cache_delete_figure((*i).data),
-        SPEC_FORETILE => abuse_cache_delete_foretile((*i).data),
+        SPEC_CHARACTER2 | SPEC_CHARACTER => crate::ports::items::abuse_cache_delete_figure((*i).data as *mut crate::types::figure::figure),
+        SPEC_FORETILE => crate::ports::items::abuse_cache_delete_foretile((*i).data as *mut crate::types::foretile::foretile),
         SPEC_BACKTILE => abuse_cache_delete_backtile((*i).data),
         SPEC_IMAGE => abuse_cache_delete_image((*i).data),
         SPEC_EXTERN_SFX => abuse_cache_delete_sfx((*i).data),

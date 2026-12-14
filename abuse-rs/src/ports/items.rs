@@ -417,3 +417,63 @@ unsafe fn abuse_items_delete_image(im: *mut image) {
 unsafe fn abuse_items_delete_palette(p: *mut palette) {
     if !p.is_null() { crate::ports::palette::palette_d0(p as *mut c_void) }
 }
+
+// ---- deletes of items.hpp's classes (formerly shim/common/tramp_cache.cc: `delete f` on figure and foretile).
+// Each is the C++ inline destructor body in member order, then operator delete. A NULL member is a no-op for
+// `delete`, as in C++. trans_image is not virtual (fonts.rs); image is, and goes through its deleting destructor.
+
+/// `delete p` on a point_list: ~point_list() { if (tot) jfree(data); }
+unsafe fn point_list_delete(p: *mut point_list) {
+    if p.is_null() {
+        return;
+    }
+    if (*p).tot != 0 {
+        jfree((*p).data as *mut c_void);
+    }
+    crate::ports::jmalloc::operator_delete(p as *mut c_void);
+}
+
+/// `delete b` on a boundary: ~boundary() { if (tot) jfree(inside); }, then ~point_list() frees data, then operator delete.
+unsafe fn boundary_delete(b: *mut boundary) {
+    if b.is_null() {
+        return;
+    }
+    if (*b).base.tot != 0 {
+        jfree((*b).inside as *mut c_void);
+        jfree((*b).base.data as *mut c_void);
+    }
+    crate::ports::jmalloc::operator_delete(b as *mut c_void);
+}
+
+/// `delete im` for an image (virtual: its deleting destructor, vtable slot 2).
+unsafe fn image_delete(im: *mut c_void) {
+    if !im.is_null() {
+        crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im, 2)(im)
+    }
+}
+
+/// `delete f` on a figure: ~figure() deletes forward, backward, hit, f_damage, b_damage; then operator delete.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cache_delete_figure(f: *mut figure) {
+    if f.is_null() {
+        return;
+    }
+    crate::ports::fonts::abuse_delete_trans_image((*f).forward as *mut crate::types::timage::trans_image);
+    crate::ports::fonts::abuse_delete_trans_image((*f).backward as *mut crate::types::timage::trans_image);
+    point_list_delete((*f).hit as *mut point_list);
+    boundary_delete((*f).f_damage as *mut boundary);
+    boundary_delete((*f).b_damage as *mut boundary);
+    crate::ports::jmalloc::operator_delete(f as *mut c_void);
+}
+
+/// `delete f` on a foretile: ~foretile() deletes im, points, micro_image; then operator delete.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cache_delete_foretile(f: *mut foretile) {
+    if f.is_null() {
+        return;
+    }
+    crate::ports::fonts::abuse_delete_trans_image((*f).im as *mut crate::types::timage::trans_image);
+    boundary_delete((*f).points as *mut boundary);
+    image_delete((*f).micro_image as *mut c_void);
+    crate::ports::jmalloc::operator_delete(f as *mut c_void);
+}
