@@ -14,6 +14,7 @@ use crate::types::image::image;
 use crate::types::time_marker::time_marker;
 
 extern "C" {
+
     static mut xres: u32; // globals / video.hpp: unsigned xres
 
     #[link_name = "_Z9frame_topv"]
@@ -53,15 +54,6 @@ extern "C" {
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
     fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
 
-    fn abuse_guistat_wm_font(wm: *mut c_void) -> *mut JCFont;
-    fn abuse_guistat_wm_bright(wm: *mut c_void) -> i32;
-    fn abuse_guistat_wm_dark(wm: *mut c_void) -> i32;
-    fn abuse_guistat_wm_black(wm: *mut c_void) -> i32;
-    fn abuse_guistat_win_x1(j: *mut c_void) -> i32;
-    fn abuse_guistat_win_x2(j: *mut c_void) -> i32;
-    fn abuse_guistat_win_y2(j: *mut c_void) -> i32;
-    fn abuse_guistat_win_y(j: *mut c_void) -> i32;
-    fn abuse_guistat_win_screen(j: *mut c_void) -> *mut image;
     fn abuse_guistat_show_width(show: *mut c_void, wm: *mut c_void) -> i32;
     fn abuse_guistat_show_height(show: *mut c_void, wm: *mut c_void) -> i32;
     fn abuse_guistat_show_draw(show: *mut c_void, screen: *mut image, x: i32, y: i32, wm: *mut c_void, f: *mut c_void);
@@ -303,3 +295,31 @@ pub unsafe extern "C" fn abuse_guistat_pop(this: *mut gui_status_manager) {
 pub unsafe extern "C" fn abuse_guistat_force_display(this: *mut gui_status_manager) {
     force_display(this)
 }
+
+// ---- accessors (guistat.cc: window manager and window reads moved from shim/common/tramp_guistat.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_win_screen(j: *mut c_void) -> *mut image { (*(j as *mut crate::types::jwindow::jwindow)).screen }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_win_x1(j: *mut c_void) -> i32 { frame_left() }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_win_x2(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).l - frame_right() - 1 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_win_y(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).y }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_win_y2(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).h - frame_bottom() - 1 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_wm_black(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).bk }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_wm_bright(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).hi }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_wm_dark(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).low }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_guistat_wm_font(wm: *mut c_void) -> *mut JCFont { (*(wm as *mut crate::types::window_manager::window_manager)).fnt as *mut crate::types::fonts::JCFont }
