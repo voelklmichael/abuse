@@ -3,7 +3,53 @@
 use core::ffi::{c_char, c_int, c_void};
 use core::ptr::{addr_of_mut, null_mut};
 
+use crate::ports::lisp::eval_user_fun;
+use crate::ports::game::fade_in;
+use crate::ports::game::fade_out;
+use crate::ports::ability::get_ability;
+use crate::ports::lisp::lisp_atan2;
+use crate::ports::timing::milli_wait;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::new_lisp_pointer;
+use crate::ports::lisp::push_onto_list;
+use crate::ports::dev::symbol_str_ as symbol_str;
 extern "C" {
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, typ: i32, rm_dups: i32) -> i32;
+    #[link_name = "_ZN5image9put_imageEPS_ssc"]
+    fn image_put_image(this: *mut c_void, dest: *mut c_void, x: i16, y: i16, transparent: i8);
+    #[link_name = "_ZN5image3barEssssh"]
+    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
+    #[link_name = "_ZN5image5clearEs"]
+    fn image_clear(this: *mut c_void, color: i16);
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn font_put_string(this: *mut c_void, scr: *mut c_void, x: i32, y: i32, st: *mut c_char, color: i32);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(this: *mut c_void);
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(symbol: *mut c_void) -> *mut c_void;
+    #[link_name = "_ZN4game10play_soundEiill"]
+    fn game_play_sound(this: *mut c_void, id: i32, vol: i32, x: i32, y: i32);
+    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
+    fn level_foreground_intersect(this: *mut c_void, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
+    fn level_boundary_setback(this: *mut c_void, subject: *mut c_void, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> *mut c_void;
+    #[link_name = "_ZN5level8attackerEP11game_object"]
+    fn level_attacker(this: *mut c_void, who: *mut c_void) -> *mut c_void;
+    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
+    fn go_try_move(this: *mut c_void, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut c_void;
+    #[link_name = "_ZN11game_object5moverEiii"]
+    fn go_mover(this: *mut c_void, cx: i32, cy: i32, button: i32) -> i32;
+    #[link_name = "_ZN11game_object4moveEiii"]
+    fn go_move(this: *mut c_void, cx: i32, cy: i32, button: i32) -> i32;
+    #[link_name = "_ZN11game_object12next_pictureEv"]
+    fn go_next_picture(this: *mut c_void) -> i32;
+    #[link_name = "_ZN11game_object11change_typeEi"]
+    fn go_change_type(this: *mut c_void, new_type: i32);
+    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
+    fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
     static mut current_object: *mut c_void; // game_object*
     static mut current_level: *mut c_void;  // level*
     static mut player_list: *mut c_void;    // view*
@@ -40,62 +86,6 @@ extern "C" {
     static mut S_ceil_fire: i32;
 
     // out-of-line C++ members (the U symbols of ant.o)
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
-    #[link_name = "_ZN11game_object11change_typeEi"]
-    fn go_change_type(this: *mut c_void, new_type: i32);
-    #[link_name = "_ZN11game_object12next_pictureEv"]
-    fn go_next_picture(this: *mut c_void) -> i32;
-    #[link_name = "_ZN11game_object4moveEiii"]
-    fn go_move(this: *mut c_void, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object5moverEiii"]
-    fn go_mover(this: *mut c_void, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn go_try_move(this: *mut c_void, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut c_void;
-    #[link_name = "_ZN5level8attackerEP11game_object"]
-    fn level_attacker(this: *mut c_void, who: *mut c_void) -> *mut c_void;
-    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
-    fn level_boundary_setback(this: *mut c_void, subject: *mut c_void, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> *mut c_void;
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn level_foreground_intersect(this: *mut c_void, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN4game10play_soundEiill"]
-    fn game_play_sound(this: *mut c_void, id: i32, vol: i32, x: i32, y: i32);
-    #[link_name = "_Z11get_abilityi7ability"]
-    fn get_ability(who: i32, a: i32) -> i32;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(symbol: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13eval_user_funP11lisp_symbolPv"]
-    fn eval_user_fun(sym: *mut c_void, arg_list: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(object: *mut c_void, list: *mut *mut c_void);
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(x: i32) -> *mut c_void;
-    #[link_name = "_Z16new_lisp_pointerPv"]
-    fn new_lisp_pointer(p: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z10lisp_atan2ll"]
-    fn lisp_atan2(dy: i32, dx: i32) -> i32;
-    #[link_name = "_Z7fade_inP5imagei"]
-    fn fade_in(im: *mut c_void, steps: i32);
-    #[link_name = "_Z8fade_outi"]
-    fn fade_out(steps: i32);
-    #[link_name = "_Z10milli_waitj"]
-    fn milli_wait(ms: u32);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, scr: *mut c_void, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut c_void, color: i16);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut c_void, dest: *mut c_void, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, typ: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut c_char) -> *mut c_char;
 
 
     // libc

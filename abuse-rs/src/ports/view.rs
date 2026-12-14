@@ -53,10 +53,53 @@ const DEMO_PLAYING: i32 = 2;
 // class event: shared mirror (types/event.rs)
 use crate::types::event::event;
 
+use crate::ports::innet::base;
+use crate::ports::innet::client_number;
+use crate::ports::lisp::eval_function;
+use crate::ports::lisp::eval_user_fun;
+use crate::ports::config::get_movement;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::mark_heap;
+use crate::ports::innet::net_reload;
+use crate::ports::game::playing_state;
+use crate::ports::lisp::restore_heap;
+use crate::ports::lisp::symbol_function;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
+    #[link_name = "_Z6createillii"]
+    fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> P;
+    #[link_name = "_ZN4game4drawEi"]
+    fn view_game_draw_link(this: *mut c_void, scene_mode: i32);
+    #[link_name = "_ZN5level16get_random_startEiP4view"]
+    fn level_get_random_start(this: P, minx: i32, v: P) -> P;
+    #[link_name = "_ZN5level13delete_objectEP11game_object"]
+    fn level_delete_object(this: P, o: P);
+    #[link_name = "_ZN5image6resizeEss"]
+    fn image_resize(this: P, w: i16, h: i16);
+    #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
+    fn mouse_to_game(this: P, x: i32, y: i32, gx: *mut i32, gy: *mut i32, v: *mut view);
+    #[link_name = "_ZN12chat_console9draw_userEPc"]
+    fn chat_draw_user(this: P, s: *mut i8);
+    #[link_name = "_ZN12chat_console7put_allEPc"]
+    fn chat_put_all(this: P, s: *mut i8);
+    #[link_name = "_ZN11game_object8defaultsEv"]
+    fn obj_defaults(this: P);
+    #[link_name = "_ZN10status_bar9draw_ammoEP5imageiii"]
+    fn sbar_draw_ammo(this: P, screen: P, weapon_num: i32, amount: i32, light: i32);
+    #[link_name = "_ZN10status_bar6redrawEP5image"]
+    fn sbar_redraw(this: P, screen: P);
+    #[link_name = "_ZN10status_bar11draw_healthEP5imagei"]
+    fn sbar_draw_health(this: P, screen: P, amount: i32);
+    #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
+    fn object_to_number_in_list(o: P, first: *mut view_object_node) -> i32;
+    #[link_name = "_Z15new_lisp_stringPc"]
+    fn new_lisp_string(s: *mut i8) -> P;
+    #[link_name = "_Z14push_onto_listPvRS_"]
+    fn push_onto_list(x: P, list: *mut P);
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
     fn view_go_set_state(o: *mut c_void, s: i32, frame_direction: i32);
-    static mut base: P;
     static mut chat: P;
     static mut current_level: P;
     static mut current_object: P;
@@ -81,62 +124,8 @@ extern "C" {
     static mut xres: u32;
     static mut yres: u32;
 
-    #[link_name = "_Z10net_reloadv"]
-    fn net_reload();
-    #[link_name = "_Z12get_movementiRiS_S_S_S_S_"]
-    fn get_movement(n: i32, x: *mut i32, y: *mut i32, b1: *mut i32, b2: *mut i32, b3: *mut i32, b4: *mut i32);
-    #[link_name = "_Z12restore_heapPvi"]
-    fn restore_heap(m: P, space: i32);
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: P) -> P;
-    #[link_name = "_Z13client_numberv"]
-    fn client_number() -> i32;
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: P, arg: P) -> P;
-    #[link_name = "_Z13eval_user_funP11lisp_symbolPv"]
-    fn eval_user_fun(sym: P, arg: P) -> P;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: P) -> i32;
-    #[link_name = "_Z13playing_statei"]
-    fn playing_state(state: i32) -> i32;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(x: P, list: *mut P);
-    #[link_name = "_Z15new_lisp_stringPc"]
-    fn new_lisp_string(s: *mut i8) -> P;
-    #[link_name = "_Z15symbol_functionPv"]
-    fn symbol_function(sym: P) -> P;
-    #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
-    fn object_to_number_in_list(o: P, first: *mut view_object_node) -> i32;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: P);
-    #[link_name = "_Z6createillii"]
-    fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> P;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const u8, ...);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const u8) -> P;
-    #[link_name = "_Z9mark_heapi"]
-    fn mark_heap(space: i32) -> P;
-    #[link_name = "_ZN10status_bar11draw_healthEP5imagei"]
-    fn sbar_draw_health(this: P, screen: P, amount: i32);
-    #[link_name = "_ZN10status_bar6redrawEP5image"]
-    fn sbar_redraw(this: P, screen: P);
-    #[link_name = "_ZN10status_bar9draw_ammoEP5imageiii"]
-    fn sbar_draw_ammo(this: P, screen: P, weapon_num: i32, amount: i32, light: i32);
-    #[link_name = "_ZN11game_object8defaultsEv"]
-    fn obj_defaults(this: P);
-    #[link_name = "_ZN12chat_console7put_allEPc"]
-    fn chat_put_all(this: P, s: *mut i8);
-    #[link_name = "_ZN12chat_console9draw_userEPc"]
-    fn chat_draw_user(this: P, s: *mut i8);
-    #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
-    fn mouse_to_game(this: P, x: i32, y: i32, gx: *mut i32, gy: *mut i32, v: *mut view);
-    #[link_name = "_ZN5image6resizeEss"]
-    fn image_resize(this: P, w: i16, h: i16);
-    #[link_name = "_ZN5level13delete_objectEP11game_object"]
-    fn level_delete_object(this: P, o: P);
-    #[link_name = "_ZN5level16get_random_startEiP4view"]
-    fn level_get_random_start(this: P, minx: i32, v: P) -> P;
 
 
     fn memset(d: P, c: i32, n: usize) -> P;
@@ -1479,8 +1468,6 @@ unsafe fn abuse_view_delete_object_node(o: *mut view_object_node) {
 // ---- formerly shim/common/tramp_view.cc. game::draw(scene_mode = 0) (game.hpp), sbar.associate/need_refresh (inline
 // writes of statbar's sbar), demo_man.current_state() (its state field), and base->packet writes (netface.hpp).
 extern "C" {
-    #[link_name = "_ZN4game4drawEi"]
-    fn view_game_draw_link(this: *mut c_void, scene_mode: i32);
 }
 unsafe fn abuse_view_game_draw_default() {
     view_game_draw_link(crate::ports::game::the_game as *mut c_void, 0)
