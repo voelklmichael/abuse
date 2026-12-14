@@ -11,47 +11,30 @@ use crate::types::image24::image24;
 use core::ffi::c_void;
 use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::xwdread::bmp_bits;
+use crate::ports::image::clear_errors;
+use crate::ports::image::current_error;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::targa::load_targa;
+use crate::ports::mdlread::mdl_total_images;
+use crate::ports::palette::palette_copy;
+use crate::ports::pcxread::PCX_file_type as pcx_file_type;
+use crate::ports::xwdread::read_bmp;
+use crate::ports::xwdread::read_bmp24;
+use crate::ports::lbmread::read_lbm;
+use crate::ports::mdlread::read_mdl;
+use crate::ports::pcxread::read_PCX as read_pcx;
+use crate::ports::pcxread::read_PCX24 as read_pcx24;
+use crate::ports::glread::read_pic;
+use crate::ports::xwdread::readxwd;
+use crate::ports::image::set_error;
 extern "C" {
+    #[link_name = "_Z8read_ppmPcRP7palettei"]
+    fn read_ppm(filename: *mut i8, pal: *mut *mut palette, pal_type: i32) -> *mut image;
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
     #[link_name = "__fread_chk"]
     fn fread_chk(ptr: *mut u8, ptrlen: u32, size: u32, n: u32, fp: *mut c_void) -> u32;
-    #[link_name = "_Z8bmp_bitsPc"]
-    fn bmp_bits(filename: *mut i8) -> i32;
-    #[link_name = "_Z10read_bmp24Pc"]
-    fn read_bmp24(filename: *mut i8) -> *mut image24;
-    #[link_name = "_Z10read_PCX24Pc"]
-    fn read_pcx24(filename: *mut i8) -> *mut image24;
-    #[link_name = "_Z13PCX_file_typePc"]
-    fn pcx_file_type(filename: *mut i8) -> i32;
-    #[link_name = "_Z12clear_errorsv"]
-    fn clear_errors();
-    #[link_name = "_Z13current_errorv"]
-    fn current_error() -> i16;
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const u8) -> *mut c_void;
-    #[link_name = "_Z10load_targaPcP7palette"]
-    fn load_targa(filename: *mut i8, pal: *mut palette) -> *mut image;
-    #[link_name = "_Z16mdl_total_imagesPc"]
-    fn mdl_total_images(filename: *mut i8) -> i16;
-    #[link_name = "_Z8read_mdlPcRP7palettessRs"]
-    fn read_mdl(filename: *mut i8, pal: *mut *mut palette, startn: i16, endn: i16, total: *mut i16) -> *mut *mut image;
-    #[link_name = "_Z7readxwdPcRP7palette"]
-    fn readxwd(filename: *mut i8, pal: *mut *mut palette) -> *mut image;
-    #[link_name = "_Z8read_ppmPcRP7palettei"]
-    fn read_ppm(filename: *mut i8, pal: *mut *mut palette, pal_type: i32) -> *mut image;
-    #[link_name = "_Z8read_picPcRP7palette"]
-    fn read_pic(filename: *mut i8, pal: *mut *mut palette) -> *mut image;
-    #[link_name = "_Z8read_bmpRP7palettePc"]
-    fn read_bmp(pal: *mut *mut palette, filename: *mut i8) -> *mut image;
-    #[link_name = "_Z8read_PCXPcRP7palette"]
-    fn read_pcx(filename: *mut i8, pal: *mut *mut palette) -> *mut image;
-    #[link_name = "_Z8read_lbmPcRP7palette"]
-    fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> *mut image;
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: *mut palette) -> *mut palette;
 }
 
 // enum graphics_type (loader.hpp)

@@ -28,13 +28,27 @@ const L_COLLECTED_OBJECT: i32 = 15;
 
 const GC_SPACE: usize = 3;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::lisp::lcharacter_value;
+use crate::ports::lisp::lfixed_point_value;
+use crate::ports::lisp::lpointer_value;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::new_cons_cell;
+use crate::ports::lisp::new_lisp_1d_array;
+use crate::ports::lisp::new_lisp_c_bool;
+use crate::ports::lisp::new_lisp_c_function;
+use crate::ports::lisp::new_lisp_character;
+use crate::ports::lisp::new_lisp_fixed_point;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::new_lisp_object_var;
+use crate::ports::lisp::new_lisp_pointer;
+use crate::ports::lisp::new_lisp_string;
+use crate::ports::lisp::new_lisp_sys_function;
+use crate::ports::lisp::new_lisp_user_function;
+use crate::ports::lisp::new_user_lisp_function;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what_for: *const u8) -> *mut c_void;
     fn memset(s: *mut c_void, c: i32, n: usize) -> *mut c_void;
     fn fprintf(f: *mut c_void, fmt: *const u8, ...) -> i32;
     static stderr: *mut c_void;
@@ -48,40 +62,6 @@ extern "C" {
     static mut free_space: [*mut u8; 4];
     static mut space_size: [i32; 4];
     static mut lsym_root: *mut lisp_symbol;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(l: *mut c_void) -> *mut u8;
-    #[link_name = "_Z16lcharacter_valuePv"]
-    fn lcharacter_value(c: *mut c_void) -> u16;
-    #[link_name = "_Z14lpointer_valuePv"]
-    fn lpointer_value(l: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z18lfixed_point_valuePv"]
-    fn lfixed_point_value(c: *mut c_void) -> i32;
-    #[link_name = "_Z13new_cons_cellv"]
-    fn new_cons_cell() -> *mut cons_cell;
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(num: i32) -> *mut c_void;
-    #[link_name = "_Z15new_lisp_stringPc"]
-    fn new_lisp_string(s: *const u8) -> *mut c_void;
-    #[link_name = "_Z18new_lisp_charactert"]
-    fn new_lisp_character(ch: u16) -> *mut c_void;
-    #[link_name = "_Z21new_lisp_sys_functioniii"]
-    fn new_lisp_sys_function(min: i32, max: i32, fun: i32) -> *mut c_void;
-    #[link_name = "_Z19new_lisp_c_functioniii"]
-    fn new_lisp_c_function(min: i32, max: i32, fun: i32) -> *mut c_void;
-    #[link_name = "_Z15new_lisp_c_booliii"]
-    fn new_lisp_c_bool(min: i32, max: i32, fun: i32) -> *mut c_void;
-    #[link_name = "_Z22new_user_lisp_functioniii"]
-    fn new_user_lisp_function(min: i32, max: i32, fun: i32) -> *mut c_void;
-    #[link_name = "_Z22new_lisp_user_functionll"]
-    fn new_lisp_user_function(alist: i32, blist: i32) -> *mut c_void;
-    #[link_name = "_Z16new_lisp_pointerPv"]
-    fn new_lisp_pointer(addr: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z17new_lisp_1d_arraytPv"]
-    fn new_lisp_1d_array(size: u16, rest: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z20new_lisp_fixed_pointl"]
-    fn new_lisp_fixed_point(x: i32) -> *mut c_void;
-    #[link_name = "_Z19new_lisp_object_vars"]
-    fn new_lisp_object_var(number: i16) -> *mut c_void;
 }
 
 // lisp_gc.c:19-24
