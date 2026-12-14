@@ -82,7 +82,6 @@ unsafe fn property_delete(this: *mut Property) {
 }
 
 /// property.c:54  property *property_manager::find(char *name)
-#[export_name = "_ZN16property_manager4findEPc"]
 pub unsafe extern "C" fn property_manager_find(this: *mut property_manager, name: *mut u8) -> *mut Property {
     let mut i = (*this).first as *mut Property;
     while !i.is_null() {
@@ -95,7 +94,6 @@ pub unsafe extern "C" fn property_manager_find(this: *mut property_manager, name
 }
 
 /// property.c:63  property_manager::~property_manager()  (D1 and D2 are aliases in the baseline)
-#[export_name = "_ZN16property_managerD1Ev"]
 pub unsafe extern "C" fn property_manager_dtor_d1(this: *mut property_manager) {
     while !(*this).first.is_null() {
         let i = (*this).first as *mut Property;
@@ -104,7 +102,6 @@ pub unsafe extern "C" fn property_manager_dtor_d1(this: *mut property_manager) {
     }
 }
 
-#[export_name = "_ZN16property_managerD2Ev"]
 pub unsafe extern "C" fn property_manager_dtor_d2(this: *mut property_manager) {
     property_manager_dtor_d1(this);
 }
@@ -121,7 +118,6 @@ pub unsafe extern "C" fn property_manager_get_num(this: *mut property_manager, n
 }
 
 /// property.c:82  char *property_manager::get(char *name, char *def)
-#[export_name = "_ZN16property_manager3getEPcS0_"]
 pub unsafe extern "C" fn property_manager_get_str(this: *mut property_manager, name: *mut u8, def: *mut u8) -> *mut u8 {
     let f = property_manager_find(this, name);
     if f.is_null() || (*f).def_str.is_null() {
@@ -145,7 +141,6 @@ pub unsafe extern "C" fn property_manager_set_num(this: *mut property_manager, n
 }
 
 /// property.c:104  void property_manager::set(char *name, char *def)
-#[export_name = "_ZN16property_manager3setEPcS0_"]
 pub unsafe extern "C" fn property_manager_set_str(this: *mut property_manager, name: *mut u8, def: *mut u8) {
     let f = property_manager_find(this, name);
     if !f.is_null() {

@@ -171,7 +171,6 @@ unsafe fn image_add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
 }
 
 // scroller.c:17 show_icon(image *screen, window_manager *wm, int x, int y, int icw, int ich, unsigned char *buf)
-#[export_name = "_Z9show_iconP5imageP14window_manageriiiiPh"]
 pub unsafe extern "C" fn show_icon(screen: *mut image, wm: *mut c_void, x: i32, mut y: i32,
                                    icw: i32, ich: i32, mut buf: *mut u8) {
     let (mut cx1, mut cy1, mut cx2, mut cy2): (i16, i16, i16, i16) = (0, 0, 0, 0);
@@ -223,29 +222,24 @@ pub unsafe extern "C" fn abuse_scroller_ctor(this: *mut scroller, x: i32, y: i32
 }
 
 // scroller.c:  int scroller::bh() / bw()
-#[export_name = "_ZN8scroller2bhEv"]
 pub unsafe extern "C" fn scroller_bh(this: *mut scroller) -> i32 {
     bh(this)
 }
 
-#[export_name = "_ZN8scroller2bwEv"]
 pub unsafe extern "C" fn scroller_bw(this: *mut scroller) -> i32 {
     bw(this)
 }
 
 // scroller.c:  unsigned char *scroller::b1() / b2()
-#[export_name = "_ZN8scroller2b1Ev"]
 pub unsafe extern "C" fn scroller_b1(this: *mut scroller) -> *mut u8 {
     if (*this).vert != 0 { addr_of_mut!(vs_up_arrow) as *mut u8 } else { addr_of_mut!(hs_left_arrow) as *mut u8 }
 }
 
-#[export_name = "_ZN8scroller2b2Ev"]
 pub unsafe extern "C" fn scroller_b2(this: *mut scroller) -> *mut u8 {
     if (*this).vert != 0 { addr_of_mut!(vs_down_arrow) as *mut u8 } else { addr_of_mut!(hs_right_arrow) as *mut u8 }
 }
 
 // scroller.c:  void scroller::area() -- virtual (shim forwards scroller::area here)
-#[export_name = "abuse_scroller_area"]
 pub unsafe extern "C" fn scroller_area(this: *mut scroller, x1: *mut i32, y1: *mut i32, x2: *mut i32,
                                        y2: *mut i32, wm: *mut c_void) {
     abuse_scroller_v_area_config(this, wm);
@@ -261,7 +255,6 @@ pub unsafe extern "C" fn scroller_area(this: *mut scroller, x1: *mut i32, y1: *m
 }
 
 // scroller.c:  void scroller::dragger_area(int &x1, int &y1, int &x2, int &y2)
-#[export_name = "_ZN8scroller12dragger_areaERiS0_S0_S0_"]
 pub unsafe extern "C" fn scroller_dragger_area(this: *mut scroller, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32) {
     if (*this).vert != 0 {
         *x1 = (*this).x + (*this).l;
@@ -277,7 +270,6 @@ pub unsafe extern "C" fn scroller_dragger_area(this: *mut scroller, x1: *mut i32
 }
 
 // scroller.c:  void scroller::wig_area(int &x1, int &y1, int &x2, int &y2)
-#[export_name = "_ZN8scroller8wig_areaERiS0_S0_S0_"]
 pub unsafe extern "C" fn scroller_wig_area(this: *mut scroller, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32) {
     let (mut sx1, mut sy1, mut sx2, mut sy2) = (0i32, 0i32, 0i32, 0i32);
     scroller_dragger_area(this, &mut sx1, &mut sy1, &mut sx2, &mut sy2);
@@ -303,7 +295,6 @@ pub unsafe extern "C" fn scroller_wig_area(this: *mut scroller, x1: *mut i32, y1
 }
 
 // scroller.c:  void scroller::draw_wiget(image *screen, window_manager *wm, int erase)
-#[export_name = "_ZN8scroller10draw_wigetEP5imageP14window_manageri"]
 pub unsafe extern "C" fn scroller_draw_wiget(this: *mut scroller, screen: *mut image, wm: *mut c_void, erase: i32) {
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
     scroller_wig_area(this, &mut x1, &mut y1, &mut x2, &mut y2);
@@ -317,7 +308,6 @@ pub unsafe extern "C" fn scroller_draw_wiget(this: *mut scroller, screen: *mut i
 }
 
 // scroller.c:  void scroller::draw(int active, image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_scroller_draw"]
 pub unsafe extern "C" fn scroller_draw(this: *mut scroller, active: i32, screen: *mut image, wm: *mut c_void) {
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
     abuse_scroller_v_area(this, &mut x1, &mut y1, &mut x2, &mut y2, wm);
@@ -326,7 +316,6 @@ pub unsafe extern "C" fn scroller_draw(this: *mut scroller, active: i32, screen:
 }
 
 // scroller.c:  void scroller::draw_first(image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_scroller_draw_first"]
 pub unsafe extern "C" fn scroller_draw_first(this: *mut scroller, screen: *mut image, wm: *mut c_void) {
     if (*this).sx >= (*this).t {
         (*this).sx = (*this).t - 1;
@@ -350,7 +339,6 @@ pub unsafe extern "C" fn scroller_draw_first(this: *mut scroller, screen: *mut i
 }
 
 // scroller.c:  int scroller::mouse_to_drag(int mx, int my)
-#[export_name = "_ZN8scroller13mouse_to_dragEii"]
 pub unsafe extern "C" fn scroller_mouse_to_drag(this: *mut scroller, mx: i32, my: i32) -> i32 {
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
     scroller_dragger_area(this, &mut x1, &mut y1, &mut x2, &mut y2);
@@ -372,7 +360,6 @@ pub unsafe extern "C" fn scroller_mouse_to_drag(this: *mut scroller, mx: i32, my
 }
 
 // scroller.c:  void scroller::scroll_event(int newx, image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_scroller_scroll_event"]
 pub unsafe extern "C" fn scroller_scroll_event(this: *mut scroller, newx: i32, screen: *mut image, wm: *mut c_void) {
     image_bar(screen, (*this).x as i16, (*this).y as i16, ((*this).x + (*this).l - 1) as i16,
               ((*this).y + (*this).h - 1) as i16, abuse_scroller_wm_black(wm) as u8);
@@ -395,7 +382,6 @@ pub unsafe extern "C" fn scroller_scroll_event(this: *mut scroller, newx: i32, s
 }
 
 // scroller.c:  void scroller::draw_first ... see above.  handle_event (virtual):
-#[export_name = "abuse_scroller_handle_event"]
 pub unsafe extern "C" fn scroller_handle_event(this: *mut scroller, ev: *mut event, screen: *mut image,
                                                wm: *mut c_void, inm: *mut c_void) {
     let mx = (*ev).mouse_move_x;
@@ -478,7 +464,6 @@ pub unsafe extern "C" fn scroller_handle_event(this: *mut scroller, ev: *mut eve
 }
 
 // scroller.c:  handle_right / handle_left / handle_up / handle_down (virtual)
-#[export_name = "abuse_scroller_handle_right"]
 pub unsafe extern "C" fn scroller_handle_right(this: *mut scroller, screen: *mut image, wm: *mut c_void, _inm: *mut c_void) {
     if (*this).vert == 0 && (*this).sx < (*this).t - 1 {
         scroller_draw_wiget(this, screen, wm, 1);
@@ -488,7 +473,6 @@ pub unsafe extern "C" fn scroller_handle_right(this: *mut scroller, screen: *mut
     }
 }
 
-#[export_name = "abuse_scroller_handle_left"]
 pub unsafe extern "C" fn scroller_handle_left(this: *mut scroller, screen: *mut image, wm: *mut c_void, _inm: *mut c_void) {
     if (*this).vert == 0 && (*this).sx > 1 {
         scroller_draw_wiget(this, screen, wm, 1);
@@ -498,7 +482,6 @@ pub unsafe extern "C" fn scroller_handle_left(this: *mut scroller, screen: *mut 
     }
 }
 
-#[export_name = "abuse_scroller_handle_up"]
 pub unsafe extern "C" fn scroller_handle_up(this: *mut scroller, screen: *mut image, wm: *mut c_void, _inm: *mut c_void) {
     if (*this).vert != 0 && (*this).sx > 1 {
         scroller_draw_wiget(this, screen, wm, 1);
@@ -508,7 +491,6 @@ pub unsafe extern "C" fn scroller_handle_up(this: *mut scroller, screen: *mut im
     }
 }
 
-#[export_name = "abuse_scroller_handle_down"]
 pub unsafe extern "C" fn scroller_handle_down(this: *mut scroller, screen: *mut image, wm: *mut c_void, _inm: *mut c_void) {
     if (*this).vert != 0 && (*this).sx < (*this).t - 1 {
         scroller_draw_wiget(this, screen, wm, 1);
@@ -519,7 +501,6 @@ pub unsafe extern "C" fn scroller_handle_down(this: *mut scroller, screen: *mut 
 }
 
 // scroller.c:  void scroller::set_x(int x, image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_scroller_set_x"]
 pub unsafe extern "C" fn scroller_set_x(this: *mut scroller, mut x: i32, screen: *mut image, wm: *mut c_void) {
     if x < 0 {
         x = 0;
@@ -549,7 +530,6 @@ pub unsafe extern "C" fn abuse_spicker_ctor(this: *mut spicker, rows: i32, cols:
 }
 
 // scroller.c:  void spicker::set_select(int x, int on)
-#[export_name = "_ZN7spicker10set_selectEii"]
 pub unsafe extern "C" fn spicker_set_select(this: *mut spicker, x: i32, on: i32) {
     if (*this).m != 0 {
         let p = (*this).select.offset((x / 8) as isize);
@@ -564,7 +544,6 @@ pub unsafe extern "C" fn spicker_set_select(this: *mut spicker, x: i32, on: i32)
 }
 
 // scroller.c:  int spicker::get_select(int x)
-#[export_name = "_ZN7spicker10get_selectEi"]
 pub unsafe extern "C" fn spicker_get_select(this: *mut spicker, x: i32) -> i32 {
     if (*this).m != 0 {
         (*(*this).select.offset((x / 8) as isize) as i32) & (1 << (x & 7))
@@ -609,14 +588,12 @@ pub unsafe extern "C" fn spicker_reconfigure(this: *mut spicker) {
 }
 
 // scroller.c:  void spicker::draw_background(window_manager *wm, image *screen) -- virtual
-#[export_name = "abuse_spicker_draw_background"]
 pub unsafe extern "C" fn spicker_draw_background(this: *mut spicker, wm: *mut c_void, screen: *mut image) {
     image_bar(screen, (*this).x as i16, (*this).y as i16, ((*this).x + (*this).l - 1) as i16,
               ((*this).y + (*this).h - 1) as i16, abuse_scroller_wm_dark(wm) as u8);
 }
 
 // scroller.c:  void spicker::area_config(window_manager *wm) -- virtual
-#[export_name = "abuse_spicker_area_config"]
 pub unsafe extern "C" fn spicker_area_config(this: *mut spicker, wm: *mut c_void) {
     if (*this).vert != 0 {
         (*this).l = abuse_spicker_v_item_width(this, wm) + 4;
@@ -631,7 +608,6 @@ pub unsafe extern "C" fn spicker_area_config(this: *mut spicker, wm: *mut c_void
 }
 
 // scroller.c:  void spicker::set_x(int x, image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_spicker_set_x"]
 pub unsafe extern "C" fn spicker_set_x(this: *mut spicker, x: i32, screen: *mut image, wm: *mut c_void) {
     (*this).cur_sel = x;
     (*this).sx = x;
@@ -639,7 +615,6 @@ pub unsafe extern "C" fn spicker_set_x(this: *mut spicker, x: i32, screen: *mut 
 }
 
 // scroller.c:  void spicker::scroll_event(int newx, image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_spicker_scroll_event"]
 pub unsafe extern "C" fn spicker_scroll_event(this: *mut spicker, newx: i32, screen: *mut image, wm: *mut c_void) {
     (*this).last_sel = newx;
     let xo0 = (*this).x + 2;
@@ -668,7 +643,6 @@ pub unsafe extern "C" fn spicker_scroll_event(this: *mut spicker, newx: i32, scr
 }
 
 // scroller.c:  void spicker::handle_inside_event(event &ev, image *screen, window_manager *wm, input_manager *inm) -- virtual
-#[export_name = "abuse_spicker_handle_inside_event"]
 pub unsafe extern "C" fn spicker_handle_inside_event(this: *mut spicker, ev: *mut event, screen: *mut image,
                                                      wm: *mut c_void, inm: *mut c_void) {
     let sc = this as *mut scroller;
@@ -720,7 +694,6 @@ pub unsafe extern "C" fn spicker_handle_inside_event(this: *mut spicker, ev: *mu
 }
 
 // scroller.c:  void spicker::handle_up(...) -- virtual
-#[export_name = "abuse_spicker_handle_up"]
 pub unsafe extern "C" fn spicker_handle_up(this: *mut spicker, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     let sc = this as *mut scroller;
     if (*this).vert != 0 && (*this).cur_sel > 0 {
@@ -737,7 +710,6 @@ pub unsafe extern "C" fn spicker_handle_up(this: *mut spicker, screen: *mut imag
 }
 
 // scroller.c:  void spicker::handle_down(...) -- virtual
-#[export_name = "abuse_spicker_handle_down"]
 pub unsafe extern "C" fn spicker_handle_down(this: *mut spicker, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     let sc = this as *mut scroller;
     if (*this).vert != 0 && (*this).cur_sel < (*this).t - 1 {
@@ -756,16 +728,13 @@ pub unsafe extern "C" fn spicker_handle_down(this: *mut spicker, screen: *mut im
 }
 
 // scroller.c:  spicker::handle_left / handle_right are empty (virtual)
-#[export_name = "abuse_spicker_handle_left"]
 pub unsafe extern "C" fn spicker_handle_left(_this: *mut spicker, _screen: *mut image, _wm: *mut c_void, _inm: *mut c_void) {}
 
-#[export_name = "abuse_spicker_handle_right"]
 pub unsafe extern "C" fn spicker_handle_right(_this: *mut spicker, _screen: *mut image, _wm: *mut c_void, _inm: *mut c_void) {}
 
 // ---- pick_list ----
 
 // scroller.c:  int lis_sort(void const *a, void const *b)
-#[export_name = "_Z8lis_sortPKvS0_"]
 pub unsafe extern "C" fn lis_sort(a: *const c_void, b: *const c_void) -> c_int {
     let a1 = a as *const pick_list_item;
     let a2 = b as *const pick_list_item;
@@ -805,7 +774,6 @@ pub unsafe extern "C" fn abuse_pick_list_ctor(this: *mut pick_list, height: i32,
 }
 
 // scroller.c:  void pick_list::area_config(window_manager *wm) -- virtual
-#[export_name = "abuse_pick_list_area_config"]
 pub unsafe extern "C" fn pick_list_area_config(this: *mut pick_list, wm: *mut c_void) {
     let font = abuse_scroller_wm_font(wm);
     (*this).l = (*this).wid * abuse_scroller_font_width(font);
@@ -813,7 +781,6 @@ pub unsafe extern "C" fn pick_list_area_config(this: *mut pick_list, wm: *mut c_
 }
 
 // scroller.c:  void pick_list::handle_inside_event(...) -- virtual
-#[export_name = "abuse_pick_list_handle_inside_event"]
 pub unsafe extern "C" fn pick_list_handle_inside_event(this: *mut pick_list, ev: *mut event, screen: *mut image,
                                                        wm: *mut c_void, inm: *mut c_void) {
     let sc = this as *mut scroller;
@@ -866,7 +833,6 @@ pub unsafe extern "C" fn pick_list_handle_inside_event(this: *mut pick_list, ev:
 }
 
 // scroller.c:  void pick_list::handle_up(...) -- virtual
-#[export_name = "abuse_pick_list_handle_up"]
 pub unsafe extern "C" fn pick_list_handle_up(this: *mut pick_list, screen: *mut image, wm: *mut c_void, _inm: *mut c_void) {
     let sc = this as *mut scroller;
     if (*this).cur_sel > 0 {
@@ -883,7 +849,6 @@ pub unsafe extern "C" fn pick_list_handle_up(this: *mut pick_list, screen: *mut 
 }
 
 // scroller.c:  void pick_list::handle_down(...) -- virtual
-#[export_name = "abuse_pick_list_handle_down"]
 pub unsafe extern "C" fn pick_list_handle_down(this: *mut pick_list, screen: *mut image, wm: *mut c_void, _inm: *mut c_void) {
     let sc = this as *mut scroller;
     if (*this).cur_sel < (*this).t - 1 {
@@ -900,7 +865,6 @@ pub unsafe extern "C" fn pick_list_handle_down(this: *mut pick_list, screen: *mu
 }
 
 // scroller.c:  void pick_list::scroll_event(int newx, image *screen, window_manager *wm) -- virtual
-#[export_name = "abuse_pick_list_scroll_event"]
 pub unsafe extern "C" fn pick_list_scroll_event(this: *mut pick_list, newx: i32, screen: *mut image, wm: *mut c_void) {
     (*this).last_sel = newx;
     let tex = (*this).tex as *mut image;
@@ -1062,7 +1026,6 @@ pub(crate) unsafe extern "C" fn sc_remap(this: *mut c_void, f: *mut filter) { cr
 pub(crate) unsafe extern "C" fn sc_find(this: *mut c_void, id: i32) -> *mut c_void { crate::ports::input::ifield_find_default(this, id) }
 pub(crate) unsafe extern "C" fn sc_unlink(this: *mut c_void, id: i32) -> *mut c_void { crate::ports::input::ifield_unlink_default(this, id) }
 
-#[export_name = "_ZTV8scroller"]
 pub static SCROLLER_VT: ScrollerVt = ScrollerVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -1130,7 +1093,6 @@ pub(crate) unsafe extern "C" fn sp_d0(this: *mut c_void) {
     scroller_op_delete(this);
 }
 
-#[export_name = "_ZTV7spicker"]
 pub static SPICKER_VT: SpickerVt = SpickerVt {
     s: ScrollerVt {
         off_to_top: 0,
@@ -1195,7 +1157,6 @@ pub(crate) unsafe extern "C" fn pl_d0(this: *mut c_void) {
     scroller_op_delete(this);
 }
 
-#[export_name = "_ZTV9pick_list"]
 pub static PICK_LIST_VT: ScrollerVt = ScrollerVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -1222,68 +1183,55 @@ pub static PICK_LIST_VT: ScrollerVt = ScrollerVt {
 };
 
 // ---- constructors and destructors (C2 and C1 are the same body) ----
-#[export_name = "_ZN8scrollerC2EiiiiiiiP6ifield"]
 pub unsafe extern "C" fn scroller_ctor_c2(this: *mut scroller, x: i32, y: i32, id: i32, l: i32, h: i32, vert: i32, total: i32, next: *mut c_void) {
     (*this).vptr = SCROLLER_VT.vptr();
     abuse_scroller_ctor(this, x, y, id, l, h, vert, total, next)
 }
-#[export_name = "_ZN8scrollerC1EiiiiiiiP6ifield"]
 pub unsafe extern "C" fn scroller_ctor_c1(this: *mut scroller, x: i32, y: i32, id: i32, l: i32, h: i32, vert: i32, total: i32, next: *mut c_void) {
     scroller_ctor_c2(this, x, y, id, l, h, vert, total, next)
 }
-#[export_name = "_ZN8scrollerD2Ev"]
 pub unsafe extern "C" fn scroller_dtor_d2(this: *mut scroller) {
     sc_d1(this as *mut c_void)
 }
-#[export_name = "_ZN8scrollerD1Ev"]
 pub unsafe extern "C" fn scroller_dtor_d1(this: *mut scroller) {
     sc_d1(this as *mut c_void)
 }
 
 /// spicker's constructor: the scroller base constructor (2x2 items), then the spicker vptr, then the body.
-#[export_name = "_ZN7spickerC2EiiiiiiiP6ifield"]
 pub unsafe extern "C" fn spicker_ctor_c2(this: *mut spicker, x: i32, y: i32, id: i32, rows: i32, cols: i32, vert: i32, multi: i32, next: *mut c_void) {
     scroller_ctor_c2(this as *mut scroller, x, y, id, 2, 2, vert, 0, next);
     (*this).vptr = SPICKER_VT.vptr();
     abuse_spicker_ctor(this, rows, cols, multi)
 }
-#[export_name = "_ZN7spickerC1EiiiiiiiP6ifield"]
 pub unsafe extern "C" fn spicker_ctor_c1(this: *mut spicker, x: i32, y: i32, id: i32, rows: i32, cols: i32, vert: i32, multi: i32, next: *mut c_void) {
     spicker_ctor_c2(this, x, y, id, rows, cols, vert, multi, next)
 }
-#[export_name = "_ZN7spickerD2Ev"]
 pub unsafe extern "C" fn spicker_dtor_d2(this: *mut spicker) {
     sp_d1(this as *mut c_void)
 }
-#[export_name = "_ZN7spickerD1Ev"]
 pub unsafe extern "C" fn spicker_dtor_d1(this: *mut spicker) {
     sp_d1(this as *mut c_void)
 }
 
 /// pick_list's constructor: the scroller base (1 column), then the pick_list vptr, then the body.
-#[export_name = "_ZN9pick_listC2EiiiiPPciiP6ifieldP5image"]
 pub unsafe extern "C" fn pick_list_ctor_c2(this: *mut pick_list, x: i32, y: i32, id: i32, height: i32, list: *mut *mut c_char,
                                            num: i32, start_yoffset: i32, next: *mut c_void, texture: *mut image) {
     scroller_ctor_c2(this as *mut scroller, x, y, id, 2, 2, 1, 0, next);
     (*this).vptr = PICK_LIST_VT.vptr();
     abuse_pick_list_ctor(this, height, list, num, start_yoffset, texture)
 }
-#[export_name = "_ZN9pick_listC1EiiiiPPciiP6ifieldP5image"]
 pub unsafe extern "C" fn pick_list_ctor_c1(this: *mut pick_list, x: i32, y: i32, id: i32, height: i32, list: *mut *mut c_char,
                                            num: i32, start_yoffset: i32, next: *mut c_void, texture: *mut image) {
     pick_list_ctor_c2(this, x, y, id, height, list, num, start_yoffset, next, texture)
 }
-#[export_name = "_ZN9pick_listD2Ev"]
 pub unsafe extern "C" fn pick_list_dtor_d2(this: *mut pick_list) {
     pl_d1(this as *mut c_void)
 }
-#[export_name = "_ZN9pick_listD1Ev"]
 pub unsafe extern "C" fn pick_list_dtor_d1(this: *mut pick_list) {
     pl_d1(this as *mut c_void)
 }
 
 // Itanium names the C++ selftest harness calls (the virtual members of scroller and spicker, dispatched directly).
-#[export_name = "_ZN8scroller4areaERiS0_S0_S0_P14window_manager"]
 pub unsafe extern "C" fn x_scroller_area(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut c_void) {
     sc_area(this, x1, y1, x2, y2, wm)
 }
@@ -1291,67 +1239,51 @@ pub unsafe extern "C" fn x_scroller_area(this: *mut c_void, x1: *mut i32, y1: *m
 pub unsafe extern "C" fn x_scroller_draw_first(this: *mut c_void, screen: *mut image, wm: *mut c_void) {
     sc_draw_first(this, screen, wm)
 }
-#[export_name = "_ZN8scroller4drawEiP5imageP14window_manager"]
 pub unsafe extern "C" fn x_scroller_draw(this: *mut c_void, active: i32, screen: *mut image, wm: *mut c_void) {
     sc_draw(this, active, screen, wm)
 }
-#[export_name = "_ZN8scroller12handle_eventER5eventP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_scroller_handle_event(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sc_handle_event(this, ev, screen, wm, inm)
 }
-#[export_name = "_ZN8scroller9handle_upEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_scroller_handle_up(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sc_handle_up(this, screen, wm, inm)
 }
-#[export_name = "_ZN8scroller11handle_downEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_scroller_handle_down(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sc_handle_down(this, screen, wm, inm)
 }
-#[export_name = "_ZN8scroller11handle_leftEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_scroller_handle_left(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sc_handle_left(this, screen, wm, inm)
 }
-#[export_name = "_ZN8scroller12handle_rightEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_scroller_handle_right(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sc_handle_right(this, screen, wm, inm)
 }
-#[export_name = "_ZN8scroller5set_xEiP5imageP14window_manager"]
 pub unsafe extern "C" fn x_scroller_set_x(this: *mut c_void, x: i32, screen: *mut image, wm: *mut c_void) {
     sc_set_x(this, x, screen, wm)
 }
-#[export_name = "_ZN7spicker11area_configEP14window_manager"]
 pub unsafe extern "C" fn x_spicker_area_config(this: *mut c_void, wm: *mut c_void) {
     sp_area_config(this, wm)
 }
-#[export_name = "_ZN7spicker15draw_backgroundEP14window_managerP5image"]
 pub unsafe extern "C" fn x_spicker_draw_background(this: *mut c_void, wm: *mut c_void, screen: *mut image) {
     sp_draw_background(this, wm, screen)
 }
-#[export_name = "_ZN7spicker12scroll_eventEiP5imageP14window_manager"]
 pub unsafe extern "C" fn x_spicker_scroll_event(this: *mut c_void, newx: i32, screen: *mut image, wm: *mut c_void) {
     sp_scroll_event(this, newx, screen, wm)
 }
-#[export_name = "_ZN7spicker19handle_inside_eventER5eventP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_spicker_handle_inside_event(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sp_handle_inside_event(this, ev, screen, wm, inm)
 }
-#[export_name = "_ZN7spicker9handle_upEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_spicker_handle_up(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sp_handle_up(this, screen, wm, inm)
 }
-#[export_name = "_ZN7spicker11handle_downEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_spicker_handle_down(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sp_handle_down(this, screen, wm, inm)
 }
-#[export_name = "_ZN7spicker11handle_leftEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_spicker_handle_left(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sp_handle_left(this, screen, wm, inm)
 }
-#[export_name = "_ZN7spicker12handle_rightEP5imageP14window_managerP13input_manager"]
 pub unsafe extern "C" fn x_spicker_handle_right(this: *mut c_void, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
     sp_handle_right(this, screen, wm, inm)
 }
-#[export_name = "_ZN7spicker5set_xEiP5imageP14window_manager"]
 pub unsafe extern "C" fn x_spicker_set_x(this: *mut c_void, x: i32, screen: *mut image, wm: *mut c_void) {
     sp_set_x(this, x, screen, wm)
 }

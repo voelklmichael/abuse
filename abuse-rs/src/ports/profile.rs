@@ -117,7 +117,6 @@ unsafe fn win_y1(_j: *mut jwindow) -> i32 {
 }
 
 // profile.c:22
-#[export_name = "_Z9profilingv"]
 pub unsafe extern "C" fn profiling() -> i32 {
     (*addr_of_mut!(prof_list) != null_mut()) as i32
 }
@@ -133,7 +132,6 @@ pub unsafe extern "C" fn profile_toggle() {
 }
 
 // profile.c:30
-#[export_name = "_Z20profile_handle_eventR5event"]
 pub unsafe extern "C" fn profile_handle_event(ev: *mut event) -> i32 {
     if (*ev).ty == EV_CLOSE_WINDOW && (*ev).window == *addr_of_mut!(prof_win) as *mut c_void {
         profile_toggle();
@@ -144,7 +142,6 @@ pub unsafe extern "C" fn profile_handle_event(ev: *mut event) -> i32 {
 }
 
 // profile.c:39
-#[export_name = "_Z12profile_initv"]
 pub unsafe extern "C" fn profile_init() {
     if *addr_of_mut!(prof_list) != null_mut() {
         profile_uninit();
@@ -173,7 +170,6 @@ pub unsafe extern "C" fn profile_init() {
 }
 
 // profile.c:55
-#[export_name = "_Z13profile_resetv"]
 pub unsafe extern "C" fn profile_reset() {
     let mut i: i32 = 0;
     while i < total_objects {
@@ -185,7 +181,6 @@ pub unsafe extern "C" fn profile_reset() {
 }
 
 // profile.c:67
-#[export_name = "_Z14profile_uninitv"]
 pub unsafe extern "C" fn profile_uninit() {
     if *addr_of_mut!(prof_list) != null_mut() {
         jfree(*addr_of_mut!(prof_list) as *mut c_void);
@@ -198,7 +193,6 @@ pub unsafe extern "C" fn profile_uninit() {
 }
 
 // profile.c:75
-#[export_name = "_Z16profile_add_timeif"]
 pub unsafe extern "C" fn profile_add_time(ty: i32, amount: f32) {
     if *addr_of_mut!(prof_list) != null_mut() {
         let p = (*addr_of_mut!(prof_list)).offset(ty as isize);
@@ -230,7 +224,6 @@ unsafe fn profile_sort() {
 }
 
 // profile.c:96
-#[export_name = "_Z14profile_updatev"]
 pub unsafe extern "C" fn profile_update() {
     profile_sort();
     let list = *addr_of_mut!(prof_list);

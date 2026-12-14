@@ -90,13 +90,11 @@ unsafe fn item_num(this: *mut psub_menu, x: i32) -> *mut pmenu_item {
 // ---------------------------------------------------------------- pmenu
 
 // pmenu.c:3
-#[export_name = "_ZN5pmenu4moveEii"]
 pub unsafe extern "C" fn pmenu_move(this: *mut pmenu, new_x: i32, new_y: i32) {
     wm_move_window((*this).wm, (*this).bar, new_x, new_y);
 }
 
 // pmenu.c:8 (pmenu::pmenu, C1/C2: forwarded from shim/pmenu.cc)
-#[export_name = "_ZN5pmenuC2EiiP10pmenu_itemP5imageP14window_manager"]
 pub unsafe extern "C" fn abuse_pmenu_init(this: *mut pmenu, x: i32, y: i32, first: *mut pmenu_item, scr: *mut image, wmanager: *mut window_manager) {
     (*this).top = first;
     (*this).active = null_mut();
@@ -154,7 +152,6 @@ pub unsafe extern "C" fn abuse_pmenu_init(this: *mut pmenu, x: i32, y: i32, firs
 }
 
 // pmenu.c:85 (D1/D2 destructor: forwarded from shim/pmenu.cc)
-#[export_name = "_ZN5pmenuD2Ev"]
 pub unsafe extern "C" fn abuse_pmenu_dtor(this: *mut pmenu) {
     while !(*this).top.is_null() {
         let p = (*this).top;
@@ -167,7 +164,6 @@ pub unsafe extern "C" fn abuse_pmenu_dtor(this: *mut pmenu) {
 }
 
 // pmenu.c:272
-#[export_name = "_ZN5pmenu5itemxEP10pmenu_itemP14window_manager"]
 pub unsafe extern "C" fn pmenu_itemx(this: *mut pmenu, p: *mut pmenu_item, _wm: *mut window_manager) -> i32 {
     if (*p).xp != -1 {
         return (*p).xp;
@@ -193,7 +189,6 @@ pub unsafe extern "C" fn pmenu_itemx(this: *mut pmenu, p: *mut pmenu_item, _wm: 
 }
 
 // pmenu.c:290 (empty in the original)
-#[export_name = "_ZN5pmenu4drawEP5imageP14window_manageri"]
 pub unsafe extern "C" fn pmenu_draw(_this: *mut pmenu, _screen: *mut image, _wm: *mut window_manager, _top_only: i32) {}
 
 // pmenu.c:398
@@ -297,7 +292,6 @@ pub unsafe extern "C" fn pmenu_handle_event(this: *mut pmenu, ev: *mut event, sc
 }
 
 // pmenu.c:360
-#[export_name = "_ZN5pmenu6inareaEiiP5imageP14window_manager"]
 pub unsafe extern "C" fn pmenu_inarea(this: *mut pmenu, mx: i32, my: i32, scr: *mut image, wm: *mut window_manager) -> *mut pmenu_item {
     let mut cx1: i16 = 0;
     let mut cy1: i16 = 0;
@@ -325,7 +319,6 @@ pub unsafe extern "C" fn pmenu_inarea(this: *mut pmenu, mx: i32, my: i32, scr: *
 // ---------------------------------------------------------------- pmenu_item
 
 // pmenu.c:47 (C1/C2 constructor, id form; forwarded from shim/pmenu.cc)
-#[export_name = "_ZN10pmenu_itemC2EiPcS0_iPS_"]
 pub unsafe extern "C" fn abuse_pmenu_item_init_id(this: *mut pmenu_item, id: i32, name: *mut c_char, on_off_flag: *mut c_char, hotkey: i32, next: *mut pmenu_item) {
     (*this).xp = -1;
     (*this).id = id;
@@ -341,7 +334,6 @@ pub unsafe extern "C" fn abuse_pmenu_item_init_id(this: *mut pmenu_item, id: i32
 }
 
 // pmenu.c:60 (C1/C2 constructor, submenu form; forwarded from shim/pmenu.cc)
-#[export_name = "_ZN10pmenu_itemC2EPcP9psub_menuPS_i"]
 pub unsafe extern "C" fn abuse_pmenu_item_init_sub(this: *mut pmenu_item, name: *mut c_char, sub: *mut psub_menu, next: *mut pmenu_item, xpos: i32) {
     (*this).xp = xpos;
     (*this).id = 0;
@@ -354,7 +346,6 @@ pub unsafe extern "C" fn abuse_pmenu_item_init_sub(this: *mut pmenu_item, name: 
 }
 
 // pmenu.c:394 (D1/D2 destructor; forwarded from shim/pmenu.cc)
-#[export_name = "_ZN10pmenu_itemD2Ev"]
 pub unsafe extern "C" fn abuse_pmenu_item_dtor(this: *mut pmenu_item) {
     if !(*this).n.is_null() {
         jfree((*this).n as *mut c_void);
@@ -365,7 +356,6 @@ pub unsafe extern "C" fn abuse_pmenu_item_dtor(this: *mut pmenu_item) {
 }
 
 // pmenu.c:71
-#[export_name = "_ZN10pmenu_item7find_idEi"]
 pub unsafe extern "C" fn pmenu_item_find_id(this: *mut pmenu_item, search_id: i32) -> *mut pmenu_item {
     if (*this).id == search_id {
         this
@@ -377,7 +367,6 @@ pub unsafe extern "C" fn pmenu_item_find_id(this: *mut pmenu_item, search_id: i3
 }
 
 // pmenu.c:78
-#[export_name = "_ZN10pmenu_item8find_keyEi"]
 pub unsafe extern "C" fn pmenu_item_find_key(this: *mut pmenu_item, key: i32) -> *mut pmenu_item {
     if key == (*this).hotkey && (*this).hotkey != -1 {
         this
@@ -389,7 +378,6 @@ pub unsafe extern "C" fn pmenu_item_find_key(this: *mut pmenu_item, key: i32) ->
 }
 
 // pmenu.c:205
-#[export_name = "_ZN10pmenu_item9draw_selfEP7jwindowiiiiP14window_manageri"]
 pub unsafe extern "C" fn pmenu_item_draw_self(this: *mut pmenu_item, parent: *mut jwindow, x: i32, y: i32, w: i32, _top: i32, wm: *mut window_manager, active: i32) {
     let mut bx = x;
     if !(*this).on_off.is_null() {
@@ -430,7 +418,6 @@ pub unsafe extern "C" fn pmenu_item_draw_self(this: *mut pmenu_item, parent: *mu
 }
 
 // pmenu.c:240
-#[export_name = "_ZN10pmenu_item4drawEP7jwindowiiiiP14window_manageri"]
 pub unsafe extern "C" fn pmenu_item_draw(this: *mut pmenu_item, parent: *mut jwindow, x: i32, y: i32, w: i32, top: i32, wm: *mut window_manager, active: i32) {
     if !(*this).n.is_null() {
         if active != 0 {
@@ -458,7 +445,6 @@ pub unsafe extern "C" fn pmenu_item_draw(this: *mut pmenu_item, parent: *mut jwi
 }
 
 // pmenu.c:337
-#[export_name = "_ZN10pmenu_item12handle_eventEP7jwindowiiiiP14window_managerR5event"]
 pub unsafe extern "C" fn pmenu_item_handle_event(this: *mut pmenu_item, parent: *mut jwindow, x: i32, y: i32, w: i32, top: i32, wm: *mut window_manager, ev: *mut event) -> i32 {
     let x = x.wrapping_add((*parent).x);
     let y = y.wrapping_add((*parent).y);
@@ -485,7 +471,6 @@ pub unsafe extern "C" fn pmenu_item_handle_event(this: *mut pmenu_item, parent: 
 }
 
 // pmenu.c:387
-#[export_name = "_ZN10pmenu_item9own_eventER5event"]
 pub unsafe extern "C" fn pmenu_item_own_event(this: *mut pmenu_item, ev: *mut event) -> i32 {
     if !(*this).sub.is_null() {
         psub_own_event((*this).sub, ev)
@@ -497,7 +482,6 @@ pub unsafe extern "C" fn pmenu_item_own_event(this: *mut pmenu_item, ev: *mut ev
 // ---------------------------------------------------------------- psub_menu
 
 // pmenu.c:170 (note: `win` is closed with the member `wm`; the parameter replaces it afterwards)
-#[export_name = "_ZN9psub_menu4drawEP7jwindowiiP14window_manager"]
 pub unsafe extern "C" fn psub_draw(this: *mut psub_menu, parent: *mut jwindow, x: i32, y: i32, wmanager: *mut window_manager) {
     if !(*this).win.is_null() {
         wm_close_window((*this).wm, (*this).win);
@@ -568,7 +552,6 @@ pub unsafe extern "C" fn psub_draw(this: *mut psub_menu, parent: *mut jwindow, x
 }
 
 // pmenu.c:130 (`wm` is the parameter everywhere; the member is not touched)
-#[export_name = "_ZN9psub_menu4hideEP7jwindowiiP14window_manager"]
 pub unsafe extern "C" fn psub_hide(this: *mut psub_menu, _parent: *mut jwindow, x: i32, y: i32, wm: *mut window_manager) {
     let mut x = x;
     let (mut w, mut h) = (0i32, 0i32);
@@ -604,7 +587,6 @@ pub unsafe extern "C" fn psub_hide(this: *mut psub_menu, _parent: *mut jwindow, 
 }
 
 // pmenu.c:153
-#[export_name = "_ZN9psub_menu9calc_sizeERiS0_P14window_manager"]
 pub unsafe extern "C" fn psub_calc_size(this: *mut psub_menu, w: *mut i32, h: *mut i32, wm: *mut window_manager) {
     let tw = fwidth(wm);
     let th = fheight(wm);
@@ -629,7 +611,6 @@ pub unsafe extern "C" fn psub_calc_size(this: *mut psub_menu, w: *mut i32, h: *m
 }
 
 // pmenu.c:296
-#[export_name = "_ZN9psub_menu12handle_eventEP7jwindowiiP14window_managerR5event"]
 pub unsafe extern "C" fn psub_handle_event(this: *mut psub_menu, _parent: *mut jwindow, _x: i32, _y: i32, wm: *mut window_manager, ev: *mut event) -> i32 {
     // x and y are overwritten below by the window position (C++ assigns to the parameters)
     let (mut w, mut h) = (0i32, 0i32);
@@ -727,7 +708,6 @@ pub unsafe extern "C" fn psub_handle_event(this: *mut psub_menu, _parent: *mut j
 }
 
 // pmenu.c:378
-#[export_name = "_ZN9psub_menu9own_eventER5event"]
 pub unsafe extern "C" fn psub_own_event(this: *mut psub_menu, ev: *mut event) -> i32 {
     if !(*this).win.is_null() && (*ev).window == (*this).win as *mut c_void {
         return 1;
@@ -743,7 +723,6 @@ pub unsafe extern "C" fn psub_own_event(this: *mut psub_menu, ev: *mut event) ->
 }
 
 // pmenu.c:119
-#[export_name = "_ZN9psub_menu8find_keyEi"]
 pub unsafe extern "C" fn psub_find_key(this: *mut psub_menu, key: i32) -> *mut pmenu_item {
     let mut f = (*this).first;
     while !f.is_null() {
@@ -757,7 +736,6 @@ pub unsafe extern "C" fn psub_find_key(this: *mut psub_menu, key: i32) -> *mut p
 }
 
 // pmenu.c:109
-#[export_name = "_ZN9psub_menu7find_idEi"]
 pub unsafe extern "C" fn psub_find_id(this: *mut psub_menu, search_id: i32) -> *mut pmenu_item {
     let mut f = (*this).first;
     while !f.is_null() {
@@ -771,7 +749,6 @@ pub unsafe extern "C" fn psub_find_id(this: *mut psub_menu, search_id: i32) -> *
 }
 
 // pmenu.c:96 (D1/D2 destructor; forwarded from shim/pmenu.cc)
-#[export_name = "_ZN9psub_menuD2Ev"]
 pub unsafe extern "C" fn abuse_psub_menu_dtor(this: *mut psub_menu) {
     if !(*this).win.is_null() {
         wm_close_window((*this).wm, (*this).win);
@@ -783,7 +760,6 @@ pub unsafe extern "C" fn abuse_psub_menu_dtor(this: *mut psub_menu) {
     }
 }
 
-#[export_name = "_ZN5pmenuC1EiiP10pmenu_itemP5imageP14window_manager"]
 pub unsafe extern "C" fn pmenu_init_c1(this: *mut pmenu, x: i32, y: i32, first: *mut pmenu_item, scr: *mut image, wmanager: *mut window_manager) {
     abuse_pmenu_init(this, x, y, first, scr, wmanager)
 }
@@ -793,22 +769,18 @@ pub unsafe extern "C" fn pmenu_dtor_d1(this: *mut pmenu) {
     abuse_pmenu_dtor(this)
 }
 
-#[export_name = "_ZN10pmenu_itemC1EiPcS0_iPS_"]
 pub unsafe extern "C" fn pmenu_item_init_id_c1(this: *mut pmenu_item, id: i32, name: *mut c_char, on_off_flag: *mut c_char, hotkey: i32, next: *mut pmenu_item) {
     abuse_pmenu_item_init_id(this, id, name, on_off_flag, hotkey, next)
 }
 
-#[export_name = "_ZN10pmenu_itemC1EPcP9psub_menuPS_i"]
 pub unsafe extern "C" fn pmenu_item_init_sub_c1(this: *mut pmenu_item, name: *mut c_char, sub: *mut psub_menu, next: *mut pmenu_item, xpos: i32) {
     abuse_pmenu_item_init_sub(this, name, sub, next, xpos)
 }
 
-#[export_name = "_ZN10pmenu_itemD1Ev"]
 pub unsafe extern "C" fn pmenu_item_dtor_d1(this: *mut pmenu_item) {
     abuse_pmenu_item_dtor(this)
 }
 
-#[export_name = "_ZN9psub_menuD1Ev"]
 pub unsafe extern "C" fn psub_menu_dtor_d1(this: *mut psub_menu) {
     abuse_psub_menu_dtor(this)
 }

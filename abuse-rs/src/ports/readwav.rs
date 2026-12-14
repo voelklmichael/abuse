@@ -43,7 +43,6 @@ unsafe fn error_fail(line: i32, st: &[u8]) -> ! {
 }
 
 // readwav.c:30
-#[export_name = "_Z10read_chunkR9wav_chunkP5bFILE"]
 pub unsafe extern "C" fn read_chunk(chunk: *mut wav_chunk, fp: *mut bFILE) {
     bfile_read(fp, (*chunk).id.as_mut_ptr(), 4);
     (*chunk).size = read_long(fp);
@@ -51,14 +50,12 @@ pub unsafe extern "C" fn read_chunk(chunk: *mut wav_chunk, fp: *mut bFILE) {
 }
 
 // readwav.c:37
-#[export_name = "_Z8read_tagR7wav_tagP5bFILE"]
 pub unsafe extern "C" fn read_tag(tag: *mut wav_tag, fp: *mut bFILE) {
     bfile_read(fp, (*tag).id.as_mut_ptr(), 4);
     (*tag).size = read_long(fp);
 }
 
 // readwav.c:43
-#[export_name = "_Z15read_wav_formatR10wav_formatP5bFILE"]
 pub unsafe extern "C" fn read_wav_format(fmt: *mut wav_format, fp: *mut bFILE) {
     (*fmt).fmt_tag = read_short(fp);
     (*fmt).channels = read_short(fp);
@@ -68,14 +65,12 @@ pub unsafe extern "C" fn read_wav_format(fmt: *mut wav_format, fp: *mut bFILE) {
 }
 
 // readwav.c:53
-#[export_name = "_Z8read_pcmR8pcm_waveP5bFILE"]
 pub unsafe extern "C" fn read_pcm(pcm: *mut pcm_wave, fp: *mut bFILE) {
     read_wav_format(&mut (*pcm).wf, fp);
     (*pcm).bitsps = read_short(fp);
 }
 
 // readwav.c:62
-#[export_name = "_Z9write_wavPcllPh"]
 pub unsafe extern "C" fn write_wav(filename: *mut u8, sample_rate: i32, data_size: i32, data: *mut u8) {
     let fp = open_file(filename, b"wb\0".as_ptr());
     if abuse_bfile_open_failure(fp) != 0 {
@@ -108,7 +103,6 @@ pub unsafe extern "C" fn write_wav(filename: *mut u8, sample_rate: i32, data_siz
 }
 
 // readwav.c:114
-#[export_name = "_Z8read_wavPcRlS0_"]
 pub unsafe extern "C" fn read_wav(filename: *mut u8, sample_rate: *mut i32, data_size: *mut i32) -> *mut u8 {
     let mut chunk: wav_chunk = core::mem::zeroed();
     let mut tag: wav_tag = core::mem::zeroed();

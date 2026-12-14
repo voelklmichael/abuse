@@ -43,7 +43,6 @@ unsafe fn condition(ok: bool, line: i32) {
 }
 
 /// `int read_ppm_header(FILE *fp, int *parm)`  // ppmread.c:7
-#[export_name = "_Z15read_ppm_headerP8_IO_FILEPi"]
 pub unsafe extern "C" fn read_ppm_header(fp: *mut c_void, mut parm: *mut i32) -> i32 {
     let mut nr: i32 = 0;
     let mut st = [0u8; 100];
@@ -71,7 +70,6 @@ pub unsafe extern "C" fn read_ppm_header(fp: *mut c_void, mut parm: *mut i32) ->
 }
 
 /// `void write_ppm(image *im, palette *pal, char *fn)`  // ppmread.c:30
-#[export_name = "_Z9write_ppmP5imageP7palettePc"]
 pub unsafe extern "C" fn write_ppm(im: *mut image, pal: *mut palette, fn_: *mut u8) {
     condition(!im.is_null() && !pal.is_null() && !fn_.is_null(), 37);
     let mut r = [0u8; 3];
