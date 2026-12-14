@@ -20,11 +20,10 @@ use crate::ports::joystick::joy_status;
 use crate::ports::keys::key_name;
 use crate::ports::lisp::lstring_value;
 use crate::ports::lisp::symbol_name;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_Z11find_symbolPc"]
     fn find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut u8) -> *mut c_void;
     static mut eh: *mut c_void;

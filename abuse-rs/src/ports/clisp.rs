@@ -117,6 +117,21 @@ pub type Ptr = *mut c_void;
 
 // tables and globals defined elsewhere (see the symbol list of clisp.o)
 use crate::ports::joystick::joy_status;
+use crate::ports::lisp::clear_tmp;
+use crate::ports::lisp::lisp_atan2;
+use crate::ports::lisp::lisp_cos;
+use crate::ports::lisp::lisp_sin;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jfree;
+use crate::ports::view::set_local_players;
+use crate::ports::view::total_local_players;
+use crate::ports::ability::get_ability;
+use crate::ports::config::get_keycode;
+use crate::ports::particle::add_panim;
+use crate::ports::particle::scatter_line;
+use crate::ports::particle::ascatter_line;
+use crate::ports::ant::show_stats;
 extern "C" {
     #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
     fn g_mouse_to_game(this: Ptr, x: i32, y: i32, rx: *mut i32, ry: *mut i32, v: Ptr);
@@ -230,13 +245,9 @@ extern "C" {
     #[link_name = "_Z17add_lisp_functionPcsss"] fn add_lisp_function(name: *const u8, min: i16, max: i16, fun: i16);
     #[link_name = "_Z13eval_functionP11lisp_symbolPv"] fn eval_function(sym: Ptr, args: Ptr) -> Ptr;
     #[link_name = "_Z10eval_blockPv"] fn eval_block(block: Ptr) -> Ptr;
-    #[link_name = "_Z9clear_tmpv"] fn clear_tmp();
     #[link_name = "_Z6lprintPv"] fn lprint(x: Ptr);
     #[link_name = "_Z10get_optionPc"] fn get_option(name: *mut u8) -> i32;
     #[link_name = "_Z9set_loginPc"] fn set_login(name: *mut u8);
-    #[link_name = "_Z10lisp_atan2ll"] fn lisp_atan2(dy: i32, dx: i32) -> i32;
-    #[link_name = "_Z8lisp_cosl"] fn lisp_cos(x: i32) -> i32;
-    #[link_name = "_Z8lisp_sinl"] fn lisp_sin(x: i32) -> i32;
     #[link_name = "_Z10load_tilesPv"] fn load_tiles(args: Ptr);
     #[link_name = "_Z9open_filePcS_"] fn open_file(name: *mut u8, mode: *mut u8) -> Ptr;
     #[link_name = "_Z9write_PCXP5imageP7palettePc"] fn write_PCX(im: Ptr, p: Ptr, name: *mut u8);
@@ -244,9 +255,6 @@ extern "C" {
     #[link_name = "_Z18last_savegame_namePc"] fn last_savegame_name(buf: *mut u8);
     #[link_name = "_Z10mem_reportPc"] fn mem_report(name: *mut u8);
     #[link_name = "_Z7dprintfPKcz"] fn dprintf(fmt: *const u8, ...);
-    #[link_name = "_Z7jmalloclPc"] fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"] fn jrealloc(p: *mut c_void, size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"] fn jfree(p: *mut c_void);
     fn lbreak(format: *const u8, ...);
     fn exit(code: i32) -> !;
     fn printf(fmt: *const u8, ...) -> i32;
@@ -261,10 +269,6 @@ extern "C" {
     // dev/game/level/view/director/... (non-inline members and free functions)
     #[link_name = "_Z6createillii"] fn create(t: i32, x: i32, y: i32, skip: i32, aitype: i32) -> Ptr;
     #[link_name = "_Z16add_light_sourcecllllll"] fn add_light_source(t: i8, x: i32, y: i32, r1: i32, r2: i32, xs: i32, ys: i32) -> Ptr;
-    #[link_name = "_Z17set_local_playersi"] fn set_local_players(n: i32);
-    #[link_name = "_Z19total_local_playersv"] fn total_local_players() -> i32;
-    #[link_name = "_Z11get_abilityi7ability"] fn get_ability(who: i32, a: i32) -> i32;
-    #[link_name = "_Z11get_keycodePc"] fn get_keycode(s: *mut u8) -> i32;
     #[link_name = "_Z13become_serverPc"] fn become_server(name: *mut u8) -> i32;
     #[link_name = "_Z10change_dirPc"] fn change_dir(path: *mut u8) -> i32;
     #[link_name = "_Z9nice_copyPcS_S_"] fn nice_copy(t: *mut u8, s: *mut u8, d: *mut u8) -> i32;
@@ -272,11 +276,7 @@ extern "C" {
     #[link_name = "_Z9nice_menuPvS_S_"] fn nice_menu(t: Ptr, mt: Ptr, list: Ptr) -> Ptr;
     #[link_name = "_Z11show_yes_noPvS_S_S_"] fn show_yes_no(t: Ptr, m: Ptr, y: Ptr, n: Ptr) -> Ptr;
     #[link_name = "_Z4menuPvP6JCFont"] fn menu(args: Ptr, font: Ptr) -> i32;
-    #[link_name = "_Z9add_panimilli"] fn add_panim(id: i32, x: i32, y: i32, dir: i32);
     #[link_name = "_Z10defun_pseqPv"] fn defun_pseq(args: Ptr) -> i32;
-    #[link_name = "_Z12scatter_lineiiiiii"] fn scatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c: i32, s: i32);
-    #[link_name = "_Z13ascatter_lineiiiiiii"] fn ascatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c1: i32, c2: i32, s: i32);
-    #[link_name = "_Z10show_statsv"] fn show_stats();
     #[link_name = "_Z10show_killsv"] fn show_kills() -> Ptr;
     #[link_name = "_Z10score_drawv"] fn score_draw() -> Ptr;
     #[link_name = "_Z10respawn_aiv"] fn respawn_ai() -> Ptr;

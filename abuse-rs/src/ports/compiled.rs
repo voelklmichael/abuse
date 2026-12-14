@@ -9,11 +9,10 @@ const L_NUMBER: i32 = 2;
 use crate::ports::jmalloc::jfree;
 use crate::ports::lisp::lcdr;
 use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_Z7jmalloclPc"]
     fn jmalloc(size: i32, what: *const i8) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(s: *mut c_void) -> *mut c_void;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut i8) -> *mut lisp_symbol;
     #[link_name = "_Z11find_symbolPc"]

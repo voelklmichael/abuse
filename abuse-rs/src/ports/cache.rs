@@ -71,19 +71,16 @@ use crate::ports::specache::get_spec_directory as sdc_get_spec_directory;
 use crate::ports::dev::symbol_str_ as symbol_str;
 use crate::ports::lisp::use_user_space;
 use crate::ports::lcache::write_level;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::lcar;
+use crate::ports::crc::crc_file;
 extern "C" {
     #[link_name = "_ZN5bFILE5writeEPvj"]
     fn bf_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(x: *mut c_void) -> *mut c_void;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(x: *mut c_void) -> *mut i8;
     #[link_name = "_ZN4game9show_helpEPc"]
     fn game_show_help(this: *mut c_void, st: *mut i8);
-    #[link_name = "_Z8crc_fileP5bFILE"]
-    fn crc_file(fp: *mut bFILE) -> u32;
     #[link_name = "_Z10mem_reportPc"]
     fn mem_report(name: *mut i8);
     #[link_name = "_Z8jreallocPvlPc"]

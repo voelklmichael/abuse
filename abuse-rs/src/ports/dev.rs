@@ -137,6 +137,18 @@ static mut copy_object: *mut c_void = null_mut();
 
 // ---- globals of the rest of the program used here ----
 use crate::ports::image::image_get_clip;
+use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::lisp::eval;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_top;
+use crate::ports::profile::profile_toggle;
+use crate::ports::game::game_end_session;
+use crate::ports::game::game_toggle_delay;
+use crate::ports::game::game_draw;
+use crate::ports::game::game_load_level;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::jmalloc::jfree;
 extern "C" {
     #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
     fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
@@ -173,19 +185,10 @@ extern "C" {
     fn sscanf(s: *const c_char, fmt: *const c_char, ...) -> c_int;
     #[link_name = "_Z10get_optionPc"] fn get_option(name: *const c_char) -> c_int;
     #[link_name = "_Z16make_find_symbolPc"] fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"] fn symbol_value(sym: *mut c_void) -> *mut c_void;
     #[link_name = "_Z13lstring_valuePv"] fn lstring_value(sym: *mut c_void) -> *mut c_char;
     #[link_name = "_Z7compileRPc"] fn compile(s: *mut *mut c_char) -> *mut c_void;
-    #[link_name = "_Z4evalPv"] fn eval(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z10frame_leftv"] fn frame_left() -> c_int;
-    #[link_name = "_Z9frame_topv"] fn frame_top() -> c_int;
-    #[link_name = "_Z14profile_togglev"] fn profile_toggle();
     #[link_name = "_Z9write_PCXP5imageP7palettePc"] fn write_PCX(im: *mut c_void, p: *mut c_void, name: *const c_char);
     #[link_name = "_ZN4game9show_helpEPc"] fn game_show_help(this: *mut game, s: *const c_char);
-    #[link_name = "_ZN4game11end_sessionEv"] fn game_end_session(this: *mut game);
-    #[link_name = "_ZN4game12toggle_delayEv"] fn game_toggle_delay(this: *mut game);
-    #[link_name = "_ZN4game4drawEi"] fn game_draw(this: *mut game, scene: i32);
-    #[link_name = "_ZN4game10load_levelEPc"] fn game_load_level(this: *mut game, name: *mut c_char);
     #[link_name = "_ZN10cache_list3regEPcS0_ii"] fn cache_reg(this: *mut c_void, file: *const c_char, name: *const c_char, ty: i32, rm: i32) -> i32;
     #[link_name = "_ZN10cache_list3imgEi"] fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
     #[link_name = "_ZN5image4copyEv"] fn image_copy(this: *mut c_void) -> *mut c_void;
@@ -204,8 +207,6 @@ extern "C" {
     #[link_name = "_ZN7console10put_stringEPc"] fn console_put_string(this: *mut c_void, s: *mut c_char);
     #[link_name = "_ZN5pmenu12handle_eventER5eventP5imageP14window_manager"] fn pmenu_handle_event(this: *mut c_void, ev: *mut event, im: *mut c_void, wm: *mut c_void) -> i32;
     #[link_name = "_ZN5image9rectangleEssssh"] fn image_rectangle(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZdlPv"] fn operator_delete(p: *mut c_void);
-    #[link_name = "_Znwj"] fn operator_new(n: u32) -> *mut c_void;
     #[link_name = "_ZN5imageC1EssPhs"] fn image_new_ctor(p: *mut c_void, w: i16, h: i16, data: *mut u8, pal: i16) -> *mut c_void;
     #[link_name = "_ZN6buttonC1EiiiP5imageP6ifield"] fn button_ctor_img(this: *mut c_void, x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void);
     #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"] fn info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void);
@@ -513,7 +514,6 @@ pub unsafe extern "C" fn dev_cleanup() {
 }
 
 extern "C" {
-    #[link_name = "_Z5jfreePv"] fn jfree(p: *mut c_void);
 }
 
 /// `dev_controll::dev_controll()` (dev.c:910): the C++ constructor is forwarded here by shim/dev.cc.

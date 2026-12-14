@@ -13,6 +13,7 @@ use crate::ports::lisp::new_lisp_number;
 use crate::ports::lisp::new_lisp_pointer;
 use crate::ports::lisp::push_onto_list;
 use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_ZN10cache_list3imgEi"]
     fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
@@ -28,8 +29,6 @@ extern "C" {
     fn font_put_string(this: *mut c_void, scr: *mut c_void, x: i32, y: i32, st: *mut c_char, color: i32);
     #[link_name = "_ZN14window_manager12flush_screenEv"]
     fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(symbol: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN4game10play_soundEiill"]
     fn game_play_sound(this: *mut c_void, id: i32, vol: i32, x: i32, y: i32);
     #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]

@@ -53,19 +53,16 @@ use crate::ports::lisp::new_lisp_number;
 use crate::ports::lisp::set_symbol_number;
 use crate::ports::jmalloc::small_ptr_size;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::lisp::eval;
+use crate::ports::lisp::assoc;
+use crate::ports::lisp::symbol_name;
 extern "C" {
     #[link_name = "_ZN8sequence8cache_inEv"]
     fn sequence_cache_in(this: *mut c_void);
-    #[link_name = "_Z4evalPv"]
-    fn eval(prog: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z5assocPvS_"]
-    fn assoc(item: *mut c_void, list: *mut c_void) -> *mut c_void;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut i8) -> *mut c_void;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(v: *mut c_void) -> *mut i8;
-    #[link_name = "_Z11symbol_namePv"]
-    fn symbol_name(s: *mut c_void) -> *mut c_void;
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
     static mut current_object: *mut c_void; // objects.hpp game_object *
