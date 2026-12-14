@@ -25,10 +25,7 @@ void abuse_demo_pk_write_byte(unsigned char x) { base->packet.write_byte(x); }
 void abuse_demo_pk_write_short(unsigned short x) { base->packet.write_short(x); }
 unsigned char *abuse_demo_pk_data() { return base->packet.packet_data(); }
 int abuse_demo_pk_size() { return base->packet.packet_size(); }
-void abuse_demo_set_mouse_position(int x, int y) { eh->set_mouse_position(x, y); }
-int abuse_demo_wm_event_waiting(window_manager *wm) { return wm->event_waiting(); }
 void abuse_demo_push_null_event() { eh->push_event(new event(ID_NULL, NULL)); }
-void abuse_demo_focus_set_aistate0(view *v) { v->focus->set_aistate(0); }
 void abuse_demo_reset_keymap() { the_game->reset_keymap(); }
 void abuse_demo_set_input_processing() { base->input_state = INPUT_PROCESSING; }
 }

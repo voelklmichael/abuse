@@ -91,15 +91,8 @@ extern "C" {
     fn abuse_loadgame_new_image(w: i16, h: i16) -> *mut image;
     fn abuse_loadgame_new_image_spec(se: *mut spec_entry, fp: *mut c_void) -> *mut image;
     fn abuse_loadgame_delete_image(im: *mut image);
-    fn abuse_loadgame_img_width(im: *mut image) -> i32;
-    fn abuse_loadgame_img_height(im: *mut image) -> i32;
     fn abuse_loadgame_reset_keymap(g: *mut c_void);
-    fn abuse_loadgame_win_x(j: *mut c_void) -> i32;
-    fn abuse_loadgame_win_y(j: *mut c_void) -> i32;
-    fn abuse_loadgame_win_l(j: *mut c_void) -> i32;
-    fn abuse_loadgame_win_x1(j: *mut c_void) -> i32;
     fn abuse_loadgame_win_y1(j: *mut c_void) -> i32;
-    fn abuse_loadgame_win_screen(j: *mut c_void) -> *mut image;
     fn abuse_loadgame_win_clear(j: *mut c_void);
 }
 
@@ -364,3 +357,25 @@ pub unsafe extern "C" fn load_game(show_all: i32, title: *mut c_char) -> i32 {
 
     got_level
 }
+
+// ---- accessors (loadgame.cc: window and image size reads moved from shim/common/tramp_loadgame.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_img_height(im: *mut image) -> i32 { (*(im as *mut crate::types::image::image)).h as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_img_width(im: *mut image) -> i32 { (*(im as *mut crate::types::image::image)).w as i32 }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_win_l(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).l }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_win_screen(j: *mut c_void) -> *mut image { (*(j as *mut crate::types::jwindow::jwindow)).screen }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_win_x(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).x }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_win_x1(j: *mut c_void) -> i32 { frame_left() }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_loadgame_win_y(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).y }

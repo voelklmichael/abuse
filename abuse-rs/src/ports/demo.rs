@@ -33,6 +33,7 @@ pub static mut last_demo_my: i32 = 0;
 pub static mut last_demo_mbut: i32 = 0;
 
 extern "C" {
+    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     static mut current_level: *mut c_void;     // level*
     static mut player_list: *mut view;
     static mut the_game: *mut c_void;          // game*
@@ -97,10 +98,7 @@ extern "C" {
     fn abuse_demo_pk_write_short(x: u16);
     fn abuse_demo_pk_data() -> *mut u8;
     fn abuse_demo_pk_size() -> i32;
-    fn abuse_demo_set_mouse_position(x: i32, y: i32);
-    fn abuse_demo_wm_event_waiting(wm: *mut c_void) -> i32;
     fn abuse_demo_push_null_event();
-    fn abuse_demo_focus_set_aistate0(v: *mut view);
     fn abuse_demo_reset_keymap();
     fn abuse_demo_set_input_processing();
 }
@@ -378,3 +376,13 @@ pub unsafe extern "C" fn demo_get_packet(this: *mut demo_manager, packet: *mut c
     }
     0
 }
+
+// ---- accessors (demo.cc: mouse, event and focus accessors moved from shim/common/tramp_demo.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_demo_focus_set_aistate0(v: *mut view) { (*((*v).focus as *mut crate::types::simple_object::game_object)).base.Aistate = 0; }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_demo_set_mouse_position(x: i32, y: i32) { let ev = (*crate::ports::game::eh).eh as *mut crate::types::event_handler::event_handler; if !(*ev).mouse.is_null() { crate::ports::mouse::jcmouse_set_position((*ev).mouse, x, y); } }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_demo_wm_event_waiting(wm: *mut c_void) -> i32 { ev_waiting((*(wm as *mut crate::types::window_manager::window_manager)).eh) }
