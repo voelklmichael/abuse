@@ -62,15 +62,6 @@ extern "C" {
     #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
     fn font_put_char(this: *mut JCFont, screen: *mut image, x: i32, y: i32, ch: c_char, color: i32);
 
-    // shim/common/tramp_input.cc
-    fn abuse_input_v_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager);
-    fn abuse_input_v_draw_first(f: *mut ifield, screen: *mut image, wm: *mut window_manager);
-    fn abuse_input_v_draw(f: *mut ifield, active: i32, screen: *mut image, wm: *mut window_manager);
-    fn abuse_input_v_handle_event(f: *mut ifield, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void);
-    fn abuse_input_v_remap(f: *mut ifield, fl: *mut filter);
-    fn abuse_input_v_read(f: *mut ifield) -> *mut c_char;
-    fn abuse_input_delete_button(b: *mut button);
-    fn abuse_input_push_event(wm: *mut window_manager, id: i32, data: *mut c_void);
 }
 
 // ---- small helpers -------------------------------------------------------------------------------------
@@ -1031,4 +1022,33 @@ pub unsafe extern "C" fn text_field_ctor_c1_num(this: *mut text_field, x: i32, y
 #[export_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
 pub unsafe extern "C" fn info_field_ctor_c1(this: *mut info_field, x: i32, y: i32, id: i32, info: *const c_char, next: *mut ifield) {
     abuse_input_info_field_ctor(this, x, y, id, info, next)
+}
+
+// ---- ifield virtual calls and the button delete (formerly shim/common/tramp_input.cc). IfieldVt slots: area 0,
+// draw_first 1, draw 2, handle_event 3, selectable 4, remap 5, read 6, find 7, unlink 8, D1 9, D0 10.
+pub(crate) unsafe fn abuse_input_v_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32, *mut i32, *mut window_manager)>(f as *mut c_void, 0)(f as *mut c_void, x1, y1, x2, y2, wm)
+}
+pub(crate) unsafe fn abuse_input_v_draw_first(f: *mut ifield, screen: *mut image, wm: *mut window_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut window_manager)>(f as *mut c_void, 1)(f as *mut c_void, screen, wm)
+}
+pub(crate) unsafe fn abuse_input_v_draw(f: *mut ifield, active: i32, screen: *mut image, wm: *mut window_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut window_manager)>(f as *mut c_void, 2)(f as *mut c_void, active, screen, wm)
+}
+pub(crate) unsafe fn abuse_input_v_handle_event(f: *mut ifield, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut event, *mut image, *mut window_manager, *mut c_void)>(f as *mut c_void, 3)(f as *mut c_void, ev, screen, wm, im)
+}
+pub(crate) unsafe fn abuse_input_v_remap(f: *mut ifield, fl: *mut filter) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut filter)>(f as *mut c_void, 5)(f as *mut c_void, fl)
+}
+pub(crate) unsafe fn abuse_input_v_read(f: *mut ifield) -> *mut c_char {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> *mut c_char>(f as *mut c_void, 6)(f as *mut c_void)
+}
+/// `delete b` on a button: its deleting destructor (ifield slot 10); null is a no-op.
+pub(crate) unsafe fn abuse_input_delete_button(b: *mut button) {
+    if !b.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(b as *mut c_void, 10)(b as *mut c_void) }
+}
+/// wm->push_event(new event(id, data)) (game.rs abuse_game_push_new_event).
+pub(crate) unsafe fn abuse_input_push_event(wm: *mut window_manager, id: i32, data: *mut c_void) {
+    crate::ports::game::abuse_game_push_new_event(wm, id, data)
 }

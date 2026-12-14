@@ -17,6 +17,7 @@ use crate::ports::input::{ifield_find_default, ifield_remap_default, ifield_sele
 use crate::types::window_manager::window_manager;
 use core::ffi::c_char;
 use crate::types::image::image;
+use crate::ports::input::{abuse_input_v_draw_first, abuse_input_v_read};
 
 // event.hpp
 const EV_MOUSE_BUTTON: i32 = 2;
@@ -43,14 +44,6 @@ extern "C" {
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
     fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut i8, color: i32);
 
-    // shim/common/tramp_gui.cc
-    fn abuse_gui_ifield_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut c_void);
-    fn abuse_gui_ifield_draw(f: *mut ifield, active: i32, screen: *mut image, wm: *mut c_void);
-    fn abuse_gui_ifield_handle_event(f: *mut ifield, ev: *mut event, screen: *mut image, wm: *mut c_void, im: *mut c_void);
-    fn abuse_gui_ifield_unlink(f: *mut ifield, id: i32) -> *mut ifield;
-    fn abuse_gui_ifield_delete(f: *mut ifield);
-    fn abuse_gui_push_message(wm: *mut c_void, id: i32, data: *mut c_void);
-    fn abuse_gui_wm_font(wm: *mut c_void) -> *mut c_void;
 
     fn strncpy(d: *mut i8, s: *const i8, n: usize) -> *mut i8;
 }
@@ -326,8 +319,6 @@ pub unsafe extern "C" fn ico_switch_ctor_c1(this: *mut ico_switch_button, X: i32
 extern "C" {
     #[link_name = "_ZdlPv"]
     fn op_delete_gui(p: *mut c_void);
-    fn abuse_input_v_draw_first(f: *mut ifield, screen: *mut image, wm: *mut window_manager);
-    fn abuse_input_v_read(f: *mut ifield) -> *mut c_char;
 }
 
 unsafe fn ico_switch_dtor_full(this: *mut ico_switch_button) {
@@ -429,3 +420,29 @@ pub static ICO_SWITCH_BUTTON_VT: IfieldVt = IfieldVt {
     d1: ico_switch_d1,
     d0: ico_switch_d0,
 };
+
+// ---- ico/ifield virtual calls, message push and wm font (formerly shim/common/tramp_gui.cc).
+pub(crate) unsafe fn abuse_gui_ifield_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32, *mut i32, *mut c_void)>(f as *mut c_void, 0)(f as *mut c_void, x1, y1, x2, y2, wm)
+}
+pub(crate) unsafe fn abuse_gui_ifield_draw(f: *mut ifield, active: i32, screen: *mut image, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut c_void)>(f as *mut c_void, 2)(f as *mut c_void, active, screen, wm)
+}
+pub(crate) unsafe fn abuse_gui_ifield_handle_event(f: *mut ifield, ev: *mut event, screen: *mut image, wm: *mut c_void, im: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut event, *mut image, *mut c_void, *mut c_void)>(f as *mut c_void, 3)(f as *mut c_void, ev, screen, wm, im)
+}
+pub(crate) unsafe fn abuse_gui_ifield_unlink(f: *mut ifield, id: i32) -> *mut ifield {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32) -> *mut ifield>(f as *mut c_void, 8)(f as *mut c_void, id)
+}
+/// `delete f` on an ifield: its deleting destructor (slot 10); null is a no-op.
+pub(crate) unsafe fn abuse_gui_ifield_delete(f: *mut ifield) {
+    if !f.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(f as *mut c_void, 10)(f as *mut c_void) }
+}
+/// wm->push_event(new event(id, data)) (game.rs abuse_game_push_new_event).
+pub(crate) unsafe fn abuse_gui_push_message(wm: *mut c_void, id: i32, data: *mut c_void) {
+    crate::ports::game::abuse_game_push_new_event(wm as *mut window_manager, id, data)
+}
+/// wm->font() (the JCFont pointer, jwindow.hpp).
+pub(crate) unsafe fn abuse_gui_wm_font(wm: *mut c_void) -> *mut c_void {
+    (*(wm as *mut window_manager)).fnt as *mut c_void
+}

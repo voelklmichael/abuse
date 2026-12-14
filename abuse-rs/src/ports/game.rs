@@ -3759,10 +3759,15 @@ unsafe fn abuse_game_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, 
     crate::ports::input::info_field_ctor_c1(p as *mut crate::types::info_field::info_field, x, y, id, text, next as *mut crate::types::ifield::ifield);
     p
 }
+extern "C" {
+    /// shim/common/tramp_event.cc: `new event`
+    fn abuse_event_new() -> *mut event;
+}
 /// wm->push_event(new event(id, data)): event(int id, char *data) then the window manager's push_event
 pub(crate) unsafe fn abuse_game_push_new_event(wm: *mut window_manager, id: i32, data: *mut c_void) {
     // event(int id, char *data): type EV_MESSAGE, message.id, message.data; then event_handler::push_event
-    let e = g_alloc::<event>() as *mut event;
+    // `new event` (the C++ constructor sets the vptr, so get_event can delete it through its vtable)
+    let e = abuse_event_new();
     (*e).ty = EV_MESSAGE;
     (*e).message_id = id;
     (*e).message_data = data as *mut u8;
