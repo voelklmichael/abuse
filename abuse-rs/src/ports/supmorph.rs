@@ -4,13 +4,10 @@ use crate::types::image::{image, image_descriptor, palette};
 use crate::types::supmorph::{smorph_player, stepper, super_morph, trans_image};
 use core::ffi::c_void;
 
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
     fn memset(p: *mut c_void, c: i32, n: usize) -> *mut c_void;
     static mut rtable: [u16; 1024];
 }
