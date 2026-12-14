@@ -11,7 +11,45 @@ use core::ffi::c_void;
 use core::ptr::{read_volatile, write_volatile};
 use crate::types::image::palette;
 
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_top;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::palette::palette_copy;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::palette::palette_get;
+use crate::ports::video::palette_load;
+use crate::ports::palette::palette_set;
 extern "C" {
+    #[link_name = "_Z11find_symbolPc"]
+    fn find_symbol(name: *mut u8) -> *mut c_void;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut u8) -> *mut c_void;
+    #[link_name = "_ZN13input_manager3getEi"]
+    fn input_manager_get(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN14window_manager9get_eventER5event"]
+    fn window_get_event(this: *mut c_void, ev: *mut c_void);
+    #[link_name = "_ZN13event_handler13event_waitingEv"]
+    fn event_handler_waiting(this: *mut c_void) -> i32;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN7spicker14first_selectedEv"]
+    fn spicker_first_selected(this: *mut c_void) -> i32;
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(this: *mut c_void);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn wm_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut u8) -> *mut c_void;
+    #[link_name = "_Z9open_FILEPcS_"]
+    fn open_file(filename: *mut u8, mode: *mut u8) -> *mut c_void;
+    #[link_name = "_Z11lang_stringPc"]
+    fn lang_string(symbol: *mut u8) -> *mut u8;
+    #[link_name = "_Z16set_symbol_valuePvS_"]
+    fn set_symbol_value(sym: *mut c_void, value: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z13lnumber_valuePv"]
+    fn lnumber_value(x: *mut c_void) -> i32;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     static mut eh: *mut c_void;
     static mut xres: u32;
     static mut yres: u32;
@@ -20,61 +58,15 @@ extern "C" {
     static l_undefined: *mut c_void;
     static ok_button: i32;
 
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: *mut c_void) -> i32;
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(x: i32) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z16set_symbol_valuePvS_"]
-    fn set_symbol_value(sym: *mut c_void, value: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z11lang_stringPc"]
-    fn lang_string(symbol: *mut u8) -> *mut u8;
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_file(filename: *mut u8, mode: *mut u8) -> *mut c_void;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
     fn fprintf(fp: *mut c_void, format: *const u8, ...) -> i32;
     fn fclose(fp: *mut c_void) -> i32;
     fn log(x: f64) -> f64;
     fn pow(x: f64, y: f64) -> f64;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
 
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut u8) -> *mut c_void;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN7spicker14first_selectedEv"]
-    fn spicker_first_selected(this: *mut c_void) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
 
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: *mut palette) -> *mut palette;
-    #[link_name = "_ZN7palette3setEihhh"]
-    fn palette_set(this: *mut palette, x: i32, r: u8, g: u8, b: u8);
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN7palette4loadEv"]
-    fn palette_load(this: *mut palette);
 
-    #[link_name = "_ZN13event_handler13event_waitingEv"]
-    fn event_handler_waiting(this: *mut c_void) -> i32;
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_get_event(this: *mut c_void, ev: *mut c_void);
-    #[link_name = "_ZN13input_manager3getEi"]
-    fn input_manager_get(this: *mut c_void, id: i32) -> *mut c_void;
 }
 
 // gamma.c:25 / ids: id.hpp, event.hpp, keys.hpp, lisp.hpp (checked with g++ -m32)

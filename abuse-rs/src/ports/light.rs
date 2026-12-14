@@ -19,7 +19,36 @@ use crate::ports::lisp::{abuse_lisp_stat_push, abuse_lisp_stat_update, abuse_lis
 use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
 #[allow(clashing_extern_declarations)] // same ABI as the declarations in other ports
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_byte;
+use crate::ports::specs::bfile_read_long;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_write_byte;
+use crate::ports::specs::bfile_write_long;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::crc::calc_crc;
+use crate::ports::filter::filter_c1_pal as filter_ctor_pal;
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::palette::palette_ctor_c1_int as palette_ctor;
+use crate::ports::palette::palette_dtor_d1 as palette_dtor;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::palette::palette_get;
+use crate::ports::palette::palette_set;
+use crate::ports::specs::spec_directory_add_by_hand;
 extern "C" {
+    #[link_name = "_ZN14spec_directory4findEPc"]
+    fn spec_directory_find(this: *mut spec_directory, name: *const u8) -> *mut spec_entry;
+    #[link_name = "_ZN12dev_controll20notify_deleted_lightEP12light_source"]
+    fn dev_notify_deleted_light(this: *mut c_void, l: *mut light_source);
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *const u8, mode: *const u8) -> *mut bFILE;
     static stderr: *mut c_void;
     static mut disable_autolight: i8;       // dev.hpp
     static mut dev_cont: *mut c_void;       // dev_controll *
@@ -34,62 +63,10 @@ extern "C" {
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const u8, ...);
-    #[link_name = "_Znwj"]
-    fn operator_new(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const u8, mode: *const u8) -> *mut bFILE;
-    #[link_name = "_Z8calc_crcPhl"]
-    fn calc_crc(buf: *mut u8, len: i32) -> u16;
 
-    #[link_name = "_ZN12dev_controll20notify_deleted_lightEP12light_source"]
-    fn dev_notify_deleted_light(this: *mut c_void, l: *mut light_source);
-    #[link_name = "_ZN14spec_directory11add_by_handEP10spec_entry"]
-    fn spec_directory_add_by_hand(this: *mut spec_directory, e: *mut spec_entry);
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn spec_directory_find(this: *mut spec_directory, name: *const u8) -> *mut spec_entry;
 
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn bfile_read_long(this: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bfile_read_byte(this: *mut bFILE) -> u8;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE10write_longEm"]
-    fn bfile_write_long(this: *mut bFILE, x: u32);
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bfile_write_byte(this: *mut bFILE, x: u8);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
 
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
 
-    #[link_name = "_ZN7paletteC1Ei"]
-    fn palette_ctor(this: *mut palette, n: i32);
-    #[link_name = "_ZN7paletteD1Ev"]
-    fn palette_dtor(this: *mut palette);
-    #[link_name = "_ZN7palette3setEihhh"]
-    fn palette_set(this: *mut palette, x: i32, r: u8, g: u8, b: u8);
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN6filterC1EP7paletteS1_"]
-    fn filter_ctor_pal(this: *mut filter, from: *mut palette, to: *mut palette);
 
     // shim/common/tramp_specs.cc (bFILE virtuals)
 }
