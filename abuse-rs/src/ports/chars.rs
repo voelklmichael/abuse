@@ -100,9 +100,6 @@ extern "C" {
     fn abuse_chars_new_named_field(real: *mut i8, fake: *mut i8) -> *mut c_void;
     fn abuse_chars_delete_named_field(f: *mut c_void);
     fn abuse_chars_reg_logo(fname: *mut i8, o: *mut i8) -> i32;
-    fn abuse_chars_obj_lvars(o: *mut c_void) -> *mut i32;
-    fn abuse_chars_push_ref(r: *mut *mut c_void);
-    fn abuse_chars_pop_ref();
 }
 
 // chars.c:15-16
@@ -653,3 +650,13 @@ pub unsafe extern "C" fn character_type_check_sizes(t: *mut character_type) {
         }
     }
 }
+
+// ---- accessors (chars.cc: game_object lvars and ptr stack moved from shim/common/tramp_chars.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_chars_obj_lvars(o: *mut c_void) -> *mut i32 { (*(o as *mut crate::types::simple_object::game_object)).lvars }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_chars_pop_ref() { crate::ports::lisp_gc::ptr_pop1() }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_chars_push_ref(r: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(r) }

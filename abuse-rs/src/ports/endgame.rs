@@ -48,6 +48,9 @@ pub struct ex_char {
 }
 
 extern "C" {
+    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
+    #[link_name = "_ZN13event_handler9get_eventER5event"] fn ev_get_event(this: *mut c_void, ev: *mut c_void);
+    #[link_name = "_ZN13event_handler12flush_screenEv"] fn ev_flush(this: *mut c_void);
     static mut cash: u8; // cache_list cash: only its address is used
     static mut c_normal: i32;
     static mut color_table: *mut color_filter;
@@ -136,16 +139,7 @@ extern "C" {
     #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
     fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut u8, font: *mut c_void, cmap: *mut u8, color: i8) -> i32;
 
-    fn abuse_endgame_eh_event_waiting() -> i32;
-    fn abuse_endgame_eh_get_event(ev: *mut event);
-    fn abuse_endgame_eh_flush_screen();
-    fn abuse_endgame_eh_set_mouse_shape(im: *mut image, centerx: i32, centery: i32);
-    fn abuse_endgame_eh_font() -> *mut c_void;
-    fn abuse_endgame_eh_bright_color() -> i32;
     fn abuse_endgame_eh_push_show_sell();
-    fn abuse_endgame_font_height(f: *mut c_void) -> i32;
-    fn abuse_endgame_pref_push(ref_: *mut *mut c_void);
-    fn abuse_endgame_pref_pop();
 
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;
 }
@@ -873,3 +867,31 @@ pub unsafe extern "C" fn show_end() {
     abuse_endgame_pref_pop(); // ~p_ref() for r2
     image_dtor(blank.as_mut_ptr());
 }
+
+// ---- accessors (endgame.cc: eh accessors and ptr stack moved from shim/common/tramp_endgame.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_eh_bright_color() -> i32 { (*crate::ports::game::eh).hi }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_eh_event_waiting() -> i32 { ev_waiting((*crate::ports::game::eh).eh) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_eh_flush_screen() { ev_flush((*crate::ports::game::eh).eh) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_eh_font() -> *mut c_void { (*crate::ports::game::eh).fnt as *mut c_void }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_eh_get_event(ev: *mut event) { ev_get_event((*crate::ports::game::eh).eh, ev as *mut c_void) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_eh_set_mouse_shape(im: *mut image, centerx: i32, centery: i32) { let ev = (*crate::ports::game::eh).eh as *mut crate::types::event_handler::event_handler; crate::ports::mouse::jcmouse_set_shape((*ev).mouse, im, -centerx, -centery) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_font_height(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).th }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_pref_pop() { crate::ports::lisp_gc::ptr_pop1() }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_endgame_pref_push(ref_: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(ref_) }
