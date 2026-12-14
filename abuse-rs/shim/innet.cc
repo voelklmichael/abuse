@@ -30,7 +30,6 @@ long abuse_innet_fman_close(file_manager *f, int fd) { return f->rf_close(fd); }
 long abuse_innet_fman_file_size(file_manager *f, int fd) { return f->rf_file_size(fd); }
 
 game_handler *abuse_innet_new_game_handler(void) { return new game_handler; }
-game_handler *abuse_innet_new_game_server(void) { return new game_server; }
 game_handler *abuse_innet_new_game_client(net_socket *s, net_address *a) { return new game_client(s, a); }
 void abuse_innet_delete_game_handler(game_handler *g) { delete g; }
 void abuse_innet_gh_game_start_wait(game_handler *g) { g->game_start_wait(); }

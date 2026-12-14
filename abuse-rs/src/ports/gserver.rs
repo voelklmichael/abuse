@@ -1,9 +1,8 @@
 //! abuse/src/net/unix/gserver.c -- literal port of game_server (gserver.hpp).
 //!
-//! The vtable, the constructor and destructor, every member's C++ entry point, quit(), and the C++ operations the
-//! port needs (`new`/`delete` of player_client, virtual calls on net_socket / net_address / net_protocol, the wait
-//! window and its events) live in shim/gserver.cc. Each member defined here is an `abuse_gserver_*` function that
-//! shim/gserver.cc forwards to.
+//! The vtable (`_ZTV11game_server`), the constructors and destructors, quit(), the player_client new/delete and
+//! `new game_server` are here. The C++ operations the port still needs (virtual calls on net_socket / net_address /
+//! net_protocol, the wait window and its events) are in shim/common/tramp_gserver.cc.
 //!
 //! Kept as in C++ (baseline behaviour, not fixed):
 //! - check_collection_complete and process_net read `c->next` after `delete` of a node that was just unlinked
@@ -63,9 +62,8 @@ extern "C" {
     #[link_name = "_Z19service_net_requestv"]
     fn service_net_request();
 
-    // shim/gserver.cc
-    fn abuse_gserver_new_player_client(id: c_int, s: *mut c_void, a: *mut c_void, next: *mut player_client) -> *mut c_void;
-    fn abuse_gserver_delete_player_client(c: *mut c_void);
+    // shim/common/tramp_gserver.cc
+    fn abuse_gserver_delete_socket(s: *mut c_void);
     fn abuse_gserver_sock_error(s: *mut c_void) -> c_int;
     fn abuse_gserver_sock_ready_to_read(s: *mut c_void) -> c_int;
     fn abuse_gserver_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int;
@@ -183,9 +181,10 @@ unsafe fn debug_at_least(level: c_int) -> bool {
 
 // ---- game_server members ----
 
-/// `game_server::game_server()` body (the vptr is set by the C++ constructor)
+/// `game_server::game_server()`: the vptr, then the body. (game_handler has no data.)
 #[no_mangle]
 pub unsafe extern "C" fn abuse_gserver_ctor(this: *mut game_server) {
+    (*this).vptr = GAME_SERVER_VT.vptr() as *mut c_void;
     (*this).player_list = null_mut();
     (*this).waiting_server_input = 1;
     (*this).reload_state = 0;
@@ -642,4 +641,215 @@ pub unsafe extern "C" fn abuse_gserver_kill_slackers(this: *mut game_server) -> 
     }
     abuse_gserver_check_collection_complete(this);
     1
+}
+
+// ---- vtable, constructors, destructors, quit(), player_client new/delete, `new game_server` ----
+
+extern "C" {
+    #[link_name = "_Znwj"]
+    fn gserver_op_new(n: u32) -> *mut c_void;
+    #[link_name = "_ZdlPv"]
+    fn gserver_op_delete(p: *mut c_void);
+}
+
+/// `game_server::game_server()` (C2 and C1 are the same body here)
+#[export_name = "_ZN11game_serverC2Ev"]
+pub unsafe extern "C" fn game_server_ctor_c2(this: *mut game_server) {
+    abuse_gserver_ctor(this)
+}
+#[export_name = "_ZN11game_serverC1Ev"]
+pub unsafe extern "C" fn game_server_ctor_c1(this: *mut game_server) {
+    abuse_gserver_ctor(this)
+}
+
+/// `game_server::~game_server() { quit(); }` (game_handler's virtual destructor is empty)
+#[export_name = "_ZN11game_serverD2Ev"]
+pub unsafe extern "C" fn game_server_dtor_d2(this: *mut game_server) {
+    abuse_gserver_quit(this);
+}
+#[export_name = "_ZN11game_serverD1Ev"]
+pub unsafe extern "C" fn game_server_dtor_d1(this: *mut game_server) {
+    abuse_gserver_quit(this);
+}
+#[export_name = "_ZN11game_serverD0Ev"]
+pub unsafe extern "C" fn game_server_dtor_d0(this: *mut game_server) {
+    abuse_gserver_quit(this);
+    gserver_op_delete(this as *mut c_void);
+}
+
+/// `new game_server` (innet's game_handler factory): operator new, then the constructor.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_gserver_new() -> *mut c_void {
+    let p = gserver_op_new(core::mem::size_of::<game_server>() as u32) as *mut game_server;
+    abuse_gserver_ctor(p);
+    p as *mut c_void
+}
+
+/// `int game_server::quit()`, kept literal from gserver.c: the loop advances c and then deletes the new c, which
+/// is the node after d (a baseline bug, recorded in PLAN.md); the loop then continues from that freed pointer.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_gserver_quit(this: *mut game_server) -> c_int {
+    let mut c = (*this).player_list;
+    while !c.is_null() {
+        c = (*c).next;
+        abuse_gserver_delete_player_client(c as *mut c_void);
+    }
+    (*this).player_list = null_mut();
+    1
+}
+
+/// `new game_server::player_client(id, comm, data_address, next)`
+#[no_mangle]
+pub unsafe extern "C" fn abuse_gserver_new_player_client(id: c_int, s: *mut c_void, a: *mut c_void, next: *mut player_client) -> *mut c_void {
+    let p = gserver_op_new(core::mem::size_of::<player_client>() as u32) as *mut player_client;
+    (*p).client_id = id;
+    (*p).comm = s;
+    (*p).data_address = a;
+    (*p).next = next;
+    // flags = 0; set_wait_input(1); comm->read_selectable()
+    (*p).flags = 0;
+    (*p).flags |= 4; // Wait_input
+    abuse_gserver_sock_read_selectable(s);
+    p as *mut c_void
+}
+
+/// `delete c` for a player_client: ~player_client (delete comm, delete data_address), then operator delete.
+/// A NULL node is a no-op, as for C++ delete.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_gserver_delete_player_client(c: *mut c_void) {
+    if c.is_null() {
+        return;
+    }
+    player_client_dtor(c as *mut player_client);
+    gserver_op_delete(c);
+}
+
+/// `game_server::player_client::~player_client()`: the comm socket and the data address are deleted.
+#[export_name = "_ZN11game_server13player_clientD1Ev"]
+pub unsafe extern "C" fn player_client_dtor_d1(p: *mut player_client) {
+    player_client_dtor(p)
+}
+#[export_name = "_ZN11game_server13player_clientD2Ev"]
+pub unsafe extern "C" fn player_client_dtor_d2(p: *mut player_client) {
+    player_client_dtor(p)
+}
+unsafe fn player_client_dtor(p: *mut player_client) {
+    abuse_gserver_delete_socket((*p).comm);
+    abuse_gserver_delete_address((*p).data_address);
+}
+
+// Itanium-named entry points for the members the C++ selftest harness (hl_selftest_gserver.c) calls. Each forwards
+// to the port above; the vtable slots use the same functions.
+#[export_name = "_ZN11game_server16add_client_inputEPciPNS_13player_clientE"]
+pub unsafe extern "C" fn gs_add_client_input_x(this: *mut game_server, buf: *mut c_char, size: c_int, c: *mut c_void) {
+    abuse_gserver_add_client_input(this, buf, size, c)
+}
+#[export_name = "_ZN11game_server10add_clientEiP10net_socketP11net_address"]
+pub unsafe extern "C" fn gs_add_client_x(this: *mut game_server, ty: c_int, sock: *mut c_void, from: *mut c_void) -> c_int {
+    abuse_gserver_add_client(this, ty, sock, from)
+}
+#[export_name = "_ZN11game_server16add_engine_inputEv"]
+pub unsafe extern "C" fn gs_add_engine_input_x(this: *mut game_server) {
+    abuse_gserver_add_engine_input(this)
+}
+#[export_name = "_ZN11game_server25check_collection_completeEv"]
+pub unsafe extern "C" fn gs_check_collection_complete_x(this: *mut game_server) {
+    abuse_gserver_check_collection_complete(this)
+}
+#[export_name = "_ZN11game_server17check_reload_waitEv"]
+pub unsafe extern "C" fn gs_check_reload_wait_x(this: *mut game_server) {
+    abuse_gserver_check_reload_wait(this)
+}
+#[export_name = "_ZN11game_server10end_reloadEi"]
+pub unsafe extern "C" fn gs_end_reload_x(this: *mut game_server, disconnect: c_int) -> c_int {
+    abuse_gserver_end_reload(this, disconnect)
+}
+#[export_name = "_ZN11game_server13input_missingEv"]
+pub unsafe extern "C" fn gs_input_missing_x(_this: *mut game_server) -> c_int {
+    1
+}
+#[export_name = "_ZN11game_server10isa_clientEi"]
+pub unsafe extern "C" fn gs_isa_client_x(this: *mut game_server, client_id: c_int) -> c_int {
+    abuse_gserver_isa_client(this, client_id)
+}
+#[export_name = "_ZN11game_server13kill_slackersEv"]
+pub unsafe extern "C" fn gs_kill_slackers_x(this: *mut game_server) -> c_int {
+    abuse_gserver_kill_slackers(this)
+}
+#[export_name = "_ZN11game_server22process_client_commandEPNS_13player_clientE"]
+pub unsafe extern "C" fn gs_process_client_command_x(this: *mut game_server, c: *mut c_void) -> c_int {
+    abuse_gserver_process_client_command(this, c)
+}
+#[export_name = "_ZN11game_server11process_netEv"]
+pub unsafe extern "C" fn gs_process_net_x(this: *mut game_server) -> c_int {
+    abuse_gserver_process_net(this)
+}
+#[export_name = "_ZN11game_server4quitEv"]
+pub unsafe extern "C" fn gs_quit_x(this: *mut game_server) -> c_int {
+    abuse_gserver_quit(this)
+}
+#[export_name = "_ZN11game_server12start_reloadEv"]
+pub unsafe extern "C" fn gs_start_reload_x(this: *mut game_server) -> c_int {
+    abuse_gserver_start_reload(this)
+}
+#[export_name = "_ZN11game_server13total_playersEv"]
+pub unsafe extern "C" fn gs_total_players_x(this: *mut game_server) -> c_int {
+    abuse_gserver_total_players(this)
+}
+#[export_name = "_ZN11game_server15game_start_waitEv"]
+pub unsafe extern "C" fn gs_game_start_wait_x(this: *mut game_server) {
+    abuse_gserver_game_start_wait(this)
+}
+
+/// game_server's vtable (ghandler.hpp order): game_server overrides every slot, so there are no new virtuals.
+#[export_name = "_ZTV11game_server"]
+pub static GAME_SERVER_VT: crate::ports::gclient::GameHandlerVt = crate::ports::gclient::GameHandlerVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    process_net: gs_process_net,
+    add_engine_input: gs_add_engine_input,
+    input_missing: gs_input_missing,
+    start_reload: gs_start_reload,
+    end_reload: gs_end_reload,
+    add_client: gs_add_client,
+    kill_slackers: gs_kill_slackers,
+    quit: gs_quit,
+    game_start_wait: gs_game_start_wait,
+    d1: gs_d1,
+    d0: gs_d0,
+};
+
+unsafe extern "C" fn gs_process_net(this: *mut c_void) -> c_int {
+    abuse_gserver_process_net(this as *mut game_server)
+}
+unsafe extern "C" fn gs_add_engine_input(this: *mut c_void) {
+    abuse_gserver_add_engine_input(this as *mut game_server)
+}
+/// `int game_server::input_missing()` returns 1 (the baseline C++ body).
+unsafe extern "C" fn gs_input_missing(_this: *mut c_void) -> c_int {
+    1
+}
+unsafe extern "C" fn gs_start_reload(this: *mut c_void) -> c_int {
+    abuse_gserver_start_reload(this as *mut game_server)
+}
+unsafe extern "C" fn gs_end_reload(this: *mut c_void, disconnect: c_int) -> c_int {
+    abuse_gserver_end_reload(this as *mut game_server, disconnect)
+}
+unsafe extern "C" fn gs_add_client(this: *mut c_void, ty: c_int, sock: *mut c_void, from: *mut c_void) -> c_int {
+    abuse_gserver_add_client(this as *mut game_server, ty, sock, from)
+}
+unsafe extern "C" fn gs_kill_slackers(this: *mut c_void) -> c_int {
+    abuse_gserver_kill_slackers(this as *mut game_server)
+}
+unsafe extern "C" fn gs_quit(this: *mut c_void) -> c_int {
+    abuse_gserver_quit(this as *mut game_server)
+}
+unsafe extern "C" fn gs_game_start_wait(this: *mut c_void) {
+    abuse_gserver_game_start_wait(this as *mut game_server)
+}
+unsafe extern "C" fn gs_d1(this: *mut c_void) {
+    game_server_dtor_d2(this as *mut game_server)
+}
+unsafe extern "C" fn gs_d0(this: *mut c_void) {
+    game_server_dtor_d0(this as *mut game_server)
 }

@@ -141,7 +141,6 @@ extern "C" {
     fn abuse_innet_fman_close(f: *mut c_void, fd: c_int) -> c_long;
     fn abuse_innet_fman_file_size(f: *mut c_void, fd: c_int) -> c_long;
     fn abuse_innet_new_game_handler() -> *mut c_void;
-    fn abuse_innet_new_game_server() -> *mut c_void;
     fn abuse_innet_new_game_client(s: *mut c_void, a: *mut c_void) -> *mut c_void;
     fn abuse_innet_delete_game_handler(g: *mut c_void);
     fn abuse_innet_gh_game_start_wait(g: *mut c_void);
@@ -977,7 +976,7 @@ pub unsafe extern "C" fn become_server(name: *mut c_char) -> c_int {
         }
         abuse_innet_sock_read_selectable(game_sock);
 
-        game_face = abuse_innet_new_game_server();
+        game_face = crate::ports::gserver::abuse_gserver_new();
         local_client_number = 0;
         1
     } else {
