@@ -118,7 +118,7 @@ pub struct StatusVt {
 }
 unsafe impl Sync for StatusVt {}
 impl StatusVt {
-    fn vptr(&'static self) -> *const c_void {
+    pub fn vptr(&'static self) -> *const c_void {
         (self as *const StatusVt as *const u8).wrapping_add(8) as *const c_void
     }
 }

@@ -323,3 +323,38 @@ pub unsafe extern "C" fn abuse_guistat_wm_dark(wm: *mut c_void) -> i32 { (*(wm a
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_guistat_wm_font(wm: *mut c_void) -> *mut JCFont { (*(wm as *mut crate::types::window_manager::window_manager)).fnt as *mut crate::types::fonts::JCFont }
+
+// ---- gui_status_manager's vtable and Itanium entry points (were in shim/guistat.cc). The slots are the four
+// status_manager virtuals in declaration order (push, update, pop, force_display); there is no virtual destructor.
+#[export_name = "_ZTV18gui_status_manager"]
+pub static GUI_STATUS_VT: crate::ports::status::StatusVt = crate::ports::status::StatusVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    push: gui_status_push_slot,
+    update: gui_status_update_slot,
+    pop: gui_status_pop_slot,
+    force_display: gui_status_force_slot,
+};
+unsafe extern "C" fn gui_status_push_slot(this: *mut c_void, name: *mut u8, show: *mut c_void) {
+    abuse_guistat_push(this as *mut gui_status_manager, name, show)
+}
+unsafe extern "C" fn gui_status_update_slot(this: *mut c_void, percentage: i32) {
+    abuse_guistat_update(this as *mut gui_status_manager, percentage)
+}
+unsafe extern "C" fn gui_status_pop_slot(this: *mut c_void) {
+    abuse_guistat_pop(this as *mut gui_status_manager)
+}
+unsafe extern "C" fn gui_status_force_slot(this: *mut c_void) {
+    abuse_guistat_force_display(this as *mut gui_status_manager)
+}
+
+/// `gui_status_manager::gui_status_manager(window_manager *WM)`: the vptr, then the body.
+#[export_name = "_ZN18gui_status_managerC2EP14window_manager"]
+pub unsafe extern "C" fn gui_status_manager_ctor_c2(this: *mut gui_status_manager, wm: *mut c_void) {
+    (*this).vptr = GUI_STATUS_VT.vptr();
+    abuse_guistat_ctor(this, wm)
+}
+#[export_name = "_ZN18gui_status_managerC1EP14window_manager"]
+pub unsafe extern "C" fn gui_status_manager_ctor_c1(this: *mut gui_status_manager, wm: *mut c_void) {
+    gui_status_manager_ctor_c2(this, wm)
+}
