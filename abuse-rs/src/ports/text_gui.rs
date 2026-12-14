@@ -3,6 +3,7 @@
 //! Selftested (hl_selftest_text_gui.c): change_dir, nice_copy, modify_install_path.
 //! REVIEW-ONLY (read stdin, never run by a selftest): show_yes_no, nice_menu, nice_input.
 //! K_avail: empty body in the C++ source; kept in shim/text_gui.cc (no caller in the headless build).
+use crate::ports::lisp_gc::{ptr_pop1, ptr_push};
 use crate::types::cons_cell::cons_cell;
 use core::ffi::{c_char, c_int, c_void};
 use core::ptr::null_mut;
@@ -31,9 +32,6 @@ extern "C" {
     #[link_name = "_Z15new_lisp_stringPc"]
     fn new_lisp_string(s: *mut c_char) -> *mut c_void;
 
-    // shim/common/tramp_text_gui.cc: p_ref (lisp_gc.hpp) as explicit push/pop on l_ptr_stack
-    fn abuse_text_gui_pref_push(r: *mut *mut c_void);
-    fn abuse_text_gui_pref_pop();
 }
 
 /// lisp.hpp `item_type(c)`: NULL counts as a cons cell.
@@ -85,10 +83,10 @@ pub unsafe extern "C" fn show_yes_no(
     mut y: *mut c_void,
     mut n: *mut c_void,
 ) -> *mut c_void {
-    abuse_text_gui_pref_push(&mut t);
-    abuse_text_gui_pref_push(&mut msg);
-    abuse_text_gui_pref_push(&mut y);
-    abuse_text_gui_pref_push(&mut n);
+    ptr_push(&mut t);
+    ptr_push(&mut msg);
+    ptr_push(&mut y);
+    ptr_push(&mut n);
     t = eval(t);
     msg = eval(msg);
     y = eval(y);
@@ -115,19 +113,19 @@ pub unsafe extern "C" fn show_yes_no(
         }
     }
     let r = if toupper(c) == toupper(*yes as c_int) { true_symbol } else { null_mut() };
-    abuse_text_gui_pref_pop();
-    abuse_text_gui_pref_pop();
-    abuse_text_gui_pref_pop();
-    abuse_text_gui_pref_pop();
+    ptr_pop1();
+    ptr_pop1();
+    ptr_pop1();
+    ptr_pop1();
     r
 }
 
 // text_gui.c: nice_menu, Linux branch (REVIEW-ONLY: reads stdin)
 #[export_name = "_Z9nice_menuPvS_S_"]
 pub unsafe extern "C" fn nice_menu(mut main_title: *mut c_void, mut menu_title: *mut c_void, mut list: *mut c_void) -> *mut c_void {
-    abuse_text_gui_pref_push(&mut main_title);
-    abuse_text_gui_pref_push(&mut menu_title);
-    abuse_text_gui_pref_push(&mut list);
+    ptr_push(&mut main_title);
+    ptr_push(&mut menu_title);
+    ptr_push(&mut list);
     main_title = eval(main_title);
     menu_title = eval(menu_title);
     list = eval(list);
@@ -155,9 +153,9 @@ pub unsafe extern "C" fn nice_menu(mut main_title: *mut c_void, mut menu_title: 
         }
     }
     let r = new_lisp_number(d.wrapping_sub(1));
-    abuse_text_gui_pref_pop();
-    abuse_text_gui_pref_pop();
-    abuse_text_gui_pref_pop();
+    ptr_pop1();
+    ptr_pop1();
+    ptr_pop1();
     r
 }
 

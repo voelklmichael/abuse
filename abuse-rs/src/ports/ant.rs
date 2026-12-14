@@ -1,6 +1,5 @@
 //! abuse/src/ant.c -- literal port of can_see, ant_congestion, ant_dodge, ant_ai, show_stats.
 //! game_object/level/view/window/image members are read and written through trampolines
-//! (shim/common/tramp_ant.cc); the inline C++ methods are called there, so their semantics are kept.
 use core::ffi::{c_char, c_int, c_void};
 use core::ptr::{addr_of_mut, null_mut};
 
@@ -98,43 +97,6 @@ extern "C" {
     #[link_name = "_Z10symbol_strPc"]
     fn symbol_str(name: *mut c_char) -> *mut c_char;
 
-    // accessor trampolines (shim/common/tramp_ant.cc)
-    fn abuse_ant_x(o: *mut c_void) -> *mut i32;
-    fn abuse_ant_y(o: *mut c_void) -> *mut i32;
-    fn abuse_ant_direction(o: *mut c_void) -> *mut i8;
-    fn abuse_ant_state(o: *mut c_void) -> i32;
-    fn abuse_ant_otype(o: *mut c_void) -> u16;
-    fn abuse_ant_aitype(o: *mut c_void) -> u8;
-    fn abuse_ant_aistate(o: *mut c_void) -> u16;
-    fn abuse_ant_aistate_time(o: *mut c_void) -> u16;
-    fn abuse_ant_set_aistate(o: *mut c_void, s: u16);
-    fn abuse_ant_hp(o: *mut c_void) -> u16;
-    fn abuse_ant_xvel(o: *mut c_void) -> i32;
-    fn abuse_ant_yvel(o: *mut c_void) -> i32;
-    fn abuse_ant_set_xvel(o: *mut c_void, v: i32);
-    fn abuse_ant_set_yvel(o: *mut c_void, v: i32);
-    fn abuse_ant_set_xacel(o: *mut c_void, v: i32);
-    fn abuse_ant_set_gravity(o: *mut c_void, v: i32);
-    fn abuse_ant_set_targetable(o: *mut c_void, v: u8);
-    fn abuse_ant_total_objects(o: *mut c_void) -> u8;
-    fn abuse_ant_get_object(o: *mut c_void, i: i32) -> *mut c_void;
-    fn abuse_ant_lvars(o: *mut c_void) -> *mut i32;
-    fn abuse_ant_next_active(o: *mut c_void) -> *mut c_void;
-    fn abuse_ant_first_active(l: *mut c_void) -> *mut c_void;
-    fn abuse_ant_original_name(l: *mut c_void) -> *mut c_char;
-    fn abuse_ant_view_focus(v: *mut c_void) -> *mut c_void;
-    fn abuse_ant_view_next(v: *mut c_void) -> *mut c_void;
-    fn abuse_ant_ptr_push(r: *mut *mut c_void);
-    fn abuse_ant_ptr_pop();
-    fn abuse_ant_eh_set_mouse(x: i32, y: i32);
-    fn abuse_ant_eh_font() -> *mut c_void;
-    fn abuse_ant_eh_bright_color() -> i32;
-    fn abuse_ant_eh_medium_color() -> i32;
-    fn abuse_ant_eh_dark_color() -> i32;
-    fn abuse_ant_font_width(f: *mut c_void) -> i32;
-    fn abuse_ant_font_height(f: *mut c_void) -> i32;
-    fn abuse_ant_image_width(im: *mut c_void) -> i32;
-    fn abuse_ant_image_height(im: *mut c_void) -> i32;
 
     // libc
     fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> c_int;
@@ -309,7 +271,7 @@ unsafe fn fire_at_player(o: *mut c_void, b: *mut c_void) {
     if can_see(o, gx(o), gy(o), firex, firey) != 0 && can_see(o, firex, firey, playerx, playery) != 0 {
         let angle = lisp_atan2(firey.wrapping_sub(playery), playerx.wrapping_sub(firex)) as i32;
         let mut call_list: *mut c_void = null_mut();
-        abuse_ant_ptr_push(addr_of_mut!(call_list)); // p_ref r1(call_list)
+        ptr_push(addr_of_mut!(call_list)); // p_ref r1(call_list)
         push_onto_list(new_lisp_pointer(b), addr_of_mut!(call_list));
         push_onto_list(new_lisp_number(angle), addr_of_mut!(call_list));
         push_onto_list(new_lisp_number(firey), addr_of_mut!(call_list));
@@ -318,7 +280,7 @@ unsafe fn fire_at_player(o: *mut c_void, b: *mut c_void) {
         push_onto_list(new_lisp_pointer(o), addr_of_mut!(call_list));
         eval_user_fun(l_fire_object, call_list);
         go_set_state(o, S_weapon_fire, 1);
-        abuse_ant_ptr_pop(); // ~p_ref
+        ptr_pop1(); // ~p_ref
     }
 }
 
@@ -732,3 +694,105 @@ pub unsafe extern "C" fn show_stats() {
         milli_wait(500);
     }
 }
+
+// ---- accessors (were shim/common/tramp_ant.cc, PLAN 4.5) ----
+use crate::ports::game::eh as wm;
+use crate::ports::lisp_gc::{ptr_pop1, ptr_push};
+use crate::ports::mouse::jcmouse_set_position;
+use crate::types::event_handler::event_handler;
+use crate::types::fonts::JCFont;
+use crate::types::image::image;
+use crate::types::level::level;
+use crate::types::simple_object::game_object;
+use crate::types::view::view;
+
+extern "C" {
+    /// lbreak(fmt, ...) from the C library layer (variadic, as in lisp_gc.rs)
+    fn lbreak(fmt: *const u8, ...);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_x(o: *mut c_void) -> *mut i32 { addr_of_mut!((*(o as *mut game_object)).base.x) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_y(o: *mut c_void) -> *mut i32 { addr_of_mut!((*(o as *mut game_object)).base.y) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_direction(o: *mut c_void) -> *mut i8 { addr_of_mut!((*(o as *mut game_object)).base.direction) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_state(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.state }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_otype(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.otype }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_aitype(o: *mut c_void) -> u8 { (*(o as *mut game_object)).base.Aitype }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_aistate(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.Aistate }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_aistate_time(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.Aistate_time }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_set_aistate(o: *mut c_void, s: u16) { (*(o as *mut game_object)).base.Aistate = s; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_hp(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.Hp }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_xvel(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Xvel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_yvel(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Yvel }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_set_xvel(o: *mut c_void, v: i32) { (*(o as *mut game_object)).base.Xvel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_set_yvel(o: *mut c_void, v: i32) { (*(o as *mut game_object)).base.Yvel = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_set_xacel(o: *mut c_void, v: i32) { (*(o as *mut game_object)).base.Xacel = v; }
+/// simple_object::set_gravity(int x) { grav_on=x; } (uchar member)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_set_gravity(o: *mut c_void, v: i32) { (*(o as *mut game_object)).base.grav_on = v as u8; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_set_targetable(o: *mut c_void, v: u8) { (*(o as *mut game_object)).base.targetable_on = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_total_objects(o: *mut c_void) -> u8 { (*(o as *mut game_object)).base.tobjs }
+/// game_object::get_object(int x): bounds check, then objs[x] (extend.hpp:98)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_get_object(o: *mut c_void, i: i32) -> *mut c_void {
+    let g = o as *mut game_object;
+    if i >= (*g).base.tobjs as i32 {
+        lbreak(b"bad x for object\n\0".as_ptr());
+        std::process::exit(0);
+    }
+    *(*g).base.objs.add(i as usize) as *mut c_void
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_lvars(o: *mut c_void) -> *mut i32 { (*(o as *mut game_object)).lvars }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_next_active(o: *mut c_void) -> *mut c_void { (*(o as *mut game_object)).next_active as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_first_active(l: *mut c_void) -> *mut c_void { (*(l as *mut level)).first_active as *mut c_void }
+/// level::original_name(): first_name if set, else Name
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_original_name(l: *mut c_void) -> *mut c_char {
+    let l = l as *mut level;
+    if !(*l).first_name.is_null() { (*l).first_name } else { (*l).Name }
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_view_focus(v: *mut c_void) -> *mut c_void { (*(v as *mut view)).focus }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_view_next(v: *mut c_void) -> *mut c_void { (*(v as *mut view)).next as *mut c_void }
+/// window_manager::set_mouse_position -> event_handler::set_mouse_position: if (mouse) mouse->set_position
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_eh_set_mouse(x: i32, y: i32) {
+    let ev = (*wm).eh as *mut event_handler;
+    if !(*ev).mouse.is_null() { jcmouse_set_position((*ev).mouse, x, y); }
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_eh_font() -> *mut c_void { (*wm).fnt as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_eh_bright_color() -> i32 { (*wm).hi }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_eh_medium_color() -> i32 { (*wm).med }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_eh_dark_color() -> i32 { (*wm).low }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_font_width(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).tl }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_font_height(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).th }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_image_width(im: *mut c_void) -> i32 { (*(im as *mut image)).w as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ant_image_height(im: *mut c_void) -> i32 { (*(im as *mut image)).h as i32 }
