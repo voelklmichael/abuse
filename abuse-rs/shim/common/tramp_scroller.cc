@@ -27,3 +27,15 @@ void abuse_spicker_v_note_selection(spicker *o, window_manager *wm, image *scree
 void abuse_spicker_v_note_new_current(spicker *o, window_manager *wm, image *screen, input_manager *inm, int x)
 { o->note_new_current(wm, screen, inm, x); }
 }
+
+// ---- accessors for inline C++ members (no logic) ----
+extern "C" {
+int abuse_scroller_wm_black(window_manager *wm) { return wm->black(); }
+int abuse_scroller_wm_bright(window_manager *wm) { return wm->bright_color(); }
+int abuse_scroller_wm_medium(window_manager *wm) { return wm->medium_color(); }
+int abuse_scroller_wm_dark(window_manager *wm) { return wm->dark_color(); }
+void *abuse_scroller_wm_font(window_manager *wm) { return wm->font(); }
+int abuse_scroller_font_width(void *f) { return ((JCFont *)f)->width(); }
+int abuse_scroller_font_height(void *f) { return ((JCFont *)f)->height(); }
+void abuse_scroller_push_list_event(window_manager *wm, int id, void *data) { wm->push_event(new event(id, (char *)data)); }
+}
