@@ -68,15 +68,6 @@ extern "C" {
     // shim/common/tramp_specs.cc (virtual calls on bFILE)
     fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
     fn abuse_bfile_delete(f: *mut bFILE);
-    // shim/particle.cc (C++ new/delete of the classes, view accessors)
-    fn abuse_new_part_sequence(args: *mut c_void) -> *mut part_sequence;
-    fn abuse_delete_part_sequence(p: *mut part_sequence);
-    fn abuse_new_part_animation(seq: *mut part_sequence, x: i32, y: i32, dir: i32) -> *mut part_animation;
-    fn abuse_delete_part_animation(p: *mut part_animation);
-    fn abuse_view_xoff(v: *mut c_void) -> i32;
-    fn abuse_view_yoff(v: *mut c_void) -> i32;
-    fn abuse_view_cx1(v: *mut c_void) -> i32;
-    fn abuse_view_cy1(v: *mut c_void) -> i32;
 }
 
 // lisp.hpp enum: L_BAD_CELL, L_CONS_CELL, L_NUMBER, L_SYMBOL, ...
@@ -451,3 +442,45 @@ pub unsafe extern "C" fn part_sequence_ctor_c2(this: *mut part_sequence, args: *
 pub unsafe extern "C" fn part_sequence_ctor_c1(this: *mut part_sequence, args: *mut c_void) {
     abuse_part_sequence_init(this, args)
 }
+
+extern "C" {
+    /// part_sequence(void *args): exported from this file as _ZN13part_sequenceC1EPv.
+    #[link_name = "_ZN13part_sequenceC1EPv"]
+    fn part_sequence_ctor_link(this: *mut c_void, args: *mut c_void);
+    #[link_name = "_ZN4view4xoffEv"]
+    fn view_xoff_link(this: *mut c_void) -> i32;
+    #[link_name = "_ZN4view4yoffEv"]
+    fn view_yoff_link(this: *mut c_void) -> i32;
+}
+
+/// `new part_sequence(args)` (formerly shim/common/tramp_particle.cc).
+unsafe fn abuse_new_part_sequence(args: *mut c_void) -> *mut part_sequence {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<part_sequence>() as u32);
+    part_sequence_ctor_link(p, args);
+    p as *mut part_sequence
+}
+/// `delete s`: ~part_sequence() frees the frame list when tframes is set (inline in particle.hpp), then operator delete.
+unsafe fn abuse_delete_part_sequence(s: *mut part_sequence) {
+    if s.is_null() { return; }
+    if (*s).tframes != 0 { crate::ports::jmalloc::jfree((*s).frames as *mut c_void); }
+    crate::ports::jmalloc::operator_delete(s as *mut c_void);
+}
+/// `new part_animation(s, x, y, dir, NULL)`: the inline constructor of particle.hpp.
+unsafe fn abuse_new_part_animation(seq: *mut part_sequence, x: i32, y: i32, dir: i32) -> *mut part_animation {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<part_animation>() as u32) as *mut part_animation;
+    (*p).x = x;
+    (*p).y = y;
+    (*p).seq = seq;
+    (*p).next = core::ptr::null_mut();
+    (*p).frame = 0;
+    (*p).dir = dir;
+    p
+}
+/// `delete p` on a part_animation: trivial destructor, operator delete.
+unsafe fn abuse_delete_part_animation(p: *mut part_animation) {
+    if !p.is_null() { crate::ports::jmalloc::operator_delete(p as *mut c_void) }
+}
+unsafe fn abuse_view_xoff(v: *mut c_void) -> i32 { view_xoff_link(v) }
+unsafe fn abuse_view_yoff(v: *mut c_void) -> i32 { view_yoff_link(v) }
+unsafe fn abuse_view_cx1(v: *mut c_void) -> i32 { (*(v as *mut crate::types::view::view)).cx1 as i32 }
+unsafe fn abuse_view_cy1(v: *mut c_void) -> i32 { (*(v as *mut crate::types::view::view)).cy1 as i32 }
