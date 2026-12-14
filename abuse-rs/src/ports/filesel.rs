@@ -151,7 +151,6 @@ unsafe fn abuse_filesel_wm_medium(wm: *mut c_void) -> c_int { (*(wm as *mut wind
 unsafe fn abuse_filesel_font_height(wm: *mut c_void) -> c_int { (*(*(wm as *mut window_manager)).fnt).th }
 
 // filesel.c:26 file_picker::free_up
-#[export_name = "_ZN11file_picker7free_upEv"]
 pub unsafe extern "C" fn file_picker_free_up(this: *mut file_picker) {
     let mut i: c_int = 0;
     while i < (*this).tf {
@@ -266,7 +265,6 @@ pub unsafe extern "C" fn abuse_filesel_ctor(this: *mut file_picker, id: c_int) {
 }
 
 // filesel.c:111 file_dialog
-#[export_name = "_Z11file_dialogP14window_managerPcS1_iS1_iS1_S1_i"]
 pub unsafe extern "C" fn file_dialog(wm: *mut c_void, prompt: *mut c_char, def: *mut c_char, ok_id: c_int,
                                      ok_name: *mut c_char, cancel_id: c_int, cancel_name: *mut c_char,
                                      filename_str: *mut c_char, filename_id: c_int) -> *mut c_void {

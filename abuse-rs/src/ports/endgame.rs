@@ -243,7 +243,6 @@ unsafe fn mask_remap_scale(num: i32, size: i32, map_width: i32) -> i32 {
 }
 
 // endgame.c:33
-#[export_name = "_Z15make_mask_linesP5imagei"]
 pub unsafe extern "C" fn make_mask_lines(mask: *mut image, map_width: i32) -> *mut mask_line {
     let p = jmalloc(
         ((*mask).h as u32).wrapping_mul(size_of::<mask_line>() as u32) as i32,
@@ -292,7 +291,6 @@ pub unsafe extern "C" fn make_mask_lines(mask: *mut image, map_width: i32) -> *m
 }
 
 // endgame.c:70
-#[export_name = "_Z8scan_mapP5imageiiS0_S0_iPlP9mask_lineiii"]
 pub unsafe extern "C" fn scan_map(
     scr: *mut image,
     sx: i32,
@@ -368,7 +366,6 @@ pub unsafe extern "C" fn scan_map(
 }
 
 // endgame.c:146
-#[export_name = "_Z9show_end2v"]
 pub unsafe extern "C" fn show_end2() {
     let mut i: i32;
     let planet = reg(b"art/endgame.spe\0", b"planet\0".as_ptr() as *mut u8, SPEC_IMAGE);
@@ -681,7 +678,6 @@ pub unsafe extern "C" fn show_end2() {
 }
 
 // endgame.c:317
-#[export_name = "_Z9share_endv"]
 pub unsafe extern "C" fn share_end() {
     fade_out(16);
     let mut blank = MaybeUninit::<image>::uninit();
@@ -771,7 +767,6 @@ pub unsafe extern "C" fn share_end() {
 }
 
 // endgame.c:386
-#[export_name = "_Z8show_endv"]
 pub unsafe extern "C" fn show_end() {
     fade_out(16);
     let mut blank = MaybeUninit::<image>::uninit();

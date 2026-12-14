@@ -310,11 +310,9 @@ pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
 }
 
 // ---- Itanium entry point and global for the C++ callers (was shim/director.cc) ----
-#[export_name = "_ZN8directorC2Ev"]
 pub unsafe extern "C" fn director_ctor_c2(this: *mut director) {
     abuse_director_ctor(this)
 }
-#[export_name = "_ZN8directorC1Ev"]
 pub unsafe extern "C" fn director_ctor_c1(this: *mut director) {
     abuse_director_ctor(this)
 }

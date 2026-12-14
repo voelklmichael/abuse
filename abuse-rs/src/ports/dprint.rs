@@ -37,7 +37,6 @@ pub unsafe extern "C" fn abuse_dprintf_v(format: *const u8, ap: *mut c_void) {
 }
 
 // dprint.c:35
-#[export_name = "_Z5dgetsPci"]
 pub unsafe extern "C" fn dgets(buf: *mut u8, size: i32) {
     if let Some(f) = dget_fun {
         f(buf, size);

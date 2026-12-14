@@ -744,30 +744,21 @@ pub unsafe extern "C" fn file_manager_ctor_c1(this: *mut file_manager, argc: c_i
     (*this).proto = p;
     abuse_fman_ctor(this, argc, argv);
 }
-#[export_name = "_ZN12file_managerC2EiPPcP12net_protocol"]
 pub unsafe extern "C" fn file_manager_ctor_c2(this: *mut file_manager, argc: c_int, argv: *mut *mut c_char, p: *mut c_void) {
     (*this).proto = p;
     abuse_fman_ctor(this, argc, argv);
 }
-#[export_name = "_ZN12file_manager11process_netEv"]
 pub unsafe extern "C" fn file_manager_process_net(this: *mut file_manager) { abuse_fman_process_net(this) }
-#[export_name = "_ZN12file_manager14add_nfs_clientEP10net_socket"]
 pub unsafe extern "C" fn file_manager_add_nfs_client(this: *mut file_manager, sock: *mut c_void) { abuse_fman_add_nfs_client(this, sock) }
-#[export_name = "_ZN12file_manager12rf_open_fileERPcS0_"]
 pub unsafe extern "C" fn file_manager_rf_open_file(this: *mut file_manager, filename: *mut *mut c_char, mode: *mut c_char) -> c_int {
     abuse_fman_rf_open_file(this, filename, mode)
 }
-#[export_name = "_ZN12file_manager12rf_file_sizeEi"]
 pub unsafe extern "C" fn file_manager_rf_file_size(this: *mut file_manager, fd: c_int) -> c_long { abuse_fman_rf_file_size(this, fd) }
-#[export_name = "_ZN12file_manager7rf_tellEi"]
 pub unsafe extern "C" fn file_manager_rf_tell(this: *mut file_manager, fd: c_int) -> c_long { abuse_fman_rf_tell(this, fd) }
-#[export_name = "_ZN12file_manager7rf_seekEil"]
 pub unsafe extern "C" fn file_manager_rf_seek(this: *mut file_manager, fd: c_int, offset: c_long) -> c_long {
     abuse_fman_rf_seek(this, fd, offset)
 }
-#[export_name = "_ZN12file_manager7rf_readEiPvj"]
 pub unsafe extern "C" fn file_manager_rf_read(this: *mut file_manager, fd: c_int, buffer: *mut c_void, count: usize) -> c_int {
     abuse_fman_rf_read(this, fd, buffer, count)
 }
-#[export_name = "_ZN12file_manager8rf_closeEi"]
 pub unsafe extern "C" fn file_manager_rf_close(this: *mut file_manager, fd: c_int) -> c_int { abuse_fman_rf_close(this, fd) }

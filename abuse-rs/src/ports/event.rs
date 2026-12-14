@@ -339,7 +339,6 @@ extern "C" fn trace_close() {
 }
 
 /// `void hl_trace_line(const char *line)`  (event.c:150)
-#[export_name = "_Z13hl_trace_linePKc"]
 pub unsafe extern "C" fn hl_trace_line(line: *const c_char) {
     if !trace_fp.is_null() {
         fprintf(trace_fp, cstr(b"%s\n\0"), line);
@@ -347,7 +346,6 @@ pub unsafe extern "C" fn hl_trace_line(line: *const c_char) {
 }
 
 /// `void hl_parse_args(int argc, char **argv)`  (event.c:153)
-#[export_name = "_Z13hl_parse_argsiPPc"]
 pub unsafe extern "C" fn hl_parse_args(argc: c_int, argv: *mut *mut c_char) {
     let mut script: *const c_char = null_mut();
     let mut trace: *const c_char = null_mut();
@@ -399,7 +397,6 @@ pub unsafe extern "C" fn hl_parse_args(argc: c_int, argv: *mut *mut c_char) {
 }
 
 /// `void hl_trace_sound(const char *what, const char *name, int a, int b, int c)`  (event.c:187)
-#[export_name = "_Z14hl_trace_soundPKcS0_iii"]
 pub unsafe extern "C" fn hl_trace_sound(what: *const c_char, name: *const c_char, a: i32, b: i32, c: i32) {
     if !trace_fp.is_null() {
         fprintf(trace_fp, cstr(b"  snd %s %s %d %d %d\n\0"), what, name, a, b, c);
@@ -457,13 +454,11 @@ unsafe fn maybe_dump() {
 }
 
 /// `int hl_live_active()`  (event.c:225)
-#[export_name = "_Z14hl_live_activev"]
 pub unsafe extern "C" fn hl_live_active() -> c_int {
     live
 }
 
 /// `void hl_live_sync(const char *status)`  (event.c:228): called once per game step with a status line
-#[export_name = "_Z12hl_live_syncPKc"]
 pub unsafe extern "C" fn hl_live_sync(status: *const c_char) {
     if live == 0 {
         return;
@@ -521,7 +516,6 @@ pub unsafe extern "C" fn hl_live_sync(status: *const c_char) {
 }
 
 /// `void hl_frame_done()`  (event.c:251): once per update_dirty(screen), i.e. per drawn frame
-#[export_name = "_Z13hl_frame_donev"]
 pub unsafe extern "C" fn hl_frame_done() {
     maybe_dump();
     if !trace_fp.is_null() {
@@ -556,14 +550,12 @@ unsafe fn check_end() {
 }
 
 /// `int hl_script_event_due()`  (event.c:276)
-#[export_name = "_Z19hl_script_event_duev"]
 pub unsafe extern "C" fn hl_script_event_due() -> c_int {
     check_end();
     (!next_due_event().is_null()) as c_int
 }
 
 /// `int hl_script_next_event(event &ev)`  (event.c:282)
-#[export_name = "_Z20hl_script_next_eventR5event"]
 pub unsafe extern "C" fn hl_script_next_event(ev: *mut event) -> c_int {
     if hl_script_event_due() == 0 {
         return 0;
@@ -607,7 +599,6 @@ pub unsafe extern "C" fn event_handler_flush_screen(_this: *mut event_handler) {
 }
 
 /// `int event_handler::get_key_flags()`  (event.c:303)
-#[export_name = "_ZN13event_handler13get_key_flagsEv"]
 pub unsafe extern "C" fn event_handler_get_key_flags(_this: *mut event_handler) -> c_int {
     0
 }
@@ -630,7 +621,6 @@ pub unsafe extern "C" fn event_handler_event_waiting(this: *mut event_handler) -
 }
 
 /// shim/event.cc: `event_handler::event_handler(image *screen, palette *pal)`  (event.c:314)
-#[export_name = "_ZN13event_handlerC2EP5imageP7palette"]
 pub unsafe extern "C" fn abuse_event_handler_ctor(this: *mut event_handler, screen_: *mut image, pal: *mut palette) {
     // implicit member constructors run before the body, in declaration order: sc (its sprites list), events
     crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).sc.sprites, core::ptr::null_mut());
@@ -642,7 +632,6 @@ pub unsafe extern "C" fn abuse_event_handler_ctor(this: *mut event_handler, scre
 }
 
 /// shim/event.cc: `event_handler::~event_handler() { delete mouse; }`  (event.c:366)
-#[export_name = "_ZN13event_handlerD2Ev"]
 pub unsafe extern "C" fn abuse_event_handler_dtor(this: *mut event_handler) {
     abuse_event_delete_mouse((*this).mouse);
     // implicit member destructors, reverse declaration order: events, then sc.sprites
@@ -853,7 +842,6 @@ pub unsafe extern "C" fn event_handler_get_event(this: *mut event_handler, ev: *
 }
 
 /// `void event_handler::add_redraw(int X1, int Y1, int X2, int Y2, void *Start)`  (event.c:357)
-#[export_name = "_ZN13event_handler10add_redrawEiiiiPv"]
 pub unsafe extern "C" fn event_handler_add_redraw(this: *mut event_handler, x1: c_int, y1: c_int, x2: c_int, y2: c_int, start: *mut c_void) {
     let ev = abuse_event_new();
     (*ev).ty = EV_REDRAW;

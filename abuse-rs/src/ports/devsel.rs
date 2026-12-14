@@ -58,7 +58,6 @@ unsafe fn cash_addr() -> *mut c_void {
 }
 
 // devsel.c:9 tile_picker::picw
-#[export_name = "_ZN11tile_picker4picwEv"]
 pub unsafe extern "C" fn tile_picker_picw(this: *mut tile_picker) -> i32 {
     match (*this).kind {
         SPEC_FORETILE => {
@@ -74,7 +73,6 @@ pub unsafe extern "C" fn tile_picker_picw(this: *mut tile_picker) -> i32 {
 }
 
 // devsel.c:27 tile_picker::pich
-#[export_name = "_ZN11tile_picker4pichEv"]
 pub unsafe extern "C" fn tile_picker_pich(this: *mut tile_picker) -> i32 {
     match (*this).kind {
         SPEC_FORETILE => {
@@ -90,7 +88,6 @@ pub unsafe extern "C" fn tile_picker_pich(this: *mut tile_picker) -> i32 {
 }
 
 // devsel.c:45 tile_picker::total
-#[export_name = "_ZN11tile_picker5totalEv"]
 pub unsafe extern "C" fn tile_picker_total(this: *mut tile_picker) -> i32 {
     match (*this).kind {
         SPEC_FORETILE => return nforetiles,
@@ -102,7 +99,6 @@ pub unsafe extern "C" fn tile_picker_total(this: *mut tile_picker) -> i32 {
 }
 
 // devsel.c:76 tile_picker::get_current
-#[export_name = "_ZN11tile_picker11get_currentEv"]
 pub unsafe extern "C" fn tile_picker_get_current(this: *mut tile_picker) -> i32 {
     match (*this).kind {
         SPEC_FORETILE => cur_fg,
@@ -113,7 +109,6 @@ pub unsafe extern "C" fn tile_picker_get_current(this: *mut tile_picker) -> i32 
 }
 
 // devsel.c:90 tile_picker::set_current
-#[export_name = "_ZN11tile_picker11set_currentEi"]
 pub unsafe extern "C" fn tile_picker_set_current(this: *mut tile_picker, x: i32) {
     match (*this).kind {
         SPEC_FORETILE => cur_fg = x,
@@ -124,7 +119,6 @@ pub unsafe extern "C" fn tile_picker_set_current(this: *mut tile_picker, x: i32)
 }
 
 // devsel.c:8 tile_picker::recenter
-#[export_name = "_ZN11tile_picker8recenterEP5imageP14window_manager"]
 pub unsafe extern "C" fn tile_picker_recenter(this: *mut tile_picker, screen: *mut image, wm: *mut c_void) {
     let c = tile_picker_get_current(this);
     abuse_devsel_vset_x(this as *mut c_void, c, screen, wm);
@@ -276,7 +270,6 @@ unsafe extern "C" fn td_scroll_event(this: *mut c_void, newx: i32, screen: *mut 
 unsafe extern "C" fn td_read(this: *mut c_void) -> *mut c_char {
     this as *mut c_char
 }
-#[export_name = "_ZTV11tile_picker"]
 pub static TILE_PICKER_VT: ScrollerVt = ScrollerVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -303,14 +296,12 @@ pub static TILE_PICKER_VT: ScrollerVt = ScrollerVt {
 };
 
 /// `tile_picker::tile_picker(X, Y, ID, spec_type, wm, scale, scroll_h, Wid, Next) : scroller(X,Y,ID,2,2,1,0,Next)`
-#[export_name = "_ZN11tile_pickerC2EiiiiP14window_manageriiiP6ifield"]
 pub unsafe extern "C" fn tile_picker_ctor_c2(this: *mut tile_picker, x: i32, y: i32, id: i32, spec_type: i32, _wm: *mut c_void,
                                              scale: i32, scroll_h: i32, wid: i32, next: *mut c_void) {
     crate::ports::scroller::scroller_ctor_c2(this as *mut crate::types::scroller::scroller, x, y, id, 2, 2, 1, 0, next);
     (*this).vptr = TILE_PICKER_VT.vptr() as *mut c_void;
     abuse_devsel_ctor(this, spec_type, scale, scroll_h, wid)
 }
-#[export_name = "_ZN11tile_pickerC1EiiiiP14window_manageriiiP6ifield"]
 pub unsafe extern "C" fn tile_picker_ctor_c1(this: *mut tile_picker, x: i32, y: i32, id: i32, spec_type: i32, wm: *mut c_void,
                                              scale: i32, scroll_h: i32, wid: i32, next: *mut c_void) {
     tile_picker_ctor_c2(this, x, y, id, spec_type, wm, scale, scroll_h, wid, next)

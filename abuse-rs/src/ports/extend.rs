@@ -169,7 +169,6 @@ pub unsafe extern "C" fn simple_object_set_morph_status(this: *mut simple_object
 }
 
 /// `void simple_object::clean_up()`  // extend.c:130
-#[export_name = "_ZN13simple_object8clean_upEv"]
 pub unsafe extern "C" fn simple_object_clean_up(this: *mut simple_object) {
     if (*this).tlights != 0 {
         jfree((*this).lights as *mut c_void);
@@ -191,11 +190,9 @@ pub unsafe extern "C" fn abuse_game_object_flags(o: *mut game_object) -> u8 { (*
 pub unsafe extern "C" fn abuse_game_object_set_flags(o: *mut game_object, f: u8) { (*o).base.Flags = f; }
 
 // ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN13simple_objectC2Ev"]
 pub unsafe extern "C" fn simple_object_ctor_c2(this: *mut simple_object) {
     abuse_simple_object_ctor(this)
 }
-#[export_name = "_ZN13simple_objectC1Ev"]
 pub unsafe extern "C" fn simple_object_ctor_c1(this: *mut simple_object) {
     abuse_simple_object_ctor(this)
 }
