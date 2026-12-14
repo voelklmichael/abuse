@@ -32,9 +32,8 @@ use crate::ports::jwindow::jwindow_set_moveability;
 use crate::ports::jwindow::wm_close_window;
 use crate::ports::jwindow::wm_move_window;
 use crate::ports::jwindow::wm_new_window;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     static mut screen: *mut image; // game-wide screen (psub_menu uses it without a parameter)
     fn strlen(s: *const c_char) -> usize;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
@@ -325,7 +324,7 @@ pub unsafe extern "C" fn abuse_pmenu_item_init_id(this: *mut pmenu_item, id: i32
     (*this).hotkey = hotkey;
     (*this).on_off = on_off_flag;
     if !name.is_null() {
-        (*this).n = strcpy(jmalloc(strlen(name) as i32 + 1, b"pmenu_item::name\0".as_ptr() as *const c_char) as *mut c_char, name);
+        (*this).n = strcpy(jmalloc(strlen(name) as i32 + 1, (b"pmenu_item::name\0".as_ptr() as *const c_char) as _) as *mut c_char, name);
     } else {
         (*this).n = null_mut();
     }
@@ -341,7 +340,7 @@ pub unsafe extern "C" fn abuse_pmenu_item_init_sub(this: *mut pmenu_item, name: 
     (*this).next = next;
     (*this).on_off = null_mut();
     // CONDITION(Name,...) is compiled out (NO_CHECK)
-    (*this).n = strcpy(jmalloc(strlen(name) as i32 + 1, b"pmenu_item::name\0".as_ptr() as *const c_char) as *mut c_char, name);
+    (*this).n = strcpy(jmalloc(strlen(name) as i32 + 1, (b"pmenu_item::name\0".as_ptr() as *const c_char) as _) as *mut c_char, name);
     (*this).sub = sub;
 }
 

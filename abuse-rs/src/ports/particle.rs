@@ -25,20 +25,14 @@ use crate::ports::lisp::lstring_value;
 use crate::ports::lisp::set_symbol_number;
 use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
 use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
+use crate::ports::view::view_yoff as view_yoff_link;
+use crate::ports::view::view_xoff as view_xoff_link;
+use crate::ports::particle::part_sequence_ctor_c1 as part_sequence_ctor_link;
+use crate::ports::cache::cache_list_part as cache_part;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::specs::open_file;
 extern "C" {
-    #[link_name = "_ZN4view4yoffEv"]
-    fn view_yoff_link(this: *mut c_void) -> i32;
-    #[link_name = "_ZN4view4xoffEv"]
-    fn view_xoff_link(this: *mut c_void) -> i32;
     /// part_sequence(void *args): exported from this file as _ZN13part_sequenceC1EPv.
-    #[link_name = "_ZN13part_sequenceC1EPv"]
-    fn part_sequence_ctor_link(this: *mut c_void, args: *mut c_void);
-    #[link_name = "_ZN10cache_list4partEi"]
-    fn cache_part(this: *mut c_void, id: i32) -> *mut part_frame;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const u8, mode: *const u8) -> *mut bFILE;
     static mut total_files_open: i32;       // particle.c: extern int total_files_open (file.c)
     static mut current_space: i32;
     #[link_name = "cash"]
@@ -126,7 +120,7 @@ pub unsafe extern "C" fn defun_pseq(args: *mut c_void) -> i32 {
 #[no_mangle]
 pub unsafe extern "C" fn abuse_part_sequence_init(this: *mut part_sequence, args: *mut c_void) {
     let fname = lstring_value(lcar(args));
-    let fp = open_file(fname, b"rb\0".as_ptr());
+    let fp = open_file((fname) as _, (b"rb\0".as_ptr()) as _);
     if abuse_bfile_open_failure(fp) != 0 {
         abuse_bfile_delete(fp);
         lprint(args);
@@ -159,7 +153,7 @@ pub unsafe extern "C" fn abuse_part_sequence_init(this: *mut part_sequence, args
         let e = *(*sdp).entries.add(i as usize);
         if (*e).type_ as i32 == SPEC_PARTICLE {
             *(*this).frames.add(on as usize) =
-                cache_reg(cash(), fname, (*e).name as *mut u8, SPEC_PARTICLE, 1);
+                cache_reg((cash()) as _, (fname) as _, ((*e).name as *mut u8) as _, SPEC_PARTICLE, 1);
             on += 1;
         }
         i += 1;
@@ -266,9 +260,9 @@ pub unsafe extern "C" fn draw_panims(v: *mut c_void) {
     let mut p = first_anim;
     while !p.is_null() {
         let id = *(*(*p).seq).frames.add((*p).frame as usize);
-        let fr = cache_part(cash(), id);
+        let fr = cache_part((cash()) as _, id);
         part_frame_draw(
-            fr,
+            (fr) as _,
             *addr_of!(SCREEN),
             (*p).x.wrapping_sub(abuse_view_xoff(v)).wrapping_add(abuse_view_cx1(v)),
             (*p).y.wrapping_sub(abuse_view_yoff(v)).wrapping_add(abuse_view_cy1(v)),
@@ -434,7 +428,7 @@ extern "C" {
 /// `new part_sequence(args)` (formerly shim/common/tramp_particle.cc).
 unsafe fn abuse_new_part_sequence(args: *mut c_void) -> *mut part_sequence {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<part_sequence>() as u32);
-    part_sequence_ctor_link(p, args);
+    part_sequence_ctor_link((p) as _, args);
     p as *mut part_sequence
 }
 /// `delete s`: ~part_sequence() frees the frame list when tframes is set (inline in particle.hpp), then operator delete.
@@ -458,7 +452,7 @@ unsafe fn abuse_new_part_animation(seq: *mut part_sequence, x: i32, y: i32, dir:
 unsafe fn abuse_delete_part_animation(p: *mut part_animation) {
     if !p.is_null() { crate::ports::jmalloc::operator_delete(p as *mut c_void) }
 }
-unsafe fn abuse_view_xoff(v: *mut c_void) -> i32 { view_xoff_link(v) }
-unsafe fn abuse_view_yoff(v: *mut c_void) -> i32 { view_yoff_link(v) }
+unsafe fn abuse_view_xoff(v: *mut c_void) -> i32 { view_xoff_link((v) as _) }
+unsafe fn abuse_view_yoff(v: *mut c_void) -> i32 { view_yoff_link((v) as _) }
 unsafe fn abuse_view_cx1(v: *mut c_void) -> i32 { (*(v as *mut crate::types::view::view)).cx1 as i32 }
 unsafe fn abuse_view_cy1(v: *mut c_void) -> i32 { (*(v as *mut crate::types::view::view)).cy1 as i32 }

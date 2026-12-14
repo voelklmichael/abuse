@@ -120,70 +120,39 @@ use crate::ports::jwindow::wm_new_window as window_new_window;
 use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
 use crate::ports::lisp::symbol_value_c as symbol_value;
 use crate::ports::loadgame::load_game;
+use crate::ports::netcfg::net_configuration_ctor_c1 as menu_net_config_ctor;
+use crate::ports::jwindow::im_dtor_d1 as menu_input_manager_dtor;
+use crate::ports::jwindow::im_ctor_c1 as menu_input_manager_ctor;
+use crate::ports::input::info_field_ctor_c1 as menu_info_field_ctor;
+use crate::ports::gui::ico_switch_ctor_c1 as menu_ico_switch_ctor;
+use crate::ports::gui::ico_button_ctor_c1 as menu_ico_button_ctor;
+use crate::ports::timing::time_marker_ctor_c1 as menu_time_marker_ctor;
+use crate::ports::demo::demo_set_state;
+use crate::ports::netcfg::net_configuration_restart_state as net_restart_state;
+use crate::ports::netcfg::net_configuration_input as net_input;
+use crate::ports::game::game_end_session;
+use crate::ports::game::game_load_level;
+use crate::ports::game::game_set_state;
+use crate::ports::game::game_draw;
+use crate::ports::jwindow::im_handle_event as input_handle_event;
+use crate::ports::jwindow::im_redraw_export as input_redraw;
+use crate::ports::jwindow::im_clear_current as input_clear_current;
+use crate::ports::jwindow::im_allow_no_selections as input_allow_no_selections;
+use crate::ports::property::property_manager_get_num as property_get;
+use crate::ports::sound::song_set_volume;
+use crate::ports::sound::sound_effect_play as sound_play;
+use crate::ports::cache::cache_list_sfx as cache_sfx;
+use crate::ports::cache::cache_list_reg_object as cache_reg_object;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::lisp::compile;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::lisp::lstring_value;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::game::open_FILE as open_file;
+use crate::ports::event::event_handler_event_waiting as ev_waiting;
 extern "C" {
-    #[link_name = "_ZN17net_configurationC1Ev"]
-    fn menu_net_config_ctor(this: *mut c_void);
-    #[link_name = "_ZN13input_managerD1Ev"]
-    fn menu_input_manager_dtor(this: *mut c_void);
-    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
-    fn menu_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
-    #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
-    fn menu_info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield);
-    #[link_name = "_ZN17ico_switch_buttonC1EiiiiP6ifieldS1_"]
-    fn menu_ico_switch_ctor(this: *mut c_void, x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield);
-    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
-    fn menu_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char);
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn menu_time_marker_ctor(this: *mut c_void);
-    #[link_name = "_ZN12demo_manager9set_stateENS_10demo_stateEPc"]
-    fn demo_set_state(this: *mut c_void, state: i32, filename: *mut c_char) -> i32;
-    #[link_name = "_ZN17net_configuration13restart_stateEv"]
-    fn net_restart_state(this: *mut c_void) -> i32;
-    #[link_name = "_ZN17net_configuration5inputEv"]
-    fn net_input(this: *mut c_void) -> i32;
-    #[link_name = "_ZN4game11end_sessionEv"]
-    fn game_end_session(this: *mut c_void);
-    #[link_name = "_ZN4game10load_levelEPc"]
-    fn game_load_level(this: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN4game9set_stateEi"]
-    fn game_set_state(this: *mut c_void, state: i32);
-    #[link_name = "_ZN4game4drawEi"]
-    fn game_draw(this: *mut c_void, scene: i32);
-    #[link_name = "_ZN13input_manager12handle_eventER5eventP7jwindowP14window_manager"]
-    fn input_handle_event(this: *mut c_void, ev: *mut event, j: *mut jwindow, wm: *mut window_manager);
-    #[link_name = "_ZN13input_manager6redrawEv"]
-    fn input_redraw(this: *mut c_void);
-    #[link_name = "_ZN13input_manager13clear_currentEv"]
-    fn input_clear_current(this: *mut c_void);
-    #[link_name = "_ZN13input_manager19allow_no_selectionsEv"]
-    fn input_allow_no_selections(this: *mut c_void);
-    #[link_name = "_ZN16property_manager3getEPcd"]
-    fn property_get(this: *mut c_void, name: *const c_char, def: f64) -> f64;
-    #[link_name = "_ZN4song10set_volumeEi"]
-    fn song_set_volume(this: *mut c_void, volume: i32);
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
-    fn cache_reg_object(this: *mut c_void, filename: *const c_char, se: *mut c_void, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *const c_char, name: *const c_char, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, dst: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_Z7compileRPc"]
-    fn compile(prog: *mut *mut c_char) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *const c_char) -> *mut c_char;
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_file(filename: *const c_char, mode: *const c_char) -> *mut c_void;
-    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     static mut screen: *mut image;                 // video.c
     static mut pal: *mut palette;                  // loader2.c
     static mut color_table: *mut color_filter;     // loader2.c
@@ -241,12 +210,12 @@ unsafe fn cash_ptr() -> *mut c_void {
 
 #[inline]
 unsafe fn cash_img(id: i32) -> *mut image {
-    cache_img(cash_ptr(), id)
+    (cache_img((cash_ptr()) as _, id)) as _
 }
 
 #[inline]
 unsafe fn cash_reg(filename: &[u8], name: &[u8], ty: i32, rm: i32) -> i32 {
-    cache_reg(cash_ptr(), filename.as_ptr() as *const c_char, name.as_ptr() as *const c_char, ty, rm)
+    cache_reg((cash_ptr()) as _, (filename.as_ptr() as *const c_char) as _, (name.as_ptr() as *const c_char) as _, ty, rm)
 }
 
 // image::width()/height() return short; the int expressions widen them
@@ -315,7 +284,7 @@ unsafe fn cdr(c: *mut c_void) -> *mut c_void {
 // `prop->getd(name, def)` (property.hpp:14): `(int)get(name,def)`, the int default converted to double
 #[inline]
 unsafe fn getd(name: &[u8], def: i32) -> i32 {
-    property_get(prop, name.as_ptr() as *const c_char, def as f64) as i32
+    property_get((prop) as _, (name.as_ptr() as *const c_char) as _, def as f64) as i32
 }
 
 // DEFINEDP(x) is `x != l_undefined`
@@ -466,10 +435,10 @@ pub unsafe extern "C" fn dark_wiget(x1: i32, y1: i32, x2: i32, y2: i32, br: i32,
 pub unsafe extern "C" fn men_str(arg: *mut c_void) -> *mut c_char {
     match item_type(arg) {
         L_STRING => {
-            return lstring_value(arg);
+            return (lstring_value(arg)) as _;
         }
         L_CONS_CELL => {
-            return lstring_value(car(arg));
+            return (lstring_value(car(arg))) as _;
         }
         _ => {
             lprint(arg);
@@ -489,7 +458,7 @@ pub unsafe extern "C" fn menu(mut args: *mut c_void, font: *mut c_void) -> i32 {
     main_menu();
     let mut title: *mut c_char = null_mut();
     if !(car(args).is_null()) {
-        title = lstring_value(car(args));
+        title = (lstring_value(car(args))) as _;
     }
     let def = lcar(lcdr(lcdr(args)));
     args = car(cdr(args));
@@ -516,7 +485,7 @@ pub unsafe extern "C" fn menu(mut args: *mut c_void, font: *mut c_void) -> i32 {
         let tl = (strlen(title) as u32).wrapping_mul(abuse_menu_font_width(font) as u32) as i32;
         let tx = width_of(screen) / 2 - tl / 2;
         dark_wiget(tx - 2, my - abuse_menu_font_height(font) - 4, tx + tl + 2, my - 2, med_color(), dark_color(), 180);
-        jcfont_put_string(font, screen, tx + 1, my - abuse_menu_font_height(font) - 2, title, bright_color());
+        jcfont_put_string((font) as _, screen, tx + 1, my - abuse_menu_font_height(font) - 2, title, bright_color());
     }
 
     dark_wiget(mx, my, mx + mw - 1, my + mh - 1, med_color(), dark_color(), 200);
@@ -525,8 +494,8 @@ pub unsafe extern "C" fn menu(mut args: *mut c_void, font: *mut c_void) -> i32 {
     c = args;
     while !c.is_null() {
         let ms = men_str(car(c));
-        jcfont_put_string(font, screen, mx + 10 + 1, y + 1, ms, black_color());
-        jcfont_put_string(font, screen, mx + 10, y, ms, bright_color());
+        jcfont_put_string((font) as _, screen, mx + 10 + 1, y + 1, ms, black_color());
+        jcfont_put_string((font) as _, screen, mx + 10, y, ms, bright_color());
         y += abuse_menu_font_height(font) + 1;
         c = cdr(c);
     }
@@ -608,8 +577,8 @@ pub unsafe extern "C" fn menu(mut args: *mut c_void, font: *mut c_void) -> i32 {
             tint_area(mx + 1, by1, mx + mw - 2, by2, 63, 63, 63, color);
 
             let cur = men_str(nth(choice, args));
-            jcfont_put_string(font, screen, mx + 10 + 1, by1 + 3, cur, black_color());
-            jcfont_put_string(font, screen, mx + 10, by1 + 2, cur, bright_color());
+            jcfont_put_string((font) as _, screen, mx + 10 + 1, by1 + 3, cur, black_color());
+            jcfont_put_string((font) as _, screen, mx + 10, by1 + 2, cur, bright_color());
             image_rectangle(screen, (mx + 1) as i16, by1 as i16, (mx + mw - 2) as i16, by2 as i16, bright_color() as u8);
 
             color += cdir;
@@ -632,7 +601,7 @@ pub unsafe extern "C" fn menu(mut args: *mut c_void, font: *mut c_void) -> i32 {
         abuse_menu_delete_time_marker(last_color_time);
     }
     abuse_menu_delete_image(save);
-    game_draw(the_game, (abuse_menu_game_state() == SCENE_STATE) as i32);
+    game_draw((the_game) as _, (abuse_menu_game_state() == SCENE_STATE) as i32);
 
     if choice != -1 {
         let val = nth(choice, args);
@@ -691,11 +660,11 @@ unsafe fn create_volume_window() {
 
     // The C++ arguments are evaluated right to left: the ifield chain first, then the frame sizes, then the
     // two prop->getd calls. The chain is built innermost first, the same order.
-    let music_text = symbol_str(b"MUSICv\0".as_ptr() as *const c_char);
+    let music_text = symbol_str((b"MUSICv\0".as_ptr() as *const c_char) as _);
     let e = abuse_menu_new_info_field(10, 86, 0, music_text, null_mut()) as *mut ifield;
     let d = abuse_menu_new_ico_button_def(21, 72, ID_MUSIC_UP, u_u, u_d, u_ua, u_da, e) as *mut ifield;
     let c = abuse_menu_new_ico_button_def(10, 72, ID_MUSIC_DOWN, d_u, d_d, d_ua, d_da, d) as *mut ifield;
-    let sfx_text = symbol_str(b"SFXv\0".as_ptr() as *const c_char);
+    let sfx_text = symbol_str((b"SFXv\0".as_ptr() as *const c_char) as _);
     let b = abuse_menu_new_info_field(15, 42, 0, sfx_text, c) as *mut ifield;
     let a = abuse_menu_new_ico_button_def(21, 27, ID_SFX_UP, u_u, u_d, u_ua, u_da, b) as *mut ifield;
     let chain = abuse_menu_new_ico_button_def(10, 27, ID_SFX_DOWN, d_u, d_d, d_ua, d_da, a) as *mut ifield;
@@ -710,12 +679,12 @@ unsafe fn create_volume_window() {
     image_put_image(cash_img(vc), (*volume_window).screen, 0, 0, 0);
     draw_music_vol(slider);
     draw_sfx_vol(slider);
-    input_redraw((*volume_window).inm);
+    input_redraw(((*volume_window).inm) as _);
     window_grab_focus(eh, volume_window);
     window_flush_screen(eh);
 
-    input_allow_no_selections((*volume_window).inm);
-    input_clear_current((*volume_window).inm);
+    input_allow_no_selections(((*volume_window).inm) as _);
+    input_clear_current(((*volume_window).inm) as _);
 
     let mut ev_buf = MaybeUninit::<event>::uninit();
     let ev = ev_buf.as_mut_ptr();
@@ -740,7 +709,7 @@ unsafe fn create_volume_window() {
                         let s = b"sfx/ambtech1.wav\0";
                         if sound_avail & SFX_INITIALIZED != 0 {
                             let id = cash_reg(s, s, SPEC_EXTERN_SFX, 1);
-                            sound_play(cache_sfx(cash_ptr(), id), sfx_volume, 128, 128);
+                            sound_play((cache_sfx((cash_ptr()) as _, id)) as _, sfx_volume, 128, 128);
                         }
                     }
                 }
@@ -754,7 +723,7 @@ unsafe fn create_volume_window() {
                         let s = b"sfx/ambtech1.wav\0";
                         if sound_avail & SFX_INITIALIZED != 0 {
                             let id = cash_reg(s, s, SPEC_EXTERN_SFX, 1);
-                            sound_play(cache_sfx(cash_ptr(), id), sfx_volume, 128, 128);
+                            sound_play((cache_sfx((cash_ptr()) as _, id)) as _, sfx_volume, 128, 128);
                         }
                     }
                 }
@@ -766,7 +735,7 @@ unsafe fn create_volume_window() {
                         }
                         draw_music_vol(slider);
                         if !current_song.is_null() {
-                            song_set_volume(current_song, music_volume);
+                            song_set_volume((current_song) as _, music_volume);
                         }
                     }
                 }
@@ -778,7 +747,7 @@ unsafe fn create_volume_window() {
                         }
                         draw_music_vol(slider);
                         if !current_song.is_null() {
-                            song_set_volume(current_song, music_volume);
+                            song_set_volume((current_song) as _, music_volume);
                         }
                     }
                 }
@@ -798,7 +767,7 @@ unsafe fn create_volume_window() {
 
 /// `void save_difficulty()`  // menu.c:399
 pub unsafe extern "C" fn save_difficulty() {
-    let fp = open_file(b"hardness.lsp\0".as_ptr() as *const c_char, b"wb\0".as_ptr() as *const c_char);
+    let fp = open_file((b"hardness.lsp\0".as_ptr() as *const c_char) as _, (b"wb\0".as_ptr() as *const c_char) as _);
     if fp.is_null() {
         dprintf(b"Unable to write to file hardness.lsp\n\0".as_ptr() as *const c_char);
     } else {
@@ -822,25 +791,25 @@ pub unsafe extern "C" fn save_difficulty() {
 
 /// `void show_sell(int abortable)`  // menu.c:427
 pub unsafe extern "C" fn show_sell(abortable: i32) {
-    let mut ss = make_find_symbol(b"sell_screens\0".as_ptr() as *const c_char);
-    if !defined(symbol_value(ss)) {
+    let mut ss = make_find_symbol((b"sell_screens\0".as_ptr() as *const c_char) as _);
+    if !defined(symbol_value((ss) as _)) {
         let sp = current_space;
         current_space = PERM_SPACE;
         // menu.c:436 (the other two programs are commented out in the source)
         let mut prog: *mut c_char = b"((\"art/endgame.spe\" . \"credit\"))\0".as_ptr() as *mut c_char;
-        set_symbol_value(ss, compile(&mut prog));
+        set_symbol_value((ss) as _, compile(&mut prog as *mut *mut i8 as _));
         current_space = sp;
     }
 
-    if defined(symbol_value(ss)) {
+    if defined(symbol_value((ss) as _)) {
         let blank = abuse_menu_new_image(2, 2);
         image_clear(blank, -1);                       // blank.clear()
         abuse_menu_set_mouse_shape(image_copy(blank), 0, 0);   // don't show mouse
 
-        ss = symbol_value(ss);
+        ss = (symbol_value((ss) as _)) as _;
         let mut quit = 0;
         while !ss.is_null() && quit == 0 {
-            let im = cache_reg_object(cash_ptr(), b"art/help.spe\0".as_ptr() as *const c_char, car(ss), SPEC_IMAGE, 1);
+            let im = cache_reg_object((cash_ptr()) as _, (b"art/help.spe\0".as_ptr() as *const c_char) as _, car((ss) as _), SPEC_IMAGE, 1);
             fade_in(cash_img(im), 16);
 
             let mut ev_buf = MaybeUninit::<event>::uninit();
@@ -857,7 +826,7 @@ pub unsafe extern "C" fn show_sell(abortable: i32) {
                 quit = 1;
             }
             fade_out(16);
-            ss = cdr(ss);
+            ss = (cdr((ss) as _)) as _;
         }
         abuse_menu_set_mouse_shape(image_copy(cash_img(c_normal)), 1, 1);
         abuse_menu_delete_image(blank);
@@ -878,13 +847,13 @@ pub unsafe extern "C" fn menu_handler(ev: *mut event, inm: *mut c_void) {
                 }
                 ID_RETURN => {
                     if volume_window.is_null() {
-                        game_set_state(the_game, RUN_STATE);
+                        game_set_state((the_game) as _, RUN_STATE);
                     }
                 }
                 ID_START_GAME => {
                     if volume_window.is_null() {
-                        game_load_level(the_game, addr_of_mut!(level_file) as *mut c_char);
-                        game_set_state(the_game, RUN_STATE);
+                        game_load_level((the_game) as _, addr_of_mut!(level_file) as *mut c_char);
+                        game_set_state((the_game) as _, RUN_STATE);
                         let mut v = player_list;
                         while !v.is_null() {
                             if !(*v).focus.is_null() {
@@ -896,13 +865,13 @@ pub unsafe extern "C" fn menu_handler(ev: *mut event, inm: *mut c_void) {
                 }
                 ID_LOAD_PLAYER_GAME => {
                     if volume_window.is_null() {
-                        let got_level = load_game(0, symbol_str(b"LOAD\0".as_ptr() as *const c_char));
+                        let got_level = load_game(0, symbol_str((b"LOAD\0".as_ptr() as *const c_char) as _));
                         abuse_menu_reset_keymap();
                         if got_level != 0 {
                             let mut name = [0 as c_char; 50];
                             sprintf(name.as_mut_ptr(), b"save%04d.spe\0".as_ptr() as *const c_char, got_level);
-                            game_load_level(the_game, name.as_mut_ptr());
-                            game_set_state(the_game, RUN_STATE);
+                            game_load_level((the_game) as _, name.as_mut_ptr());
+                            game_set_state((the_game) as _, RUN_STATE);
                         }
                     }
                 }
@@ -930,7 +899,7 @@ pub unsafe extern "C" fn menu_handler(ev: *mut event, inm: *mut c_void) {
                 ID_NETWORKING => {
                     if volume_window.is_null() {
                         let cfg = abuse_menu_new_net_config();
-                        if net_input(cfg) != 0 {
+                        if net_input((cfg) as _) != 0 {
                             if !main_net_cfg.is_null() {
                                 abuse_menu_delete_net_config(main_net_cfg);
                             }
@@ -938,8 +907,8 @@ pub unsafe extern "C" fn menu_handler(ev: *mut event, inm: *mut c_void) {
                         } else {
                             abuse_menu_delete_net_config(cfg);
                         }
-                        game_draw(the_game, 0);
-                        input_redraw(inm);
+                        game_draw((the_game) as _, 0);
+                        input_redraw((inm) as _);
                     }
                 }
                 ID_SHOW_SELL => {
@@ -952,7 +921,7 @@ pub unsafe extern "C" fn menu_handler(ev: *mut event, inm: *mut c_void) {
                                 (width_of(screen) / 2 - width_of(tit) / 2) as i16,
                                 (height_of(screen) / 2 - height_of(tit) / 2) as i16, 0);
                         }
-                        input_redraw(inm);
+                        input_redraw((inm) as _);
                         fade_in(null_mut(), 8);
                         window_flush_screen(eh);
                     }
@@ -1103,8 +1072,8 @@ pub unsafe extern "C" fn main_menu() {
     let list = make_default_buttons(xres.wrapping_sub(33) as i32, &mut y, list);
 
     let inm = abuse_menu_new_input_manager(screen, eh, list as *mut ifield);
-    input_allow_no_selections(inm);
-    input_clear_current(inm);
+    input_allow_no_selections((inm) as _);
+    input_clear_current((inm) as _);
 
     let mut old_buf = MaybeUninit::<time_marker>::uninit();
     time_marker_ctor(old_buf.as_mut_ptr());
@@ -1132,7 +1101,7 @@ pub unsafe extern "C" fn main_menu() {
                     break;
                 }
             }
-            input_handle_event(inm, ev, null_mut(), eh);
+            input_handle_event((inm) as _, ev, null_mut(), eh);
             if (*ev).ty == EV_KEY && (*ev).key == JK_ESC {
                 abuse_menu_push_quit();
             }
@@ -1148,13 +1117,13 @@ pub unsafe extern "C" fn main_menu() {
                 time_marker_get_time(start);
             } else {
                 if current_demo.is_null() {
-                    let d = make_find_symbol(b"demos\0".as_ptr() as *const c_char);
-                    if defined(symbol_value(d)) {
-                        current_demo = symbol_value(d);
+                    let d = make_find_symbol((b"demos\0".as_ptr() as *const c_char) as _);
+                    if defined(symbol_value((d) as _)) {
+                        current_demo = symbol_value((d) as _);
                     }
                 }
                 if !current_demo.is_null() {
-                    demo_set_state(addr_of_mut!(demo_man) as *mut c_void, DEMO_PLAYING, lstring_value(car(current_demo)));
+                    demo_set_state((addr_of_mut!(demo_man) as *mut c_void) as _, DEMO_PLAYING, (lstring_value(car(current_demo))) as _);
                     stop_menu = 1;
                     current_demo = cdr(current_demo);
                 }
@@ -1163,7 +1132,7 @@ pub unsafe extern "C" fn main_menu() {
 
         if !volume_window.is_null() {
             stop_menu = 0; // can't exit with colume window open
-        } else if !main_net_cfg.is_null() && net_restart_state(main_net_cfg) != 0 {
+        } else if !main_net_cfg.is_null() && net_restart_state((main_net_cfg) as _) != 0 {
             stop_menu = 1;
         } else if abuse_menu_game_state() == RUN_STATE {
             stop_menu = 1;
@@ -1189,13 +1158,13 @@ pub unsafe extern "C" fn main_menu() {
 
     if (*ev).ty == EV_MESSAGE && (*ev).message_id == ID_QUIT {
         // propogate the quit message
-        game_end_session(the_game);
+        game_end_session((the_game) as _);
     }
 }
 
 // ---- accessors (menu.cc: mouse, font, event, net and game-state reads moved from shim/common/tramp_menu.cc (PLAN 4.5)) ----
 #[no_mangle]
-pub unsafe extern "C" fn abuse_menu_event_waiting() -> i32 { ev_waiting((*crate::ports::game::eh).eh) }
+pub unsafe extern "C" fn abuse_menu_event_waiting() -> i32 { ev_waiting(((*crate::ports::game::eh).eh) as _) }
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_menu_font_height(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).th }
@@ -1224,7 +1193,7 @@ unsafe fn abuse_menu_delete_image(im: *mut image) {
 }
 unsafe fn abuse_menu_new_time_marker() -> *mut crate::types::time_marker::time_marker {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::time_marker::time_marker>() as u32);
-    menu_time_marker_ctor(p);
+    menu_time_marker_ctor((p) as _);
     p as *mut crate::types::time_marker::time_marker
 }
 unsafe fn abuse_menu_delete_time_marker(t: *mut crate::types::time_marker::time_marker) {
@@ -1236,7 +1205,7 @@ unsafe fn abuse_menu_push_quit() {
 }
 unsafe fn abuse_menu_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::ico_button::ico_button>() as u32);
-    menu_ico_button_ctor(p, x, y, id, up, down, upa, downa, next, act, key);
+    menu_ico_button_ctor((p) as _, x, y, id, up, down, upa, downa, next, act, key);
     p
 }
 unsafe fn abuse_menu_new_ico_button_def(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield) -> *mut c_void {
@@ -1244,26 +1213,26 @@ unsafe fn abuse_menu_new_ico_button_def(x: i32, y: i32, id: i32, up: i32, down: 
 }
 unsafe fn abuse_menu_new_ico_switch(x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::ico_switch_button::ico_switch_button>() as u32);
-    menu_ico_switch_ctor(p, x, y, id, start_on, butts, next);
+    menu_ico_switch_ctor((p) as _, x, y, id, start_on, butts, next);
     p
 }
 unsafe fn abuse_menu_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::info_field::info_field>() as u32);
-    menu_info_field_ctor(p, x, y, id, text, next);
+    menu_info_field_ctor((p) as _, x, y, id, text, next);
     p
 }
 unsafe fn abuse_menu_new_input_manager(scr: *mut image, wm: *mut window_manager, list: *mut ifield) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::input_manager::input_manager>() as u32);
-    menu_input_manager_ctor(p, scr, wm, list);
+    menu_input_manager_ctor((p) as _, scr, wm, list);
     p
 }
 /// `delete inm`: input_manager's destructor is not virtual, so D1 then operator delete.
 unsafe fn abuse_menu_delete_input_manager(inm: *mut c_void) {
-    if !inm.is_null() { menu_input_manager_dtor(inm); crate::ports::jmalloc::operator_delete(inm) }
+    if !inm.is_null() { menu_input_manager_dtor((inm) as _); crate::ports::jmalloc::operator_delete(inm) }
 }
 unsafe fn abuse_menu_new_net_config() -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::net_configuration::net_configuration>() as u32);
-    menu_net_config_ctor(p);
+    menu_net_config_ctor((p) as _);
     p
 }
 /// net_configuration has no destructor body: delete is operator delete.

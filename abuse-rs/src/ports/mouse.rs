@@ -36,12 +36,9 @@ use crate::ports::filter::filter_set;
 use crate::ports::palette::palette_brightest;
 use crate::ports::palette::palette_darkest;
 use crate::ports::sprite::sprite_change_visual;
+use crate::ports::sprite::sprite_dtor_d0 as sprite_d0_link;
+use crate::ports::sprite::sprite_ctor_c1 as sprite_ctor_c1_link;
 extern "C" {
-    #[link_name = "_ZN6spriteD0Ev"]
-    fn sprite_d0_link(this: *mut core::ffi::c_void);
-    /// sprite(Screen, Visual, X, Y) and the sprite deleting destructor (both Rust-exported in ports/sprite.rs).
-    #[link_name = "_ZN6spriteC1EP5imageS1_ii"]
-    fn sprite_ctor_c1_link(this: *mut core::ffi::c_void, screen: *mut image, im: *mut image, x: i32, y: i32);
 
 }
 
@@ -131,7 +128,7 @@ unsafe fn abuse_mouse_new_image(data: *mut u8) -> *mut image {
 /// `new sprite(screen, im, 100, 100)`.
 unsafe fn abuse_mouse_new_sprite(screen: *mut image, im: *mut image) -> *mut sprite {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<sprite>() as u32);
-    sprite_ctor_c1_link(p, screen, im, 100, 100);
+    sprite_ctor_c1_link((p) as _, screen, im, 100, 100);
     p as *mut sprite
 }
 /// `delete im` on an image: the image's deleting destructor (vtable slot 2).
@@ -140,5 +137,5 @@ unsafe fn abuse_mouse_delete_image(im: *mut image) {
 }
 /// `delete sp` on a sprite: its deleting destructor.
 unsafe fn abuse_mouse_delete_sprite(sp: *mut sprite) {
-    if !sp.is_null() { sprite_d0_link(sp as *mut core::ffi::c_void) }
+    if !sp.is_null() { sprite_d0_link((sp as *mut core::ffi::c_void) as _) }
 }

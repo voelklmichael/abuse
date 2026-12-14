@@ -203,13 +203,10 @@ use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
 use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
 use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
 use crate::ports::specs::open_file;
+use crate::ports::fonts::JCFont_ctor_c1 as loader2_jcfont_ctor;
+use crate::ports::image::image_ctor_fp_c1 as loader2_image_ctor_fp;
+use crate::ports::image::image_ctor_spec_c1 as loader2_image_ctor_spec;
 extern "C" {
-    #[link_name = "_ZN6JCFontC1EP5image"]
-    fn loader2_jcfont_ctor(this: *mut c_void, im: *mut image);
-    #[link_name = "_ZN5imageC1EP5bFILE"]
-    fn loader2_image_ctor_fp(this: *mut c_void, fp: *mut bFILE);
-    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
-    fn loader2_image_ctor_spec(this: *mut c_void, e: *mut spec_entry, fp: *mut bFILE);
     #[link_name = "_ZN20spec_directory_cache5clearEv"]
     fn sd_cache_clear(this: P);
     #[link_name = "_ZN20spec_directory_cache4saveEP5bFILE"]
@@ -774,13 +771,13 @@ unsafe fn abuse_loader2_delete_spec_directory(sd: *mut spec_directory) {
 /// `new image(e, fp)`.
 unsafe fn abuse_loader2_new_image_spec(e: *mut spec_entry, fp: *mut bFILE) -> *mut image {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32);
-    loader2_image_ctor_spec(p, e, fp);
+    loader2_image_ctor_spec((p) as _, e, fp);
     p as *mut image
 }
 /// `new image(fp)`.
 unsafe fn abuse_loader2_new_image_fp(fp: *mut bFILE) -> *mut image {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32);
-    loader2_image_ctor_fp(p, fp);
+    loader2_image_ctor_fp((p) as _, fp);
     p as *mut image
 }
 /// `new image(w, h, page, create)`.
@@ -796,6 +793,6 @@ unsafe fn abuse_loader2_delete_image(im: *mut image) {
 /// `new JCFont(im)`.
 unsafe fn abuse_loader2_new_jcfont(im: *mut image) -> P {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::fonts::JCFont>() as u32);
-    loader2_jcfont_ctor(p, im);
+    loader2_jcfont_ctor((p) as _, im);
     p
 }

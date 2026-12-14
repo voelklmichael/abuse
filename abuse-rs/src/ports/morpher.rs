@@ -22,17 +22,12 @@ use crate::ports::supmorph::smorph_player_c1 as smorph_player_ctor;
 use crate::ports::supmorph::smorph_player_show;
 use crate::ports::supmorph::super_morph_c1 as super_morph_ctor;
 use crate::ports::timage::trans_image_make_image;
+use crate::ports::game::game_game_to_mouse as game_to_mouse;
+use crate::ports::timage::trans_image_c1 as trans_image_ctor;
+use crate::ports::chars::character_type_get_sequence;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::cache::cache_list_fig as cache_fig;
 extern "C" {
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_ZN11trans_imageC1EP5imagePc"]
-    fn trans_image_ctor(this: *mut trans_image, im: *mut image, name: *const u8);
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn character_type_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
     #[link_name = "figures"]
     static mut FIGURES: *mut *mut character_type;
     #[link_name = "morph_detail"]
@@ -65,7 +60,7 @@ unsafe fn has_sequence(t: *mut character_type, s: i32) -> bool {
 // seq.hpp: `figure *get_figure(short current) { return cash.fig(seq[current]); }` (inline in C++)
 #[inline(always)]
 pub(crate) unsafe fn get_figure(s: *mut sequence, current: i16) -> *mut figure {
-    cache_fig(cash(), *(*s).seq.wrapping_offset(current as isize))
+    (cache_fig((cash()) as _, *(*s).seq.wrapping_offset(current as isize))) as _
 }
 
 // items.hpp: `short height() { return h; }` on trans_image, `int height() { return forward->height(); }` on figure
@@ -82,7 +77,7 @@ pub unsafe extern "C" fn abuse_morph_char_draw(this: *mut morph_char, who: *mut 
     if m.fleft != 0 {
         let mut rx: i32 = 0;
         let mut ry: i32 = 0;
-        game_to_mouse(THE_GAME, (*who_o).x.wrapping_sub(m.cx >> 16), (*who_o).y.wrapping_sub(m.cy >> 16), v, &mut rx, &mut ry);
+        game_to_mouse((THE_GAME) as _, (*who_o).x.wrapping_sub(m.cx >> 16), (*who_o).y.wrapping_sub(m.cy >> 16), v as _, &mut rx, &mut ry);
         smorph_player_show(m.mor, SCREEN, rx, ry, COLOR_TABLE, PAL, 1000);
         m.cx = m.cx.wrapping_add(m.dcx);
         m.cy = m.cy.wrapping_add(m.dcy);
@@ -116,17 +111,17 @@ pub unsafe extern "C" fn abuse_morph_char_ctor(this: *mut morph_char, who: *mut 
         m.fleft = frames;
         // new trans_image(cash.img(..), "morph tmp") twice; operator new before ctor, as g++ does
         let h1 = op_new(core::mem::size_of::<trans_image>() as u32) as *mut trans_image;
-        trans_image_ctor(h1, cache_img(cash(), (*t1).morph_mask), b"morph tmp\0".as_ptr());
+        trans_image_ctor(h1, (cache_img((cash()) as _, (*t1).morph_mask)) as _, (b"morph tmp\0".as_ptr()) as _);
         let h2 = op_new(core::mem::size_of::<trans_image>() as u32) as *mut trans_image;
-        trans_image_ctor(h2, cache_img(cash(), (*t2).morph_mask), b"morph tmp\0".as_ptr());
+        trans_image_ctor(h2, (cache_img((cash()) as _, (*t2).morph_mask)) as _, (b"morph tmp\0".as_ptr()) as _);
         // new super_morph(h1,h2,anneal,stat_fun)
         let sm = op_new(core::mem::size_of::<super_morph>() as u32) as *mut super_morph;
         super_morph_ctor(sm, h1, h2, anneal, stat_fun);
         if (*sm).t != 0 {
             abuse_morpher_delete_trans_image(h1);
             abuse_morpher_delete_trans_image(h2);
-            let f1 = get_figure(character_type_get_sequence(t1, MORPH_POSE), 0);
-            let f2 = get_figure(character_type_get_sequence(t2, MORPH_POSE), 0);
+            let f1 = get_figure((character_type_get_sequence(t1, MORPH_POSE)) as _, 0);
+            let f2 = get_figure((character_type_get_sequence(t2, MORPH_POSE)) as _, 0);
             let i1 = trans_image_make_image((*f1).forward);
             let i2 = trans_image_make_image((*f2).forward);
 

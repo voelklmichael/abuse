@@ -43,30 +43,19 @@ use crate::ports::specs::spec_directory_find_name as spec_directory_find;
 use crate::ports::image::image_put_image;
 use crate::ports::dev::symbol_str_ as symbol_str;
 use crate::ports::jwindow::frame_left;
+use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
+use crate::ports::specs::open_file;
+use crate::ports::image::image_ctor_spec_c1 as loadgame_image_ctor_spec;
+use crate::ports::gui::ico_button_ctor_c1 as loadgame_ico_button_ctor;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::jwindow::wm_get_event as window_manager_get_event;
+use crate::ports::jwindow::wm_flush_screen as window_manager_flush_screen;
+use crate::ports::jwindow::wm_close_window as window_manager_close_window;
+use crate::ports::jwindow::wm_new_window as window_manager_new_window;
+use crate::ports::gui::abuse_gui_ico_button_set_act_id as ico_button_set_act_id;
+use crate::ports::cache::cache_list_img;
+use crate::ports::cache::cache_list_reg;
 extern "C" {
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_directory_ctor(this: *mut spec_directory, fp: *mut c_void);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(filename: *mut c_char, mode: *mut c_char) -> *mut c_void;         #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
-    fn loadgame_image_ctor_spec(this: *mut c_void, se: *mut spec_entry, fp: *mut crate::types::bfile::bFILE);
-    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
-    fn loadgame_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut c_void, act_id: i32, help_key: *mut c_char);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_manager_get_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn window_manager_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn window_manager_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn window_manager_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN10ico_button10set_act_idEi"]
-    fn ico_button_set_act_id(this: *mut c_void, id: i32);
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_list_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_list_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, ty: i32, rm_dups: i32) -> i32;
     static mut eh: *mut c_void;             // game.c: window_manager *eh
     static mut the_game: *mut c_void;       // game.c: game *the_game
     static mut console_font: *mut c_void;   // JCFont *console_font
@@ -102,7 +91,7 @@ pub unsafe extern "C" fn load_number_icons() {
     while i < MAX_SAVE_GAMES * 3 {
         let mut name = [0 as c_char; 100];
         sprintf(name.as_mut_ptr(), b"nums%04d.pcx\0".as_ptr() as *const c_char, i + 1);
-        save_buts[i as usize] = cache_list_reg(cash_ptr(), b"art/icons.spe\0".as_ptr() as *mut c_char,
+        save_buts[i as usize] = cache_list_reg((cash_ptr()) as _, b"art/icons.spe\0".as_ptr() as *mut c_char,
                                                name.as_mut_ptr(), SPEC_IMAGE as i32, 1);
         i += 1;
     }
@@ -121,7 +110,7 @@ pub unsafe extern "C" fn create_num_window(mx: i32, total_saved: i32, thumb_nail
     let mut buts: [*mut c_void; MAX_SAVE_GAMES as usize] = [null_mut(); MAX_SAVE_GAMES as usize];
     let mut y: i32 = frame_top();
     let mut x: i32 = 0;
-    let ih: i32 = abuse_loadgame_img_height(cache_list_img(cash_ptr(), save_buts[0]));
+    let ih: i32 = abuse_loadgame_img_height((cache_list_img((cash_ptr()) as _, save_buts[0])) as _);
     let mut i: i32 = 0;
     while i < total_saved {
         if !thumb_nails.is_null() {
@@ -133,7 +122,7 @@ pub unsafe extern "C" fn create_num_window(mx: i32, total_saved: i32, thumb_nail
         buts[i as usize] = abuse_loadgame_new_ico_button(frame_left(), y, ID_LOAD_GAME_NUMBER + x,
                                                          save_buts[xs * 3], save_buts[xs * 3],
                                                          save_buts[xs * 3 + 1], save_buts[xs * 3 + 2]);
-        ico_button_set_act_id(buts[i as usize], ID_LOAD_GAME_PREVIEW + x);
+        ico_button_set_act_id((buts[i as usize]) as _, ID_LOAD_GAME_PREVIEW + x);
         x += 1;
         i += 1;
         y = y.wrapping_add(ih);
@@ -148,7 +137,7 @@ pub unsafe extern "C" fn create_num_window(mx: i32, total_saved: i32, thumb_nail
     // yres/2-(WINDOW_FRAME_TOP+ih*5)/2 is unsigned arithmetic (yres is unsigned int)
     let top = frame_top();
     let yv = (yres / 2).wrapping_sub((top.wrapping_add(ih.wrapping_mul(5)) / 2) as u32) as i32;
-    window_manager_new_window(eh_ptr(), mx, yv, -1, -1, buts[0], null_mut())
+    (window_manager_new_window((eh_ptr()) as _, mx, yv, -1, -1, (buts[0]) as _, null_mut())) as _
 }
 
 /// `int get_save_spot()`  // loadgame.c:71
@@ -172,7 +161,7 @@ pub unsafe extern "C" fn get_save_spot() -> i32 {
         return last_free;   // if there are any slots not created yet...
     }
 
-    let w: i32 = abuse_loadgame_img_width(cache_list_img(cash_ptr(), save_buts[0]));
+    let w: i32 = abuse_loadgame_img_width((cache_list_img((cash_ptr()) as _, save_buts[0])) as _);
     let mut mx: i32 = last_demo_mx.wrapping_sub(w / 2);
     // mx+w+10>xres compares against an unsigned xres; mx=xres-w-10 is unsigned arithmetic
     if ((mx.wrapping_add(w).wrapping_add(10)) as u32) > xres {
@@ -188,8 +177,8 @@ pub unsafe extern "C" fn get_save_spot() -> i32 {
     let mut got_level: i32 = 0;
     let mut quit: i32 = 0;
     loop {
-        window_manager_flush_screen(eh_ptr());
-        window_manager_get_event(eh_ptr(), &mut ev);
+        window_manager_flush_screen((eh_ptr()) as _);
+        window_manager_get_event((eh_ptr()) as _, &mut ev);
         if ev.ty == EV_MESSAGE && ev.message_id >= ID_LOAD_GAME_NUMBER && ev.message_id < ID_LOAD_GAME_PREVIEW {
             got_level = ev.message_id - ID_LOAD_GAME_NUMBER + 1;
         }
@@ -201,7 +190,7 @@ pub unsafe extern "C" fn get_save_spot() -> i32 {
         }
     }
 
-    window_manager_close_window(eh_ptr(), l_win);
+    window_manager_close_window((eh_ptr()) as _, (l_win) as _);
     abuse_loadgame_reset_keymap(the_game);
     got_level
 }
@@ -220,10 +209,10 @@ pub unsafe extern "C" fn show_load_icon() -> i32 {
         let mut nm = [0 as c_char; 20];
         sprintf(nm.as_mut_ptr(), b"save%04d.spe\0".as_ptr() as *const c_char, i + 1);
         let fp = open_file(nm.as_mut_ptr(), b"rb\0".as_ptr() as *mut c_char);
-        if abuse_loadgame_open_failure(fp) != 0 {
-            abuse_loadgame_delete_bfile(fp);
+        if abuse_loadgame_open_failure((fp) as _) != 0 {
+            abuse_loadgame_delete_bfile((fp) as _);
         } else {
-            abuse_loadgame_delete_bfile(fp);
+            abuse_loadgame_delete_bfile((fp) as _);
             return 1;
         }
         i += 1;
@@ -248,14 +237,14 @@ pub unsafe extern "C" fn load_game(show_all: i32, title: *mut c_char) -> i32 {
         sprintf(name.as_mut_ptr(), b"save%04d.spe\0".as_ptr() as *const c_char, start_num + 1);
         let mut fail: i32 = 0;
         let fp = open_file(name.as_mut_ptr(), b"rb\0".as_ptr() as *mut c_char);
-        if abuse_loadgame_open_failure(fp) != 0 {
+        if abuse_loadgame_open_failure((fp) as _) != 0 {
             fail = 1;
         } else {
             let mut sd = MaybeUninit::<spec_directory>::uninit();
             spec_directory_ctor(sd.as_mut_ptr(), fp);
             let se = spec_directory_find(sd.as_mut_ptr(), b"thumb nail\0".as_ptr() as *mut c_char);
             if !se.is_null() && (*se).type_ == SPEC_IMAGE {
-                let t = abuse_loadgame_new_image_spec(se, fp);
+                let t = abuse_loadgame_new_image_spec(se, (fp) as _);
                 thumb_nails[start_num as usize] = t;
                 if abuse_loadgame_img_width(t) > max_w {
                     max_w = abuse_loadgame_img_width(t);
@@ -276,13 +265,13 @@ pub unsafe extern "C" fn load_game(show_all: i32, title: *mut c_char) -> i32 {
             let t = abuse_loadgame_new_image(160, 100);
             thumb_nails[start_num as usize] = t;
             image_clear(t, -1);
-            jcfont_put_string(console_font, t, 0, 0, symbol_str(b"no_saved\0".as_ptr() as *mut c_char), -1);
+            jcfont_put_string((console_font) as _, t, 0, 0, symbol_str(b"no_saved\0".as_ptr() as *mut c_char), -1);
             total_saved += 1;
             if first.is_null() {
                 first = t;
             }
         }
-        abuse_loadgame_delete_bfile(fp);
+        abuse_loadgame_delete_bfile((fp) as _);
         start_num += 1;
     }
 
@@ -294,31 +283,31 @@ pub unsafe extern "C" fn load_game(show_all: i32, title: *mut c_char) -> i32 {
     }
 
     // C++ computes ih here (cash.img loads the icon); the value is unused in the live code
-    let _ih: i32 = abuse_loadgame_img_height(cache_list_img(cash_ptr(), save_buts[0]));
+    let _ih: i32 = abuse_loadgame_img_height((cache_list_img((cash_ptr()) as _, save_buts[0])) as _);
 
     let l_win = create_num_window(0, total_saved, thumb_nails.as_mut_ptr());
-    let preview = window_manager_new_window(eh_ptr(),
+    let preview = window_manager_new_window((eh_ptr()) as _,
                                             abuse_loadgame_win_x(l_win).wrapping_add(abuse_loadgame_win_l(l_win)).wrapping_add(5),
                                             abuse_loadgame_win_y(l_win), max_w, max_h, null_mut(), title);
-    image_put_image(first, abuse_loadgame_win_screen(preview),
-                    abuse_loadgame_win_x1(preview) as i16, abuse_loadgame_win_y1(preview) as i16, 0);
+    image_put_image(first, abuse_loadgame_win_screen((preview) as _),
+                    abuse_loadgame_win_x1((preview) as _) as i16, abuse_loadgame_win_y1((preview) as _) as i16, 0);
 
     let mut ev: event = core::mem::zeroed();
     ev.ty = EV_SPURIOUS;
     let mut got_level: i32 = 0;
     let mut quit: i32 = 0;
     loop {
-        window_manager_flush_screen(eh_ptr());
-        window_manager_get_event(eh_ptr(), &mut ev);
+        window_manager_flush_screen((eh_ptr()) as _);
+        window_manager_get_event((eh_ptr()) as _, &mut ev);
         if ev.ty == EV_MESSAGE && ev.message_id >= ID_LOAD_GAME_NUMBER && ev.message_id < ID_LOAD_GAME_PREVIEW {
             got_level = ev.message_id - ID_LOAD_GAME_NUMBER + 1;
         }
 
         if ev.ty == EV_MESSAGE && ev.message_id >= ID_LOAD_GAME_PREVIEW && ev.message_id < ID_LOAD_PLAYER_GAME {
             let draw_num = ev.message_id - ID_LOAD_GAME_PREVIEW;
-            abuse_loadgame_win_clear(preview);
-            image_put_image(thumb_nails[draw_num as usize], abuse_loadgame_win_screen(preview),
-                            abuse_loadgame_win_x1(preview) as i16, abuse_loadgame_win_y1(preview) as i16, 0);
+            abuse_loadgame_win_clear((preview) as _);
+            image_put_image(thumb_nails[draw_num as usize], abuse_loadgame_win_screen((preview) as _),
+                            abuse_loadgame_win_x1((preview) as _) as i16, abuse_loadgame_win_y1((preview) as _) as i16, 0);
         }
 
         if ev.ty == EV_CLOSE_WINDOW || (ev.ty == EV_KEY && ev.key == JK_ESC) {
@@ -329,8 +318,8 @@ pub unsafe extern "C" fn load_game(show_all: i32, title: *mut c_char) -> i32 {
         }
     }
 
-    window_manager_close_window(eh_ptr(), l_win);
-    window_manager_close_window(eh_ptr(), preview);
+    window_manager_close_window((eh_ptr()) as _, (l_win) as _);
+    window_manager_close_window((eh_ptr()) as _, preview);
 
     let mut i: i32 = 0;
     while i < total_saved {
@@ -371,7 +360,7 @@ extern "C" {
 /// `new ico_button(x, y, id, up, down, upa, downa, NULL)`.
 unsafe fn abuse_loadgame_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::ico_button::ico_button>() as u32);
-    loadgame_ico_button_ctor(p, x, y, id, up, down, upa, downa, null_mut(), -1, null_mut());
+    loadgame_ico_button_ctor((p) as _, x, y, id, up, down, upa, downa, null_mut(), -1, null_mut());
     p
 }
 /// `((ico_button *)a)->next = (ifield *)b`: ifield is the primary base at offset 0.
@@ -391,7 +380,7 @@ unsafe fn abuse_loadgame_new_image(w: i16, h: i16) -> *mut image {
 /// `new image(se, fp)`.
 unsafe fn abuse_loadgame_new_image_spec(se: *mut spec_entry, fp: *mut c_void) -> *mut image {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32);
-    loadgame_image_ctor_spec(p, se, fp as *mut crate::types::bfile::bFILE);
+    loadgame_image_ctor_spec((p) as _, se, fp as *mut crate::types::bfile::bFILE);
     p as *mut image
 }
 /// `delete im` on an image: deleting destructor (vtable slot 2).

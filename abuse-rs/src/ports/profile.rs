@@ -47,11 +47,9 @@ use crate::ports::image::image_bar;
 use crate::ports::jmalloc::jfree;
 use crate::ports::jwindow::wm_close_window;
 use crate::ports::jwindow::wm_new_window;
+use crate::ports::property::property_manager_get_num as prop_get;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_ZN16property_manager3getEPcd"]
-    fn prop_get(this: *mut property_manager, name: *mut c_char, def: f64) -> f64;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const c_char) -> *mut c_void;
     static mut eh: *mut window_manager;          // game.c:54 window_manager *eh
     static mut console_font: *mut JCFont;        // loadgame.c / loader2.c: JCFont *console_font
     static mut prop: *mut property_manager;      // loader2.c:28 property_manager *prop
@@ -94,7 +92,7 @@ fn fist_chop(d: f64) -> i32 {
 /// property.h `int getd(char *name, int def) { return (int)get(name,def); }`
 #[inline]
 unsafe fn getd(name: *mut c_char, def: i32) -> i32 {
-    fist_chop(prop_get(*addr_of_mut!(prop), name, def as f64))
+    fist_chop(prop_get(*addr_of_mut!(prop), (name) as _, def as f64))
 }
 
 /// jwindow::x1() = WINDOW_FRAME_LEFT
@@ -148,7 +146,7 @@ pub unsafe extern "C" fn profile_init() {
     }
     *addr_of_mut!(prof_list) = jmalloc(
         (core::mem::size_of::<prof_info>() as i32).wrapping_mul(total_objects),
-        b"prof info\0".as_ptr() as *const c_char,
+        (b"prof info\0".as_ptr() as *const c_char) as _,
     ) as *mut prof_info;
     profile_reset();
 
