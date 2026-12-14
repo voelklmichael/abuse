@@ -3394,6 +3394,7 @@ pub unsafe extern "C" fn abuse_game_ctor(this: *mut game, argc: i32, argv: *mut 
 // ---- int main (game.c:2469): called by the Rust bin (src/main.rs) and by the C++ link (shim/common/main.cc)
 #[export_name = "abuse_game_main"]
 pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
+    crate::ports::statbar::static_init(); // C++ static initialisers of the shims (sbar), PLAN 4.5b
     start_argc = argc;
     start_argv = argv;
 

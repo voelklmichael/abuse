@@ -476,3 +476,41 @@ pub unsafe extern "C" fn abuse_statbar_set_mouse_shape(im: *mut image, centerx: 
 }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_statbar_hp(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Hp as i32 }
+
+// ---- status_bar: the global `sbar`, its static initialiser and the C++ method names (was shim/statbar.cc; PLAN 4.5b F3) ----
+// The C++ dynamic initialiser of `sbar` is replaced by static_init(), called first thing in game_main.
+#[no_mangle]
+pub static mut sbar: status_bar = unsafe { core::mem::zeroed() };
+
+pub unsafe fn static_init() {
+    abuse_statbar_ctor(addr_of_mut!(sbar));
+}
+
+#[export_name = "_ZN10status_barC1Ev"]
+pub unsafe extern "C" fn status_bar_ctor_c1(this: *mut status_bar) { abuse_statbar_ctor(this) }
+#[export_name = "_ZN10status_barC2Ev"]
+pub unsafe extern "C" fn status_bar_ctor_c2(this: *mut status_bar) { abuse_statbar_ctor(this) }
+#[export_name = "_ZN10status_bar4loadEv"]
+pub unsafe extern "C" fn status_bar_load(this: *mut status_bar) { abuse_statbar_load(this) }
+#[export_name = "_ZN10status_bar6redrawEP5image"]
+pub unsafe extern "C" fn status_bar_redraw(this: *mut status_bar, scr: *mut image) { abuse_statbar_redraw(this, scr) }
+#[export_name = "_ZN10status_bar4stepEv"]
+pub unsafe extern "C" fn status_bar_step(this: *mut status_bar) { abuse_statbar_step(this) }
+#[export_name = "_ZN10status_bar11draw_healthEP5imagei"]
+pub unsafe extern "C" fn status_bar_draw_health(this: *mut status_bar, scr: *mut image, amount: i32) { abuse_statbar_draw_health(this, scr, amount) }
+#[export_name = "_ZN10status_bar9draw_ammoEP5imageiii"]
+pub unsafe extern "C" fn status_bar_draw_ammo(this: *mut status_bar, scr: *mut image, weapon_num: i32, amount: i32, light: i32) {
+    abuse_statbar_draw_ammo(this, scr, weapon_num, amount, light)
+}
+#[export_name = "_ZN10status_bar11draw_updateEv"]
+pub unsafe extern "C" fn status_bar_draw_update(this: *mut status_bar) { abuse_statbar_draw_update(this) }
+#[export_name = "_ZN10status_bar4areaERiS0_S0_S0_"]
+pub unsafe extern "C" fn status_bar_area(this: *mut status_bar, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32) {
+    abuse_statbar_area(this, x1, y1, x2, y2)
+}
+#[export_name = "_ZN10status_bar8draw_numEP5imageiiiPi"]
+pub unsafe extern "C" fn status_bar_draw_num(this: *mut status_bar, scr: *mut image, x: i32, y: i32, num: i32, offset: *mut i32) {
+    abuse_statbar_draw_num(this, scr, x, y, num, offset)
+}
+#[export_name = "_ZN10status_bar13mouse_in_areaEv"]
+pub unsafe extern "C" fn status_bar_mouse_in_area(this: *mut status_bar) -> i32 { abuse_statbar_mouse_in_area(this) }
