@@ -32,7 +32,35 @@ pub static mut last_demo_my: i32 = 0;
 #[no_mangle]
 pub static mut last_demo_mbut: i32 = 0;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_write_byte;
+use crate::ports::view::make_sync;
+use crate::ports::view::process_packet_commands;
+use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::dev::toggle_edit_mode;
+use crate::ports::view::view_get_input;
+use crate::ports::view::view_local_player;
+use crate::ports::view::view_reset_player;
 extern "C" {
+    #[link_name = "_ZN5levelD1Ev"]
+    fn demo_level_dtor_d1(this: *mut c_void);
+    #[link_name = "_ZN5level16set_tick_counterEm"]
+    fn level_set_tick_counter(this: *mut c_void, x: u32);
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bfile_write(this: *mut crate::types::bfile::bFILE, buf: *const c_void, count: u32) -> i32;
+    #[link_name = "_ZN14window_manager9get_eventER5event"]
+    fn window_manager_get_event(this: *mut c_void, ev: *mut event);
+    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
+    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
+    #[link_name = "_ZN4game9show_helpEPc"]
+    fn game_show_help(this: *mut c_void, st: *const c_char);
+    #[link_name = "_ZN4game9set_stateEi"]
+    fn game_set_state(this: *mut c_void, state: i32);
+    #[link_name = "_ZN4game10load_levelEPc"]
+    fn game_load_level(this: *mut c_void, name: *mut c_char);
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *const c_char, mode: *const c_char) -> *mut crate::types::bfile::bFILE;
     #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     static mut current_level: *mut c_void;     // level*
     static mut player_list: *mut view;
@@ -48,42 +76,7 @@ extern "C" {
     static mut l_extreme: *mut c_void;
     static mut l_undefined: *mut c_void;
 
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const c_char, mode: *const c_char) -> *mut crate::types::bfile::bFILE;
-    #[link_name = "_Z16toggle_edit_modev"]
-    fn toggle_edit_mode();
-    #[link_name = "_Z9make_syncv"]
-    fn make_sync() -> i32; // ushort in eax: only the low 16 bits are valid
-    #[link_name = "_Z23process_packet_commandsPhi"]
-    fn process_packet_commands(pk: *mut u8, size: i32);
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z16set_symbol_valuePvS_"]
-    fn set_symbol_value(sym: *mut c_void, value: *mut c_void) -> *mut c_void;
-    #[link_name = "_ZN4game10load_levelEPc"]
-    fn game_load_level(this: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN4game9set_stateEi"]
-    fn game_set_state(this: *mut c_void, state: i32);
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(this: *mut c_void, st: *const c_char);
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: *mut c_void, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_manager_get_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN4view12local_playerEv"]
-    fn view_local_player(this: *mut view) -> i32;
-    #[link_name = "_ZN4view9get_inputEv"]
-    fn view_get_input(this: *mut view);
-    #[link_name = "_ZN4view12reset_playerEv"]
-    fn view_reset_player(this: *mut view);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut crate::types::bfile::bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut crate::types::bfile::bFILE, buf: *const c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bfile_write_byte(this: *mut crate::types::bfile::bFILE, x: u8);
-    #[link_name = "_ZN5level16set_tick_counterEm"]
-    fn level_set_tick_counter(this: *mut c_void, x: u32);
+// ushort in eax: only the low 16 bits are valid
     fn __strcpy_chk(dst: *mut c_char, src: *const c_char, dstlen: usize) -> *mut c_char;
     fn strlen(s: *const c_char) -> usize;
     fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> i32;
@@ -411,8 +404,6 @@ unsafe fn abuse_demo_level_name(lev: *mut c_void) -> *const c_char {
 }
 /// `delete lev`: level's destructor (D1) then operator delete.
 extern "C" {
-    #[link_name = "_ZN5levelD1Ev"]
-    fn demo_level_dtor_d1(this: *mut c_void);
 }
 unsafe fn abuse_demo_level_delete(lev: *mut c_void) {
     if !lev.is_null() { demo_level_dtor_d1(lev); crate::ports::jmalloc::operator_delete(lev) }

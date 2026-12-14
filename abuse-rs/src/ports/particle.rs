@@ -11,7 +11,34 @@ use core::mem::MaybeUninit;
 use core::ptr::{addr_of, addr_of_mut, null_mut};
 use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
+use crate::ports::specs::bfile_read_byte;
+use crate::ports::specs::bfile_read_long;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::lisp::lcar;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::lprint;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::set_symbol_number;
+use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
+use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
 extern "C" {
+    #[link_name = "_ZN4view4yoffEv"]
+    fn view_yoff_link(this: *mut c_void) -> i32;
+    #[link_name = "_ZN4view4xoffEv"]
+    fn view_xoff_link(this: *mut c_void) -> i32;
+    /// part_sequence(void *args): exported from this file as _ZN13part_sequenceC1EPv.
+    #[link_name = "_ZN13part_sequenceC1EPv"]
+    fn part_sequence_ctor_link(this: *mut c_void, args: *mut c_void);
+    #[link_name = "_ZN10cache_list4partEi"]
+    fn cache_part(this: *mut c_void, id: i32) -> *mut part_frame;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *const u8, mode: *const u8) -> *mut bFILE;
     static mut total_files_open: i32;       // particle.c: extern int total_files_open (file.c)
     static mut current_space: i32;
     #[link_name = "cash"]
@@ -27,44 +54,10 @@ extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn exit(code: i32) -> !;
 
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *const u8, mode: *const u8) -> *mut bFILE;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(s: *mut c_void) -> *mut u8;
-    #[link_name = "_Z6lprintPv"]
-    fn lprint(x: *mut c_void);
-    #[link_name = "_Z17set_symbol_numberPvl"]
-    fn set_symbol_number(sym: *mut c_void, num: i32) -> *mut c_void;
 
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list4partEi"]
-    fn cache_part(this: *mut c_void, id: i32) -> *mut part_frame;
 
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_directory_ctor(this: *mut spec_directory, fp: *mut bFILE);
-    #[link_name = "_ZN14spec_directoryD1Ev"]
-    fn spec_directory_dtor(this: *mut spec_directory);
 
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn bfile_read_long(this: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bfile_read_byte(this: *mut bFILE) -> u8;
 
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
 
     // shim/common/tramp_specs.cc (virtual calls on bFILE)
 }
@@ -443,13 +436,6 @@ pub unsafe extern "C" fn part_sequence_ctor_c1(this: *mut part_sequence, args: *
 }
 
 extern "C" {
-    /// part_sequence(void *args): exported from this file as _ZN13part_sequenceC1EPv.
-    #[link_name = "_ZN13part_sequenceC1EPv"]
-    fn part_sequence_ctor_link(this: *mut c_void, args: *mut c_void);
-    #[link_name = "_ZN4view4xoffEv"]
-    fn view_xoff_link(this: *mut c_void) -> i32;
-    #[link_name = "_ZN4view4yoffEv"]
-    fn view_yoff_link(this: *mut c_void) -> i32;
 }
 
 /// `new part_sequence(args)` (formerly shim/common/tramp_particle.cc).
