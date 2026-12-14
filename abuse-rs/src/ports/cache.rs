@@ -233,13 +233,11 @@ unsafe fn lfname_ptr() -> *mut i8 {
 // ------------------------------------------------------------------------------ crc_manager
 
 /// `int crc_man_write_crc_file(char *filename)` (cache.c:12)
-#[export_name = "_Z22crc_man_write_crc_filePc"]
 pub unsafe extern "C" fn crc_man_write_crc_file(filename: *mut i8) -> i32 {
     crc_manager_write_crc_file(&raw mut crc_man, filename)
 }
 
 /// `int crc_manager::write_crc_file(char *filename)` (cache.c:17), returns 0 on failure
-#[export_name = "_ZN11crc_manager14write_crc_fileEPc"]
 pub unsafe extern "C" fn crc_manager_write_crc_file(this: *mut crc_manager, filename: *mut i8) -> i32 {
     let _ = filename; // C++ never reads its argument (the file list is used instead)
     let mut msg = [0i8; 100];
@@ -376,7 +374,6 @@ pub unsafe extern "C" fn crc_manager_get_filenumber(this: *mut crc_manager, file
 }
 
 /// `char *crc_manager::get_filename(long filenumber)` (cache.c:145)
-#[export_name = "_ZN11crc_manager12get_filenameEl"]
 pub unsafe extern "C" fn crc_manager_get_filename(this: *mut crc_manager, filenumber: i32) -> *mut i8 {
     (**(*this).files.offset(filenumber as isize)).filename
 }
@@ -404,7 +401,6 @@ pub unsafe extern "C" fn crc_manager_set_crc(this: *mut crc_manager, filenumber:
 // ------------------------------------------------------------------------------ cache_list: small helpers
 
 /// `void cache_list::unmalloc(cache_item *i)` (cache.c:172)
-#[export_name = "_ZN10cache_list8unmallocEP10cache_item"]
 pub unsafe extern "C" fn cache_list_unmalloc(this: *mut cache_list, i: *mut cache_item) {
     let _ = this;
     match (*i).type_ as i32 {
@@ -429,7 +425,6 @@ pub unsafe extern "C" fn cache_list_unmalloc(this: *mut cache_list, i: *mut cach
 }
 
 /// `void cache_list::prof_init()` (cache.c:208)
-#[export_name = "_ZN10cache_list9prof_initEv"]
 pub unsafe extern "C" fn cache_list_prof_init(this: *mut cache_list) {
     if !(*this).prof_data.is_null() {
         jfree((*this).prof_data as *mut c_void);
@@ -443,7 +438,6 @@ unsafe extern "C" fn c_sorter(a: *const c_void, b: *const c_void) -> i32 {
 }
 
 /// `int cache_list::compare(int a, int b)` (cache.c:221)
-#[export_name = "_ZN10cache_list7compareEii"]
 pub unsafe extern "C" fn cache_list_compare(this: *mut cache_list, a: i32, b: i32) -> i32 {
     let pa = *(*this).prof_data.offset(a as isize);
     let pb = *(*this).prof_data.offset(b as isize);
@@ -536,7 +530,6 @@ unsafe fn crc_manager_total_filenames() -> i32 {
 }
 
 /// `void cache_list::prof_uninit()` (cache.c:306)
-#[export_name = "_ZN10cache_list11prof_uninitEv"]
 pub unsafe extern "C" fn cache_list_prof_uninit(this: *mut cache_list) {
     if !(*this).prof_data.is_null() {
         jfree((*this).prof_data as *mut c_void);
@@ -549,7 +542,6 @@ unsafe extern "C" fn s_offset_compare(a: *const c_void, b: *const c_void) -> i32
 }
 
 /// `int cache_list::offset_compare(int a, int b)` (cache.c:320)
-#[export_name = "_ZN10cache_list14offset_compareEii"]
 pub unsafe extern "C" fn cache_list_offset_compare(this: *mut cache_list, a: i32, b: i32) -> i32 {
     let la = item(this, a);
     let lb = item(this, b);
@@ -567,7 +559,6 @@ pub unsafe extern "C" fn cache_list_offset_compare(this: *mut cache_list, a: i32
 }
 
 /// `int cache_list::search(int *sarray, ushort filenum, long offset)` (cache.c:338)
-#[export_name = "_ZN10cache_list6searchEPitl"]
 pub unsafe extern "C" fn cache_list_search(this: *mut cache_list, sarray: *mut i32, filenum: u16, offset: i32) -> i32 {
     let mut x1: i32 = 0;
     let mut x2: i32 = (*this).total - 1;
@@ -618,7 +609,6 @@ pub unsafe extern "C" fn cache_list_note_need(this: *mut cache_list, id: i32) {
 }
 
 /// `void cache_list::preload_cache_object(int type)` (cache.c:385)
-#[export_name = "_ZN10cache_list20preload_cache_objectEi"]
 pub unsafe extern "C" fn cache_list_preload_cache_object(this: *mut cache_list, ty: i32) {
     if ty >= 0xffff {
         return;
@@ -671,7 +661,6 @@ pub unsafe extern "C" fn cache_list_preload_cache_object(this: *mut cache_list, 
 }
 
 /// `void cache_list::preload_cache(level *lev)` (cache.c:431)
-#[export_name = "_ZN10cache_list13preload_cacheEP5level"]
 pub unsafe extern "C" fn cache_list_preload_cache(this: *mut cache_list, lev: *mut level) {
     let mut i = 0;
     while i < total_objects {
@@ -734,7 +723,6 @@ pub unsafe extern "C" fn cache_list_preload_cache(this: *mut cache_list, lev: *m
 }
 
 /// `long cache_list::alloc_id()` (cache.c:487)
-#[export_name = "_ZN10cache_list8alloc_idEv"]
 pub unsafe extern "C" fn cache_list_alloc_id(this: *mut cache_list) -> i32 {
     let id: i32;
     if !(*this).prof_data.is_null() {
@@ -934,7 +922,6 @@ pub unsafe extern "C" fn cache_list_reg(
 }
 
 /// `void cache_list::normalize()` (cache.c:683)
-#[export_name = "_ZN10cache_list9normalizeEv"]
 pub unsafe extern "C" fn cache_list_normalize(this: *mut cache_list) {
     (*this).last_access = -1;
     let mut j = 0;
@@ -1101,7 +1088,6 @@ pub unsafe extern "C" fn cache_list_lblock(this: *mut cache_list, id: i32) -> *m
 }
 
 /// `void cache_list::free_oldest()` (cache.c:876)
-#[export_name = "_ZN10cache_list11free_oldestEv"]
 pub unsafe extern "C" fn cache_list_free_oldest(this: *mut cache_list) {
     let mut old_time = (*this).last_access;
     let mut oldest: *mut cache_item = null_mut();
@@ -1128,13 +1114,11 @@ pub unsafe extern "C" fn cache_list_free_oldest(this: *mut cache_list) {
 }
 
 /// `free_up_memory()` (cache.c:903)
-#[export_name = "_Z14free_up_memoryv"]
 pub unsafe extern "C" fn free_up_memory() {
     cache_list_free_oldest(&raw mut cash);
 }
 
 /// `void cache_list::show_accessed()` (cache.c:912)
-#[export_name = "_ZN10cache_list13show_accessedEv"]
 pub unsafe extern "C" fn cache_list_show_accessed(this: *mut cache_list) {
     let mut old = (*this).last_access;
     loop {
@@ -1195,7 +1179,6 @@ pub unsafe extern "C" fn cache_list_ctint(this: *mut cache_list, id: i32) -> *mu
 }
 
 /// `void cache_list::locate(cache_item *i, int local_only)` (cache.c:666)
-#[export_name = "_ZN10cache_list6locateEP10cache_itemi"]
 pub unsafe extern "C" fn cache_list_locate(this: *mut cache_list, i: *mut cache_item, local_only: i32) {
     if (*i).file_number as i32 != (*this).last_file as i32 {
         if !(*this).fp.is_null() {
@@ -1260,18 +1243,15 @@ pub unsafe extern "C" fn cache_list_unreg(this: *mut cache_list, id: i32) {
 }
 
 /// `void cache_cleanup2()` / `void cache_cleanup(int, void*)` (cache.c:1057, 1061)
-#[export_name = "_Z14cache_cleanup2v"]
 pub unsafe extern "C" fn cache_cleanup2() {
     unlink(lfname_ptr());
 }
 
-#[export_name = "_Z13cache_cleanupiPv"]
 pub unsafe extern "C" fn cache_cleanup(_ret: i32, _arg: *mut c_void) {
     unlink(lfname_ptr());
 }
 
 /// `void cache_list::create_lcache()` (cache.c:1073). The HEADLESS build honours ABUSE_TMP_PATH.
-#[export_name = "_ZN10cache_list13create_lcacheEv"]
 pub unsafe extern "C" fn cache_list_create_lcache(this: *mut cache_list) {
     let mut prefix: *mut i8 = c!("/tmp/"); // for UNIX store lisp cache in tmp dir
     // concurrent oracle runs must not share one scratch file
@@ -1605,7 +1585,6 @@ pub unsafe extern "C" fn abuse_cache_pop_ref() { crate::ports::lisp_gc::ptr_pop1
 pub unsafe extern "C" fn abuse_cache_push_ref(r: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(r) }
 
 // ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN11crc_managerC2Ev"]
 pub unsafe extern "C" fn crc_manager_ctor_c2(this: *mut crc_manager) {
     abuse_crc_manager_init(this)
 }
@@ -1613,20 +1592,15 @@ pub unsafe extern "C" fn crc_manager_ctor_c2(this: *mut crc_manager) {
 pub unsafe extern "C" fn crc_manager_ctor_c1(this: *mut crc_manager) {
     abuse_crc_manager_init(this)
 }
-#[export_name = "_ZN10cache_listC2Ev"]
 pub unsafe extern "C" fn cache_list_ctor_c2(this: *mut cache_list) {
     abuse_cache_list_init(this)
 }
-#[export_name = "_ZN10cache_listC1Ev"]
 pub unsafe extern "C" fn cache_list_ctor_c1(this: *mut cache_list) {
     abuse_cache_list_init(this)
 }
 /// `cache_list::~cache_list() { }`
-#[export_name = "_ZN10cache_listD2Ev"]
 pub unsafe extern "C" fn cache_list_dtor_d2(_this: *mut cache_list) {}
-#[export_name = "_ZN10cache_listD1Ev"]
 pub unsafe extern "C" fn cache_list_dtor_d1(_this: *mut cache_list) {}
-#[export_name = "_ZN10crced_fileC2EPc"]
 pub unsafe extern "C" fn crced_file_ctor_c2(this: *mut crced_file, name: *mut i8) {
     abuse_crced_file_init(this, name)
 }
@@ -1634,7 +1608,6 @@ pub unsafe extern "C" fn crced_file_ctor_c2(this: *mut crced_file, name: *mut i8
 pub unsafe extern "C" fn crced_file_ctor_c1(this: *mut crced_file, name: *mut i8) {
     abuse_crced_file_init(this, name)
 }
-#[export_name = "_ZN10crced_fileD2Ev"]
 pub unsafe extern "C" fn crced_file_dtor_d2(this: *mut crced_file) {
     abuse_crced_file_fini(this)
 }

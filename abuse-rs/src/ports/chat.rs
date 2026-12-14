@@ -23,7 +23,6 @@ extern "C" {
 pub static mut chat: *mut console = core::ptr::null_mut();
 
 /// `void chat_console::clear()`  // chat.c:17
-#[export_name = "_ZN12chat_console5clearEv"]
 pub unsafe extern "C" fn chat_console_clear(this: *mut console) {
     let w = (*this).w;
     let h = (*this).h;
@@ -86,7 +85,6 @@ pub unsafe extern "C" fn abuse_chat_console_init(this: *mut console) {
 // then the chat init. chat_console has no virtuals. ----
 extern "C" {
 }
-#[export_name = "_ZN12chat_consoleC2EP14window_managerP6JCFontii"]
 pub unsafe extern "C" fn chat_console_ctor_c2(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32) {
     let h = if height < 4 { 4 } else { height };
     crate::ports::console::console_ctor_c2(this, wm, font, width, h, chat_symbol_str(b"CHAT\0".as_ptr() as *mut c_char));

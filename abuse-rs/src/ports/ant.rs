@@ -158,7 +158,6 @@ unsafe fn jrand() -> u16 {
 }
 
 /// ant.c:16  int can_see(game_object *o, long x1, long y1, long x2, long y2)
-#[export_name = "_Z7can_seeP11game_objectllll"]
 pub unsafe extern "C" fn can_see(o: *mut c_void, x1: i32, y1: i32, mut x2: i32, mut y2: i32) -> c_int {
     let nx2 = x2;
     let ny2 = y2;
@@ -185,7 +184,6 @@ unsafe fn scream_check(o: *mut c_void, b: *mut c_void) {
 }
 
 /// ant.c:37  int ant_congestion(game_object *o)
-#[export_name = "_Z14ant_congestionP11game_object"]
 pub unsafe extern "C" fn ant_congestion(o: *mut c_void) -> c_int {
     let mut d = abuse_ant_first_active(current_level);
     while !d.is_null() {
@@ -202,7 +200,6 @@ pub unsafe extern "C" fn ant_congestion(o: *mut c_void) -> c_int {
 }
 
 /// ant.c:50  int ant_dodge(game_object *o)
-#[export_name = "_Z9ant_dodgeP11game_object"]
 pub unsafe extern "C" fn ant_dodge(o: *mut c_void) -> c_int {
     if *lv(o, ANT_NEED_TO_DODGE) == 1 {
         *lv(o, ANT_NEED_TO_DODGE) = 0;

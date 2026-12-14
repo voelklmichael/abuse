@@ -434,7 +434,6 @@ unsafe fn demo_man_ptr() -> Ptr {
     addr_of_mut!(DEMO_MAN) as Ptr
 }
 
-#[export_name = "_Z9lget_viewPvPc"]
 pub unsafe extern "C" fn lget_view(arg: Ptr, msg: *const u8) -> Ptr {
     let o = lpointer_value(arg);
     let c = abuse_clisp_o_controller(o);
@@ -447,7 +446,6 @@ pub unsafe extern "C" fn lget_view(arg: Ptr, msg: *const u8) -> Ptr {
 }
 
 /// `#define get_lprop_number` helper (clisp.c:2292)
-#[export_name = "_Z16get_lprop_numberPvi"]
 pub unsafe extern "C" fn get_lprop_number(symbol: Ptr, def: i32) -> i32 {
     let v = symbol_value(symbol);
     if !v.is_null() {
@@ -471,7 +469,6 @@ unsafe fn reg_c(name: &[u8], min: i16, max: i16, n: i16, boolean: bool) {
 }
 
 // clisp.c:90 -- call by lisp_init, defines symbols and functions to interface with c
-#[export_name = "_Z10clisp_initv"]
 pub unsafe extern "C" fn clisp_init() {
     l_easy = make_find_symbol(b"easy\0".as_ptr());
     l_medium = make_find_symbol(b"medium\0".as_ptr());
@@ -946,7 +943,6 @@ pub unsafe extern "C" fn clisp_init() {
 }
 
 // clisp.c:560 -- args for l_caller have not been evaluated yet!
-#[export_name = "_Z8l_callerlPv"]
 pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
     let _r1 = PRef::new(&raw mut args);
     match number {
@@ -1493,7 +1489,6 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
 }
 
 // clisp.c:1048 -- arguments have already been evaluated..
-#[export_name = "_Z8c_callerlPv"]
 pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
     let _r1 = PRef::new(&raw mut args);
     match number {

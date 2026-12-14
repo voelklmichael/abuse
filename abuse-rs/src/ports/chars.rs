@@ -186,7 +186,6 @@ unsafe fn seq_at(t: *mut character_type, i: i32) -> *mut c_void {
 }
 
 // chars.c:57  int character_type::add_state(void *symbol)
-#[export_name = "_ZN14character_type9add_stateEPv"]
 pub unsafe extern "C" fn character_type_add_state(t: *mut character_type, symbol: *mut c_void) -> i32 {
     if item_type(symbol) != L_SYMBOL {
         lprint(symbol);
@@ -244,7 +243,6 @@ pub unsafe extern "C" fn character_type_add_state(t: *mut character_type, symbol
 }
 
 // chars.c:95  int flinch_state(character_state state)
-#[export_name = "_Z12flinch_state15character_state"]
 pub unsafe extern "C" fn flinch_state(state: i32) -> i32 {
     if state == FLINCH_UP || state == FLINCH_DOWN {
         1
@@ -254,7 +252,6 @@ pub unsafe extern "C" fn flinch_state(state: i32) -> i32 {
 }
 
 // chars.c:103  int character_type::cache_in()  (returns false if out of cache memory)
-#[export_name = "_ZN14character_type8cache_inEv"]
 pub unsafe extern "C" fn character_type_cache_in(t: *mut character_type) -> i32 {
     if get_cflag(t, CFLAG_CACHED_IN) != 0 {
         return 1;
@@ -270,7 +267,6 @@ pub unsafe extern "C" fn character_type_cache_in(t: *mut character_type) -> i32 
 }
 
 // chars.c:115  void character_type::add_sequence(character_state which, sequence *new_seq)
-#[export_name = "_ZN14character_type12add_sequenceE15character_stateP8sequence"]
 pub unsafe extern "C" fn character_type_add_sequence(t: *mut character_type, which: i32, new_seq: *mut c_void) {
     if !seq_at(t, which).is_null() {
         abuse_chars_delete_sequence(seq_at(t, which));
@@ -279,7 +275,6 @@ pub unsafe extern "C" fn character_type_add_sequence(t: *mut character_type, whi
 }
 
 // chars.c:123  void *l_obj_get(long number)  (exten lisp function switches on number)
-#[export_name = "_Z9l_obj_getl"]
 pub unsafe extern "C" fn l_obj_get(number: i32) -> *mut c_void {
     let t = *figures.offset((*(current_object as *mut simple_object)).otype as isize);
     if ((*t).tiv as i32) <= number || (*(*t).vars.offset(number as isize)).is_null() {
@@ -291,7 +286,6 @@ pub unsafe extern "C" fn l_obj_get(number: i32) -> *mut c_void {
 }
 
 // chars.c:135  void l_obj_set(long number, void *arg)
-#[export_name = "_Z9l_obj_setlPv"]
 pub unsafe extern "C" fn l_obj_set(number: i32, arg: *mut c_void) {
     let t = *figures.offset((*(current_object as *mut simple_object)).otype as isize);
     if ((*t).tiv as i32) <= number || (*(*t).vars.offset(number as isize)).is_null() {
@@ -303,7 +297,6 @@ pub unsafe extern "C" fn l_obj_set(number: i32, arg: *mut c_void) {
 }
 
 // chars.c:145  void l_obj_print(long number)
-#[export_name = "_Z11l_obj_printl"]
 pub unsafe extern "C" fn l_obj_print(number: i32) {
     let t = *figures.offset((*(current_object as *mut simple_object)).otype as isize);
     if ((*t).tiv as i32) <= number || (*(*t).vars.offset(number as isize)).is_null() {
@@ -315,7 +308,6 @@ pub unsafe extern "C" fn l_obj_print(number: i32) {
 }
 
 // chars.c:155  void character_type::add_var(void *symbol, void *name)
-#[export_name = "_ZN14character_type7add_varEPvS0_"]
 pub unsafe extern "C" fn character_type_add_var(t: *mut character_type, symbol: *mut c_void, name: *mut c_void) {
     // First see if the variable has been defined for another object
     // if so report a conflict if any occur
@@ -401,7 +393,6 @@ pub unsafe extern "C" fn character_type_add_var(t: *mut character_type, symbol: 
 }
 
 // chars.c:228  long character_type::isa_var_name(char *name)
-#[export_name = "_ZN14character_type12isa_var_nameEPc"]
 pub unsafe extern "C" fn character_type_isa_var_name(t: *mut character_type, name: *mut i8) -> i32 {
     for i in 0..TOTAL_OBJECT_VARS {
         if strcmp(object_descriptions[i].name, name) == 0 {
@@ -624,7 +615,6 @@ pub unsafe extern "C" fn abuse_chars_dtor(t: *mut character_type) {
 }
 
 // chars.c:406  void chk_sizes()
-#[export_name = "_Z9chk_sizesv"]
 pub unsafe extern "C" fn chk_sizes() {
     for i in 0..total_objects {
         character_type_check_sizes(*figures.offset(i as isize));
@@ -632,7 +622,6 @@ pub unsafe extern "C" fn chk_sizes() {
 }
 
 // chars.c:412  void character_type::check_sizes()
-#[export_name = "_ZN14character_type11check_sizesEv"]
 pub unsafe extern "C" fn character_type_check_sizes(t: *mut character_type) {
     for i in 0..(*t).ts as i32 {
         if !seq_at(t, i).is_null() && small_ptr_size(seq_at(t, i)) != 8 {
@@ -652,7 +641,6 @@ pub unsafe extern "C" fn abuse_chars_pop_ref() { crate::ports::lisp_gc::ptr_pop1
 pub unsafe extern "C" fn abuse_chars_push_ref(r: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(r) }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN14character_typeC2EPvS0_"]
 pub unsafe extern "C" fn chars_ctor_c2(t: *mut character_type, args: *mut c_void, name: *mut c_void) {
     abuse_chars_ctor(t, args, name)
 }
@@ -660,7 +648,6 @@ pub unsafe extern "C" fn chars_ctor_c2(t: *mut character_type, args: *mut c_void
 pub unsafe extern "C" fn chars_ctor_c1(t: *mut character_type, args: *mut c_void, name: *mut c_void) {
     abuse_chars_ctor(t, args, name)
 }
-#[export_name = "_ZN14character_typeD2Ev"]
 pub unsafe extern "C" fn chars_dtor_d2(t: *mut character_type) {
     abuse_chars_dtor(t)
 }

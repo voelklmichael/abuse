@@ -195,7 +195,6 @@ pub unsafe extern "C" fn automap_draw(this: *mut automap) {
 }
 
 /// `void automap::toggle_window()`  // automap.c:140
-#[export_name = "_ZN7automap13toggle_windowEv"]
 pub unsafe extern "C" fn automap_toggle_window(this: *mut automap) {
     if !(*this).automap_window.is_null() {
         window_manager_close_window(eh, (*this).automap_window);
@@ -335,11 +334,9 @@ pub unsafe extern "C" fn abuse_automap_ev_type(e: *mut c_void) -> i32 { (*(e as 
 pub unsafe extern "C" fn abuse_automap_ev_key(e: *mut c_void) -> i32 { (*(e as *mut event)).key }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN7automapC2EP5levelii"]
 pub unsafe extern "C" fn automap_ctor_c2(this: *mut automap, l: *mut c_void, width: i32, height: i32) {
     abuse_automap_ctor(this, l, width, height)
 }
-#[export_name = "_ZN7automapC1EP5levelii"]
 pub unsafe extern "C" fn automap_ctor_c1(this: *mut automap, l: *mut c_void, width: i32, height: i32) {
     abuse_automap_ctor(this, l, width, height)
 }

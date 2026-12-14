@@ -59,7 +59,6 @@ unsafe fn collide_patch_new(x1: i32, y1: i32, x2: i32, y2: i32, next: *mut colli
 }
 
 /// `collide_patch *collide_patch::copy(collide_patch *Next)`  // collide.c:23
-#[export_name = "_ZN13collide_patch4copyEPS_"]
 pub unsafe extern "C" fn collide_patch_copy(this: *mut collide_patch, next: *mut collide_patch) -> *mut collide_patch {
     let p = collide_patch_new((*this).x1, (*this).y1, (*this).x2, (*this).y2, next);
     (*p).total = (*this).total;
@@ -81,7 +80,6 @@ pub unsafe extern "C" fn collide_patch_copy(this: *mut collide_patch, next: *mut
 
 /// `void add_collide(collide_patch *&first, long x1, long y1, long x2, long y2, game_object *who)`
 /// collide.c:38. `first` is the C++ reference, passed as a pointer to the head pointer.
-#[export_name = "_Z11add_collideRP13collide_patchllllP11game_object"]
 pub unsafe extern "C" fn add_collide(
     first: *mut *mut collide_patch,
     x1: i32, y1: i32, x2: i32, y2: i32,
