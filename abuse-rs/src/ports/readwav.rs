@@ -2,28 +2,23 @@
 use crate::types::bfile::bFILE;
 use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_read_long as read_long;
+use crate::ports::specs::bfile_read_short as read_short;
+use crate::ports::specs::bfile_write_long as write_long;
+use crate::ports::specs::bfile_write_short as write_short;
 extern "C" {
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, tag: *const u8) -> *mut u8;
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bfile_write(f: *mut bFILE, buf: *const u8, count: u32) -> i32;
+    #[link_name = "_ZN5bFILE4readEPvj"]
+    fn bfile_read(f: *mut bFILE, buf: *mut u8, count: u32) -> i32;
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(filename: *mut u8, mode: *const u8) -> *mut bFILE;
     fn printf(fmt: *const u8, ...) -> i32;
     fn exit(code: i32) -> !;
     fn memcmp(a: *const u8, b: *const u8, n: u32) -> i32;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, tag: *const u8) -> *mut u8;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(filename: *mut u8, mode: *const u8) -> *mut bFILE;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(f: *mut bFILE, buf: *mut u8, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(f: *mut bFILE, buf: *const u8, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(f: *mut bFILE, off: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn read_short(f: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn read_long(f: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn write_short(f: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE10write_longEm"]
-    fn write_long(f: *mut bFILE, x: u32);
 }
 
 const SEEK_CUR: i32 = 1;

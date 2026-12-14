@@ -32,7 +32,16 @@ static mut sdl_surface: *mut u8 = null_mut();
 
 /// SDL2 entry points used by the frontend (libSDL2-2.0.so.0, linked by build/Makefile). The i386 struct offsets
 /// used below (SDL_Surface.format/w/h/pitch/pixels, SDL_PixelFormat.BytesPerPixel) are the SDL 2 ABI.
+use crate::ports::event::hl_frame_done;
+use crate::ports::event::hl_parse_args;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_descriptor_clear_dirties;
+use crate::ports::jmalloc::jfree;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::palette::palette_copy;
 extern "C" {
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what_for: *const c_char) -> *mut c_void;
     fn SDL_Init(flags: u32) -> c_int;
     fn SDL_CreateWindow(title: *const c_char, x: c_int, y: c_int, w: c_int, h: c_int, flags: u32) -> *mut c_void;
     fn SDL_GetWindowSurface(win: *mut c_void) -> *mut u8;
@@ -100,22 +109,6 @@ extern "C" {
     fn memset(s: *mut c_void, c: c_int, n: usize) -> *mut c_void;
     fn strcmp(a: *const c_char, b: *const c_char) -> c_int;
     fn sscanf(s: *const c_char, fmt: *const c_char, ...) -> c_int;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z13hl_parse_argsiPPc"]
-    fn hl_parse_args(argc: c_int, argv: *mut *mut c_char);
-    #[link_name = "_Z13hl_frame_donev"]
-    fn hl_frame_done();
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> c_int;
-    #[link_name = "_ZN16image_descriptor13clear_dirtiesEv"]
-    fn image_descriptor_clear_dirties(this: *mut image_descriptor);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: *mut palette) -> *mut palette;
 
 }
 
