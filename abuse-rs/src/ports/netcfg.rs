@@ -17,7 +17,8 @@
 //! - Review-only: input() (it needs a live net_protocol: prot is NULL in the self-test and the code calls
 //!   prot->reset_find_list() unconditionally), the joining branch and the NET_SERVER/NET_SINGLE returns.
 use core::ffi::c_void;
-use core::mem::MaybeUninit;
+use core::mem::{size_of, MaybeUninit};
+use crate::ports::fileman::vfn;
 use core::ptr::{addr_of_mut, null_mut};
 use crate::types::event::event;
 use crate::types::ifield::ifield;
@@ -129,37 +130,6 @@ extern "C" {
     fn tm_get_time(this: P);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn tm_diff_time(this: P, other: P) -> f64;
-    fn abuse_netcfg_ifield_area(i: P, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: P);
-    fn abuse_netcfg_ifield_read(i: P) -> *mut i8;
-    fn abuse_netcfg_delete_ifield(i: P);
-    fn abuse_netcfg_new_text_field(x: i32, y: i32, id: i32, label: *mut i8, tmpl: *mut i8, value: *mut i8, next: P) -> P;
-    fn abuse_netcfg_new_info_field(x: i32, y: i32, id: i32, label: *mut i8, next: P) -> P;
-    fn abuse_netcfg_new_button(x: i32, y: i32, id: i32, label: *mut i8, next: P) -> P;
-    fn abuse_netcfg_new_button_img(x: i32, y: i32, id: i32, im: P, next: P) -> P;
-    fn abuse_netcfg_new_button_box(x: i32, y: i32, id: i32, n: i32, b: P, next: P) -> P;
-    fn abuse_netcfg_button_push(b: P);
-    fn abuse_netcfg_button_box_add(b: P, x: P);
-    fn abuse_netcfg_button_box_arrange(b: P, wm: P);
-    fn abuse_netcfg_im_get(i: P, id: i32) -> P;
-    fn abuse_netcfg_im_add(i: P, f: P);
-    fn abuse_netcfg_im_redraw(i: P);
-    fn abuse_netcfg_im_handle_event(i: P, ev: *mut event, wm: P);
-    fn abuse_netcfg_bfile_open_failure(f: P) -> i32;
-    fn abuse_netcfg_bfile_delete(f: P);
-    fn abuse_netcfg_delete_image(im: P);
-    fn abuse_netcfg_image_scan_line(im: P, y: i32) -> *mut u8;
-    fn abuse_netcfg_image_put(src: P, dst: P, x: i32, y: i32);
-    fn abuse_netcfg_image_clear(im: P);
-    fn abuse_netcfg_font_put_string(f: P, dst: P, x: i32, y: i32, st: *mut i8, color: i32);
-    fn abuse_netcfg_wm_event_waiting(wm: P) -> i32;
-    fn abuse_netcfg_event_init(ev: *mut event);
-    fn abuse_netcfg_event_dtor(ev: *mut event);
-    fn abuse_netcfg_find_address(p: P, port: i32, name: *mut i8) -> P;
-    fn abuse_netcfg_reset_find_list(p: P);
-    fn abuse_netcfg_set_port(a: P, port: i32);
-    fn abuse_netcfg_addr_equal(a: P, b: P) -> i32;
-    fn abuse_netcfg_store_string(a: P, st: *mut i8, len: i32);
-    fn abuse_netcfg_delete_addr(a: P);
     fn sprintf(buf: *mut i8, fmt: *const i8, ...) -> i32;
     fn sscanf(s: *const i8, fmt: *const i8, ...) -> i32;
     fn strlen(s: *const i8) -> u32;
@@ -813,3 +783,126 @@ pub unsafe extern "C" fn abuse_netcfg_wm_font(wm: P) -> P { (*(wm as *mut crate:
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_netcfg_wm_medium_color(wm: P) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).med }
+
+// ---- the forwards of tramp_netcfg.cc, now in Rust. Virtual calls go through the vtable slots of ifield (area 0,
+// read 6, D0 10), image (D0 2), bFILE (open_failure 6, D0 9) and net_protocol / net_address (find_address 10,
+// reset_find_list 11, set_port 2, equal 1, store_string 6). `new X(args)` is operator new plus the exported
+// constructor. event_init is `new (ev) event()`: zero-fill.
+extern "C" {
+    #[link_name = "_ZN10text_fieldC1EiiiPcS0_S0_P6ifield"] fn nc_text_field_ctor(p: P, x: i32, y: i32, id: i32, label: *mut i8, tmpl: *mut i8, value: *mut i8, next: P);
+    #[link_name = "_ZN10button_boxC1EiiiiP6buttonP6ifield"] fn nc_button_box_ctor(p: P, x: i32, y: i32, id: i32, n: i32, b: P, next: P);
+    #[link_name = "_ZN6buttonC1EiiiP5imageP6ifield"] fn nc_button_img_ctor(p: P, x: i32, y: i32, id: i32, im: P, next: P);
+    #[link_name = "_ZN6button4pushEv"] fn nc_button_push(this: P);
+    #[link_name = "_ZN10button_box10add_buttonEP6button"] fn nc_button_box_add(this: P, b: P);
+    #[link_name = "_ZN10button_box18arrange_left_rightEP14window_manager"] fn nc_button_box_arrange(this: P, wm: P);
+    #[link_name = "_ZN13input_manager3getEi"] fn nc_im_get(this: P, id: i32) -> P;
+    #[link_name = "_ZN13input_manager3addEP6ifield"] fn nc_im_add(this: P, f: P);
+    #[link_name = "_ZN13input_manager6redrawEv"] fn nc_im_redraw(this: P);
+    #[link_name = "_ZN13input_manager12handle_eventER5eventP7jwindowP14window_manager"] fn nc_im_handle_event(this: P, ev: *mut event, j: P, wm: P);
+    #[link_name = "_ZN5image4copyEv"] fn nc_image_copy(this: P) -> P;
+    #[link_name = "_ZN5image5clearEs"] fn nc_image_clear(this: P, c: i16);
+    #[link_name = "_ZN5image9put_imageEPS_ssc"] fn nc_image_put(this: P, dst: P, x: i16, y: i16, t: i8);
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"] fn nc_font_put_string(this: P, dst: P, x: i32, y: i32, st: *mut i8, color: i32);
+    #[link_name = "_ZN13event_handler13event_waitingEv"] fn nc_event_waiting(eh: P) -> i32;
+}
+unsafe fn abuse_netcfg_ifield_area(i: P, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: P) {
+    vfn::<unsafe extern "C" fn(P, *mut i32, *mut i32, *mut i32, *mut i32, P)>(i, 0)(i, x1, y1, x2, y2, wm)
+}
+unsafe fn abuse_netcfg_ifield_read(i: P) -> *mut i8 {
+    vfn::<unsafe extern "C" fn(P) -> *mut i8>(i, 6)(i)
+}
+/// `delete i` on an ifield: the virtual deleting destructor (slot 10)
+unsafe fn abuse_netcfg_delete_ifield(i: P) {
+    if !i.is_null() { vfn::<unsafe extern "C" fn(P)>(i, 10)(i) }
+}
+unsafe fn abuse_netcfg_new_text_field(x: i32, y: i32, id: i32, label: *mut i8, tmpl: *mut i8, value: *mut i8, next: P) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::text_field::text_field>() as u32);
+    nc_text_field_ctor(p, x, y, id, label, tmpl, value, next);
+    p
+}
+unsafe fn abuse_netcfg_new_info_field(x: i32, y: i32, id: i32, label: *mut i8, next: P) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::info_field::info_field>() as u32);
+    crate::ports::input::info_field_ctor_c1(p as *mut crate::types::info_field::info_field, x, y, id, label, next as *mut crate::types::ifield::ifield);
+    p
+}
+unsafe fn abuse_netcfg_new_button(x: i32, y: i32, id: i32, label: *mut i8, next: P) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::button::button>() as u32);
+    crate::ports::input::abuse_input_button_ctor_text(p as *mut crate::types::button::button, x, y, id, label, next as *mut crate::types::ifield::ifield);
+    p
+}
+unsafe fn abuse_netcfg_new_button_img(x: i32, y: i32, id: i32, im: P, next: P) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::button::button>() as u32);
+    nc_button_img_ctor(p, x, y, id, im, next);
+    p
+}
+unsafe fn abuse_netcfg_new_button_box(x: i32, y: i32, id: i32, n: i32, b: P, next: P) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::button_box::button_box>() as u32);
+    nc_button_box_ctor(p, x, y, id, n, b, next);
+    p
+}
+unsafe fn abuse_netcfg_button_push(b: P) { nc_button_push(b) }
+unsafe fn abuse_netcfg_button_box_add(b: P, x: P) { nc_button_box_add(b, x) }
+unsafe fn abuse_netcfg_button_box_arrange(b: P, wm: P) { nc_button_box_arrange(b, wm) }
+unsafe fn abuse_netcfg_im_get(i: P, id: i32) -> P { nc_im_get(i, id) }
+unsafe fn abuse_netcfg_im_add(i: P, f: P) { nc_im_add(i, f) }
+unsafe fn abuse_netcfg_im_redraw(i: P) { nc_im_redraw(i) }
+unsafe fn abuse_netcfg_im_handle_event(i: P, ev: *mut event, wm: P) { nc_im_handle_event(i, ev, null_mut(), wm) }
+/// bFILE::open_failure (slot 6) and the deleting destructor (slot 9)
+unsafe fn abuse_netcfg_bfile_open_failure(f: P) -> i32 {
+    vfn::<unsafe extern "C" fn(P) -> i32>(f, 6)(f)
+}
+unsafe fn abuse_netcfg_bfile_delete(f: P) {
+    if !f.is_null() { vfn::<unsafe extern "C" fn(P)>(f, 9)(f) }
+}
+/// image is virtual: `delete im` is the deleting destructor (slot 2)
+unsafe fn abuse_netcfg_delete_image(im: P) {
+    if !im.is_null() { vfn::<unsafe extern "C" fn(P)>(im, 2)(im) }
+}
+unsafe fn abuse_netcfg_image_copy(im: P) -> P { nc_image_copy(im) }
+/// image::scan_line(y) = data + y*w
+unsafe fn abuse_netcfg_image_scan_line(im: P, y: i32) -> *mut u8 {
+    let img = im as *mut crate::types::image::image;
+    (*img).data.offset((y * (*img).w as i32) as isize)
+}
+unsafe fn abuse_netcfg_image_put(src: P, dst: P, x: i32, y: i32) { nc_image_put(src, dst, x as i16, y as i16, 0) }
+unsafe fn abuse_netcfg_font_put_string(f: P, dst: P, x: i32, y: i32, st: *mut i8, color: i32) {
+    nc_font_put_string(f, dst, x, y, st, color)
+}
+/// window_manager::event_waiting forwards to its event_handler member
+unsafe fn abuse_netcfg_wm_event_waiting(wm: P) -> i32 {
+    nc_event_waiting((*(wm as *mut crate::types::window_manager::window_manager)).eh as P)
+}
+/// new (ev) event(): zero the block
+unsafe fn abuse_netcfg_event_init(ev: *mut event) {
+    core::ptr::write_bytes(ev as *mut u8, 0, size_of::<event>());
+}
+/// ~event() has no work to do
+unsafe fn abuse_netcfg_event_dtor(_ev: *mut event) {}
+unsafe fn abuse_netcfg_event_set_key(ev: *mut event, ty: i32, key: i32) { (*ev).ty = ty; (*ev).key = key }
+/// EV_MESSAGE is 1024 (id.hpp)
+unsafe fn abuse_netcfg_event_set_msg(ev: *mut event, id: i32) {
+    (*ev).ty = 1024;
+    (*ev).message_id = id;
+    (*ev).message_data = null_mut();
+}
+/// net_protocol::find_address (slot 10), reset_find_list (slot 11)
+unsafe fn abuse_netcfg_find_address(p: P, port: i32, name: *mut i8) -> P {
+    vfn::<unsafe extern "C" fn(P, i32, *mut i8) -> P>(p, 10)(p, port, name)
+}
+unsafe fn abuse_netcfg_reset_find_list(p: P) {
+    vfn::<unsafe extern "C" fn(P)>(p, 11)(p)
+}
+/// net_address: set_port (slot 2), equal (slot 1), store_string (slot 6); delete is operator delete
+unsafe fn abuse_netcfg_set_port(a: P, port: i32) {
+    vfn::<unsafe extern "C" fn(P, i32)>(a, 2)(a, port)
+}
+unsafe fn abuse_netcfg_addr_equal(a: P, b: P) -> i32 {
+    vfn::<unsafe extern "C" fn(P, P) -> i32>(a, 1)(a, b)
+}
+unsafe fn abuse_netcfg_store_string(a: P, st: *mut i8, len: i32) {
+    vfn::<unsafe extern "C" fn(P, *mut i8, i32)>(a, 6)(a, st, len)
+}
+unsafe fn abuse_netcfg_delete_addr(a: P) {
+    if !a.is_null() { crate::ports::jmalloc::operator_delete(a) }
+}
+unsafe fn abuse_netcfg_image_clear(im: P) { nc_image_clear(im, 0) }
