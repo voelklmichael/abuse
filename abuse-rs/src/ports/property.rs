@@ -18,9 +18,8 @@ use crate::ports::jmalloc::jfree;
 use crate::ports::jmalloc::jmalloc;
 use crate::ports::jmalloc::operator_delete;
 use crate::ports::jmalloc::operator_new;
+use crate::ports::game::open_FILE;
 extern "C" {
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_FILE(filename: *mut u8, mode: *const u8) -> *mut c_void;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
     fn fprintf(fp: *mut c_void, format: *const u8, ...) -> i32;
@@ -155,7 +154,7 @@ pub unsafe extern "C" fn property_manager_set_str(this: *mut property_manager, n
 /// property.c:120  void property_manager::save(char *filename)
 #[export_name = "_ZN16property_manager4saveEPc"]
 pub unsafe extern "C" fn property_manager_save(this: *mut property_manager, filename: *mut u8) {
-    let fp = open_FILE(filename, b"wb\0".as_ptr() as *mut u8);
+    let fp = open_FILE((filename) as _, (b"wb\0".as_ptr() as *mut u8) as _);
     if fp.is_null() {
         dprintf(b"Error opening %s to save properties\n\0".as_ptr(), filename);
     } else {
@@ -181,7 +180,7 @@ pub unsafe extern "C" fn property_manager_load(this: *mut property_manager, file
     let mut str_ = [0u8; 100];
     let mut c1: *mut u8;
     let mut c2: *mut u8;
-    let fp = open_FILE(filename, b"rb\0".as_ptr() as *mut u8);
+    let fp = open_FILE((filename) as _, (b"rb\0".as_ptr() as *mut u8) as _);
     if !fp.is_null() {
         while feof(fp) == 0 {
             if !fgets(buf.as_mut_ptr(), 100, fp).is_null() {

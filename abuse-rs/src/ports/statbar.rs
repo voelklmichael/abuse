@@ -18,13 +18,10 @@ use crate::ports::dev::scale_put_trans;
 use crate::ports::view::view_weapon_total;
 use crate::ports::lisp::lstring_value;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::cache::cache_list_reg as cache_reg;
 extern "C" {
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
     static mut cash: u8; // cache_list cash: only its address is used
     static mut c_mouse1: i32;
     static mut c_mouse2: i32;
@@ -57,13 +54,13 @@ unsafe fn cash_ptr() -> *mut c_void {
 // cash.img(id)
 #[inline]
 unsafe fn img(id: i32) -> *mut image {
-    cache_img(cash_ptr(), id)
+    (cache_img((cash_ptr()) as _, id)) as _
 }
 
 // cash.reg(name, iname, SPEC_IMAGE)  (rm_dups = 0)
 #[inline]
 unsafe fn reg(sbname: *mut u8, iname: *mut u8) -> i32 {
-    cache_reg(cash_ptr(), sbname, iname, SPEC_IMAGE, 0)
+    cache_reg((cash_ptr()) as _, (sbname) as _, (iname) as _, SPEC_IMAGE, 0)
 }
 
 // image::width()/height() return short; the int expressions in statbar.c widen them
@@ -104,8 +101,8 @@ pub unsafe extern "C" fn abuse_statbar_load(this: *mut status_bar) {
     let mut sbname = [0u8; 100];
     let mut iname = [0u8; 20];
     let l_name = make_find_symbol(b"sbar_file\0".as_ptr() as *mut u8);
-    if symbol_value(l_name) != l_undefined {
-        strcpy(sbname.as_mut_ptr(), lstring_value(symbol_value(l_name)));
+    if symbol_value((l_name) as _) != l_undefined {
+        strcpy(sbname.as_mut_ptr(), lstring_value(symbol_value((l_name) as _)));
     } else {
         strcpy(sbname.as_mut_ptr(), b"art/statbar.spe\0".as_ptr());
     }

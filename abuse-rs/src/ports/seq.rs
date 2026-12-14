@@ -11,17 +11,12 @@ use crate::ports::jmalloc::jmalloc;
 use crate::ports::lisp::lcdr;
 use crate::ports::lisp::list_length;
 use crate::ports::lisp::lcar;
+use crate::ports::items::abuse_figure_size as figure_size;
+use crate::ports::cache::cache_list_note_need as note_need;
+use crate::ports::cache::cache_list_loaded as loaded;
+use crate::ports::cache::cache_list_fig as fig;
+use crate::ports::cache::cache_list_reg_object as reg_object;
 extern "C" {
-    #[link_name = "_ZN6figure4sizeEv"]
-    fn figure_size(this: *mut c_void) -> i32;
-    #[link_name = "_ZN10cache_list9note_needEi"]
-    fn note_need(this: *mut c_void, id: i32);
-    #[link_name = "_ZN10cache_list6loadedEi"]
-    fn loaded(this: *mut c_void, id: i32) -> i32;
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn fig(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
-    fn reg_object(this: *mut c_void, filename: *mut u8, object: *mut c_void, ty: i32, rm_dups: i32) -> i32;
     #[link_name = "cash"]
     static mut CASH: u8; // cache_list cash; only its address is used as `this`
 }
@@ -44,11 +39,11 @@ pub unsafe extern "C" fn abuse_sequence_ctor(this: *mut sequence, filename: *mut
     s.total = if item_type(pict_list) == L_STRING { 1 } else { list_length(pict_list) };
     s.seq = jmalloc((s.total as u32).wrapping_mul(4) as i32, b"sequence ptr array\0".as_ptr()) as *mut i32;
     if item_type(pict_list) == L_STRING {
-        *s.seq.add(0) = reg_object(cash(), filename, pict_list, SPEC_CHARACTER2, 1);
+        *s.seq.add(0) = reg_object((cash()) as _, (filename) as _, pict_list, SPEC_CHARACTER2, 1);
     } else {
         let mut i: i32 = 0;
         while i < s.total {
-            *s.seq.add(i as usize) = reg_object(cash(), filename, lcar(pict_list), SPEC_CHARACTER2, 1);
+            *s.seq.add(i as usize) = reg_object((cash()) as _, (filename) as _, lcar(pict_list), SPEC_CHARACTER2, 1);
             pict_list = lcdr(pict_list);
             i += 1;
         }
@@ -67,8 +62,8 @@ pub unsafe extern "C" fn size(this: *mut sequence) -> i32 {
     let mut i: i32 = 0;
     while i < s.total {
         let id = *s.seq.add(i as usize);
-        if loaded(cash(), id) != 0 {
-            t = t.wrapping_add(figure_size(fig(cash(), id)));
+        if loaded((cash()) as _, id) != 0 {
+            t = t.wrapping_add(figure_size((fig((cash()) as _, id)) as _));
         }
         i += 1;
     }
@@ -81,7 +76,7 @@ pub unsafe extern "C" fn cache_in(this: *mut sequence) -> i32 {
     let s = &*this;
     let mut i: i32 = 0;
     while i < s.total {
-        note_need(cash(), *s.seq.add(i as usize));
+        note_need((cash()) as _, *s.seq.add(i as usize));
         i += 1;
     }
     1

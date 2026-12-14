@@ -54,15 +54,11 @@ use crate::ports::image::image_set_clip;
 use crate::ports::image::image_wiget_bar;
 use crate::ports::jmalloc::jfree;
 use crate::ports::jmalloc::operator_delete as scroller_op_delete;
+use crate::ports::jwindow::im_release_focus as inm_release_focus;
+use crate::ports::jwindow::im_grab_focus as inm_grab_focus;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_ZN13input_manager13release_focusEv"]
-    fn inm_release_focus(this: *mut c_void);
-    #[link_name = "_ZN13input_manager10grab_focusEP6ifield"]
-    fn inm_grab_focus(this: *mut c_void, i: *mut c_void);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn memset(s: *mut c_void, c: c_int, n: usize) -> *mut c_void;
     fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int;
     fn strcmp(a: *const c_char, b: *const c_char) -> c_int;
@@ -373,7 +369,7 @@ pub unsafe extern "C" fn scroller_scroll_event(this: *mut scroller, newx: i32, s
     let mut c = 0;
     while c < 30 && i < 100 {
         sprintf(st.as_mut_ptr(), b"%d\0".as_ptr() as *const c_char, i);
-        font_put_string(font, screen, xo, yo, st.as_ptr(), abuse_scroller_wm_bright(wm));
+        font_put_string((font) as _, screen, xo, yo, (st.as_ptr()) as _, abuse_scroller_wm_bright(wm));
         xo += xa;
         yo += ya;
         i += 1;
@@ -411,7 +407,7 @@ pub unsafe extern "C" fn scroller_handle_event(this: *mut scroller, ev: *mut eve
                         scroller_wig_area(this, &mut x1, &mut y1, &mut x2, &mut y2);
                         if mx >= x1 && mx <= x2 && my >= y1 && my <= y2 {
                             (*this).drag = (*this).sx;
-                            inm_grab_focus(inm, this as *mut c_void);
+                            inm_grab_focus((inm) as _, (this as *mut c_void) as _);
                         } else if (*this).t > 1 {
                             let nx = scroller_mouse_to_drag(this, mx, my);
                             if nx != (*this).sx && nx >= 0 && nx < (*this).t {
@@ -426,7 +422,7 @@ pub unsafe extern "C" fn scroller_handle_event(this: *mut scroller, ev: *mut eve
                     }
                 }
             } else if (*ev).mouse_button == 0 && (*this).drag != -1 {
-                inm_release_focus(inm);
+                inm_release_focus((inm) as _);
                 (*this).drag = -1;
             }
         }
@@ -580,7 +576,7 @@ pub unsafe extern "C" fn spicker_reconfigure(this: *mut spicker) {
         (*this).sx = (*this).t - 1;
     }
     if (*this).m != 0 {
-        (*this).select = jmalloc(((*this).t + 7) / 8, b"selection bit array\0".as_ptr() as *const c_char) as *mut u8;
+        (*this).select = jmalloc(((*this).t + 7) / 8, (b"selection bit array\0".as_ptr() as *const c_char) as _) as *mut u8;
         memset((*this).select as *mut c_void, 0, (((*this).t + 7) / 8) as usize);
     } else {
         (*this).cur_sel = 0;
@@ -673,7 +669,7 @@ pub unsafe extern "C" fn spicker_handle_inside_event(this: *mut spicker, ev: *mu
                         if abuse_spicker_v_ok_to_select(this, me) != 0 {
                             spicker_set_select(this, me, (spicker_get_select(this, me) == 0) as i32);
                             abuse_scroller_v_scroll_event(sc, (*this).last_sel, screen, wm);
-                            inm_grab_focus(inm, this as *mut c_void);
+                            inm_grab_focus((inm) as _, (this as *mut c_void) as _);
                         }
                     } else {
                         (*this).last_click = -1;
@@ -750,7 +746,7 @@ pub unsafe extern "C" fn abuse_pick_list_ctor(this: *mut pick_list, height: i32,
     (*this).t = num_entries;
     (*this).wid = 0;
     (*this).key_hist_total = 0;
-    let lis = jmalloc((8u32.wrapping_mul(num_entries as u32)) as i32, b"pick list\0".as_ptr() as *const c_char)
+    let lis = jmalloc((8u32.wrapping_mul(num_entries as u32)) as i32, (b"pick list\0".as_ptr() as *const c_char) as _)
         as *mut pick_list_item;
     (*this).lis = lis as *mut c_void;
     let mut i = 0;
@@ -906,7 +902,7 @@ pub unsafe extern "C" fn pick_list_scroll_event(this: *mut pick_list, newx: i32,
         }
         if i + newx < (*this).t {
             let name = (*(*this).lis.cast::<pick_list_item>().offset((i + newx) as isize)).name;
-            font_put_string(font, screen, (*this).x, dy, name, abuse_scroller_wm_bright(wm));
+            font_put_string((font) as _, screen, (*this).x, dy, name, abuse_scroller_wm_bright(wm));
         }
         i += 1;
         dy += fh + 1;

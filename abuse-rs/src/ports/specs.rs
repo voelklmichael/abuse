@@ -11,13 +11,10 @@ use crate::ports::jmalloc::jrealloc;
 use crate::ports::jmalloc::operator_delete as op_delete_specs;
 use crate::ports::jmalloc::operator_new as op_new_specs;
 use crate::ports::jmalloc::operator_delete;
+use crate::ports::specs::jfile_dtor_d1 as jfile_dtor_d1_link;
+use crate::ports::specs::jfile_ctor_file_c1 as jfile_ctor_fp;
+use crate::ports::specs::jfile_ctor_c1 as jfile_ctor_names;
 extern "C" {
-    #[link_name = "_ZN5jFILED1Ev"]
-    fn jfile_dtor_d1_link(this: *mut c_void);
-    #[link_name = "_ZN5jFILEC1EP8_IO_FILE"]
-    fn jfile_ctor_fp(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN5jFILEC1EPcS0_"]
-    fn jfile_ctor_names(this: *mut c_void, filename: *mut i8, mode: *mut i8);
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
     fn printf(fmt: *const u8, ...) -> i32;
@@ -1189,14 +1186,14 @@ pub(crate) unsafe fn abuse_bfile_delete(f: *mut bFILE) {
 /// `new jFILE(filename, mode)`.
 pub(crate) unsafe fn abuse_jfile_new(filename: *mut i8, mode: *mut i8) -> *mut jFILE {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<jFILE>() as u32);
-    jfile_ctor_names(p, filename, mode);
+    jfile_ctor_names((p) as _, filename, mode);
     p as *mut jFILE
 }
 /// `new(mem) jFILE(fp)`.
 pub(crate) unsafe fn abuse_jfile_ctor_inplace(mem: *mut c_void, fp: *mut c_void) {
-    jfile_ctor_fp(mem, fp)
+    jfile_ctor_fp((mem) as _, fp)
 }
 /// `((jFILE *)mem)->~jFILE()`: the complete-object destructor called directly.
 pub(crate) unsafe fn abuse_jfile_dtor_inplace(mem: *mut c_void) {
-    jfile_dtor_d1_link(mem)
+    jfile_dtor_d1_link((mem) as _)
 }

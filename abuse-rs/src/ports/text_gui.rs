@@ -13,9 +13,8 @@ const L_CONS_CELL: i32 = 1; // lisp.hpp enum: L_BAD_CELL=0, L_CONS_CELL=1
 use crate::ports::lisp::eval;
 use crate::ports::lisp::lstring_value;
 use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::new_lisp_string;
 extern "C" {
-    #[link_name = "_Z15new_lisp_stringPc"]
-    fn new_lisp_string(s: *mut c_char) -> *mut c_void;
     fn chdir(path: *const c_char) -> c_int;
     fn printf(fmt: *const c_char, ...) -> c_int;
     fn fprintf(f: *mut c_void, fmt: *const c_char, ...) -> c_int;
@@ -181,8 +180,8 @@ pub unsafe extern "C" fn nice_input(t: *mut c_char, p: *mut c_char, d: *mut c_ch
     *ln.as_mut_ptr().wrapping_add(idx as usize) = 0;
     if ln[0] == 0 {
         strcpy(ln.as_mut_ptr(), d); // d might get collect in next new
-        new_lisp_string(ln.as_mut_ptr())
+        new_lisp_string((ln.as_mut_ptr()) as _)
     } else {
-        new_lisp_string(ln.as_mut_ptr())
+        new_lisp_string((ln.as_mut_ptr()) as _)
     }
 }

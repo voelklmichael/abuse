@@ -13,13 +13,10 @@ use crate::ports::jmalloc::operator_delete as op_delete;
 use crate::ports::jmalloc::operator_new as op_new;
 use crate::ports::specs::open_file;
 use crate::ports::specs::spec_directory_write_bfile as sd_write;
+use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor_c1;
+use crate::ports::specs::bfile_write;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_directory_ctor_c1(this: *mut core::ffi::c_void, fp: *mut bFILE);
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(n: i32, name: *const i8) -> *mut c_void;
     fn strcmp(a: *const i8, b: *const i8) -> i32;
     fn strlen(s: *const i8) -> u32;
     fn memcpy(d: *mut c_void, s: *const c_void, n: u32) -> *mut c_void;
@@ -36,7 +33,7 @@ pub static mut sd_cache: spec_directory_cache = spec_directory_cache {
 unsafe fn filename_node_new(filename: *mut i8, dir: *mut spec_directory) -> *mut filename_node {
     let f = op_new(core::mem::size_of::<filename_node>() as u32) as *mut filename_node;
     let n = strlen(filename) + 1;
-    (*f).fname = memcpy(jmalloc(n as i32, b"spec_dir cache\0".as_ptr() as *const i8), filename as *const c_void, n) as *mut i8;
+    (*f).fname = memcpy(jmalloc(n as i32, (b"spec_dir cache\0".as_ptr() as *const i8) as _), filename as *const c_void, n) as *mut i8;
     (*f).sd = dir;
     (*f).next = core::ptr::null_mut();
     (*f).left = core::ptr::null_mut();
@@ -74,8 +71,8 @@ pub unsafe extern "C" fn save(this: *mut spec_directory_cache, fp: *mut bFILE) {
     while !f.is_null() {
         // unsigned char len = strlen+1: truncated to 8 bits, as in C++
         let len: u8 = strlen((*f).fname).wrapping_add(1) as u8;
-        bfile_write(fp, &raw const len as *const c_void, 1);
-        bfile_write(fp, (*f).fname as *const c_void, len as u32);
+        bfile_write(fp, (&raw const len as *const c_void) as _, 1);
+        bfile_write(fp, ((*f).fname as *const c_void) as _, len as u32);
         sd_write((*f).sd, fp);
         f = (*f).next;
     }
@@ -157,6 +154,6 @@ extern "C" {
 /// `new spec_directory(fp)` (formerly shim/common/tramp_specache.cc).
 pub(crate) unsafe fn abuse_specache_new_sd(fp: *mut bFILE) -> *mut spec_directory {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<spec_directory>() as u32);
-    spec_directory_ctor_c1(p as *mut core::ffi::c_void, fp);
+    spec_directory_ctor_c1((p as *mut core::ffi::c_void) as _, fp);
     p as *mut spec_directory
 }
