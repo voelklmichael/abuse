@@ -156,12 +156,6 @@ extern "C" {
     /// mouse.rs (or mouse.o)
     #[link_name = "_ZN7JCMouse6updateEiii"]
     fn jcmouse_update(this: *mut JCMouse, newx: i32, newy: i32, new_but: i32);
-
-    /// shim/event.cc: `new`/`delete` trampolines
-    fn abuse_event_new() -> *mut event;
-    fn abuse_event_delete(e: *mut event);
-    fn abuse_event_new_mouse(screen: *mut image, pal: *mut palette) -> *mut JCMouse;
-    fn abuse_event_delete_mouse(m: *mut JCMouse);
 }
 
 /// dirent.h (glibc, i386): d_name is at offset 11
@@ -661,6 +655,59 @@ pub unsafe extern "C" fn abuse_event_handler_dtor(this: *mut event_handler) {
     // implicit member destructors, reverse declaration order: events, then sc.sprites
     crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).events);
     crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).sc.sprites);
+}
+
+// ---- new/delete of event and JCMouse (formerly shim/common/tramp_event.cc) ----
+// event (linked_node base, no virtuals of its own): vtable slots compare (0, the base's default, returns 0),
+// D1 (1), D0 (2, the deleting destructor = operator delete).
+#[repr(C)]
+pub struct EventVt {
+    off_to_top: isize,
+    typeinfo: *const c_void,
+    compare: unsafe extern "C" fn(*mut c_void, *mut c_void, c_int) -> c_int,
+    d1: unsafe extern "C" fn(*mut c_void),
+    d0: unsafe extern "C" fn(*mut c_void),
+}
+unsafe impl Sync for EventVt {}
+unsafe extern "C" fn ev_compare(_this: *mut c_void, _n1: *mut c_void, _field: c_int) -> c_int { 0 }
+unsafe extern "C" fn ev_d1(_this: *mut c_void) {}
+unsafe extern "C" fn ev_d0(this: *mut c_void) { crate::ports::jmalloc::operator_delete(this) }
+static EVENT_VT: EventVt = EventVt { off_to_top: 0, typeinfo: core::ptr::null(), compare: ev_compare, d1: ev_d1, d0: ev_d0 };
+
+/// `new event`: linked_node() (nextp = lastp = NULL) and the vptr; the other members are not initialised, as in C++.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_event_new() -> *mut event {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<event>() as u32) as *mut event;
+    (*p).node.nextp = core::ptr::null_mut();
+    (*p).node.lastp = core::ptr::null_mut();
+    (*p).node.vptr = (&EVENT_VT as *const EventVt as *const u8).add(8) as *const c_void;
+    p
+}
+
+/// `delete e` on an event: the virtual deleting destructor (D0 = operator delete).
+#[no_mangle]
+pub unsafe extern "C" fn abuse_event_delete(e: *mut event) {
+    if !e.is_null() {
+        crate::ports::jmalloc::operator_delete(e as *mut c_void)
+    }
+}
+
+/// `new JCMouse(screen, pal)`.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_event_new_mouse(scr: *mut image, pal: *mut palette) -> *mut JCMouse {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<JCMouse>() as u32) as *mut JCMouse;
+    crate::ports::mouse::abuse_jcmouse_ctor(p, scr, pal);
+    p
+}
+
+/// `delete m` on a JCMouse (no vtable): ~JCMouse(), then operator delete.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_event_delete_mouse(m: *mut JCMouse) {
+    if m.is_null() {
+        return;
+    }
+    crate::ports::mouse::abuse_jcmouse_dtor(m);
+    crate::ports::jmalloc::operator_delete(m as *mut c_void);
 }
 
 // ---- SDL2 input (4.9, `-sdl`): SDL events become game events on the event_handler queue ----
