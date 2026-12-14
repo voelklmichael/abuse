@@ -337,3 +337,13 @@ pub unsafe extern "C" fn abuse_automap_ev_type(e: *mut c_void) -> i32 { (*(e as 
 /// event.hpp: the event's key field
 #[no_mangle]
 pub unsafe extern "C" fn abuse_automap_ev_key(e: *mut c_void) -> i32 { (*(e as *mut event)).key }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN7automapC2EP5levelii"]
+pub unsafe extern "C" fn automap_ctor_c2(this: *mut automap, l: *mut c_void, width: i32, height: i32) {
+    abuse_automap_ctor(this, l, width, height)
+}
+#[export_name = "_ZN7automapC1EP5levelii"]
+pub unsafe extern "C" fn automap_ctor_c1(this: *mut automap, l: *mut c_void, width: i32, height: i32) {
+    abuse_automap_ctor(this, l, width, height)
+}
