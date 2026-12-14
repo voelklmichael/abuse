@@ -3551,3 +3551,19 @@ pub unsafe extern "C" fn symbol_value_c(symbol: *mut c_void) -> *mut c_void {
 unsafe fn set_symbol_value(symbol: *mut c_void, value: *mut c_void) -> *mut c_void {
     set_symbol_value_c(symbol, value)
 }
+
+// `void lbreak(const char *format, ...)` is C variadic, which stable Rust cannot define (PLAN 4.5b F4).
+// This i386 cdecl stub passes the address of the first variadic argument as the va_list (a plain
+// pointer on i386) to abuse_lisp_lbreak_v(format, ap), then the caller pops its own arguments.
+core::arch::global_asm!(
+    ".globl lbreak",
+    ".type lbreak,@function",
+    "lbreak:",
+    "lea eax, [esp+8]",
+    "push eax",
+    "push dword ptr [esp+8]",
+    "call {f}",
+    "add esp, 8",
+    "ret",
+    f = sym abuse_lisp_lbreak_v,
+);

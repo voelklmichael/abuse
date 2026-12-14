@@ -103,8 +103,7 @@ static mut collected_start: usize = 0;
 static mut collected_end: usize = 0;
 
 /// grow_stack(int max_size) constructors (stack.hpp) for the two GC stacks: same sizes as the C++.
-#[export_name = "abuse_lisp_gc_init_stacks"]
-pub unsafe extern "C" fn abuse_lisp_gc_init_stacks() {
+pub unsafe fn abuse_lisp_gc_init_stacks() {
     (*(&raw mut l_user_stack)).sdata = jmalloc(600, b"pointer stack\0".as_ptr()) as *mut *mut c_void;
     (*(&raw mut l_user_stack)).son = 0;
     (*(&raw mut l_ptr_stack)).sdata = jmalloc(6000, b"pointer stack\0".as_ptr()) as *mut *mut c_void;

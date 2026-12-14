@@ -1,5 +1,6 @@
 //! lisp_opt.c -- literal port.  p_ref RAII guards become explicit push/pop pairs on l_ptr_stack
 //! (via shim/lisp_opt.cc), popped at the same scope exits as the C++ destructors.
+use crate::ports::lisp_gc::{l_ptr_stack, stack_pop, stack_push};
 use crate::types::cons_cell::cons_cell;
 use crate::types::lisp_symbol::lisp_symbol;
 use core::ffi::c_void;
@@ -16,8 +17,6 @@ extern "C" {
     fn push_onto_list(object: *mut c_void, list: *mut *mut c_void);
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    fn abuse_lisp_opt_push(ref_: *mut *mut c_void);
-    fn abuse_lisp_opt_pop();
 }
 
 // lisp_opt.c:9-20 globals (all NULL until l_comp_init)
@@ -61,12 +60,12 @@ unsafe fn cons_car(x: *mut c_void) -> *mut c_void {
 
 #[inline(always)]
 unsafe fn push_ref(r: *mut *mut c_void) {
-    abuse_lisp_opt_push(r as *mut *mut c_void);
+    stack_push(&raw mut l_ptr_stack, r as *mut c_void);
 }
 
 #[inline(always)]
 unsafe fn pop_ref() {
-    abuse_lisp_opt_pop();
+    stack_pop(&raw mut l_ptr_stack, 1);
 }
 
 /// `void *comp_optimize(void *list)`  // lisp_opt.c:24

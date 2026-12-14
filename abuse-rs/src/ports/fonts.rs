@@ -26,7 +26,7 @@ extern "C" {
 }
 
 /// `texture_font::texture_font(image*, image*)` body  // fonts.c:4
-#[no_mangle]
+#[export_name = "_ZN12texture_fontC2EP5imageS1_"]
 pub unsafe extern "C" fn abuse_texture_font_ctor(this: *mut texture_font, letters: *mut image, font_pattern: *mut image) {
     let t = &mut *this;
     t.fntpat = font_pattern;
@@ -88,7 +88,7 @@ pub unsafe extern "C" fn jcfont_put_char(this: *mut JCFont, screen: *mut image, 
 }
 
 /// `JCFont::JCFont(image*)` body  // fonts.c:47
-#[no_mangle]
+#[export_name = "_ZN6JCFontC2EP5image"]
 pub unsafe extern "C" fn abuse_JCFont_ctor(this: *mut JCFont, letters: *mut image) {
     let f = &mut *this;
     f.tl = ((*letters).w as i32 + 1) / 32;
@@ -114,7 +114,7 @@ pub unsafe extern "C" fn abuse_JCFont_ctor(this: *mut JCFont, letters: *mut imag
 }
 
 /// `JCFont::~JCFont()` body  // fonts.c:66
-#[no_mangle]
+#[export_name = "_ZN6JCFontD2Ev"]
 pub unsafe extern "C" fn abuse_JCFont_dtor(this: *mut JCFont) {
     let mut ch = 0usize;
     while ch < 256 {
@@ -124,4 +124,18 @@ pub unsafe extern "C" fn abuse_JCFont_dtor(this: *mut JCFont) {
         }
         ch += 1;
     }
+}
+
+// C1 (complete-object) aliases: no virtual bases, so C1 and C2 bodies are the same (PLAN 4.5b F4).
+#[export_name = "_ZN12texture_fontC1EP5imageS1_"]
+pub unsafe extern "C" fn texture_font_ctor_c1(this: *mut texture_font, letters: *mut image, font_pattern: *mut image) {
+    abuse_texture_font_ctor(this, letters, font_pattern)
+}
+#[export_name = "_ZN6JCFontC1EP5image"]
+pub unsafe extern "C" fn JCFont_ctor_c1(this: *mut JCFont, letters: *mut image) {
+    abuse_JCFont_ctor(this, letters)
+}
+#[export_name = "_ZN6JCFontD1Ev"]
+pub unsafe extern "C" fn JCFont_dtor_c1(this: *mut JCFont) {
+    abuse_JCFont_dtor(this)
 }

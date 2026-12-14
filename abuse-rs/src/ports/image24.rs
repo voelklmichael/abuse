@@ -16,7 +16,7 @@ extern "C" {
 }
 
 // image24.c:4  image24::image24(ushort, ushort, uchar*)
-#[no_mangle]
+#[export_name = "_ZN7image24C2EttPh"]
 pub unsafe extern "C" fn abuse_image24_ctor(this: *mut image24, width: u16, height: u16, _buffer: *mut u8) {
     (*this).w = width as i32;
     (*this).h = height as i32;
@@ -104,4 +104,9 @@ pub unsafe extern "C" fn image24_dither(this: *mut image24, pal: *mut palette) -
         j += 1;
     }
     dest
+}
+
+#[export_name = "_ZN7image24C1EttPh"]
+pub unsafe extern "C" fn image24_ctor_c1(this: *mut image24, width: u16, height: u16, buffer: *mut u8) {
+    abuse_image24_ctor(this, width, height, buffer)
 }
