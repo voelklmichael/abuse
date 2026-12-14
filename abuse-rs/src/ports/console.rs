@@ -286,6 +286,29 @@ pub unsafe extern "C" fn abuse_console_printf_v(this: *mut console, format: *con
     console_put_string(this, st.as_mut_ptr());
 }
 
+// `console::printf(const char *format, ...)` (C++ member, _ZN7console6printfEPKcz): i386 cdecl trampoline,
+// this@4(%esp), format@8(%esp), first variadic argument at 12(%esp). Replaces shim/common/tramp_console.c.
+core::arch::global_asm!(
+    ".pushsection .text,\"ax\",@progbits",
+    ".globl _ZN7console6printfEPKcz",
+    ".type _ZN7console6printfEPKcz,@function",
+    ".p2align 4",
+    "_ZN7console6printfEPKcz:",
+    "movl 4(%esp), %eax",           // this
+    "movl 8(%esp), %ecx",           // format
+    "leal 12(%esp), %edx",          // va_list
+    "subl $12, %esp",               // 16-byte aligned call
+    "movl %eax, 0(%esp)",
+    "movl %ecx, 4(%esp)",
+    "movl %edx, 8(%esp)",
+    "call abuse_console_printf_v",
+    "addl $12, %esp",
+    "ret",
+    ".size _ZN7console6printfEPKcz, .-_ZN7console6printfEPKcz",
+    ".popsection",
+    options(att_syntax)
+);
+
 /// `shell_term::shell_term(...)` body  // console.c:166 (after the console base ctor, in shim/console.cc)
 #[no_mangle]
 pub unsafe extern "C" fn abuse_shell_term_init(this: *mut shell_term) {

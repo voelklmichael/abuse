@@ -36,6 +36,28 @@ pub unsafe extern "C" fn abuse_dprintf_v(format: *const u8, ap: *mut c_void) {
     }
 }
 
+// `dprintf(const char *format, ...)` (C++ linkage, _Z7dprintfPKcz). Stable Rust cannot define a C-variadic
+// function, so this i386 cdecl trampoline turns the stack arguments into a va_list (on i386 a plain pointer to
+// the first variadic argument, here 8(%esp) at entry) and calls abuse_dprintf_v. Replaces shim/common/tramp_dprint.c.
+core::arch::global_asm!(
+    ".pushsection .text,\"ax\",@progbits",
+    ".globl _Z7dprintfPKcz",
+    ".type _Z7dprintfPKcz,@function",
+    ".p2align 4",
+    "_Z7dprintfPKcz:",
+    "movl 4(%esp), %eax",           // format
+    "leal 8(%esp), %ecx",           // va_list: the first variadic argument
+    "subl $12, %esp",               // 16-byte aligned call
+    "movl %eax, 0(%esp)",
+    "movl %ecx, 4(%esp)",
+    "call abuse_dprintf_v",
+    "addl $12, %esp",
+    "ret",
+    ".size _Z7dprintfPKcz, .-_Z7dprintfPKcz",
+    ".popsection",
+    options(att_syntax)
+);
+
 // dprint.c:35
 pub unsafe extern "C" fn dgets(buf: *mut u8, size: i32) {
     if let Some(f) = dget_fun {
