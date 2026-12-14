@@ -21,7 +21,6 @@ void *abuse_dev_new_term(int w, int h, dev_controll *d) { return new dev_term(w,
 property_manager *abuse_dev_new_prop() { return new property_manager; }
 void abuse_dev_delete_prop(property_manager *p) { delete p; }
 ifield *abuse_dev_new_button_img(int x, int y, int id, image *img, ifield *next) { return new button(x, y, id, img, next); }
-ifield *abuse_dev_new_button_txt(int x, int y, int id, char *text, ifield *next) { return new button(x, y, id, text, next); }
 ifield *abuse_dev_new_info(int x, int y, int id, char *text, ifield *next) { return new info_field(x, y, id, text, next); }
 }
 extern "C" void abuse_dev_delete_image(image *i) { delete i; }
