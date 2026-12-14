@@ -14,7 +14,19 @@ const JK_MAX_KEY: i32 = 284;
 const L_CONS_CELL: i32 = 1;
 const L_SYMBOL: i32 = 3;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::joystick::joy_status;
+use crate::ports::keys::key_name;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::symbol_name;
 extern "C" {
+    #[link_name = "_Z11find_symbolPc"]
+    fn find_symbol(name: *mut u8) -> *mut c_void;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut u8) -> *mut c_void;
     static mut eh: *mut c_void;
     static mut the_game: *mut c_void;
     static l_undefined: *mut c_void;
@@ -24,24 +36,6 @@ extern "C" {
     fn strcpy(dst: *mut u8, src: *const u8) -> *mut u8;
     fn strcmp(a: *const u8, b: *const u8) -> i32;
 
-    #[link_name = "_Z10joy_statusRiS_S_S_S_"]
-    fn joy_status(b1: *mut i32, b2: *mut i32, b3: *mut i32, xv: *mut i32, yv: *mut i32);
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z11symbol_namePv"]
-    fn symbol_name(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(s: *mut c_void) -> *mut u8;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z8key_nameiPc"]
-    fn key_name(key: i32, buffer: *mut u8);
 }
 
 // lisp.hpp: item_type(c) ((c) ? *((ltype *)c) : (ltype)L_CONS_CELL), ltype = long (32 bit)

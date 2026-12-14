@@ -27,7 +27,19 @@ pub static mut cur_fg: i32 = 0;
 #[no_mangle]
 pub static mut cur_char: i32 = 0;
 
+use crate::ports::image::image_bar;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_rectangle;
+use crate::ports::dev::scale_put;
+use crate::ports::dev::scale_put_trans;
+use crate::ports::timage::trans_image_put_image as trans_put_image;
 extern "C" {
+    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
+    fn devsel_character_get_sequence(this: *mut c_void, s: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list5backtEi"]
+    fn cache_backt(this: *mut c_void, id: i32) -> *mut backtile;
+    #[link_name = "_ZN10cache_list5foretEi"]
+    fn cache_foret(this: *mut c_void, id: i32) -> *mut foretile;
     static mut foretiles: *mut i32;
     static mut backtiles: *mut i32;
     static mut nforetiles: i32;
@@ -36,22 +48,6 @@ extern "C" {
     static mut eh: *mut c_void; // window_manager *eh
     static mut cash: u8; // cache_list cash: only its address is used
 
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_foret(this: *mut c_void, id: i32) -> *mut foretile;
-    #[link_name = "_ZN10cache_list5backtEi"]
-    fn cache_backt(this: *mut c_void, id: i32) -> *mut backtile;
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
-    fn trans_put_image(this: *mut trans_image, screen: *mut image, x: i32, y: i32);
-    #[link_name = "_Z9scale_putP5imageS0_iiss"]
-    fn scale_put(im: *mut image, screen: *mut image, x: i32, y: i32, w: i16, h: i16);
-    #[link_name = "_Z15scale_put_transP5imageS0_iiss"]
-    fn scale_put_trans(im: *mut image, screen: *mut image, x: i32, y: i32, w: i16, h: i16);
 
     // shim/devsel.cc
 }
@@ -335,8 +331,6 @@ unsafe fn abuse_devsel_get_bg(i: i32) -> *mut backtile {
     crate::ports::game::get_bg_(crate::ports::game::the_game, i)
 }
 extern "C" {
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn devsel_character_get_sequence(this: *mut c_void, s: i32) -> *mut c_void;
 }
 /// `figures[i]->get_sequence(stopped)->get_figure(0)->forward`.
 unsafe fn abuse_devsel_char_forward(i: i32) -> *mut trans_image {
