@@ -2,7 +2,7 @@
 //! Watcom-only code (set_cursor, put_char, bar, box, nice_copy body, K_avail body, bios input) is not built on Linux.
 //! Selftested (hl_selftest_text_gui.c): change_dir, nice_copy, modify_install_path.
 //! REVIEW-ONLY (read stdin, never run by a selftest): show_yes_no, nice_menu, nice_input.
-//! K_avail: empty body in the C++ source; kept in shim/text_gui.cc (no caller in the headless build).
+//! K_avail: no caller in the headless build, so the shim that defined the empty body was removed.
 use crate::ports::lisp_gc::{ptr_pop1, ptr_push};
 use crate::types::cons_cell::cons_cell;
 use core::ffi::{c_char, c_int, c_void};
