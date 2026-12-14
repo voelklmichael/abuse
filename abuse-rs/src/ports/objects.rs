@@ -201,8 +201,6 @@ extern "C" {
     fn level_foreground_intersect(this: P, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
 
     // shim/common/tramp_objects.cc
-    fn abuse_objects_ptr_push(r: *mut P);
-    fn abuse_objects_ptr_pop(n: i32);
     fn abuse_objects_prof_begin() -> *mut time_marker;
     fn abuse_objects_prof_end_obj(o: GO, prof1: *mut time_marker);
     fn abuse_objects_prof_end_type(ty: i32, prof1: *mut time_marker);
@@ -2145,3 +2143,10 @@ pub unsafe extern "C" fn abuse_cop_go_picture_height(o: *mut c_void) -> i32 { (*
 pub unsafe extern "C" fn abuse_clisp_o_picture_height(o: *mut c_void) -> i32 { (*go_picture(o as *mut game_object)).h as i32 }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_level_go_picture_height(o: *mut c_void) -> i32 { (*go_picture(o as *mut game_object)).h as i32 }
+
+// ---- accessors (objects.cc: ptr stack moved from shim/common/tramp_objects.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_objects_ptr_pop(n: i32) { crate::ports::lisp_gc::stack_pop(&raw mut crate::ports::lisp_gc::l_ptr_stack, n); }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_objects_ptr_push(r: *mut P) { crate::ports::lisp_gc::ptr_push(r) }

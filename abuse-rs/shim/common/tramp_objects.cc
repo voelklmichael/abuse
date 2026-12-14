@@ -7,8 +7,6 @@
 #include "timing.hpp"
 
 extern "C" {
-void abuse_objects_ptr_push(void **ref) { l_ptr_stack.push(ref); }
-void abuse_objects_ptr_pop(long n) { l_ptr_stack.pop(n); }
 
 time_marker *abuse_objects_prof_begin() { return new time_marker; }
 // `time_marker now; profile_add_time(this->otype, now.diff_time(prof1)); delete prof1;`

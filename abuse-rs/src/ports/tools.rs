@@ -3,6 +3,8 @@ use crate::types::tool_picker::tool_picker_tail;
 use core::ffi::c_void;
 
 extern "C" {
+    // shim/common/tramp_tools.cc: &tool_picker::map (the offset comes from the C++ class)
+    fn abuse_tools_tail(t: *mut c_void) -> *mut tool_picker_tail;
     #[link_name = "_ZN7palette4copyEv"]
     fn palette_copy(p: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN7spicker11reconfigureEv"]
@@ -12,7 +14,6 @@ extern "C" {
     #[link_name = "_ZN5image3barEssssh"]
     fn image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, color: i32);
 
-    fn abuse_tools_tail(t: *mut c_void) -> *mut tool_picker_tail;
     fn abuse_tools_delete_palette(p: *mut c_void);
     fn abuse_tools_delete_filter(f: *mut c_void);
     fn abuse_tools_delete_visual(v: *mut c_void);
@@ -20,8 +21,6 @@ extern "C" {
     fn abuse_tools_vis_width(v: *mut c_void, wm: *mut c_void) -> i32;
     fn abuse_tools_vis_height(v: *mut c_void, wm: *mut c_void) -> i32;
     fn abuse_tools_vis_draw(v: *mut c_void, s: *mut c_void, x: i32, y: i32, wm: *mut c_void, f: *mut c_void);
-    fn abuse_tools_wm_black(wm: *mut c_void) -> i32;
-    fn abuse_tools_wm_bright(wm: *mut c_void) -> i32;
 }
 
 // tools.c:5 (body of ~tool_picker; base destructors run in the shim)
@@ -100,3 +99,11 @@ pub unsafe extern "C" fn abuse_tools_draw_item(
     }
     abuse_tools_vis_draw(*(*p).icons.offset(num as isize) as *mut c_void, screen, x, y, wm, (*p).map as *mut c_void);
 }
+
+// ---- accessors (tools.cc: tool-picker tail and window-manager colours moved from shim/common/tramp_tools.cc (PLAN 4.5)) ----
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_tools_wm_black(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).bk }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_tools_wm_bright(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).hi }
