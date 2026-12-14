@@ -16,7 +16,12 @@ pub struct Dirent {
     d_name: [c_char; 256],
 }
 
+use crate::ports::jmalloc::jfree;
 extern "C" {
+    #[link_name = "_Z8jreallocPvlPc"]
+    fn jrealloc(p: *mut c_void, size: i32, what_for: *const c_char) -> *mut c_void;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what_for: *const c_char) -> *mut c_void;
     fn opendir(name: *const c_char) -> *mut c_void;
     fn readdir(d: *mut c_void) -> *mut Dirent;
     fn closedir(d: *mut c_void) -> c_int;
@@ -24,12 +29,6 @@ extern "C" {
     fn chdir(path: *const c_char) -> c_int;
     fn strlen(s: *const c_char) -> usize;
     // jmalloc.c is compiled as C++ (mangled names, from nm on jmalloc.o)
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const c_char) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what_for: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
 }
 
 /// jmalloc'd copy of a NUL-terminated string (strcpy into jmalloc(strlen+1))

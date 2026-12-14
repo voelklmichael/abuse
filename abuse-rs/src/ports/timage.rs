@@ -5,17 +5,14 @@ use crate::types::image::{image, palette};
 use crate::types::timage::trans_image;
 use core::ffi::c_void;
 
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
+    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
+    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     fn printf(fmt: *const u8, ...) -> i32;
     fn memcpy(d: *mut u8, s: *const u8, n: u32) -> *mut u8;
     fn memset(d: *mut u8, c: i32, n: u32) -> *mut u8;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    /// tramp: `new image(w,h)`
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
 }
 
 // image::scan_line(short y) is inline: data+y*w
