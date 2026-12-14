@@ -12,6 +12,8 @@ const SPEC_IMAGE: i32 = 4; // specs.hpp
 const EDIT_MODE: i32 = 1;  // id.hpp
 
 extern "C" {
+    #[link_name = "_Z13playing_statei"]
+    fn playing_state(state: i32) -> i32;
     static mut cash: u8; // cache_list cash: only its address is used
     static mut c_mouse1: i32;
     static mut c_mouse2: i32;
@@ -48,10 +50,6 @@ extern "C" {
     #[link_name = "_ZN4view12weapon_totalEi"]
     fn view_weapon_total(this: *mut view, t: i32) -> i32;
 
-    fn abuse_statbar_playing_state() -> i32;
-    fn abuse_statbar_tick_counter() -> u32;
-    fn abuse_statbar_set_mouse_shape(im: *mut image, centerx: i32, centery: i32);
-    fn abuse_statbar_hp(o: *mut c_void) -> i32;
 
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;
@@ -459,3 +457,22 @@ pub unsafe extern "C" fn abuse_statbar_step(this: *mut status_bar) {
         (*this).need_rf = 1; // need_refresh()
     }
 }
+
+// ---- accessors (were shim/common/tramp_statbar.cc, PLAN 4.5) ----
+use crate::types::simple_object::game_object;
+use crate::ports::game::{eh as wm, the_game};
+use crate::ports::level::current_level;
+use crate::ports::mouse::jcmouse_set_shape;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_statbar_playing_state() -> i32 { playing_state((*the_game).state) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_statbar_tick_counter() -> u32 { (*current_level).ctick }
+/// window_manager::set_mouse_shape -> event_handler::set_mouse_shape -> JCMouse::set_shape(im, -cx, -cy)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_statbar_set_mouse_shape(im: *mut image, centerx: i32, centery: i32) {
+    let ev = (*wm).eh as *mut crate::types::event_handler::event_handler;
+    jcmouse_set_shape((*ev).mouse, im, -centerx, -centery);
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_statbar_hp(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.Hp as i32 }
