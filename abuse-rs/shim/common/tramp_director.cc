@@ -7,11 +7,8 @@
 #include "jwindow.hpp"
 #include "timing.hpp"
 
-extern "C" void abuse_director_ctor(director *d);
 
-director scene_director;
 
-director::director() { abuse_director_ctor(this); }
 
 extern "C" {
 time_marker *abuse_director_new_time_marker() { return new time_marker; }
