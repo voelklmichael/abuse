@@ -165,3 +165,21 @@ pub unsafe extern "C" fn abuse_linked_list_ctor(this: *mut linked_list, first: *
         l.cn = first;
     }
 }
+
+// ---- C++ ctor and dtor names of linked_list (was shim/linked.cc; PLAN 4.5b F2) ----
+#[export_name = "_ZN11linked_listC1EP11linked_node"]
+pub unsafe extern "C" fn linked_list_ctor_c1(this: *mut linked_list, first: *mut linked_node) {
+    abuse_linked_list_ctor(this, first);
+}
+#[export_name = "_ZN11linked_listC2EP11linked_node"]
+pub unsafe extern "C" fn linked_list_ctor_c2(this: *mut linked_list, first: *mut linked_node) {
+    abuse_linked_list_ctor(this, first);
+}
+#[export_name = "_ZN11linked_listD1Ev"]
+pub unsafe extern "C" fn linked_list_dtor_d1(this: *mut linked_list) {
+    abuse_linked_list_dtor(this);
+}
+#[export_name = "_ZN11linked_listD2Ev"]
+pub unsafe extern "C" fn linked_list_dtor_d2(this: *mut linked_list) {
+    abuse_linked_list_dtor(this);
+}
