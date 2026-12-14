@@ -5,17 +5,21 @@ use crate::types::specs::{jFILE, spec_directory};
 use core::ffi::c_void;
 use core::ptr::null_mut;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::operator_delete as op_delete_specs;
+use crate::ports::jmalloc::operator_new as op_new_specs;
+use crate::ports::jmalloc::operator_delete;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
+    #[link_name = "_ZN5jFILED1Ev"]
+    fn jfile_dtor_d1_link(this: *mut c_void);
+    #[link_name = "_ZN5jFILEC1EP8_IO_FILE"]
+    fn jfile_ctor_fp(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN5jFILEC1EPcS0_"]
+    fn jfile_ctor_names(this: *mut c_void, filename: *mut i8, mode: *mut i8);
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
     fn printf(fmt: *const u8, ...) -> i32;
     fn puts(s: *const u8) -> i32;
     fn memcpy(d: *mut c_void, s: *const c_void, n: usize) -> *mut c_void;
@@ -1071,10 +1075,6 @@ impl FileVt {
 }
 
 extern "C" {
-    #[link_name = "_Znwj"]
-    fn op_new_specs(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn op_delete_specs(p: *mut c_void);
     #[link_name = "abort"]
     fn abort_specs() -> !;
 }
@@ -1222,12 +1222,6 @@ pub unsafe extern "C" fn jfile_file_size_named(this: *mut jFILE) -> i32 { jfile_
 // bFILE vtable slots: 0 unbuffered_read, 1 unbuffered_write, 2 unbuffered_tell, 3 unbuffered_seek,
 // 4 allow_read_buffering, 5 allow_write_buffering, 6 open_failure, 7 file_size, 8 D1, 9 D0 (deleting).
 extern "C" {
-    #[link_name = "_ZN5jFILEC1EPcS0_"]
-    fn jfile_ctor_names(this: *mut c_void, filename: *mut i8, mode: *mut i8);
-    #[link_name = "_ZN5jFILEC1EP8_IO_FILE"]
-    fn jfile_ctor_fp(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN5jFILED1Ev"]
-    fn jfile_dtor_d1_link(this: *mut c_void);
 }
 pub(crate) unsafe fn abuse_bfile_unbuffered_read(f: *mut bFILE, buf: *mut c_void, count: u32) -> i32 {
     crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, u32) -> i32>(f as *mut c_void, 0)(f as *mut c_void, buf, count)

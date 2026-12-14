@@ -21,7 +21,17 @@ use crate::ports::palette::abuse_palette_new;
 
 type FILE = c_void;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::palette::palette_get;
+use crate::ports::palette::palette_set;
+use crate::ports::specs::read_long_file as read_long;
+use crate::ports::specs::read_short_file as read_short;
+use crate::ports::image::set_error;
+use crate::ports::specs::write_long_file as write_long;
+use crate::ports::specs::write_short_file as write_short;
 extern "C" {
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, tag: *const i8) -> *mut c_void;
     fn fopen(name: *const i8, mode: *const i8) -> *mut FILE;
     fn fclose(fp: *mut FILE) -> i32;
     fn fread(p: *mut c_void, size: usize, n: usize, fp: *mut FILE) -> usize;
@@ -34,24 +44,6 @@ extern "C" {
     fn memcpy(d: *mut c_void, s: *const c_void, n: usize) -> *mut c_void;
     static mut stderr: *mut FILE;
     static mut stdin: *mut FILE;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, tag: *const i8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN7palette3setEihhh"]
-    fn palette_set(this: *mut palette, x: i32, r: u8, g: u8, b: u8);
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_Z9read_longP8_IO_FILE"]
-    fn read_long(fp: *mut FILE) -> u32;
-    #[link_name = "_Z10read_shortP8_IO_FILE"]
-    fn read_short(fp: *mut FILE) -> u16;
-    #[link_name = "_Z10write_longP8_IO_FILEm"]
-    fn write_long(fp: *mut FILE, x: u32);
-    #[link_name = "_Z11write_shortP8_IO_FILEt"]
-    fn write_short(fp: *mut FILE, x: u16);
 }
 
 // xwdread.c:20  (RGB2C/RGB2Y/RGB2M macros are unused in this file)
