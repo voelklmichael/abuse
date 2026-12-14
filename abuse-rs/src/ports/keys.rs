@@ -47,7 +47,6 @@ pub static mut jk_key_names: [*const u8; 29] = [
 ];
 
 /// `void key_name(int key, char *buffer)`  // keys.c:13
-#[export_name = "_Z8key_nameiPc"]
 pub unsafe extern "C" fn key_name(key: i32, buffer: *mut u8) {
     if key > 255 && key <= JK_MAX_KEY {
         strcpy(buffer, jk_key_names[(key - 256) as usize]);

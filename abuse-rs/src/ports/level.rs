@@ -481,13 +481,11 @@ pub unsafe extern "C" fn level_is_attacker(this: *mut level, who: *mut go) -> i3
 }
 
 // level.c:59
-#[export_name = "_ZN5level14main_characterEv"]
 pub unsafe extern "C" fn level_main_character(this: *mut level) -> *mut go {
     vfocus(first_view())
 }
 
 // level.c:64
-#[export_name = "_ZN5level9load_failEv"]
 pub unsafe extern "C" fn level_load_fail(this: *mut level) {
     if !(*this).map_fg.is_null() {
         jfree((*this).map_fg as P);
@@ -553,7 +551,6 @@ pub unsafe extern "C" fn abuse_level_dtor(this: *mut level) {
 }
 
 // level.c:108
-#[export_name = "_ZN5level7restartEv"]
 pub unsafe extern "C" fn level_restart(this: *mut level) {
     let mut found: *mut go = null_mut();
     let mut f = first_view();
@@ -588,11 +585,9 @@ pub unsafe extern "C" fn level_restart(this: *mut level) {
 }
 
 // level.c:143 (body is commented out in the C++)
-#[export_name = "_ZN5level10next_focusEv"]
 pub unsafe extern "C" fn level_next_focus(this: *mut level) {}
 
 // level.c:162
-#[export_name = "_ZN5level14unactivate_allEv"]
 pub unsafe extern "C" fn level_unactivate_all(this: *mut level) {
     (*this).first_active = null_mut();
     let mut o = (*this).first;
@@ -607,7 +602,6 @@ pub unsafe extern "C" fn level_unactivate_all(this: *mut level) {
 }
 
 // level.c:176
-#[export_name = "_ZN5level12pull_activesEP11game_objectRS1_Ri"]
 pub unsafe extern "C" fn level_pull_actives(this: *mut level, o: *mut go, last_active: *mut *mut go, t: *mut i32) {
     let mut i = total_objects_of(o);
     while i != 0 {
@@ -630,7 +624,6 @@ pub unsafe extern "C" fn level_pull_actives(this: *mut level, o: *mut go, last_a
 }
 
 // level.c:200
-#[export_name = "_ZN5level11add_activesEllll"]
 pub unsafe extern "C" fn level_add_actives(this: *mut level, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 {
     let mut t: i32 = 0;
     let mut last_active: *mut go = null_mut();
@@ -676,7 +669,6 @@ pub unsafe extern "C" fn level_add_actives(this: *mut level, x1: i32, y1: i32, x
 }
 
 // level.c:244
-#[export_name = "_ZN5level13add_drawablesEllll"]
 pub unsafe extern "C" fn level_add_drawables(this: *mut level, x1: i32, y1: i32, x2: i32, y2: i32) -> i32 {
     let mut t: i32 = 0;
     let mut ft: i32 = 0;
@@ -720,7 +712,6 @@ pub unsafe extern "C" fn level_add_drawables(this: *mut level, x1: i32, y1: i32,
 }
 
 // level.c:279
-#[export_name = "_ZN5level14make_view_listEi"]
 pub unsafe extern "C" fn level_make_view_list(this: *mut level, nplayers: i32) -> *mut view {
     let startable: i32;
     let mut f: *mut view = null_mut();
@@ -769,7 +760,6 @@ pub unsafe extern "C" fn level_make_view_list(this: *mut level, nplayers: i32) -
 }
 
 // level.c:322
-#[export_name = "_ZN5level9wall_pushEv"]
 pub unsafe extern "C" fn level_wall_push(this: *mut level) {
     let mut sx1: i32 = 0;
     let mut sy1: i32 = 0;
@@ -903,7 +893,6 @@ pub unsafe extern "C" fn level_all_boundary_setback(this: *mut level, subject: *
 }
 
 // level.c:566
-#[export_name = "_ZN5level24interpolate_draw_objectsEP4view"]
 pub unsafe extern "C" fn level_interpolate_draw_objects(this: *mut level, v: *mut view) {
     current_view = v;
     let mut o = (*this).first_active;
@@ -930,7 +919,6 @@ pub unsafe extern "C" fn level_interpolate_draw_objects(this: *mut level, v: *mu
 }
 
 // level.c:596
-#[export_name = "_ZN5level4tickEv"]
 pub unsafe extern "C" fn level_tick(this: *mut level) -> i32 {
     let mut o: *mut go;
     let mut l: *mut go = null_mut(); // last, used for delete
@@ -1075,7 +1063,6 @@ pub unsafe extern "C" fn level_set_tick_counter(this: *mut level, x: u32) {
 }
 
 // level.c:767
-#[export_name = "_ZN5level10draw_areasEP4view"]
 pub unsafe extern "C" fn level_draw_areas(this: *mut level, v: *mut view) {
     let mut sx1: i32 = 0;
     let mut sy1: i32 = 0;
@@ -1103,7 +1090,6 @@ pub unsafe extern "C" fn level_draw_areas(this: *mut level, v: *mut view) {
 }
 
 // level.c:792
-#[export_name = "_ZN5level12draw_objectsEP4view"]
 pub unsafe extern "C" fn level_draw_objects(this: *mut level, v: *mut view) {
     current_view = v;
     let mut o = (*this).first_active;
@@ -1122,14 +1108,12 @@ pub unsafe extern "C" fn level_draw_objects(this: *mut level, v: *mut view) {
 }
 
 // level.c:809
-#[export_name = "_Z11calc_bgsizettRtS_"]
 pub unsafe extern "C" fn calc_bgsize(fgw: u16, fgh: u16, bgw: *mut u16, bgh: *mut u16) {
     *bgw = (fgw as i32 / ASPECT + 8) as u16;
     *bgh = (fgh as i32 / ASPECT + 8) as u16;
 }
 
 // level.c:816
-#[export_name = "_ZN5level8set_sizeEii"]
 pub unsafe extern "C" fn level_set_size(this: *mut level, w: i32, h: i32) {
     if w.wrapping_mul(h) > 200000 {
         show_help(symbol_str(cs!("too_big")));
@@ -1195,7 +1179,6 @@ pub unsafe extern "C" fn level_set_size(this: *mut level, w: i32, h: i32) {
 }
 
 // level.c:862
-#[export_name = "_Z10locate_varP5bFILEP14spec_directoryPci"]
 pub unsafe extern "C" fn locate_var(fp: *mut bFILE, sd: *mut spec_directory, str_: CS, size: i32) -> i32 {
     let se = sd_find(sd, str_);
     if !se.is_null() {
@@ -1265,7 +1248,6 @@ unsafe fn load_default_vars(this: *mut level, sd: *mut spec_directory, fp: *mut 
 }
 
 // level.c:877: load objects assumes current objects have already been disposed of
-#[export_name = "_ZN5level16old_load_objectsEP14spec_directoryP5bFILE"]
 pub unsafe extern "C" fn level_old_load_objects(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE) {
     let mut se = sd_find(sd, cs!("objects"));
     (*this).total_objs = 0;
@@ -1366,7 +1348,6 @@ pub unsafe extern "C" fn level_old_load_objects(this: *mut level, sd: *mut spec_
 }
 
 // level.c:1005: load objects assumes current objects have already been disposed of
-#[export_name = "_ZN5level12load_objectsEP14spec_directoryP5bFILE"]
 pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE) {
     let mut se = sd_find(sd, cs!("object_descripitions")); // (sic)
     (*this).total_objs = 0;
@@ -1782,7 +1763,6 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
 }
 
 // level.c:1453
-#[export_name = "_Z23get_prof_assoc_filenamePcS_"]
 pub unsafe extern "C" fn get_prof_assoc_filename(filename: CS, prof_filename: CS) {
     let mut s1: CS = filename;
     let mut s2: CS = prof_filename;
@@ -1809,7 +1789,6 @@ pub unsafe extern "C" fn get_prof_assoc_filename(filename: CS, prof_filename: CS
 }
 
 // level.c:1469
-#[export_name = "_ZN5level19level_loaded_notifyEv"]
 pub unsafe extern "C" fn level_level_loaded_notify(this: *mut level) {
     let n: CS;
     if !(*this).first_name.is_null() {
@@ -1837,7 +1816,6 @@ pub unsafe extern "C" fn level_level_loaded_notify(this: *mut level) {
 }
 
 // level.c:1510
-#[export_name = "_ZN5level10create_dirEPciP11object_nodeS2_"]
 pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_all: i32, save_list: *mut object_node, exclude_list: *mut object_node) -> *mut bFILE {
     let mut sdm = MaybeUninit::<spec_directory>::uninit();
     let sd = sdm.as_mut_ptr();
@@ -1980,7 +1958,6 @@ pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_a
 }
 
 // level.c:1630
-#[export_name = "_ZN5level16write_thumb_nailEP5bFILEP5image"]
 pub unsafe extern "C" fn level_write_thumb_nail(this: *mut level, fp: *mut bFILE, im: P) {
     let i = abuse_level_image_new(160, (100 + abuse_level_font_height(abuse_level_eh_font()) * 2) as i16);
     image_clear(i, -1);
@@ -2009,7 +1986,6 @@ pub unsafe extern "C" fn level_write_thumb_nail(this: *mut level, fp: *mut bFILE
 }
 
 // level.c:1658
-#[export_name = "_ZN5level17write_player_infoEP5bFILEP11object_node"]
 pub unsafe extern "C" fn level_write_player_info(this: *mut level, fp: *mut bFILE, save_list: *mut object_node) {
     let mut t: i32 = 0;
     let mut v = player_list;
@@ -2062,7 +2038,6 @@ pub unsafe extern "C" fn level_write_player_info(this: *mut level, fp: *mut bFIL
 }
 
 // level.c:1695
-#[export_name = "_ZN5level16load_player_infoEP5bFILEP14spec_directoryP11object_node"]
 pub unsafe extern "C" fn level_load_player_info(this: *mut level, fp: *mut bFILE, sd: *mut spec_directory, save_list: *mut object_node) -> i32 {
     let ret: i32;
     let mut se = sd_find(sd, cs!("player_info"));
@@ -2232,7 +2207,6 @@ pub unsafe extern "C" fn level_load_player_info(this: *mut level, fp: *mut bFILE
 }
 
 // level.c:1855
-#[export_name = "_ZN5level13write_objectsEP5bFILEP11object_node"]
 pub unsafe extern "C" fn level_write_objects(this: *mut level, fp: *mut bFILE, save_list: *mut object_node) {
     // record information in the file about what the data structures look like right now
     bf_write_short(fp, total_objects as u16); // mark how many objects we know about right now
@@ -2346,7 +2320,6 @@ pub unsafe extern "C" fn level_write_objects(this: *mut level, fp: *mut bFILE, s
 }
 
 // level.c:1950
-#[export_name = "_ZN5level18total_object_linksEP11object_node"]
 pub unsafe extern "C" fn level_total_object_links(this: *mut level, list: *mut object_node) -> i32 {
     let mut tl: i32 = 0;
     let mut o = list;
@@ -2358,7 +2331,6 @@ pub unsafe extern "C" fn level_total_object_links(this: *mut level, list: *mut o
 }
 
 // level.c:1958
-#[export_name = "_ZN5level17total_light_linksEP11object_node"]
 pub unsafe extern "C" fn level_total_light_links(this: *mut level, list: *mut object_node) -> i32 {
     let mut tl: i32 = 0;
     let mut o = list;
@@ -2370,7 +2342,6 @@ pub unsafe extern "C" fn level_total_light_links(this: *mut level, list: *mut ob
 }
 
 // level.c:1966
-#[export_name = "_ZN5level11write_linksEP5bFILEP11object_nodeS3_"]
 pub unsafe extern "C" fn level_write_links(this: *mut level, fp: *mut bFILE, save_list: *mut object_node, exclude_list: *mut object_node) {
     bf_write_byte(fp, RC_L as u8);
     bf_write_long(fp, level_total_object_links(this, save_list) as u32);
@@ -2413,7 +2384,6 @@ pub unsafe extern "C" fn level_write_links(this: *mut level, fp: *mut bFILE, sav
 }
 
 // level.c:2005
-#[export_name = "_ZN5level10load_linksEP5bFILEP14spec_directoryP11object_nodeS5_"]
 pub unsafe extern "C" fn level_load_links(this: *mut level, fp: *mut bFILE, sd: *mut spec_directory, save_list: *mut object_node, exclude_list: *mut object_node) {
     let mut se = sd_find(sd, cs!("object_links"));
     if !se.is_null() {
@@ -2463,7 +2433,6 @@ pub unsafe extern "C" fn level_load_links(this: *mut level, fp: *mut bFILE, sd: 
 }
 
 // level.c:2056
-#[export_name = "_ZN5level13write_optionsEP5bFILE"]
 pub unsafe extern "C" fn level_write_options(this: *mut level, fp: *mut bFILE) {
     // save background scroll rate
     bf_write_byte(fp, RC_L as u8);
@@ -2501,7 +2470,6 @@ pub unsafe extern "C" fn level_write_options(this: *mut level, fp: *mut bFILE) {
 }
 
 // level.c:2089
-#[export_name = "_ZN5level12load_optionsEP14spec_directoryP5bFILE"]
 pub unsafe extern "C" fn level_load_options(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE) {
     let mut se = sd_find(sd, cs!("bg_scroll_rate"));
     if !se.is_null() {
@@ -2570,7 +2538,6 @@ pub unsafe extern "C" fn level_load_options(this: *mut level, sd: *mut spec_dire
 }
 
 // level.c:2148
-#[export_name = "_ZN5level21write_cache_prof_infoEv"]
 pub unsafe extern "C" fn level_write_cache_prof_info(this: *mut level) {
     if abuse_level_cash_prof_is_on() != 0 {
         let mut pf_name = [0i8; 100];
@@ -2598,7 +2565,6 @@ pub unsafe extern "C" fn level_write_cache_prof_info(this: *mut level) {
 }
 
 // level.c:2175
-#[export_name = "_ZN5level15load_cache_infoEP14spec_directoryP5bFILE"]
 pub unsafe extern "C" fn level_load_cache_info(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE) {
     if symbol_value(l_empty_cache) == l_undefined || symbol_value(l_empty_cache).is_null() {
         let mut pf_name = [0i8; 100];
@@ -2813,7 +2779,6 @@ pub unsafe extern "C" fn level_delete_object(this: *mut level, who: *mut go) {
 }
 
 // level.c:2430
-#[export_name = "_ZN5level12remove_blockEP11game_object"]
 pub unsafe extern "C" fn level_remove_block(this: *mut level, who: *mut go) {
     let mut i: i32 = 0;
     let mut o = (*this).block_list;
@@ -2835,7 +2800,6 @@ pub unsafe extern "C" fn level_remove_block(this: *mut level, who: *mut go) {
 }
 
 // level.c:2448: searches through the all_block list for who and if it finds it deletes it
-#[export_name = "_ZN5level16remove_all_blockEP11game_object"]
 pub unsafe extern "C" fn level_remove_all_block(this: *mut level, who: *mut go) {
     let mut i: i32 = 0;
     let mut o = (*this).all_block_list;
@@ -2856,7 +2820,6 @@ pub unsafe extern "C" fn level_remove_all_block(this: *mut level, who: *mut go) 
 }
 
 // level.c:2464
-#[export_name = "_ZN5level13remove_objectEP11game_object"]
 pub unsafe extern "C" fn level_remove_object(this: *mut level, who: *mut go) {
     if !dev_cont.is_null() {
         dev_notify_deleted_object(dev_cont, who);
@@ -2984,13 +2947,11 @@ pub unsafe extern "C" fn level_to_back(this: *mut level, o: *mut go) {
 }
 
 // level.c:2568
-#[export_name = "_ZN5level9find_selfEP11game_object"]
 pub unsafe extern "C" fn level_find_self(this: *mut level, me: *mut go) -> *mut go {
     me
 }
 
 // level.c:2573
-#[export_name = "_ZN5level11find_objectEll"]
 pub unsafe extern "C" fn level_find_object(this: *mut level, x: i32, y: i32) -> *mut go {
     let mut x1: i32 = 0;
     let mut y1: i32 = 0;
@@ -3126,7 +3087,6 @@ fn remap_y(y: i32, th: i32) -> i32 {
 }
 
 // level.c:2671
-#[export_name = "_ZN5level21vforeground_intersectEllRl"]
 pub unsafe extern "C" fn level_vforeground_intersect(this: *mut level, x1: i32, mut y1: i32, y2: *mut i32) {
     let tl: i32 = f_wid;
     let th: i32 = f_hi;
@@ -3210,7 +3170,6 @@ pub unsafe extern "C" fn level_vforeground_intersect(this: *mut level, x1: i32, 
 }
 
 // level.c:2746
-#[export_name = "_ZN5level11send_signalEl"]
 pub unsafe extern "C" fn level_send_signal(this: *mut level, signal: i32) {
     if signal != 0 {
         // signal 0 is never sent!
@@ -3223,7 +3182,6 @@ pub unsafe extern "C" fn level_send_signal(this: *mut level, signal: i32) {
 }
 
 // level.c:2757
-#[export_name = "_ZN5level5crushEP11game_objectii"]
 pub unsafe extern "C" fn level_crush(this: *mut level, by_who: *mut go, xamount: i32, yamount: i32) -> i32 {
     let mut xv: i32;
     let mut yv: i32;
@@ -3439,7 +3397,6 @@ pub unsafe extern "C" fn level_remove_light(this: *mut level, which: P) {
 }
 
 // level.c:2966
-#[export_name = "_ZN5level9find_typeEii"]
 pub unsafe extern "C" fn level_find_type(this: *mut level, ty: i32, mut skip: i32) -> *mut go {
     let mut l: *mut go = null_mut();
     let mut o = (*this).first;
@@ -3564,7 +3521,6 @@ pub unsafe extern "C" fn level_get_random_start(this: *mut level, min_player_dis
 }
 
 // level.c:3072
-#[export_name = "_ZN5level14insert_playersEv"]
 pub unsafe extern "C" fn level_insert_players(this: *mut level) {
     let mut start: i32 = 0;
     let mut i: i32 = 0;
@@ -3588,7 +3544,6 @@ pub unsafe extern "C" fn level_insert_players(this: *mut level) {
 }
 
 // level.c:3097
-#[export_name = "_ZN5level12add_attackerEP11game_object"]
 pub unsafe extern "C" fn level_add_attacker(this: *mut level, who: *mut go) {
     if (*this).attack_total >= (*this).attack_list_size {
         // see if we need to grow the list size..
@@ -3600,7 +3555,6 @@ pub unsafe extern "C" fn level_add_attacker(this: *mut level, who: *mut go) {
 }
 
 // level.c:3111
-#[export_name = "_ZN5level10add_targetEP11game_object"]
 pub unsafe extern "C" fn level_add_target(this: *mut level, who: *mut go) {
     if (*this).target_total >= (*this).target_list_size {
         (*this).target_list_size += 1;
@@ -3611,7 +3565,6 @@ pub unsafe extern "C" fn level_add_target(this: *mut level, who: *mut go) {
 }
 
 // level.c:3125
-#[export_name = "_ZN5level9add_blockEP11game_object"]
 pub unsafe extern "C" fn level_add_block(this: *mut level, who: *mut go) {
     if (*this).block_total >= (*this).block_list_size {
         (*this).block_list_size += 1;
@@ -3622,7 +3575,6 @@ pub unsafe extern "C" fn level_add_block(this: *mut level, who: *mut go) {
 }
 
 // level.c:3138
-#[export_name = "_ZN5level13add_all_blockEP11game_object"]
 pub unsafe extern "C" fn level_add_all_block(this: *mut level, who: *mut go) {
     if (*this).all_block_total >= (*this).all_block_list_size {
         (*this).all_block_list_size += 1;
@@ -3701,7 +3653,6 @@ pub unsafe extern "C" fn level_find_object_in_angle(this: *mut level, x: i32, y:
 }
 
 // level.c:3220
-#[export_name = "_ZN5level13make_not_listEP11object_node"]
 pub unsafe extern "C" fn level_make_not_list(this: *mut level, list: *mut object_node) -> *mut object_node {
     let mut f: *mut object_node = null_mut();
     let mut l: *mut object_node = null_mut();
@@ -3722,7 +3673,6 @@ pub unsafe extern "C" fn level_make_not_list(this: *mut level, list: *mut object
 }
 
 // level.c:3240
-#[export_name = "_ZN5level17write_object_infoEPc"]
 pub unsafe extern "C" fn level_write_object_info(this: *mut level, filename: CS) {
     let fp = open_FILE(filename, cs!("wb"));
     if !fp.is_null() {
@@ -3822,7 +3772,6 @@ pub unsafe extern "C" fn abuse_level_cash_prof_is_on() -> i32 {
 }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN5levelC2EP14spec_directoryP5bFILEPc"]
 pub unsafe extern "C" fn level_ctor_file_c2(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE, lev_name: *mut i8) {
     abuse_level_ctor_file(this, sd, fp, lev_name)
 }
@@ -3830,7 +3779,6 @@ pub unsafe extern "C" fn level_ctor_file_c2(this: *mut level, sd: *mut spec_dire
 pub unsafe extern "C" fn level_ctor_file_c1(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE, lev_name: *mut i8) {
     abuse_level_ctor_file(this, sd, fp, lev_name)
 }
-#[export_name = "_ZN5levelC2EiiPc"]
 pub unsafe extern "C" fn level_ctor_size_c2(this: *mut level, width: i32, height: i32, name: *mut i8) {
     abuse_level_ctor_size(this, width, height, name)
 }
@@ -3838,7 +3786,6 @@ pub unsafe extern "C" fn level_ctor_size_c2(this: *mut level, width: i32, height
 pub unsafe extern "C" fn level_ctor_size_c1(this: *mut level, width: i32, height: i32, name: *mut i8) {
     abuse_level_ctor_size(this, width, height, name)
 }
-#[export_name = "_ZN5levelD2Ev"]
 pub unsafe extern "C" fn level_dtor_d2(this: *mut level) {
     abuse_level_dtor(this)
 }
@@ -3846,7 +3793,6 @@ pub unsafe extern "C" fn level_dtor_d2(this: *mut level) {
 pub unsafe extern "C" fn level_dtor_d1(this: *mut level) {
     abuse_level_dtor(this)
 }
-#[export_name = "_ZN15area_controllerC2EllllPS_"]
 pub unsafe extern "C" fn area_controller_ctor_c2(this: *mut area_controller, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) {
     abuse_level_area_ctor(this, x, y, w, h, next)
 }

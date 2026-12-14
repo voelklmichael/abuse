@@ -23,7 +23,6 @@ const imFILE_CORRUPTED: i16 = 3;
 const imNOT_SUPPORTED: i16 = 6;
 
 /// `image *read_lbm(char *filename, palette *&pal)`  // lbmread.c:8
-#[export_name = "_Z8read_lbmPcRP7palette"]
 #[allow(unused_variables, unused_assignments)]
 pub unsafe extern "C" fn read_lbm(filename: *mut i8, pal: *mut *mut palette) -> *mut image {
     let fp = fopen(b"/cam/amur/set/city/city1.lbm\0".as_ptr(), b"rb\0".as_ptr());

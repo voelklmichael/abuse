@@ -329,7 +329,6 @@ unsafe fn collect_stacks() {
 }
 
 /// `void register_pointer(void *&addr)`  (lisp_gc.c:50)
-#[export_name = "_Z16register_pointerPPv"]
 pub unsafe extern "C" fn register_pointer(addr: *mut *mut c_void) {
     if reg_ptr_total >= reg_ptr_list_size {
         reg_ptr_list_size = reg_ptr_list_size.wrapping_add(0x100);
@@ -344,7 +343,6 @@ pub unsafe extern "C" fn register_pointer(addr: *mut *mut c_void) {
 }
 
 /// `void unregister_pointer(void *&addr)`  (lisp_gc.c:64)
-#[export_name = "_Z18unregister_pointerPPv"]
 pub unsafe extern "C" fn unregister_pointer(addr: *mut *mut c_void) {
     let mut i = 0;
     while i < reg_ptr_total {
@@ -363,7 +361,6 @@ pub unsafe extern "C" fn unregister_pointer(addr: *mut *mut c_void) {
 }
 
 /// `void collect_space(int which_space)`  (lisp_gc.c:264)
-#[export_name = "_Z13collect_spacei"]
 pub unsafe extern "C" fn collect_space(which_space: i32) {
     let w = which_space as usize;
     let old_space = current_space;

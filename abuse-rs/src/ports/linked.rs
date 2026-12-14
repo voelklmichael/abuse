@@ -20,7 +20,6 @@ unsafe fn set_next(p: *mut linked_node, q: *mut linked_node) { (*p).nextp = q; }
 unsafe fn set_last(p: *mut linked_node, q: *mut linked_node) { (*p).lastp = q; }
 
 /// `int linked_list::unlink(linked_node *p)`  // linked.c:9
-#[export_name = "_ZN11linked_list6unlinkEP11linked_node"]
 pub unsafe extern "C" fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32 {
     let l = &mut *this;
     if !l.fn_.is_null() {
@@ -68,7 +67,6 @@ pub unsafe extern "C" fn abuse_linked_list_dtor(this: *mut linked_list) {
 }
 
 /// `int linked_list::node_number(linked_node *p)`  // linked.c:58
-#[export_name = "_ZN11linked_list11node_numberEP11linked_node"]
 pub unsafe extern "C" fn linked_list_node_number(this: *mut linked_list, mut p: *mut linked_node) -> i32 {
     let mut x: i32 = 1;
     while p != (*this).fn_ {
@@ -79,7 +77,6 @@ pub unsafe extern "C" fn linked_list_node_number(this: *mut linked_list, mut p: 
 }
 
 /// `linked_node *linked_list::get_node(int x)`  // linked.c:70
-#[export_name = "_ZN11linked_list8get_nodeEi"]
 pub unsafe extern "C" fn linked_list_get_node(this: *mut linked_list, mut x: i32) -> *mut linked_node {
     let mut p = (*this).fn_;
     loop {
@@ -111,14 +108,12 @@ pub unsafe extern "C" fn linked_list_add_end(this: *mut linked_list, p: *mut lin
 }
 
 /// `void linked_list::add_front(linked_node *p)`  // linked.c:100
-#[export_name = "_ZN11linked_list9add_frontEP11linked_node"]
 pub unsafe extern "C" fn linked_list_add_front(this: *mut linked_list, p: *mut linked_node) {
     linked_list_add_end(this, p);
     (*this).fn_ = p;
 }
 
 /// `void linked_list::insert(linked_node *p)`  // linked.c:108
-#[export_name = "_ZN11linked_list6insertEP11linked_node"]
 pub unsafe extern "C" fn linked_list_insert(this: *mut linked_list, p: *mut linked_node) {
     let l = &mut *this;
     if l.fn_.is_null() || abuse_linked_node_compare(p, l.fn_, l.sortby as i32) > 0 {
@@ -169,19 +164,15 @@ pub unsafe extern "C" fn abuse_linked_list_ctor(this: *mut linked_list, first: *
 }
 
 // ---- C++ ctor and dtor names of linked_list (was shim/linked.cc; PLAN 4.5b F2) ----
-#[export_name = "_ZN11linked_listC1EP11linked_node"]
 pub unsafe extern "C" fn linked_list_ctor_c1(this: *mut linked_list, first: *mut linked_node) {
     abuse_linked_list_ctor(this, first);
 }
-#[export_name = "_ZN11linked_listC2EP11linked_node"]
 pub unsafe extern "C" fn linked_list_ctor_c2(this: *mut linked_list, first: *mut linked_node) {
     abuse_linked_list_ctor(this, first);
 }
-#[export_name = "_ZN11linked_listD1Ev"]
 pub unsafe extern "C" fn linked_list_dtor_d1(this: *mut linked_list) {
     abuse_linked_list_dtor(this);
 }
-#[export_name = "_ZN11linked_listD2Ev"]
 pub unsafe extern "C" fn linked_list_dtor_d2(this: *mut linked_list) {
     abuse_linked_list_dtor(this);
 }

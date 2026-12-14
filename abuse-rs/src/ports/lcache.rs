@@ -57,7 +57,6 @@ unsafe fn car(x: *mut c_void) -> *mut c_void {
 }
 
 /// `long block_size(Cell *level)`  // lcache.c:5  (return size needed to recreate this block)
-#[export_name = "_Z10block_sizePv"]
 pub unsafe extern "C" fn block_size(level: *mut c_void) -> i32 {
     let ret: i32;
     if level.is_null() {
@@ -100,7 +99,6 @@ pub unsafe extern "C" fn block_size(level: *mut c_void) -> i32 {
 }
 
 /// `void write_level(bFILE *fp, Cell *level)`  // lcache.c:50
-#[export_name = "_Z11write_levelP5bFILEPv"]
 pub unsafe extern "C" fn write_level(fp: *mut bFILE, level: *mut c_void) {
     let ty = item_type(level);
     bfile_write_byte(fp, ty as u8);
@@ -149,7 +147,6 @@ pub unsafe extern "C" fn write_level(fp: *mut bFILE, level: *mut c_void) {
 }
 
 /// `Cell *load_block(bFILE *fp)`  // lcache.c:99
-#[export_name = "_Z10load_blockP5bFILE"]
 pub unsafe extern "C" fn load_block(fp: *mut bFILE) -> *mut c_void {
     let ty = bfile_read_byte(fp) as i32;
     match ty {

@@ -160,7 +160,6 @@ unsafe fn new_light_source(type_: i8, x: i32, y: i32, inner: i32, outer: i32, xs
 }
 
 // light.c:42
-#[export_name = "_ZN12light_source4copyEv"]
 pub unsafe extern "C" fn light_source_copy(this: *mut light_source) -> *mut light_source {
     (*this).next = new_light_source((*this).type_ as i8, (*this).x, (*this).y, (*this).inner_radius,
         (*this).outer_radius, (*this).xshift, (*this).yshift, (*this).next);
@@ -168,7 +167,6 @@ pub unsafe extern "C" fn light_source_copy(this: *mut light_source) -> *mut ligh
 }
 
 // light.c:48
-#[export_name = "_Z17delete_all_lightsv"]
 pub unsafe extern "C" fn delete_all_lights() {
     while !first_light_source.is_null() {
         if !dev_cont.is_null() {
@@ -274,7 +272,6 @@ pub unsafe extern "C" fn abuse_light_source_init(this: *mut light_source, type_:
 }
 
 // light.c:152
-#[export_name = "_Z12count_lightsv"]
 pub unsafe extern "C" fn count_lights() -> i32 {
     let mut t: i32 = 0;
     let mut s = first_light_source;
@@ -294,7 +291,6 @@ pub unsafe extern "C" fn add_light_source(type_: i8, x: i32, y: i32, inner: i32,
 }
 
 // light.c:172
-#[export_name = "_Z9calc_tintPhiiiiiiP7palette"]
 pub unsafe extern "C" fn calc_tint(mut tint: *mut u8, mut rs: i32, mut gs: i32, mut bs: i32, ra: i32, ga: i32,
                                    ba: i32, pal: *mut palette) {
     let mut npal = MaybeUninit::<palette>::uninit();
@@ -335,7 +331,6 @@ unsafe fn pal_c(pal: *mut palette, i: i32) -> *mut color {
 }
 
 // light.c:192
-#[export_name = "_Z16calc_light_tableP7palette"]
 pub unsafe extern "C" fn calc_light_table(pal: *mut palette) {
     white_light_initial = jmalloc(256 * 64, b"light table\0".as_ptr()) as *mut u8;
     white_light = white_light_initial;
@@ -467,7 +462,6 @@ pub unsafe extern "C" fn calc_light_table(pal: *mut palette) {
 }
 
 // light.c:357
-#[export_name = "_ZN11light_patch4copyEPS_"]
 pub unsafe extern "C" fn light_patch_copy(this: *mut light_patch, next: *mut light_patch) -> *mut light_patch {
     let p = new_light_patch((*this).x1, (*this).y1, (*this).x2, (*this).y2, next);
     (*p).total = (*this).total;
@@ -504,7 +498,6 @@ unsafe fn delete_light_patch(p: *mut light_patch) {
 }
 
 // light.c:374 -- insert light into list make sure the are sorted by y1
-#[export_name = "_Z12insert_lightRP11light_patchS0_"]
 pub unsafe extern "C" fn insert_light(first: *mut *mut light_patch, l: *mut light_patch) {
     if (*first).is_null() {
         *first = l;
@@ -522,7 +515,6 @@ pub unsafe extern "C" fn insert_light(first: *mut *mut light_patch, l: *mut ligh
 }
 
 // light.c:391
-#[export_name = "_Z9add_lightRP11light_patchllllP12light_source"]
 pub unsafe extern "C" fn add_light(first: *mut *mut light_patch, x1: i32, y1: i32, x2: i32, y2: i32,
                                    who: *mut light_source) {
     let mut p = *first;
@@ -644,7 +636,6 @@ pub unsafe extern "C" fn add_light(first: *mut *mut light_patch, x1: i32, y1: i3
 }
 
 // light.c:511
-#[export_name = "_Z10find_patchiiP11light_patch"]
 pub unsafe extern "C" fn find_patch(screenx: i32, screeny: i32, mut list: *mut light_patch) -> *mut light_patch {
     while !list.is_null() {
         if screenx >= (*list).x1 && screenx <= (*list).x2 && screeny >= (*list).y1 && screeny <= (*list).y2 {
@@ -656,11 +647,9 @@ pub unsafe extern "C" fn find_patch(screenx: i32, screeny: i32, mut list: *mut l
 }
 
 // light.c:558
-#[export_name = "_Z14reduce_patchesP11light_patch"]
 pub unsafe extern "C" fn reduce_patches(_f: *mut light_patch) {}
 
 // light.c:563
-#[export_name = "_Z15make_patch_listiill"]
 pub unsafe extern "C" fn make_patch_list(width: i32, height: i32, screenx: i32, screeny: i32) -> *mut light_patch {
     let mut first = new_light_patch(0, 0, width.wrapping_sub(1), height.wrapping_sub(1), null_mut());
 
@@ -685,7 +674,6 @@ pub unsafe extern "C" fn make_patch_list(width: i32, height: i32, screenx: i32, 
 }
 
 // light.c:585
-#[export_name = "_Z17delete_patch_listP11light_patch"]
 pub unsafe extern "C" fn delete_patch_list(mut first: *mut light_patch) {
     while !first.is_null() {
         let p = first;
@@ -751,7 +739,6 @@ unsafe fn calc_light_value(lp: *mut light_patch, sx: i32, sy: i32) -> i32 {
 }
 
 // light.c:749
-#[export_name = "_Z15remap_line_asm2PhS_S_i"]
 pub unsafe extern "C" fn remap_line_asm2(mut addr: *mut u8, light_lookup: *mut u8, mut remap_line: *mut u8,
                                          mut count: i32) {
     while count != 0 {
@@ -815,7 +802,6 @@ fn fall(todoy: i32) -> i32 {
 }
 
 // light.c:818
-#[export_name = "_Z12light_screenP5imagellPht"]
 pub unsafe extern "C" fn light_screen(sc: *mut image, screenx: i32, screeny: i32, light_lookup: *mut u8,
                                       mut ambient: u16) {
     let lx_run: i32;             // light block x & y run size in pixels ==  (1<<lx_run)
@@ -935,7 +921,6 @@ pub unsafe extern "C" fn light_screen(sc: *mut image, screenx: i32, screeny: i32
 }
 
 // light.c:981
-#[export_name = "_Z19double_light_screenP5imagellPhtS0_ll"]
 pub unsafe extern "C" fn double_light_screen(sc: *mut image, screenx: i32, screeny: i32, light_lookup: *mut u8,
         ambient: u16, out: *mut image, out_x: i32, out_y: i32) {
     if ((*sc).w as i32) * 2 + out_x > (*out).w as i32 || ((*sc).h as i32) * 2 + out_y > (*out).h as i32 {
@@ -1122,7 +1107,6 @@ pub unsafe extern "C" fn add_light_spec(sd: *mut spec_directory, _level_name: *m
 }
 
 // light.c:1223
-#[export_name = "_Z12write_lightsP5bFILE"]
 pub unsafe extern "C" fn write_lights(fp: *mut bFILE) {
     let mut t: i32 = 0;
     let mut f = first_light_source;
@@ -1178,11 +1162,9 @@ pub unsafe extern "C" fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, _l
 }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN12light_sourceC2EcllllllPS_"]
 pub unsafe extern "C" fn light_source_ctor_c2(this: *mut light_source, ty: i32, x: i32, y: i32, inner: i32, outer: i32, xshift: i32, yshift: i32, next: *mut light_source) {
     abuse_light_source_init(this, ty, x, y, inner, outer, xshift, yshift, next)
 }
-#[export_name = "_ZN12light_sourceC1EcllllllPS_"]
 pub unsafe extern "C" fn light_source_ctor_c1(this: *mut light_source, ty: i32, x: i32, y: i32, inner: i32, outer: i32, xshift: i32, yshift: i32, next: *mut light_source) {
     abuse_light_source_init(this, ty, x, y, inner, outer, xshift, yshift, next)
 }
