@@ -2,13 +2,13 @@
 use core::ffi::{c_char, c_void};
 
 extern "C" {
-    static mut l_undefined: *mut c_void;
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(symbol: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(v: *mut c_void) -> *mut c_void;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(v: *mut c_void) -> *mut c_char;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(v: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z11find_symbolPc"]
+    fn find_symbol(symbol: *mut c_char) -> *mut c_void;
+    static mut l_undefined: *mut c_void;
 }
 
 /// `char *lang_string(char *symbol)`  // language.c:3

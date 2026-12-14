@@ -3,17 +3,15 @@ use crate::types::image::image;
 use crate::types::string_visual::string_visual;
 use core::ffi::c_void;
 
+use crate::ports::image::image_put_image;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
-    fn strlen(s: *const u8) -> usize;
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN6filter9put_imageEP5imageS1_ssc"]
-    fn filter_put_image(this: *mut c_void, screen: *mut image, im: *mut image, x: i16, y: i16, transparent: i8);
     #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
     fn jcfont_put_char(this: *mut c_void, screen: *mut image, x: i32, y: i32, ch: i8, color: i32);
+    #[link_name = "_ZN6filter9put_imageEP5imageS1_ssc"]
+    fn filter_put_image(this: *mut c_void, screen: *mut image, im: *mut image, x: i16, y: i16, transparent: i8);
+    fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
+    fn strlen(s: *const u8) -> usize;
 }
 
 /// image_visual: vptr, im
