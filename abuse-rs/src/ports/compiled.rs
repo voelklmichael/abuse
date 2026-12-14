@@ -6,26 +6,23 @@ use core::ffi::c_void;
 const L_CONS_CELL: i32 = 1;
 const L_NUMBER: i32 = 2;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::lnumber_value;
 extern "C" {
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what: *const i8) -> *mut c_void;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(s: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut i8) -> *mut lisp_symbol;
+    #[link_name = "_Z11find_symbolPc"]
+    fn find_symbol(name: *mut i8) -> *mut lisp_symbol;
     static mut total_objects: i32; // extern int (defined in the C++ object code)
     static mut last_save_game_number: i32; // loadgame.c:23
     static mut l_undefined: *mut c_void; // lisp.c
     fn memset(s: *mut c_void, c: i32, n: u32) -> *mut c_void;
     fn lbreak(fmt: *const i8, ...); // extern "C" in lisp.hpp
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(name: *mut i8) -> *mut lisp_symbol;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut i8) -> *mut lisp_symbol;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(s: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(n: *mut c_void) -> i32;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const i8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
 }
 
 // lisp.hpp: item_type(c) = c ? *(ltype*)c : L_CONS_CELL  (ltype = long = i32)

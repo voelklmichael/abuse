@@ -21,7 +21,22 @@ const JK_BACKSPACE: i8 = 8;
 const JK_ENTER: i8 = 13;
 const EV_KEY: i32 = 4;
 
+use crate::ports::jmalloc::jfree;
 extern "C" {
+    #[link_name = "_ZN5image8set_clipEssss"]
+    fn image_set_clip(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16);
+    #[link_name = "_ZN5image3barEssssh"]
+    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
+    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
+    fn jcfont_put_char(this: *mut c_void, screen: *mut c_void, x: i32, y: i32, ch: i8, color: i32);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(wm: *mut c_void);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn wm_close_window(wm: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(wm: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     static mut xres: u32; // unsigned xres, yres (video.hpp)
     static mut yres: u32;
     static mut eh: *mut c_void; // window_manager *eh (console.c:7)
@@ -31,22 +46,6 @@ extern "C" {
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn isprint(c: i32) -> i32;
     fn vsprintf(s: *mut c_char, fmt: *const c_char, ap: *mut c_char) -> i32;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(wm: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(wm: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(wm: *mut c_void);
-    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
-    fn jcfont_put_char(this: *mut c_void, screen: *mut c_void, x: i32, y: i32, ch: i8, color: i32);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16);
     #[link_name = "_Z10frame_leftv"] fn frame_left() -> i32;
     #[link_name = "_Z11frame_rightv"] fn frame_right() -> i32;
     #[link_name = "_Z9frame_topv"] fn frame_top() -> i32;
