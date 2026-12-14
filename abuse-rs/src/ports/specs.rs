@@ -53,10 +53,6 @@ extern "C" {
     fn abuse_jfile_new(filename: *mut i8, mode: *mut i8) -> *mut jFILE;
     fn abuse_jfile_ctor_inplace(mem: *mut c_void, fp: *mut c_void);
     fn abuse_jfile_dtor_inplace(mem: *mut c_void);
-    // shim/specs.cc
-    fn abuse_null_file_new() -> *mut bFILE;
-    fn abuse_spec_main_jfile() -> *mut jFILE;
-    fn abuse_spec_main_sd() -> *mut spec_directory;
 }
 
 const SEEK_SET: i32 = 0;
@@ -147,8 +143,9 @@ pub unsafe extern "C" fn get_save_filename_prefix() -> *mut i8 { save_spec_prefi
 pub unsafe extern "C" fn set_no_space_handler(f: Option<unsafe extern "C" fn()>) { no_space_handle_fun = f; }
 
 // specs.c:103  bFILE::bFILE()
-#[no_mangle]
+#[export_name = "_ZN5bFILEC2Ev"]
 pub unsafe extern "C" fn abuse_bfile_ctor(this: *mut bFILE) {
+    (*this).vptr = BFILE_VT.vptr();
     (*this).rbuf_size = 8192;
     (*this).rbuf = jmalloc((*this).rbuf_size as i32, cs!("File read buffer") as *const u8) as *mut u8;
     (*this).rbuf_start = 0;
@@ -159,7 +156,7 @@ pub unsafe extern "C" fn abuse_bfile_ctor(this: *mut bFILE) {
 }
 
 // specs.c:114  bFILE::~bFILE()
-#[no_mangle]
+#[export_name = "_ZN5bFILED2Ev"]
 pub unsafe extern "C" fn abuse_bfile_dtor(this: *mut bFILE) {
     if !(*this).rbuf.is_null() { jfree((*this).rbuf as *mut c_void); }
     flush_writes(this);
@@ -270,9 +267,9 @@ pub unsafe extern "C" fn bfile_tell(this: *mut bFILE) -> i32 {
 }
 
 // specs.c:221
-#[no_mangle]
+#[export_name = "_ZN5bFILE20allow_read_bufferingEv"]
 pub unsafe extern "C" fn abuse_bfile_allow_read_buffering_impl(_this: *mut bFILE) -> i32 { 1 }
-#[no_mangle]
+#[export_name = "_ZN5bFILE21allow_write_bufferingEv"]
 pub unsafe extern "C" fn abuse_bfile_allow_write_buffering_impl(_this: *mut bFILE) -> i32 { 1 }
 
 // specs.c:224
@@ -319,8 +316,10 @@ pub unsafe extern "C" fn fast_load_start_reloading(filename: *mut i8) {
 pub unsafe extern "C" fn fast_load_stop_reloading() { fast_load_mode = 0; }
 
 // specs.c:280  jFILE::jFILE(FILE*)
-#[no_mangle]
+#[export_name = "_ZN5jFILEC2EP8_IO_FILE"]
 pub unsafe extern "C" fn abuse_jfile_ctor_file(this: *mut jFILE, _file_pointer: *mut c_void) {
+    abuse_bfile_ctor(this as *mut bFILE);
+    (*this).base.vptr = JFILE_VT.vptr();
     (*this).access = 0;
     (*this).fd = -1;
     (*this).file_length = 0;
@@ -408,8 +407,10 @@ pub unsafe extern "C" fn jfile_open_internal(this: *mut jFILE, filename: *mut i8
 }
 
 // specs.c:398  jFILE::jFILE(char*,char*)
-#[no_mangle]
+#[export_name = "_ZN5jFILEC2EPcS0_"]
 pub unsafe extern "C" fn abuse_jfile_ctor(this: *mut jFILE, filename: *mut i8, access_string: *mut i8) {
+    abuse_bfile_ctor(this as *mut bFILE);
+    (*this).base.vptr = JFILE_VT.vptr();
     (*this).access = 0;
     (*this).flags = 0;
     let mut s = access_string;
@@ -447,7 +448,6 @@ pub unsafe extern "C" fn abuse_jfile_ctor(this: *mut jFILE, filename: *mut i8, a
 }
 
 // specs.c:430  jFILE::~jFILE()
-#[no_mangle]
 pub unsafe extern "C" fn abuse_jfile_dtor(this: *mut jFILE) {
     flush_writes(this as *mut bFILE);
     if (*this).fd >= 0 && ((*this).flags & JFILE_CLONED) == 0 {
@@ -612,7 +612,7 @@ pub unsafe extern "C" fn bfile_read_double(this: *mut bFILE) -> f64 {
 }
 
 // specs.c:618
-#[no_mangle]
+#[export_name = "_ZN14spec_directoryD2Ev"]
 pub unsafe extern "C" fn abuse_spec_directory_dtor(this: *mut spec_directory) {
     if (*this).total != 0 {
         jfree((*this).data);
@@ -797,13 +797,13 @@ pub unsafe extern "C" fn spec_directory_startup(this: *mut spec_directory, fp: *
 }
 
 // specs.c:776
-#[no_mangle]
+#[export_name = "_ZN14spec_directoryC2EP5bFILE"]
 pub unsafe extern "C" fn abuse_spec_directory_ctor_bfile(this: *mut spec_directory, fp: *mut bFILE) {
     spec_directory_startup(this, fp);
 }
 
 // specs.c:779
-#[no_mangle]
+#[export_name = "_ZN14spec_directoryC2EP8_IO_FILE"]
 pub unsafe extern "C" fn abuse_spec_directory_ctor_file(this: *mut spec_directory, fp: *mut c_void) {
     let mut jfp = [0u32; 32];
     let p = jfp.as_mut_ptr() as *mut c_void;
@@ -813,7 +813,7 @@ pub unsafe extern "C" fn abuse_spec_directory_ctor_file(this: *mut spec_director
 }
 
 // specs.c:785
-#[no_mangle]
+#[export_name = "_ZN14spec_directoryC2Ev"]
 pub unsafe extern "C" fn abuse_spec_directory_ctor(this: *mut spec_directory) {
     (*this).size = 0;
     (*this).total = 0;
@@ -1016,3 +1016,217 @@ pub unsafe extern "C" fn note_close_fd(_fd: i32) { total_files_open = total_file
 pub unsafe extern "C" fn list_open_fds() {
     printf(cs!("Total open dos fds=%d\n") as *const u8, total_files_open);
 }
+
+#[export_name = "_ZN5bFILEC1Ev"]
+pub unsafe extern "C" fn bfile_ctor_c1(this: *mut bFILE) {
+    abuse_bfile_ctor(this)
+}
+
+#[export_name = "_ZN5bFILED1Ev"]
+pub unsafe extern "C" fn bfile_dtor_d1(this: *mut bFILE) {
+    abuse_bfile_dtor(this)
+}
+
+#[export_name = "_ZN5jFILEC1EP8_IO_FILE"]
+pub unsafe extern "C" fn jfile_ctor_file_c1(this: *mut jFILE, _file_pointer: *mut c_void) {
+    abuse_jfile_ctor_file(this, _file_pointer)
+}
+
+#[export_name = "_ZN5jFILEC1EPcS0_"]
+pub unsafe extern "C" fn jfile_ctor_c1(this: *mut jFILE, filename: *mut i8, access_string: *mut i8) {
+    abuse_jfile_ctor(this, filename, access_string)
+}
+
+#[export_name = "_ZN14spec_directoryC1EP5bFILE"]
+pub unsafe extern "C" fn sd_ctor_bfile_c1(this: *mut spec_directory, fp: *mut bFILE) {
+    abuse_spec_directory_ctor_bfile(this, fp)
+}
+
+#[export_name = "_ZN14spec_directoryC1EP8_IO_FILE"]
+pub unsafe extern "C" fn sd_ctor_file_c1(this: *mut spec_directory, fp: *mut c_void) {
+    abuse_spec_directory_ctor_file(this, fp)
+}
+
+#[export_name = "_ZN14spec_directoryC1Ev"]
+pub unsafe extern "C" fn sd_ctor_c1(this: *mut spec_directory) {
+    abuse_spec_directory_ctor(this)
+}
+
+#[export_name = "_ZN14spec_directoryD1Ev"]
+pub unsafe extern "C" fn sd_dtor_d1(this: *mut spec_directory) {
+    abuse_spec_directory_dtor(this)
+}
+
+// ---- vtables and the C++ file objects of shim/specs.cc (PLAN 4.5b F6a). The slots follow the declaration
+// order in specs.hpp: bFILE's unbuffered_read, unbuffered_write, unbuffered_tell, unbuffered_seek,
+// allow_read_buffering, allow_write_buffering, open_failure, file_size, then ~bFILE (D1, D0).
+// No typeinfo (-fno-rtti).
+#[repr(C)]
+pub struct FileVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub unbuffered_read: unsafe extern "C" fn(*mut c_void, *mut c_void, u32) -> i32,
+    pub unbuffered_write: unsafe extern "C" fn(*mut c_void, *mut c_void, u32) -> i32,
+    pub unbuffered_tell: unsafe extern "C" fn(*mut c_void) -> i32,
+    pub unbuffered_seek: unsafe extern "C" fn(*mut c_void, i32, i32) -> i32,
+    pub allow_read_buffering: unsafe extern "C" fn(*mut c_void) -> i32,
+    pub allow_write_buffering: unsafe extern "C" fn(*mut c_void) -> i32,
+    pub open_failure: unsafe extern "C" fn(*mut c_void) -> i32,
+    pub file_size: unsafe extern "C" fn(*mut c_void) -> i32,
+    pub d1: unsafe extern "C" fn(*mut c_void),
+    pub d0: unsafe extern "C" fn(*mut c_void),
+}
+unsafe impl Sync for FileVt {}
+impl FileVt {
+    pub fn vptr(&'static self) -> *const c_void {
+        (self as *const FileVt as *const u8).wrapping_add(8) as *const c_void
+    }
+}
+
+extern "C" {
+    #[link_name = "_Znwj"]
+    fn op_new_specs(n: u32) -> *mut c_void;
+    #[link_name = "_ZdlPv"]
+    fn op_delete_specs(p: *mut c_void);
+    #[link_name = "abort"]
+    fn abort_specs() -> !;
+}
+
+// bFILE's pure virtuals: never reached, since every bFILE is a jFILE or a null_file.
+unsafe extern "C" fn bfile_pure_rw(_this: *mut c_void, _buf: *mut c_void, _count: u32) -> i32 { abort_specs() }
+unsafe extern "C" fn bfile_pure_tell(_this: *mut c_void) -> i32 { abort_specs() }
+unsafe extern "C" fn bfile_pure_seek(_this: *mut c_void, _offset: i32, _whence: i32) -> i32 { abort_specs() }
+unsafe extern "C" fn bfile_pure_open_failure(_this: *mut c_void) -> i32 { abort_specs() }
+unsafe extern "C" fn bfile_pure_file_size(_this: *mut c_void) -> i32 { abort_specs() }
+unsafe extern "C" fn bfile_allow_read(this: *mut c_void) -> i32 { abuse_bfile_allow_read_buffering_impl(this as *mut bFILE) }
+unsafe extern "C" fn bfile_allow_write(this: *mut c_void) -> i32 { abuse_bfile_allow_write_buffering_impl(this as *mut bFILE) }
+unsafe extern "C" fn bfile_d1(this: *mut c_void) { abuse_bfile_dtor(this as *mut bFILE) }
+unsafe extern "C" fn bfile_d0(this: *mut c_void) { abuse_bfile_dtor(this as *mut bFILE); op_delete_specs(this) }
+
+#[export_name = "_ZTV5bFILE"]
+pub static BFILE_VT: FileVt = FileVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    unbuffered_read: bfile_pure_rw,
+    unbuffered_write: bfile_pure_rw,
+    unbuffered_tell: bfile_pure_tell,
+    unbuffered_seek: bfile_pure_seek,
+    allow_read_buffering: bfile_allow_read,
+    allow_write_buffering: bfile_allow_write,
+    open_failure: bfile_pure_open_failure,
+    file_size: bfile_pure_file_size,
+    d1: bfile_d1,
+    d0: bfile_d0,
+};
+
+#[export_name = "_ZN5bFILED0Ev"]
+pub unsafe extern "C" fn bfile_dtor_d0_export(this: *mut bFILE) { bfile_d0(this as *mut c_void) }
+
+// jFILE (specs.hpp:109-135): its own overrides; ~jFILE is abuse_jfile_dtor, then ~bFILE.
+unsafe extern "C" fn jfile_unbuffered_read(this: *mut c_void, buf: *mut c_void, count: u32) -> i32 {
+    abuse_jfile_unbuffered_read(this as *mut jFILE, buf, count)
+}
+unsafe extern "C" fn jfile_unbuffered_write(this: *mut c_void, buf: *mut c_void, count: u32) -> i32 {
+    abuse_jfile_unbuffered_write(this as *mut jFILE, buf, count)
+}
+unsafe extern "C" fn jfile_unbuffered_tell(this: *mut c_void) -> i32 {
+    abuse_jfile_unbuffered_tell(this as *mut jFILE)
+}
+unsafe extern "C" fn jfile_unbuffered_seek(this: *mut c_void, offset: i32, whence: i32) -> i32 {
+    abuse_jfile_unbuffered_seek(this as *mut jFILE, offset, whence)
+}
+unsafe extern "C" fn jfile_open_failure(this: *mut c_void) -> i32 { ((*(this as *mut jFILE)).fd < 0) as i32 }
+unsafe extern "C" fn jfile_file_size(this: *mut c_void) -> i32 { (*(this as *mut jFILE)).file_length }
+unsafe extern "C" fn jfile_d1(this: *mut c_void) {
+    abuse_jfile_dtor(this as *mut jFILE);
+    abuse_bfile_dtor(this as *mut bFILE);
+}
+unsafe extern "C" fn jfile_d0(this: *mut c_void) {
+    jfile_d1(this);
+    op_delete_specs(this);
+}
+#[export_name = "_ZTV5jFILE"]
+pub static JFILE_VT: FileVt = FileVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    unbuffered_read: jfile_unbuffered_read,
+    unbuffered_write: jfile_unbuffered_write,
+    unbuffered_tell: jfile_unbuffered_tell,
+    unbuffered_seek: jfile_unbuffered_seek,
+    allow_read_buffering: bfile_allow_read,
+    allow_write_buffering: bfile_allow_write,
+    open_failure: jfile_open_failure,
+    file_size: jfile_file_size,
+    d1: jfile_d1,
+    d0: jfile_d0,
+};
+
+#[export_name = "_ZN5jFILED2Ev"]
+pub unsafe extern "C" fn jfile_dtor_d2(this: *mut jFILE) { jfile_d1(this as *mut c_void) }
+#[export_name = "_ZN5jFILED1Ev"]
+pub unsafe extern "C" fn jfile_dtor_d1(this: *mut jFILE) { jfile_d1(this as *mut c_void) }
+#[export_name = "_ZN5jFILED0Ev"]
+pub unsafe extern "C" fn jfile_dtor_d0(this: *mut jFILE) { jfile_d0(this as *mut c_void) }
+
+// null_file (shim/specs.cc): a bFILE whose unbuffered calls do nothing. `new null_file` is op new, then the
+// bFILE constructor, then the null_file vptr.
+unsafe extern "C" fn null_open_failure(_this: *mut c_void) -> i32 { 1 }
+unsafe extern "C" fn null_zero_rw(_this: *mut c_void, _buf: *mut c_void, _count: u32) -> i32 { 0 }
+unsafe extern "C" fn null_zero_tell(_this: *mut c_void) -> i32 { 0 }
+unsafe extern "C" fn null_zero_seek(_this: *mut c_void, _offset: i32, _whence: i32) -> i32 { 0 }
+unsafe extern "C" fn null_file_size(_this: *mut c_void) -> i32 { 0 }
+#[export_name = "_ZTV9null_file"]
+pub static NULL_FILE_VT: FileVt = FileVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    unbuffered_read: null_zero_rw,
+    unbuffered_write: null_zero_rw,
+    unbuffered_tell: null_zero_tell,
+    unbuffered_seek: null_zero_seek,
+    allow_read_buffering: bfile_allow_read,
+    allow_write_buffering: bfile_allow_write,
+    open_failure: null_open_failure,
+    file_size: null_file_size,
+    d1: bfile_d1,
+    d0: bfile_d0,
+};
+
+/// shim/specs.cc: `bFILE *abuse_null_file_new() { return new null_file; }`
+#[no_mangle]
+pub unsafe extern "C" fn abuse_null_file_new() -> *mut bFILE {
+    let p = op_new_specs(core::mem::size_of::<bFILE>() as u32) as *mut bFILE;
+    abuse_bfile_ctor(p);
+    (*p).vptr = NULL_FILE_VT.vptr();
+    p
+}
+
+// The two C++ file-scope objects (`static jFILE spec_main_jfile((FILE*)0); static spec_directory spec_main_sd;`)
+// are Rust statics built by static_init (called first in game_main), in the same order.
+#[no_mangle]
+pub static mut spec_main_jfile_obj: jFILE = unsafe { core::mem::zeroed() };
+#[no_mangle]
+pub static mut spec_main_sd_obj: spec_directory = unsafe { core::mem::zeroed() };
+
+pub unsafe fn static_init() {
+    abuse_jfile_ctor_file(&raw mut spec_main_jfile_obj, null_mut());
+    abuse_spec_directory_ctor(&raw mut spec_main_sd_obj);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_spec_main_jfile() -> *mut jFILE { &raw mut spec_main_jfile_obj }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_spec_main_sd() -> *mut spec_directory { &raw mut spec_main_sd_obj }
+
+// Non-virtual-call names of jFILE's virtuals (C++ code calls them qualified, e.g. hl_selftest_*.c).
+#[export_name = "_ZN5jFILE15unbuffered_readEPvj"]
+pub unsafe extern "C" fn jfile_unbuffered_read_named(this: *mut jFILE, buf: *mut c_void, count: u32) -> i32 { jfile_unbuffered_read(this as *mut c_void, buf, count) }
+#[export_name = "_ZN5jFILE16unbuffered_writeEPvj"]
+pub unsafe extern "C" fn jfile_unbuffered_write_named(this: *mut jFILE, buf: *mut c_void, count: u32) -> i32 { jfile_unbuffered_write(this as *mut c_void, buf, count) }
+#[export_name = "_ZN5jFILE15unbuffered_seekEli"]
+pub unsafe extern "C" fn jfile_unbuffered_seek_named(this: *mut jFILE, offset: i32, whence: i32) -> i32 { jfile_unbuffered_seek(this as *mut c_void, offset, whence) }
+#[export_name = "_ZN5jFILE15unbuffered_tellEv"]
+pub unsafe extern "C" fn jfile_unbuffered_tell_named(this: *mut jFILE) -> i32 { jfile_unbuffered_tell(this as *mut c_void) }
+#[export_name = "_ZN5jFILE12open_failureEv"]
+pub unsafe extern "C" fn jfile_open_failure_named(this: *mut jFILE) -> i32 { jfile_open_failure(this as *mut c_void) }
+#[export_name = "_ZN5jFILE9file_sizeEv"]
+pub unsafe extern "C" fn jfile_file_size_named(this: *mut jFILE) -> i32 { jfile_file_size(this as *mut c_void) }
