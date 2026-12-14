@@ -1,12 +1,21 @@
 //! abuse/src/console.c -- literal port of console::* and shell_term::* (console.hpp).
-//! Stay in C++ (shim/console.cc): the constructors, the destructor, the variadic console::printf and the
-//! shell_term virtuals prompt/execute (vtable). Their bodies are the abuse_console_* / abuse_shell_term_*
-//! functions below. Trampolines: shim/common/tramp_console.cc (plus tramp_chat.cc, tramp_help.cc).
+//! Stay in C++ (shim/console.cc): the constructors, the destructor and the variadic console::printf. The shell_term
+//! virtuals prompt (vtable slot 0) and execute (slot 1) are called through the vtable here. Trampolines:
+//! shim/common/tramp_console.cc (plus tramp_chat.cc, tramp_help.cc).
 #![allow(non_snake_case)]
 use crate::types::console::console;
 use crate::types::shell_term::shell_term;
 use core::ffi::{c_char, c_void};
 use core::ptr::null_mut;
+
+/// shell_term::prompt() (virtual, vtable slot 0; shell_term has no destructor, so slot 1 is execute).
+unsafe fn abuse_console_call_prompt(t: *mut shell_term) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(t as *mut c_void, 0)(t as *mut c_void)
+}
+/// shell_term::execute(char*) (virtual, vtable slot 1).
+unsafe fn abuse_console_call_execute(t: *mut shell_term, st: *mut c_char) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_char)>(t as *mut c_void, 1)(t as *mut c_void, st)
+}
 
 const JK_BACKSPACE: i8 = 8;
 const JK_ENTER: i8 = 13;
@@ -42,8 +51,6 @@ extern "C" {
     #[link_name = "_Z11frame_rightv"] fn frame_right() -> i32;
     #[link_name = "_Z9frame_topv"] fn frame_top() -> i32;
     #[link_name = "_Z12frame_bottomv"] fn frame_bottom() -> i32;
-    fn abuse_console_call_prompt(t: *mut shell_term);
-    fn abuse_console_call_execute(t: *mut shell_term, st: *mut c_char);
     fn abuse_ev_type(ev: *mut c_void) -> i32;
     fn abuse_ev_key(ev: *mut c_void) -> i32;
     fn abuse_ev_window(ev: *mut c_void) -> *mut c_void;

@@ -205,14 +205,40 @@ extern "C" {
     #[link_name = "_Znwj"] fn operator_new(n: u32) -> *mut c_void;
     #[link_name = "_ZN5imageC1EssPhs"] fn image_new_ctor(p: *mut c_void, w: i16, h: i16, data: *mut u8, pal: i16) -> *mut c_void;
     fn abuse_dev_new_term(w: i32, h: i32, d: *mut dev_controll) -> *mut c_void;
-    fn abuse_dev_new_prop() -> *mut c_void;
-    fn abuse_dev_delete_prop(p: *mut c_void);
-    fn abuse_dev_new_button_img(x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void) -> *mut c_void;
-    fn abuse_dev_new_info(x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void) -> *mut c_void;
-    fn abuse_dev_delete_image(im: *mut c_void);
+    #[link_name = "_ZN6buttonC1EiiiP5imageP6ifield"] fn button_ctor_img(this: *mut c_void, x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void);
+    #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"] fn info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void);
 }
 
 /// Address of the cache object (cache.c `cash`); the only use here is as `this`.
+// formerly shim/common/tramp_dev.cc: the C++ `new`/`delete` expressions, written from the inline members.
+/// `new property_manager` (inline ctor: first = 0).
+unsafe fn abuse_dev_new_prop() -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<crate::types::property_manager::property_manager>() as u32);
+    (*(p as *mut crate::types::property_manager::property_manager)).first = null_mut();
+    p
+}
+/// `delete p` on a property_manager: the destructor (property.rs), then operator delete.
+unsafe fn abuse_dev_delete_prop(p: *mut c_void) {
+    crate::ports::property::property_manager_dtor_d1(p as *mut crate::types::property_manager::property_manager);
+    operator_delete(p);
+}
+/// `new button(x, y, id, img, next)`.
+unsafe fn abuse_dev_new_button_img(x: i32, y: i32, id: i32, img: *mut c_void, next: *mut c_void) -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<crate::types::button::button>() as u32);
+    button_ctor_img(p, x, y, id, img, next);
+    p
+}
+/// `new info_field(x, y, id, text, next)`.
+unsafe fn abuse_dev_new_info(x: i32, y: i32, id: i32, text: *const c_char, next: *mut c_void) -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<crate::types::info_field::info_field>() as u32);
+    info_field_ctor(p, x, y, id, text, next);
+    p
+}
+/// `delete im` on an image: the virtual deleting destructor (vtable slot 2).
+unsafe fn abuse_dev_delete_image(im: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im, 2)(im)
+}
+
 unsafe fn cash_ptr() -> *mut c_void {
     addr_of_mut!(cash) as *mut c_void
 }
