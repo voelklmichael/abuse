@@ -6,7 +6,8 @@
 //! - `blank` (devsel.c) is written and never read; `yo` and `pi` have no effect.
 //! - scroll_event blacks the background with the global `eh`, not with its `wm` argument.
 //! - the FORETILE / BACKTILE paths need the tile cache (game data) and are review-only in the selftest.
-use core::ffi::c_void;
+use core::ffi::{c_char, c_void};
+use crate::types::event::event;
 use core::ptr::addr_of_mut;
 use crate::types::backtile::backtile;
 use crate::types::foretile::foretile;
@@ -277,3 +278,58 @@ pub unsafe extern "C" fn abuse_devsel_handle_inside_event(
         }
     }
 }
+
+// ---- tile_picker's vtable and constructor (were in shim/devsel.cc). tile_picker derives from scroller and overrides
+// handle_inside_event, scroll_event and read (returns the object); the rest is scroller's layout. ----
+use crate::ports::scroller::{ScrollerVt, sc_area, sc_draw_first, sc_draw, sc_handle_event, sc_selectable, sc_remap,
+    sc_find, sc_unlink, sc_d1, sc_d0, sc_activate_on_mouse_move, sc_handle_up,
+    sc_handle_down, sc_handle_left, sc_handle_right, sc_area_config_noop, sc_set_x};
+unsafe extern "C" fn td_handle_inside_event(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
+    abuse_devsel_handle_inside_event(this as *mut tile_picker, ev as *mut c_void, screen, wm, inm)
+}
+unsafe extern "C" fn td_scroll_event(this: *mut c_void, newx: i32, screen: *mut image, wm: *mut c_void) {
+    abuse_devsel_scroll_event(this as *mut tile_picker, newx, screen, wm)
+}
+unsafe extern "C" fn td_read(this: *mut c_void) -> *mut c_char {
+    this as *mut c_char
+}
+#[export_name = "_ZTV11tile_picker"]
+pub static TILE_PICKER_VT: ScrollerVt = ScrollerVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: sc_area,
+    draw_first: sc_draw_first,
+    draw: sc_draw,
+    handle_event: sc_handle_event,
+    selectable: sc_selectable,
+    remap: sc_remap,
+    read: td_read,
+    find: sc_find,
+    unlink: sc_unlink,
+    d1: sc_d1,
+    d0: sc_d0,
+    activate_on_mouse_move: sc_activate_on_mouse_move,
+    handle_inside_event: td_handle_inside_event,
+    scroll_event: td_scroll_event,
+    handle_up: sc_handle_up,
+    handle_down: sc_handle_down,
+    handle_left: sc_handle_left,
+    handle_right: sc_handle_right,
+    area_config: sc_area_config_noop,
+    set_x: sc_set_x,
+};
+
+/// `tile_picker::tile_picker(X, Y, ID, spec_type, wm, scale, scroll_h, Wid, Next) : scroller(X,Y,ID,2,2,1,0,Next)`
+#[export_name = "_ZN11tile_pickerC2EiiiiP14window_manageriiiP6ifield"]
+pub unsafe extern "C" fn tile_picker_ctor_c2(this: *mut tile_picker, x: i32, y: i32, id: i32, spec_type: i32, _wm: *mut c_void,
+                                             scale: i32, scroll_h: i32, wid: i32, next: *mut c_void) {
+    crate::ports::scroller::scroller_ctor_c2(this as *mut crate::types::scroller::scroller, x, y, id, 2, 2, 1, 0, next);
+    (*this).vptr = TILE_PICKER_VT.vptr() as *mut c_void;
+    abuse_devsel_ctor(this, spec_type, scale, scroll_h, wid)
+}
+#[export_name = "_ZN11tile_pickerC1EiiiiP14window_manageriiiP6ifield"]
+pub unsafe extern "C" fn tile_picker_ctor_c1(this: *mut tile_picker, x: i32, y: i32, id: i32, spec_type: i32, wm: *mut c_void,
+                                             scale: i32, scroll_h: i32, wid: i32, next: *mut c_void) {
+    tile_picker_ctor_c2(this, x, y, id, spec_type, wm, scale, scroll_h, wid, next)
+}
+
