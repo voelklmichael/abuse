@@ -209,35 +209,21 @@ use crate::ports::image::image_ctor_spec_c1 as loader2_image_ctor_spec;
 use crate::ports::lisp::lcar;
 use crate::ports::lisp::eval;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::specache::clear as sd_cache_clear;
+use crate::ports::specache::save as sd_cache_save;
+use crate::ports::specache::load as sd_cache_load;
+use crate::ports::statbar::status_bar_load as sbar_load;
+use crate::ports::cache::cache_list_backt as cache_backt;
+use crate::ports::cache::cache_list_foret as cache_foret;
+use crate::ports::cache::cache_list_unreg as cache_unreg;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::cache::cache_list_reg_object as cache_reg_object;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::lisp::compile;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::lisp::lstring_value;
 extern "C" {
-    #[link_name = "_ZN20spec_directory_cache5clearEv"]
-    fn sd_cache_clear(this: P);
-    #[link_name = "_ZN20spec_directory_cache4saveEP5bFILE"]
-    fn sd_cache_save(this: P, fp: *mut bFILE);
-    #[link_name = "_ZN20spec_directory_cache4loadEP5bFILE"]
-    fn sd_cache_load(this: P, fp: *mut bFILE);
-    #[link_name = "_ZN10status_bar4loadEv"]
-    fn sbar_load(this: P);
-    #[link_name = "_ZN10cache_list5backtEi"]
-    fn cache_backt(this: P, id: i32) -> *mut backtile;
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_foret(this: P, id: i32) -> *mut foretile;
-    #[link_name = "_ZN10cache_list5unregEi"]
-    fn cache_unreg(this: P, id: i32);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: P, filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
-    fn cache_reg_object(this: P, filename: *mut i8, object: P, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: P, size: i32, what: *mut i8) -> P;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *mut i8) -> P;
-    #[link_name = "_Z7compileRPc"]
-    fn compile(cs: *mut *mut i8) -> P;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut i8) -> P;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: P) -> *mut i8;
     static mut cash: u8; // cache_list cash: only its address is used as `this`
     static mut sd_cache: u8; // spec_directory_cache sd_cache (specache.rs): only its address is used
     static mut sbar: u8; // status_bar sbar: only its address is used
@@ -290,7 +276,7 @@ unsafe fn sd_cache_p() -> P {
 // cash.reg(filename, name, type=-1, rm_dups=0) with the header defaults made explicit
 #[inline]
 unsafe fn reg(filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32 {
-    cache_reg(cash_p(), filename, name, ty, rm_dups)
+    cache_reg((cash_p()) as _, filename, name, ty, rm_dups)
 }
 
 // CAR(x)/CDR(x) of lisp.hpp: ((cons_cell *)x)->car / cdr
@@ -398,14 +384,14 @@ pub unsafe extern "C" fn insert_tiles(filename: *mut i8) {
                 foretiles = jrealloc(
                     foretiles as P,
                     4i32.wrapping_mul(nforetiles.wrapping_add(ft)),
-                    c!("foretile id array ptrs"),
+                    (c!("foretile id array ptrs")) as _,
                 ) as *mut i32;
             }
             if bt != 0 {
                 backtiles = jrealloc(
                     backtiles as P,
                     4i32.wrapping_mul(nbacktiles.wrapping_add(bt)),
-                    c!("foretile id array ptrs"),
+                    (c!("foretile id array ptrs")) as _,
                 ) as *mut i32;
             }
             i = 0;
@@ -439,7 +425,7 @@ pub unsafe extern "C" fn load_tiles(file_list: P) {
 
     let mut fl = file_list;
     while !fl.is_null() {
-        let fp = open_file(lstring_value(lcar(fl)), c!("rb"));
+        let fp = open_file((lstring_value(lcar(fl))) as _, c!("rb"));
         if abuse_bfile_open_failure(fp) != 0 {
             printf(c!("Warning : open %s for reading\n"), lstring_value(lcar(fl)));
             abuse_bfile_delete(fp);
@@ -475,7 +461,7 @@ pub unsafe extern "C" fn load_tiles(file_list: P) {
 
     // enlarge the arrays if needed.
     if nbacktiles > old_bsize {
-        backtiles = jrealloc(backtiles as P, 4i32.wrapping_mul(nbacktiles), c!("backtile id array ptrs")) as *mut i32;
+        backtiles = jrealloc(backtiles as P, 4i32.wrapping_mul(nbacktiles), (c!("backtile id array ptrs")) as _) as *mut i32;
         memset(
             backtiles.offset(old_bsize as isize) as P,
             -1,
@@ -483,7 +469,7 @@ pub unsafe extern "C" fn load_tiles(file_list: P) {
         );
     }
     if nforetiles > old_fsize {
-        foretiles = jrealloc(foretiles as P, 4i32.wrapping_mul(nforetiles), c!("foretile id array ptrs")) as *mut i32;
+        foretiles = jrealloc(foretiles as P, 4i32.wrapping_mul(nforetiles), (c!("foretile id array ptrs")) as _) as *mut i32;
         memset(
             foretiles.offset(old_fsize as isize) as P,
             -1,
@@ -495,7 +481,7 @@ pub unsafe extern "C" fn load_tiles(file_list: P) {
     let mut fl = file_list;
     while !fl.is_null() {
         let fname = lstring_value(lcar(fl));
-        let fp = open_file(fname, c!("rb"));
+        let fp = open_file((fname) as _, c!("rb"));
         if abuse_bfile_open_failure(fp) == 0 {
             let sd = abuse_loader2_new_spec_directory(fp);
             abuse_bfile_delete(fp);
@@ -507,18 +493,18 @@ pub unsafe extern "C" fn load_tiles(file_list: P) {
                         if sscanf((*spe).name, c!("%d"), &mut num as *mut i32) != 0 {
                             if *backtiles.offset(num as isize) >= 0 {
                                 dprintf(c!("Warning : background tile %d redefined\n"), num);
-                                cache_unreg(cash_p(), *backtiles.offset(num as isize));
+                                cache_unreg((cash_p()) as _, *backtiles.offset(num as isize));
                             }
-                            *backtiles.offset(num as isize) = reg(fname, (*spe).name, SPEC_BACKTILE as i32, 0);
+                            *backtiles.offset(num as isize) = reg((fname) as _, (*spe).name, SPEC_BACKTILE as i32, 0);
                         }
                     }
                     SPEC_FORETILE => {
                         if sscanf((*spe).name, c!("%d"), &mut num as *mut i32) != 0 {
                             if *foretiles.offset(num as isize) >= 0 {
                                 dprintf(c!("Warning : foreground tile %d redefined\n"), num);
-                                cache_unreg(cash_p(), *foretiles.offset(num as isize));
+                                cache_unreg((cash_p()) as _, *foretiles.offset(num as isize));
                             }
-                            *foretiles.offset(num as isize) = reg(fname, (*spe).name, SPEC_FORETILE as i32, 0);
+                            *foretiles.offset(num as isize) = reg((fname) as _, (*spe).name, SPEC_FORETILE as i32, 0);
                         }
                     }
                     _ => {}
@@ -552,7 +538,7 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
     {
         let load = open_file(c!("sd_cache.tmp"), c!("rb"));
         if abuse_bfile_open_failure(load) == 0 {
-            sd_cache_load(sd_cache_p(), load);
+            sd_cache_load((sd_cache_p()) as _, load);
         } else {
             should_save_sd_cache = 1;
         }
@@ -595,7 +581,7 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
     __sprintf_chk(prog.as_mut_ptr(), 1, 100, c!("(load \"%s\")\n"), addr_of_mut!(lsf) as *mut i8);
 
     cs = prog.as_mut_ptr();
-    if eval(compile(&mut cs as *mut *mut i8)) == null_mut() {
+    if eval(compile((&mut cs as *mut *mut i8) as _)) == null_mut() {
         printf(c!("unable to open file '%s'\n"), addr_of_mut!(lsf) as *mut i8);
         exit(0);
     }
@@ -615,8 +601,8 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
     abuse_loader2_delete_image(tmp_image);
 
     // char *ff; if (DEFINEDP(symbol_value(make_find_symbol("frame_file")))) ... else ff="art/frame.spe";
-    let ff: *mut i8 = if symbol_value(make_find_symbol(c!("frame_file"))) != l_undefined {
-        lstring_value(symbol_value(make_find_symbol(c!("frame_file"))))
+    let ff: *mut i8 = if symbol_value((make_find_symbol((c!("frame_file")) as _)) as _) != l_undefined {
+        (lstring_value(symbol_value((make_find_symbol((c!("frame_file")) as _)) as _))) as _
     } else {
         c!("art/frame.spe")
     };
@@ -649,11 +635,11 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
             v = cdr(v);
         }
         if total_help_screens != 0 {
-            help_screens = jmalloc(4i32.wrapping_mul(total_help_screens), c!("help image ids")) as *mut i32;
+            help_screens = jmalloc(4i32.wrapping_mul(total_help_screens), (c!("help image ids")) as _) as *mut i32;
             v = cdr(symbol_value(l_help_screens));
             let mut i: i32 = 0;
             while !v.is_null() {
-                *help_screens.offset(i as isize) = reg(hff, lstring_value(car(v)), SPEC_IMAGE, 0);
+                *help_screens.offset(i as isize) = reg((hff) as _, (lstring_value(car(v))) as _, SPEC_IMAGE, 0);
                 v = cdr(v);
                 i += 1;
             }
@@ -675,13 +661,13 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
     }
 
     if symbol_value(l_title_screen) != l_undefined {
-        title_screen = cache_reg_object(cash_p(), null_mut(), symbol_value(l_title_screen), SPEC_IMAGE, 1);
+        title_screen = cache_reg_object((cash_p()) as _, null_mut(), symbol_value(l_title_screen), SPEC_IMAGE, 1);
     } else {
         title_screen = -1;
     }
 
     if symbol_value(l_cdc_logo) != l_undefined {
-        cdc_logo = cache_reg_object(cash_p(), null_mut(), symbol_value(l_cdc_logo), SPEC_IMAGE, 1);
+        cdc_logo = cache_reg_object((cash_p()) as _, null_mut(), symbol_value(l_cdc_logo), SPEC_IMAGE, 1);
     } else {
         cdc_logo = -1;
     }
@@ -699,7 +685,7 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
         exit(0);
     }
 
-    sbar_load(addr_of_mut!(sbar) as P);
+    sbar_load((addr_of_mut!(sbar) as P) as _);
 
     load_number_icons();
 
@@ -712,22 +698,22 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
         437,
         c!("No font loaded (use load_big_font or load_small_font)!")
     );
-    let ft = cache_foret(cash_p(), *foretiles.offset(0));
+    let ft = cache_foret((cash_p()) as _, *foretiles.offset(0)) as *mut foretile;
     f_wid = (*(*ft).im).w as i32;
     f_hi = (*(*ft).im).h as i32;
-    let bt = cache_backt(cash_p(), *backtiles.offset(0));
+    let bt = cache_backt((cash_p()) as _, *backtiles.offset(0)) as *mut backtile;
     b_wid = (*(*bt).im).w as i32;
     b_hi = (*(*bt).im).h as i32;
 
     if should_save_sd_cache != 0 {
         let save = open_file(c!("sd_cache.tmp"), c!("wb"));
         if abuse_bfile_open_failure(save) == 0 {
-            sd_cache_save(sd_cache_p(), save);
+            sd_cache_save((sd_cache_p()) as _, save);
         }
         abuse_bfile_delete(save);
     }
 
-    sd_cache_clear(sd_cache_p());
+    sd_cache_clear((sd_cache_p()) as _);
 
     past_startup = 1;
 }
@@ -743,7 +729,7 @@ pub unsafe extern "C" fn load_script(name: *mut i8) -> *mut i8 {
     }
 
     let l = abuse_bfile_file_size(fp);
-    let s = jmalloc(l.wrapping_add(1), c!("loaded script")) as *mut i8;
+    let s = jmalloc(l.wrapping_add(1), (c!("loaded script")) as _) as *mut i8;
     error_check!(!s.is_null(), 479, c!("Malloc error in load_script"));
 
     bfile_read(fp, s as P, l as u32);

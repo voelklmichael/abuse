@@ -139,6 +139,52 @@ use crate::ports::extend::simple_object_add_object as so_add_object;
 use crate::ports::level::area_controller_ctor_c1 as lvl_area_ctor;
 use crate::ports::image::image_ctor_wh_c1 as lvl_image_ctor;
 use crate::ports::sound::song_dtor_d1 as lvl_song_dtor;
+use crate::ports::specs::spec_directory_write_name as sd_write;
+use crate::ports::objects::create;
+use crate::ports::cache::cache_list_load_cache_prof_info as cache_load_cache_prof_info;
+use crate::ports::cache::cache_list_prof_write as cache_prof_write;
+use crate::ports::cache::cache_list_prof_size as cache_prof_size;
+use crate::ports::sound::song_stop;
+use crate::ports::sound::song_play;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_rectangle;
+use crate::ports::image::image_bar;
+use crate::ports::dev::scale_put;
+use crate::ports::light::delete_light;
+use crate::ports::light::number_to_light;
+use crate::ports::light::light_to_number;
+use crate::ports::light::add_light_spec;
+use crate::ports::light::read_lights;
+use crate::ports::dev::dev_notify_deleted_object;
+use crate::ports::game::game_game_to_mouse;
+use crate::ports::game::game_show_help;
+use crate::ports::view::get_view_var_name;
+use crate::ports::objects::simple_object_var_name as so_var_name;
+use crate::ports::extend::simple_object_remove_light as so_remove_light;
+use crate::ports::extend::simple_object_add_light as so_add_light;
+use crate::ports::objects::game_object_set_state as go_set_state;
+use crate::ports::objects::game_object_do_damage as go_do_damage;
+use crate::ports::objects::game_object_add_power as go_add_power;
+use crate::ports::objects::game_object_x_center as go_x_center;
+use crate::ports::objects::game_object_try_move as go_try_move;
+use crate::ports::objects::game_object_map_draw as go_map_draw;
+use crate::ports::objects::game_object_decide as go_decide;
+use crate::ports::objects::game_object_move as go_move;
+use crate::ports::objects::game_object_draw as go_draw;
+use crate::ports::objects::game_object_reload_notify as go_reload_notify;
+use crate::ports::objects::game_object_reduced_state as go_reduced_state;
+use crate::ports::objects::game_object_picture_space as go_picture_space;
+use crate::ports::objects::game_object_push_range as go_push_range;
+use crate::ports::objects::number_to_object_in_list;
+use crate::ports::objects::object_to_number_in_list;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::lisp::lstring_value;
+use crate::ports::objects::game_object_ctor_c1 as lvl_go_ctor;
+use crate::ports::objects::game_object_dtor_d1 as lvl_go_dtor;
+use crate::ports::sound::song_ctor_c1 as lvl_song_ctor;
 extern "C" {
     #[link_name = "_ZN5level16check_collisionsEv"]
     fn level_check_collisions(l: *mut level);
@@ -152,96 +198,10 @@ use crate::ports::lisp::eval_function;
 use crate::ports::lisp::symbol_function;
 use crate::ports::lisp::symbol_name;
 extern "C" {
-    #[link_name = "_ZN14spec_directory5writeEPc"]
-    fn sd_write(this: *mut spec_directory, name: CS) -> *mut bFILE;
-    #[link_name = "_Z6createillii"]
-    fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> *mut go;
-    #[link_name = "_ZN10cache_list20load_cache_prof_infoEPcP5level"]
-    fn cache_load_cache_prof_info(c: P, name: CS, l: *mut level);
-    #[link_name = "_ZN10cache_list10prof_writeEP5bFILE"]
-    fn cache_prof_write(c: P, fp: *mut bFILE);
-    #[link_name = "_ZN10cache_list9prof_sizeEv"]
-    fn cache_prof_size(c: P) -> i32;
-    #[link_name = "_ZN4song4stopEl"]
-    fn song_stop(s: P, fadeout: i32);
-    #[link_name = "_ZN4song4playEh"]
-    fn song_play(s: P, volume: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(f: P, im: P, x: i32, y: i32, st: CS, color: i32);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(im: P, color: i16);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(im: P, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(im: P, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_Z9scale_putP5imageS0_iiss"]
-    fn scale_put(im: P, dst: P, x: i32, y: i32, w: i16, h: i16);
     #[link_name = "_Z9write_PCXP5imageP7palettePc"]
     fn write_PCX(im: P, pal: P, name: CS) -> i32;
-    #[link_name = "_Z12delete_lightP12light_source"]
-    fn delete_light(l: P);
-    #[link_name = "_Z15number_to_lightl"]
-    fn number_to_light(x: i32) -> P;
-    #[link_name = "_Z15light_to_numberP12light_source"]
-    fn light_to_number(l: P) -> i32;
-    #[link_name = "_Z14add_light_specP14spec_directoryPc"]
-    fn add_light_spec(sd: *mut spec_directory, name: CS);
-    #[link_name = "_Z11read_lightsP14spec_directoryP5bFILEPc"]
-    fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, name: CS);
-    #[link_name = "_ZN12dev_controll21notify_deleted_objectEP11game_object"]
-    fn dev_notify_deleted_object(d: P, o: *mut go);
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_game_to_mouse(g: P, x: i32, y: i32, v: *mut view, mx: *mut i32, my: *mut i32);
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(g: P, st: CS);
-    #[link_name = "_Z17get_view_var_namei"]
-    fn get_view_var_name(n: i32) -> CS;
-    #[link_name = "_ZN13simple_object8var_nameEi"]
-    fn so_var_name(o: *mut c_void, x: i32) -> CS;
-    #[link_name = "_ZN13simple_object12remove_lightEP12light_source"]
-    fn so_remove_light(o: *mut go, l: P);
-    #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
-    fn so_add_light(o: *mut go, l: P);
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(o: *mut go, s: i32, frame_direction: i32);
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn go_do_damage(o: *mut go, amount: i32, from: *mut go, hitx: i32, hity: i32, pxv: i32, pyv: i32);
-    #[link_name = "_ZN11game_object9add_powerEi"]
-    fn go_add_power(o: *mut go, amount: i32);
-    #[link_name = "_ZN11game_object8x_centerEv"]
-    fn go_x_center(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn go_try_move(o: *mut go, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut go;
-    #[link_name = "_ZN11game_object8map_drawEv"]
-    fn go_map_draw(o: *mut go);
-    #[link_name = "_ZN11game_object6decideEv"]
-    fn go_decide(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object4moveEiii"]
-    fn go_move(o: *mut go, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object4drawEv"]
-    fn go_draw(o: *mut go);
-    #[link_name = "_ZN11game_object13reload_notifyEv"]
-    fn go_reload_notify(o: *mut go);
-    #[link_name = "_ZN11game_object13reduced_stateEv"]
-    fn go_reduced_state(o: *mut go) -> i32;
-    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
-    fn go_picture_space(o: *mut go, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN11game_object10push_rangeEv"]
-    fn go_push_range(o: *mut go) -> i32;
     #[link_name = "_ZN11game_object10morph_intoEiPFviEii"]
     fn go_morph_into(o: *mut go, ty: i32, f: P, anneal: i32, frames: i32);
-    #[link_name = "_Z24number_to_object_in_listlP11object_node"]
-    fn number_to_object_in_list(x: i32, l: *mut object_node) -> *mut go;
-    #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
-    fn object_to_number_in_list(o: *mut go, l: *mut object_node) -> i32;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: P, size: i32, what: CS) -> P;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: CS) -> P;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(s: CS) -> P;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(p: P) -> CS;
     // libc
     fn strcmp(a: *const i8, b: *const i8) -> i32;
     fn strcpy(d: *mut i8, s: *const i8) -> *mut i8;
@@ -391,7 +351,7 @@ unsafe fn first_view() -> *mut view {
 /// the_game->show_help
 #[inline(always)]
 unsafe fn show_help(msg: CS) {
-    game_show_help(the_game, msg)
+    game_show_help((the_game) as _, msg)
 }
 #[inline(always)]
 unsafe fn state_of(o: *mut go) -> i32 {
@@ -400,13 +360,13 @@ unsafe fn state_of(o: *mut go) -> i32 {
 /// jmalloc(count*size) where the C++ passes an `int` product
 #[inline(always)]
 unsafe fn zalloc_name(n: i32, what: CS) -> P {
-    jmalloc(n, what)
+    jmalloc(n, (what) as _)
 }
 /// the inline `new spec_entry(type, name, NULL, size, 0)` of specs.hpp (operator new, then the ctor body)
 unsafe fn new_spec_entry(ty: u8, name: CS, size: u32) -> *mut spec_entry {
     let e = operator_new(core::mem::size_of::<spec_entry>() as u32) as *mut spec_entry;
     (*e).type_ = ty;
-    (*e).name = strcpy(jmalloc(strlen(name) as i32 + 1, cs!("spec_entry::name")) as CS, name);
+    (*e).name = strcpy(jmalloc(strlen(name) as i32 + 1, (cs!("spec_entry::name")) as _) as CS, name);
     (*e).size = size;
     (*e).offset = 0;
     e
@@ -496,7 +456,7 @@ pub unsafe extern "C" fn level_load_fail(this: *mut level) {
         (*this).first_active = (*this).first;
         (*this).first = (*(*this).first).next;
         if !dev_cont.is_null() {
-            dev_notify_deleted_object(dev_cont, (*this).first_active);
+            dev_notify_deleted_object(dev_cont as _, (*this).first_active as _);
         }
         abuse_level_go_delete((*this).first_active);
     }
@@ -550,7 +510,7 @@ pub unsafe extern "C" fn level_restart(this: *mut level) {
                 (*vfocus(f)).base.x = (*o).base.x;
                 (*vfocus(f)).base.y = (*o).base.y;
                 (*vfocus(f)).base.Hp = get_ability((*vfocus(f)).base.otype as i32, start_hp) as u16;
-                go_set_state(vfocus(f), stopped, 1);
+                go_set_state((vfocus(f)) as _, stopped, 1);
                 f = (*f).next;
             }
         }
@@ -561,7 +521,7 @@ pub unsafe extern "C" fn level_restart(this: *mut level) {
             (*vfocus(f)).base.x = (*found).base.x;
             (*vfocus(f)).base.y = (*found).base.y;
             (*vfocus(f)).base.Hp = get_ability((*vfocus(f)).base.otype as i32, start_hp) as u16;
-            go_set_state(vfocus(f), stopped, 1);
+            go_set_state((vfocus(f)) as _, stopped, 1);
         }
         f = (*f).next;
     }
@@ -729,10 +689,10 @@ pub unsafe extern "C" fn level_make_view_list(this: *mut level, nplayers: i32) -
     while j < nplayers {
         if startable != 0 {
             let o2 = create(use_type, (*vfocus(f)).base.x, (*vfocus(f)).base.y, 0, 0);
-            f = abuse_level_view_new(o2, f, num);
+            f = abuse_level_view_new((o2) as _, f, num);
             num += 1;
             (*vfocus(f)).base.Controller = f as *mut _;
-            level_add_object_after(this, o2, last_start);
+            level_add_object_after(this, (o2) as _, last_start);
         } else {
             f = abuse_level_view_new(null_mut(), f, num);
             num += 1;
@@ -753,20 +713,20 @@ pub unsafe extern "C" fn level_wall_push(this: *mut level) {
     let mut o = (*this).first_active;
     while !o.is_null() {
         if pushable(o) != 0 {
-            go_picture_space(o, &mut sx1, &mut sy1, &mut sx2, &mut sy2);
+            go_picture_space((o) as _, &mut sx1, &mut sy1, &mut sx2, &mut sy2);
             xv = sx1.wrapping_sub((*o).base.x);
             yv = 0;
-            go_try_move(o, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1); // wall pushes on the left using feet
+            go_try_move((o) as _, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1); // wall pushes on the left using feet
             if xv != sx1.wrapping_sub((*o).base.x) {
                 xv = xv.wrapping_neg();
-                go_try_move(o, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1);
+                go_try_move((o) as _, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1);
                 (*o).base.x = (*o).base.x.wrapping_add(xv);
             } else {
                 xv = sx2.wrapping_sub((*o).base.x);
-                go_try_move(o, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1);
+                go_try_move((o) as _, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1);
                 if xv != sx2.wrapping_sub((*o).base.x) {
                     xv = xv.wrapping_neg();
-                    go_try_move(o, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1);
+                    go_try_move((o) as _, (*o).base.x, (*o).base.y.wrapping_sub(1), &mut xv, &mut yv, 1);
                     (*o).base.x = (*o).base.x.wrapping_add(xv);
                 }
             }
@@ -785,8 +745,8 @@ pub unsafe extern "C" fn level_try_pushback(this: *mut level, subject: *mut go, 
         && state_of(subject) != dieing
         && state_of(target) != dieing
     {
-        let b1 = go_push_range(subject);
-        let b2 = go_push_range(target);
+        let b1 = go_push_range((subject) as _);
+        let b2 = go_push_range((target) as _);
         if abs((*subject).base.x.wrapping_sub((*target).base.x)) < b1.wrapping_add(b2) {
             let tmove: i32 = b1.wrapping_add(b2).wrapping_sub(abs((*subject).base.x.wrapping_sub((*target).base.x)));
             let mut xv: i32;
@@ -799,11 +759,11 @@ pub unsafe extern "C" fn level_try_pushback(this: *mut level, subject: *mut go, 
             }
             xv2 = xv.wrapping_neg();
 
-            go_try_move(subject, (*subject).base.x, (*subject).base.y, &mut xv, &mut yv, 3);
+            go_try_move((subject) as _, (*subject).base.x, (*subject).base.y, &mut xv, &mut yv, 3);
             (*subject).base.x = (*subject).base.x.wrapping_add(xv);
 
             yv = 0;
-            go_try_move(target, (*target).base.x, (*target).base.y, &mut xv2, &mut yv, 3);
+            go_try_move((target) as _, (*target).base.x, (*target).base.y, &mut xv2, &mut yv, 3);
             (*target).base.x = (*target).base.x.wrapping_add(xv2);
         }
     }
@@ -820,9 +780,9 @@ unsafe fn setback_over(subject: *mut go, x1: i32, y1: i32, x2: *mut i32, y2: *mu
     while t != 0 {
         target = *blist;
         if target != subject && (total_objects_of(target) == 0 || get_object(target, 0) != subject) {
-            go_picture_space(target, &mut tx1, &mut ty1, &mut tx2, &mut ty2);
+            go_picture_space((target) as _, &mut tx1, &mut ty1, &mut tx2, &mut ty2);
             if !((*x2 < tx1 && x1 < tx1) || (x1 > tx2 && *x2 > tx2) || (y1 > ty2 && *y2 > ty2) || (y1 < ty1 && *y2 < ty1)) {
-                let _t_centerx = go_x_center(target); // (unused in C++, but the out-of-line call is emitted)
+                let _t_centerx = go_x_center((target) as _); // (unused in C++, but the out-of-line call is emitted)
                 let t_damage: *mut boundary;
                 if (*target).base.direction > 0 {
                     t_damage = (*abuse_level_go_current_figure(target)).f_damage as *mut boundary;
@@ -890,7 +850,7 @@ pub unsafe extern "C" fn level_interpolate_draw_objects(this: *mut level, v: *mu
     }
     o = (*this).first_active;
     while !o.is_null() {
-        go_draw(o);
+        go_draw((o) as _);
         o = (*o).next_active;
     }
     o = (*this).first_active;
@@ -973,14 +933,14 @@ pub unsafe extern "C" fn level_tick(this: *mut level) -> i32 {
                     view_configure_for_area(c, (smallest) as _);
                 }
 
-                go_move(o, (*c).x_suggestion, (*c).y_suggestion, (*c).b1_suggestion | ((*c).b2_suggestion << 1) | ((*c).b3_suggestion << 2));
+                go_move((o) as _, (*c).x_suggestion, (*c).y_suggestion, (*c).b1_suggestion | ((*c).b2_suggestion << 1) | ((*c).b3_suggestion << 2));
 
                 if (*o).base.otype != current_start_type {
                     let mut fmp: i32 = (*o).base.Fmp as i32;
                     let reduce: i32 = (**figures.add((*o).base.otype as usize)).morph_power;
                     if reduce != 0 {
                         fmp = fmp.wrapping_sub(reduce);
-                        go_add_power(o, fmp >> 16);
+                        go_add_power((o) as _, fmp >> 16);
                         (*o).base.Fmp = (fmp & 0xffff) as u16;
                         if (*o).base.Mp == 0 {
                             go_morph_into(o, current_start_type as i32, null_mut(), -1, 9);
@@ -990,7 +950,7 @@ pub unsafe extern "C" fn level_tick(this: *mut level) -> i32 {
 
                 l = o;
                 o = (*o).next_active;
-            } else if go_decide(o) == 0 {
+            } else if go_decide((o) as _) == 0 {
                 // if object returns 0, delete it
                 let p = o;
                 o = (*o).next_active;
@@ -1063,11 +1023,11 @@ pub unsafe extern "C" fn level_draw_areas(this: *mut level, v: *mut view) {
             c1 = abuse_level_eh_bright_color();
         }
 
-        game_game_to_mouse(the_game, (*a).x, (*a).y, v, &mut sx1, &mut sy1);
-        game_game_to_mouse(the_game, (*a).x.wrapping_add((*a).w), (*a).y.wrapping_add((*a).h), v, &mut sx2, &mut sy2);
-        image_rectangle(screen, sx1 as i16, sy1 as i16, sx2 as i16, sy2 as i16, c1 as u8);
-        image_bar(screen, sx1.wrapping_sub(1) as i16, sy1.wrapping_sub(1) as i16, sx1.wrapping_add(1) as i16, sy1.wrapping_add(1) as i16, c2 as u8);
-        image_bar(screen, sx2.wrapping_sub(1) as i16, sy2.wrapping_sub(1) as i16, sx2.wrapping_add(1) as i16, sy2.wrapping_add(1) as i16, c2 as u8);
+        game_game_to_mouse((the_game) as _, (*a).x, (*a).y, v, &mut sx1, &mut sy1);
+        game_game_to_mouse((the_game) as _, (*a).x.wrapping_add((*a).w), (*a).y.wrapping_add((*a).h), v, &mut sx2, &mut sy2);
+        image_rectangle((screen) as _, sx1 as i16, sy1 as i16, sx2 as i16, sy2 as i16, c1 as u8);
+        image_bar((screen) as _, sx1.wrapping_sub(1) as i16, sy1.wrapping_sub(1) as i16, sx1.wrapping_add(1) as i16, sy1.wrapping_add(1) as i16, c2 as u8);
+        image_bar((screen) as _, sx2.wrapping_sub(1) as i16, sy2.wrapping_sub(1) as i16, sx2.wrapping_add(1) as i16, sy2.wrapping_add(1) as i16, c2 as u8);
         a = (*a).next;
     }
 }
@@ -1078,12 +1038,12 @@ pub unsafe extern "C" fn level_draw_objects(this: *mut level, v: *mut view) {
     let mut o = (*this).first_active;
     if (dev & MAP_MODE) != 0 {
         while !o.is_null() {
-            go_map_draw(o);
+            go_map_draw((o) as _);
             o = (*o).next_active;
         }
     } else {
         while !o.is_null() {
-            go_draw(o);
+            go_draw((o) as _);
             o = (*o).next_active;
         }
     }
@@ -1103,7 +1063,7 @@ pub unsafe extern "C" fn level_set_size(this: *mut level, w: i32, h: i32) {
         return;
     }
 
-    let new_fg: *mut u16 = jmalloc(w.wrapping_mul(h).wrapping_mul(2), cs!("Map fg : resized")) as *mut u16;
+    let new_fg: *mut u16 = jmalloc(w.wrapping_mul(h).wrapping_mul(2), (cs!("Map fg : resized")) as _) as *mut u16;
     memset(new_fg as P, 0, w.wrapping_mul(h).wrapping_mul(2) as usize);
 
     let mut miny: i32 = if h < (*this).fg_height as i32 { h } else { (*this).fg_height as i32 };
@@ -1113,7 +1073,7 @@ pub unsafe extern "C" fn level_set_size(this: *mut level, w: i32, h: i32) {
     let mut nbh: u16 = 0;
     calc_bgsize(w as u16, h as u16, &mut nbw, &mut nbh);
 
-    let new_bg: *mut u16 = jmalloc((nbw as i32).wrapping_mul(nbh as i32).wrapping_mul(2), cs!("map bg : resized")) as *mut u16;
+    let new_bg: *mut u16 = jmalloc((nbw as i32).wrapping_mul(nbh as i32).wrapping_mul(2), (cs!("map bg : resized")) as _) as *mut u16;
     memset(new_bg as P, 0, (nbw as i32).wrapping_mul(nbh as i32).wrapping_mul(2) as usize);
 
     let mut y = 0;
@@ -1224,7 +1184,7 @@ unsafe fn load_default_vars(this: *mut level, sd: *mut spec_directory, fp: *mut 
                 }
             }
         } else {
-            dprintf(cs!("Warning : load level -> no previous var %s\n"), so_var_name(addr_of_mut!(default_simple) as P, j));
+            dprintf(cs!("Warning : load level -> no previous var %s\n"), so_var_name((addr_of_mut!(default_simple) as P) as _, j));
         }
         j += 1;
     }
@@ -1243,7 +1203,7 @@ pub unsafe extern "C" fn level_old_load_objects(this: *mut level, sd: *mut spec_
         bf_seek(fp, (*se).offset as i32, 0);
         /******************************* Read debug info ******************************/
         let old_tot: i16 = bf_read_short(fp) as i16;
-        let o_remap = jmalloc((old_tot as i32).wrapping_mul(2), cs!("obj remap array")) as *mut u16;
+        let o_remap = jmalloc((old_tot as i32).wrapping_mul(2), (cs!("obj remap array")) as _) as *mut u16;
         let mut old_name = [0i8; 150];
         i = 0;
         while i < old_tot as i32 {
@@ -1261,7 +1221,7 @@ pub unsafe extern "C" fn level_old_load_objects(this: *mut level, sd: *mut spec_
 
         /***************************** Read state names *********************************/
         let old_stot: i32 = bf_read_short(fp) as i32;
-        let s_remap = jmalloc(old_stot, cs!("state remap array")) as *mut u8;
+        let s_remap = jmalloc(old_stot, (cs!("state remap array")) as _) as *mut u8;
         i = 0;
         while i < old_stot {
             bf_read(fp, old_name.as_mut_ptr() as P, bf_read_byte(fp) as u32);
@@ -1350,8 +1310,8 @@ pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_dire
             return;
         }
 
-        let o_remap = jmalloc((old_tot as i32).wrapping_mul(2), cs!("obj remap array")) as *mut u16;
-        let o_backmap = jmalloc(total_objects.wrapping_mul(2), cs!("obj remap array")) as *mut u16;
+        let o_remap = jmalloc((old_tot as i32).wrapping_mul(2), (cs!("obj remap array")) as _) as *mut u16;
+        let o_backmap = jmalloc(total_objects.wrapping_mul(2), (cs!("obj remap array")) as _) as *mut u16;
         memset(o_backmap as P, 0xff, total_objects.wrapping_mul(2) as usize);
         let mut old_name = [0i8; 150];
         i = 0;
@@ -1375,15 +1335,15 @@ pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_dire
             jfree(o_backmap as P);
             return;
         }
-        let s_remap = jmalloc((old_tot as i32).wrapping_mul(4), cs!("big state remap array")) as *mut *mut i16;
-        let s_remap_totals = jmalloc((old_tot as i32).wrapping_mul(2), cs!("big state rmp totals")) as *mut i16;
+        let s_remap = jmalloc((old_tot as i32).wrapping_mul(4), (cs!("big state remap array")) as _) as *mut *mut i16;
+        let s_remap_totals = jmalloc((old_tot as i32).wrapping_mul(2), (cs!("big state rmp totals")) as _) as *mut i16;
         bf_seek(fp, (*se).offset as i32, 0);
         i = 0;
         while i < old_tot as i32 {
             let t: i16 = bf_read_short(fp) as i16;
             *s_remap_totals.add(i as usize) = t;
             if t != 0 {
-                *s_remap.add(i as usize) = jmalloc((t as i32).wrapping_mul(2), cs!("state remap")) as *mut i16;
+                *s_remap.add(i as usize) = jmalloc((t as i32).wrapping_mul(2), (cs!("state remap")) as _) as *mut i16;
                 let mut j2 = 0;
                 while j2 < t as i32 {
                     *(*s_remap.add(i as usize)).add(j2 as usize) = stopped as i16; // if no remap found, then go to stopped state
@@ -1403,7 +1363,7 @@ pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_dire
                     let mut k = 0;
                     while k < (*ft).ts as i32 {
                         if !(*(*ft).seq.add(k as usize)).is_null()
-                            && strcmp(lstring_value(symbol_name(*(*ft).seq_syms.add(k as usize))), old_name.as_ptr()) == 0
+                            && strcmp((lstring_value(symbol_name(*(*ft).seq_syms.add(k as usize)))) as _, old_name.as_ptr()) == 0
                         {
                             *(*s_remap.add(i as usize)).add(j2 as usize) = k as i16;
                         }
@@ -1420,8 +1380,8 @@ pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_dire
         let load_vars: i32;
         se = sd_find(sd, cs!("describe_lvars"));
         if !se.is_null() {
-            v_remap = jmalloc((old_tot as i32).wrapping_mul(4), cs!("big var remap array")) as *mut *mut i16;
-            v_remap_totals = jmalloc((old_tot as i32).wrapping_mul(2), cs!("big var rmp totals")) as *mut i16;
+            v_remap = jmalloc((old_tot as i32).wrapping_mul(4), (cs!("big var remap array")) as _) as *mut *mut i16;
+            v_remap_totals = jmalloc((old_tot as i32).wrapping_mul(2), (cs!("big var rmp totals")) as _) as *mut i16;
 
             bf_seek(fp, (*se).offset as i32, 0);
             i = 0;
@@ -1429,7 +1389,7 @@ pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_dire
                 let t: i16 = bf_read_short(fp) as i16;
                 *v_remap_totals.add(i as usize) = t;
                 if t != 0 {
-                    *v_remap.add(i as usize) = jmalloc((t as i32).wrapping_mul(2), cs!("var remap")) as *mut i16;
+                    *v_remap.add(i as usize) = jmalloc((t as i32).wrapping_mul(2), (cs!("var remap")) as _) as *mut i16;
                     memset(*v_remap.add(i as usize) as P, 0xff, (t as i32).wrapping_mul(2) as usize);
                 } else {
                     *v_remap.add(i as usize) = null_mut();
@@ -1444,7 +1404,7 @@ pub unsafe extern "C" fn level_load_objects(this: *mut level, sd: *mut spec_dire
                         let mut k = 0;
                         while k < (*ft).tiv as i32 {
                             if !(*(*ft).vars.add(k as usize)).is_null() {
-                                if strcmp(lstring_value(symbol_name(*(*ft).vars.add(k as usize))), old_name.as_ptr()) == 0 {
+                                if strcmp((lstring_value(symbol_name(*(*ft).vars.add(k as usize)))) as _, old_name.as_ptr()) == 0 {
                                     *(*v_remap.add(i as usize)).add(j2 as usize) = *(*ft).var_index.add(k as usize);
                                 }
                             }
@@ -1596,16 +1556,16 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
     let mut cmd = [0i8; 100];
     __sprintf_chk(cmd.as_mut_ptr(), 2, 100, symbol_str(cs!("loading")), lev_name);
     abuse_level_stat_push(cmd.as_mut_ptr()); // stack_stat stat(cmd)
-    (*this).Name = strcpy(jmalloc(strlen(lev_name) as i32 + 1, cs!("lev name")) as CS, lev_name);
+    (*this).Name = strcpy(jmalloc(strlen(lev_name) as i32 + 1, (cs!("lev name")) as _) as CS, lev_name);
 
     e = sd_find(sd, cs!("first name"));
     if !e.is_null() {
         bf_seek(fp, (*e).offset as i32, 0);
         let len: i32 = bf_read_byte(fp) as i32; // read the length of the string
-        (*this).first_name = jmalloc(len, cs!("level first name")) as CS;
+        (*this).first_name = jmalloc(len, (cs!("level first name")) as _) as CS;
         bf_read(fp, (*this).first_name as P, len as u32); // read the string
     } else {
-        (*this).first_name = jmalloc(strlen((*this).Name) as i32 + 1, cs!("level first name")) as CS;
+        (*this).first_name = jmalloc(strlen((*this).Name) as i32 + 1, (cs!("level first name")) as _) as CS;
         strcpy((*this).first_name, (*this).Name);
     }
 
@@ -1617,7 +1577,7 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
         bf_seek(fp, (*e).offset as i32, 0);
         (*this).fg_width = bf_read_long(fp) as u16;
         (*this).fg_height = bf_read_long(fp) as u16;
-        (*this).map_fg = jmalloc(2i32.wrapping_mul((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32), cs!("Map fg : loaded")) as *mut u16;
+        (*this).map_fg = jmalloc(2i32.wrapping_mul((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32), (cs!("Map fg : loaded")) as _) as *mut u16;
         bf_read(fp, (*this).map_fg as P, 2u32.wrapping_mul((*this).fg_width as u32).wrapping_mul((*this).fg_height as u32));
         let mut t: i32 = ((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32);
         let mut map = (*this).map_fg;
@@ -1637,7 +1597,7 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
         bf_seek(fp, (*e).offset as i32, 0);
         (*this).bg_width = bf_read_long(fp) as u16;
         (*this).bg_height = bf_read_long(fp) as u16;
-        (*this).map_bg = jmalloc(2i32.wrapping_mul((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32), cs!("Map bg : loaded")) as *mut u16;
+        (*this).map_bg = jmalloc(2i32.wrapping_mul((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32), (cs!("Map bg : loaded")) as _) as *mut u16;
         bf_read(fp, (*this).map_bg as P, 2u32.wrapping_mul((*this).bg_width as u32).wrapping_mul((*this).bg_height as u32));
         let mut t: i32 = ((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32);
         let mut map = (*this).map_bg;
@@ -1653,14 +1613,14 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
     if no_fg != 0 && no_bg == 0 {
         (*this).fg_width = (*this).bg_width;
         (*this).fg_height = (*this).bg_height;
-        (*this).map_fg = jmalloc(2i32.wrapping_mul((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32), cs!("Map fg : loaded")) as *mut u16;
+        (*this).map_fg = jmalloc(2i32.wrapping_mul((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32), (cs!("Map fg : loaded")) as _) as *mut u16;
         memset((*this).map_fg as P, 0, 2usize.wrapping_mul((*this).fg_width as usize).wrapping_mul((*this).fg_height as usize));
     }
 
     if no_bg != 0 {
         (*this).bg_width = ((*this).fg_width as i32 / 8 + 8) as u16;
         (*this).bg_height = ((*this).fg_height as i32 / 8 + 8) as u16;
-        (*this).map_bg = jmalloc(2i32.wrapping_mul((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32), cs!("Map bg : loaded")) as *mut u16;
+        (*this).map_bg = jmalloc(2i32.wrapping_mul((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32), (cs!("Map bg : loaded")) as _) as *mut u16;
         memset((*this).map_bg as P, 0, 2usize.wrapping_mul((*this).bg_width as usize).wrapping_mul((*this).bg_height as usize));
     }
     abuse_level_stat_update(10);
@@ -1705,7 +1665,7 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
     let players: *mut object_node = (make_player_onodes(-1)) as _;
     let objs: *mut object_node = level_make_not_list(this, players);
 
-    read_lights(sd, fp, lev_name);
+    read_lights(sd, fp, (lev_name) as _);
     level_load_links(this, fp, sd, objs, players);
     let players_got_loaded: i32 = level_load_player_info(this, fp, sd, objs);
 
@@ -1729,7 +1689,7 @@ pub unsafe extern "C" fn abuse_level_ctor_file(this: *mut level, sd: *mut spec_d
 
         let mut ln = list;
         while !ln.is_null() {
-            go_reload_notify((*ln).me);
+            go_reload_notify(((*ln).me) as _);
             ln = (*ln).next;
         }
         delete_object_list(list);
@@ -1787,13 +1747,13 @@ pub unsafe extern "C" fn level_level_loaded_notify(this: *mut level) {
             abuse_bfile_delete(fp);
         } else {
             if !current_song.is_null() {
-                song_stop(current_song, 0);
+                song_stop((current_song) as _, 0);
                 abuse_level_song_delete(current_song);
             }
 
             abuse_bfile_delete(fp);
             current_song = abuse_level_song_new(nm.as_mut_ptr());
-            song_play(current_song, music_volume as u8);
+            song_play((current_song) as _, music_volume as u8);
         }
     }
 }
@@ -1843,7 +1803,7 @@ pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_a
         let mut j = 0;
         while j < (*ft).ts as i32 {
             if !(*(*ft).seq.add(j as usize)).is_null() {
-                size = size.wrapping_add(1 + strlen(lstring_value(symbol_name(*(*ft).seq_syms.add(j as usize)))) as i32 + 1);
+                size = size.wrapping_add(1 + strlen((lstring_value(symbol_name(*(*ft).seq_syms.add(j as usize)))) as _) as i32 + 1);
             }
             j += 1;
         }
@@ -1859,7 +1819,7 @@ pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_a
         let mut j = 0;
         while j < (*ft).tiv as i32 {
             if !(*(*ft).vars.add(j as usize)).is_null() {
-                size = size.wrapping_add(1 + strlen(lstring_value(symbol_name(*(*ft).vars.add(j as usize)))) as i32 + 1);
+                size = size.wrapping_add(1 + strlen((lstring_value(symbol_name(*(*ft).vars.add(j as usize)))) as _) as i32 + 1);
             }
             j += 1;
         }
@@ -1897,10 +1857,10 @@ pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_a
         i += 1;
     }
 
-    add_light_spec(sd, (*this).Name);
+    add_light_spec(sd, ((*this).Name) as _);
 
-    sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("object_links"), (1 + 4 + level_total_object_links(this, save_list).wrapping_mul(8)) as u32));
-    sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("light_links"), (1 + 4 + level_total_light_links(this, save_list).wrapping_mul(8)) as u32));
+    sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("object_links"), (1 + 4 + level_total_object_links(this, save_list as _).wrapping_mul(8)) as u32));
+    sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("light_links"), (1 + 4 + level_total_light_links(this, save_list as _).wrapping_mul(8)) as u32));
 
     if save_all != 0 {
         t = 0;
@@ -1914,7 +1874,7 @@ pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_a
         let tv = total_view_vars();
         let mut i2 = 0;
         while i2 < tv {
-            sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, get_view_var_name(i2), (1 + 4 * t) as u32));
+            sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, (get_view_var_name(i2)) as _, (1 + 4 * t) as u32));
             i2 += 1;
         }
         sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("random_start"), 5));
@@ -1937,25 +1897,25 @@ pub unsafe extern "C" fn level_create_dir(this: *mut level, filename: CS, save_a
 
     let ret = sd_write(sd, filename);
     sd_dtor(sd);
-    ret
+    (ret) as _
 }
 
 // level.c:1630
 pub unsafe extern "C" fn level_write_thumb_nail(this: *mut level, fp: *mut bFILE, im: P) {
     let i = abuse_level_image_new(160, (100 + abuse_level_font_height(abuse_level_eh_font()) * 2) as i16);
-    image_clear(i, -1);
-    scale_put(im, i, 0, 0, 160, 100);
+    image_clear((i) as _, -1);
+    scale_put((im) as _, (i) as _, 0, 0, 160, 100);
     if !(*this).first_name.is_null() {
         // 80-strlen(first_name)*eh->font()->width()/2 is size_t (unsigned) arithmetic
         let x: u32 = 80u32.wrapping_sub((strlen((*this).first_name) as u32).wrapping_mul(abuse_level_font_width(abuse_level_eh_font()) as u32) / 2);
-        jcfont_put_string(abuse_level_eh_font(), i, x as i32, 100, (*this).first_name, -1);
+        jcfont_put_string((abuse_level_eh_font()) as _, (i) as _, x as i32, 100, (*this).first_name, -1);
     }
 
     let mut buf = [0i8; 80];
     // HEADLESS: deterministic, no wall clock
     strcpy(buf.as_mut_ptr(), cs!("00:00:00 Monday January 01"));
     let x: u32 = 80u32.wrapping_sub((strlen(buf.as_ptr()) as u32).wrapping_mul(abuse_level_font_width(abuse_level_eh_font()) as u32) / 2);
-    jcfont_put_string(abuse_level_eh_font(), i, x as i32, 100 + abuse_level_font_height(abuse_level_eh_font()), buf.as_mut_ptr(), -1);
+    jcfont_put_string((abuse_level_eh_font()) as _, (i) as _, x as i32, 100 + abuse_level_font_height(abuse_level_eh_font()), buf.as_mut_ptr(), -1);
 
     bf_write_short(fp, abuse_level_image_width(i) as u16);
     bf_write_short(fp, abuse_level_image_height(i) as u16);
@@ -1980,7 +1940,7 @@ pub unsafe extern "C" fn level_write_player_info(this: *mut level, fp: *mut bFIL
 
     v = player_list;
     while !v.is_null() {
-        bf_write_long(fp, object_to_number_in_list(vfocus(v), save_list) as u32);
+        bf_write_long(fp, object_to_number_in_list((vfocus(v)) as _, save_list as _) as u32);
         v = (*v).next;
     }
 
@@ -2066,8 +2026,8 @@ pub unsafe extern "C" fn level_load_player_info(this: *mut level, fp: *mut bFILE
         let mut last: *mut view = null_mut();
         let mut i: i32 = 0;
         while i < total_players {
-            let o = number_to_object_in_list(bf_read_long(fp) as i32, save_list);
-            v = abuse_level_view_new(o, null_mut(), 0);
+            let o = number_to_object_in_list(bf_read_long(fp) as i32, save_list as _);
+            v = abuse_level_view_new((o) as _, null_mut(), 0);
             if !o.is_null() {
                 (*o).base.Controller = v as *mut _;
             }
@@ -2086,7 +2046,7 @@ pub unsafe extern "C" fn level_load_player_info(this: *mut level, fp: *mut bFILE
         i = 0;
         while i < total_view_vars() {
             let find_name = get_view_var_name(i);
-            se = sd_find(sd, find_name);
+            se = sd_find(sd, (find_name) as _);
 
             if !se.is_null() {
                 bf_seek(fp, (*se).offset as i32, 0);
@@ -2159,15 +2119,15 @@ pub unsafe extern "C" fn level_load_player_info(this: *mut level, fp: *mut bFILE
         ret = 1;
         recalc_local_view_space();
     } else {
-        let fun = make_find_symbol(cs!("set_player_defaults"));
-        if symbol_function(fun) != l_undefined {
+        let fun = make_find_symbol((cs!("set_player_defaults")) as _);
+        if symbol_function((fun) as _) != l_undefined {
             let mut f = player_list;
             let o = current_object;
             while !f.is_null() {
                 if !(*f).focus.is_null() {
                     current_object = vfocus(f);
                     let m = mark_heap(TMP_SPACE);
-                    eval_function(fun, null_mut());
+                    eval_function((fun) as _, null_mut());
                     restore_heap(m, TMP_SPACE);
                 }
                 f = (*f).next;
@@ -2220,8 +2180,8 @@ pub unsafe extern "C" fn level_write_objects(this: *mut level, fp: *mut bFILE, s
         while j < (*ft).ts as i32 {
             if !(*(*ft).seq.add(j as usize)).is_null() {
                 let state_name = lstring_value(symbol_name(*(*ft).seq_syms.add(j as usize)));
-                bf_write_byte(fp, (strlen(state_name) as u32 + 1) as u8);
-                bf_write(fp, state_name as P, strlen(state_name) as u32 + 1);
+                bf_write_byte(fp, (strlen((state_name) as _) as u32 + 1) as u8);
+                bf_write(fp, state_name as P, strlen((state_name) as _) as u32 + 1);
             }
             j += 1;
         }
@@ -2239,8 +2199,8 @@ pub unsafe extern "C" fn level_write_objects(this: *mut level, fp: *mut bFILE, s
             while j < (*ft).tiv as i32 {
                 if !(*(*ft).vars.add(j as usize)).is_null() && *(*ft).var_index.add(j as usize) as i32 == x {
                     let var_name = lstring_value(symbol_name(*(*ft).vars.add(j as usize)));
-                    bf_write_byte(fp, (strlen(var_name) as u32 + 1) as u8);
-                    bf_write(fp, var_name as P, strlen(var_name) as u32 + 1);
+                    bf_write_byte(fp, (strlen((var_name) as _) as u32 + 1) as u8);
+                    bf_write(fp, var_name as P, strlen((var_name) as _) as u32 + 1);
                 }
                 j += 1;
             }
@@ -2267,7 +2227,7 @@ pub unsafe extern "C" fn level_write_objects(this: *mut level, fp: *mut bFILE, s
     bf_write_byte(fp, RC_S as u8); // save state info for each record
     o = save_list;
     while !o.is_null() {
-        bf_write_short(fp, go_reduced_state((*o).me) as u16);
+        bf_write_short(fp, go_reduced_state(((*o).me) as _) as u16);
         o = (*o).next;
     }
 
@@ -2327,7 +2287,7 @@ pub unsafe extern "C" fn level_total_light_links(this: *mut level, list: *mut ob
 // level.c:1966
 pub unsafe extern "C" fn level_write_links(this: *mut level, fp: *mut bFILE, save_list: *mut object_node, exclude_list: *mut object_node) {
     bf_write_byte(fp, RC_L as u8);
-    bf_write_long(fp, level_total_object_links(this, save_list) as u32);
+    bf_write_long(fp, level_total_object_links(this, save_list as _) as u32);
 
     let mut x: i32 = 1;
     let mut o = save_list;
@@ -2336,12 +2296,12 @@ pub unsafe extern "C" fn level_write_links(this: *mut level, fp: *mut bFILE, sav
         let mut i: i32 = 0;
         while i < total_objects_of((*o).me) {
             bf_write_long(fp, x as u32);
-            let x2: i32 = object_to_number_in_list(get_object((*o).me, i), save_list);
+            let x2: i32 = object_to_number_in_list((get_object((*o).me, i)) as _, save_list as _);
             if x2 != 0 {
                 bf_write_long(fp, x2 as u32);
             } else {
                 // save links to excluded items as negative
-                bf_write_long(fp, (object_to_number_in_list((*o).me, exclude_list)).wrapping_neg() as u32);
+                bf_write_long(fp, (object_to_number_in_list(((*o).me) as _, exclude_list as _)).wrapping_neg() as u32);
             }
             i += 1;
         }
@@ -2350,7 +2310,7 @@ pub unsafe extern "C" fn level_write_links(this: *mut level, fp: *mut bFILE, sav
     }
 
     bf_write_byte(fp, RC_L as u8);
-    bf_write_long(fp, level_total_light_links(this, save_list) as u32);
+    bf_write_long(fp, level_total_light_links(this, save_list as _) as u32);
 
     x = 1;
     o = save_list;
@@ -2358,7 +2318,7 @@ pub unsafe extern "C" fn level_write_links(this: *mut level, fp: *mut bFILE, sav
         let mut i: i32 = 0;
         while i < total_lights_of((*o).me) {
             bf_write_long(fp, x as u32);
-            bf_write_long(fp, light_to_number(get_light((*o).me, i)) as u32);
+            bf_write_long(fp, light_to_number((get_light((*o).me, i)) as _) as u32);
             i += 1;
         }
         o = (*o).next;
@@ -2378,11 +2338,11 @@ pub unsafe extern "C" fn level_load_links(this: *mut level, fp: *mut bFILE, sd: 
                 // CONDITION(x1>=0, ...) is compiled out (NO_CHECK)
                 let x2: i32 = bf_read_long(fp) as i32;
                 let p: *mut go;
-                let q = number_to_object_in_list(x1, save_list);
+                let q = number_to_object_in_list(x1, save_list as _);
                 if x2 > 0 {
-                    p = number_to_object_in_list(x2, save_list);
+                    p = number_to_object_in_list(x2, save_list as _) as *mut go;
                 } else {
-                    p = number_to_object_in_list(x2.wrapping_neg(), exclude_list);
+                    p = number_to_object_in_list(x2.wrapping_neg(), exclude_list as _) as *mut go;
                 }
                 if !q.is_null() {
                     so_add_object((q) as _, (p) as _);
@@ -2403,9 +2363,9 @@ pub unsafe extern "C" fn level_load_links(this: *mut level, fp: *mut bFILE, sd: 
             while t != 0 {
                 let x1: i32 = bf_read_long(fp) as i32;
                 let x2: i32 = bf_read_long(fp) as i32;
-                let p = number_to_object_in_list(x1, save_list);
+                let p = number_to_object_in_list(x1, save_list as _);
                 if !p.is_null() {
-                    so_add_light(p, number_to_light(x2));
+                    so_add_light((p) as _, number_to_light(x2) as _);
                 } else {
                     dprintf(cs!("bad object/light link\n"));
                 }
@@ -2533,14 +2493,14 @@ pub unsafe extern "C" fn level_write_cache_prof_info(this: *mut level) {
         let mut sdm = MaybeUninit::<spec_directory>::uninit();
         let sd = sdm.as_mut_ptr();
         sd_ctor(sd);
-        sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("cache profile info"), cache_prof_size(addr_of_mut!(cash) as P) as u32));
+        sd_add_by_hand(sd, new_spec_entry(SPEC_DATA_ARRAY, cs!("cache profile info"), cache_prof_size((addr_of_mut!(cash) as P) as _) as u32));
         sd_calc_offsets(sd);
         let fp2 = sd_write(sd, pf_name.as_mut_ptr());
         if fp2.is_null() {
             show_help(cs!("Unable to open cache profile output file"));
         } else {
-            cache_prof_write(addr_of_mut!(cash) as P, fp2);
-            abuse_bfile_delete(fp2);
+            cache_prof_write((addr_of_mut!(cash) as P) as _, (fp2) as _);
+            abuse_bfile_delete((fp2) as _);
         }
         sd_delete_entries(sd);
         sd_dtor(sd);
@@ -2557,7 +2517,7 @@ pub unsafe extern "C" fn level_load_cache_info(this: *mut level, sd: *mut spec_d
             get_prof_assoc_filename((*this).Name, pf_name.as_mut_ptr());
         }
 
-        cache_load_cache_prof_info(addr_of_mut!(cash) as P, pf_name.as_mut_ptr(), this);
+        cache_load_cache_prof_info((addr_of_mut!(cash) as P) as _, pf_name.as_mut_ptr(), this);
     }
 }
 
@@ -2574,7 +2534,7 @@ pub unsafe extern "C" fn level_save(this: *mut level, filename: CS, save_all: i3
                 dprintf(cs!("unable to open backup file levsave.bak"));
             } else {
                 let mut size: i32 = abuse_bfile_file_size(fp);
-                let buf = jmalloc(0x1000, cs!("copy buf")) as *mut u8;
+                let buf = jmalloc(0x1000, (cs!("copy buf")) as _) as *mut u8;
                 let tr_outer: i32 = 1;
                 // C++ BUG: the inner `int tr` shadows the loop variable, so the loop only ends when
                 // size reaches 0 (it never ends when a read returns 0 bytes)
@@ -2598,7 +2558,7 @@ pub unsafe extern "C" fn level_save(this: *mut level, filename: CS, save_all: i3
         if !(*this).first_name.is_null() {
             jfree((*this).first_name as P);
         }
-        (*this).first_name = jmalloc(strlen(filename) as i32 + 1, cs!("level first name")) as CS;
+        (*this).first_name = jmalloc(strlen(filename) as i32 + 1, (cs!("level first name")) as _) as CS;
         strcpy((*this).first_name, filename);
     }
 
@@ -2685,7 +2645,7 @@ pub unsafe extern "C" fn abuse_level_ctor_size(this: *mut level, width: i32, hei
     (*this).first_name = null_mut();
 
     // set_name(name): Name=strcpy(jrealloc(Name,strlen(name)+1,"map name"),name)
-    (*this).Name = strcpy(jrealloc((*this).Name as P, strlen(name) as i32 + 1, cs!("map name")) as CS, name);
+    (*this).Name = strcpy(jrealloc((*this).Name as P, strlen(name) as i32 + 1, (cs!("map name")) as _) as CS, name);
     (*this).first = null_mut();
     (*this).first_active = null_mut();
 
@@ -2695,8 +2655,8 @@ pub unsafe extern "C" fn abuse_level_ctor_size(this: *mut level, width: i32, hei
     let fgh = (*this).fg_height;
     calc_bgsize(fgw, fgh, addr_of_mut!((*this).bg_width), addr_of_mut!((*this).bg_height));
 
-    (*this).map_bg = jmalloc(2i32.wrapping_mul((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32), cs!("map bg")) as *mut u16;
-    (*this).map_fg = jmalloc(2i32.wrapping_mul((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32), cs!("map fg")) as *mut u16;
+    (*this).map_bg = jmalloc(2i32.wrapping_mul((*this).bg_width as i32).wrapping_mul((*this).bg_height as i32), (cs!("map bg")) as _) as *mut u16;
+    (*this).map_fg = jmalloc(2i32.wrapping_mul((*this).fg_width as i32).wrapping_mul((*this).fg_height as i32), (cs!("map fg")) as _) as *mut u16;
 
     memset((*this).map_bg as P, 0, 2usize.wrapping_mul((*this).bg_width as usize).wrapping_mul((*this).bg_height as usize));
     memset((*this).map_fg as P, 0, 2usize.wrapping_mul((*this).fg_width as usize).wrapping_mul((*this).fg_height as usize));
@@ -2805,7 +2765,7 @@ pub unsafe extern "C" fn level_remove_all_block(this: *mut level, who: *mut go) 
 // level.c:2464
 pub unsafe extern "C" fn level_remove_object(this: *mut level, who: *mut go) {
     if !dev_cont.is_null() {
-        dev_notify_deleted_object(dev_cont, who);
+        dev_notify_deleted_object(dev_cont as _, who as _);
     }
 
     if who == (*this).first {
@@ -2875,7 +2835,7 @@ pub unsafe extern "C" fn level_remove_object(this: *mut level, who: *mut go) {
 
     t = total_lights_of(who);
     while t != 0 {
-        so_remove_light(who, get_light(who, 0));
+        so_remove_light((who) as _, (get_light(who, 0)) as _);
         t -= 1;
     }
 }
@@ -2942,7 +2902,7 @@ pub unsafe extern "C" fn level_find_object(this: *mut level, x: i32, y: i32) -> 
     let mut y2: i32 = 0;
     let mut o = (*this).first;
     while !o.is_null() {
-        go_picture_space(o, &mut x1, &mut y1, &mut x2, &mut y2);
+        go_picture_space((o) as _, &mut x1, &mut y1, &mut x2, &mut y2);
         if x < x2 && x >= x1 && y < y2 && y >= y1 {
             return o;
         }
@@ -3174,16 +3134,16 @@ pub unsafe extern "C" fn level_crush(this: *mut level, by_who: *mut go, xamount:
         if hurtable(o) != 0 && o != by_who {
             xv = xamount.wrapping_neg();
             yv = yamount.wrapping_neg();
-            if go_try_move(o, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3) == by_who {
+            if go_try_move((o) as _, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3) == (by_who) as _ {
                 xv = xamount;
                 yv = yamount;
-                go_try_move(o, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3);
+                go_try_move((o) as _, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3);
                 if xv == 0 && yv == 0 {
                     if state_of(o) != dead && state_of(o) != dieing {
                         go_do_damage(
-                            o,
+                            (o) as _,
                             (*abuse_level_go_current_figure(by_who)).hit_damage as i32,
-                            by_who,
+                            (by_who) as _,
                             (*o).base.x,
                             (*o).base.y,
                             0,
@@ -3214,7 +3174,7 @@ pub unsafe extern "C" fn level_platform_push(this: *mut level, by_who: *mut go, 
             if yamount < 0 {
                 tvx = xamount.wrapping_neg();
                 tvy = yamount.wrapping_neg();
-                if go_try_move(o, (*o).base.x, (*o).base.y, &mut tvx, &mut tvy, 1) == by_who {
+                if go_try_move((o) as _, (*o).base.x, (*o).base.y, &mut tvx, &mut tvy, 1) == (by_who) as _ {
                     (*o).base.x = (*o).base.x.wrapping_add(tvx);
                     (*o).base.y = (*o).base.y.wrapping_add(tvy);
                 }
@@ -3222,12 +3182,12 @@ pub unsafe extern "C" fn level_platform_push(this: *mut level, by_who: *mut go, 
 
             xv = 0;
             yv = 2;
-            if go_try_move(o, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 1) == by_who {
+            if go_try_move((o) as _, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 1) == (by_who) as _ {
                 // are we standing on the platform?
                 (*by_who).base.x = (*by_who).base.x.wrapping_neg();
                 xv = xamount;
                 yv = yamount;
-                go_try_move(o, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3);
+                go_try_move((o) as _, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3);
                 if xv != xamount || yv != yamount {
                     failed = 1;
                 }
@@ -3272,10 +3232,10 @@ pub unsafe extern "C" fn level_push_characters(this: *mut level, by_who: *mut go
             } else {
                 tvy = 0;
             }
-            if go_try_move(o, (*o).base.x.wrapping_add(xamount), (*o).base.y.wrapping_add(yamount), &mut tvx, &mut tvy, 3) == by_who {
+            if go_try_move((o) as _, (*o).base.x.wrapping_add(xamount), (*o).base.y.wrapping_add(yamount), &mut tvx, &mut tvy, 3) == (by_who) as _ {
                 xv = xamount.wrapping_sub(tvx);
                 yv = yamount.wrapping_sub(tvy);
-                go_try_move(o, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3);
+                go_try_move((o) as _, (*o).base.x, (*o).base.y, &mut xv, &mut yv, 3);
                 (*o).base.x = (*o).base.x.wrapping_add(xv);
                 (*o).base.y = (*o).base.y.wrapping_add(yv);
                 if xv != xamount.wrapping_sub(tvx) || yv != yamount.wrapping_sub(tvy) {
@@ -3369,14 +3329,14 @@ pub unsafe extern "C" fn level_remove_light(this: *mut level, which: P) {
             let mut i: i32 = 0;
             while i < t {
                 if get_light(o, i) == which {
-                    so_remove_light(o, get_light(o, i));
+                    so_remove_light((o) as _, (get_light(o, i)) as _);
                 }
                 i += 1;
             }
             o = (*o).next;
         }
     }
-    delete_light(which);
+    delete_light((which) as _);
 }
 
 // level.c:2966
@@ -3436,7 +3396,7 @@ pub unsafe extern "C" fn level_hurt_radius(this: *mut level, x: i32, y: i32, r: 
                 if (*o).base.y < y {
                     py = py.wrapping_neg();
                 }
-                go_do_damage(o, r.wrapping_sub(d1).wrapping_mul(m) / r, from, x, y1, px, py);
+                go_do_damage((o) as _, r.wrapping_sub(d1).wrapping_mul(m) / r, (from) as _, x, y1, px, py);
             }
         }
         o = (*o).next_active;
@@ -3531,7 +3491,7 @@ pub unsafe extern "C" fn level_add_attacker(this: *mut level, who: *mut go) {
     if (*this).attack_total >= (*this).attack_list_size {
         // see if we need to grow the list size..
         (*this).attack_list_size += 1;
-        (*this).attack_list = jrealloc((*this).attack_list as P, 4i32.wrapping_mul((*this).attack_list_size), cs!("attack_list")) as *mut *mut go;
+        (*this).attack_list = jrealloc((*this).attack_list as P, 4i32.wrapping_mul((*this).attack_list_size), (cs!("attack_list")) as _) as *mut *mut go;
     }
     *(*this).attack_list.offset((*this).attack_total as isize) = who;
     (*this).attack_total += 1;
@@ -3541,7 +3501,7 @@ pub unsafe extern "C" fn level_add_attacker(this: *mut level, who: *mut go) {
 pub unsafe extern "C" fn level_add_target(this: *mut level, who: *mut go) {
     if (*this).target_total >= (*this).target_list_size {
         (*this).target_list_size += 1;
-        (*this).target_list = jrealloc((*this).target_list as P, 4i32.wrapping_mul((*this).target_list_size), cs!("target_list")) as *mut *mut go;
+        (*this).target_list = jrealloc((*this).target_list as P, 4i32.wrapping_mul((*this).target_list_size), (cs!("target_list")) as _) as *mut *mut go;
     }
     *(*this).target_list.offset((*this).target_total as isize) = who;
     (*this).target_total += 1;
@@ -3551,7 +3511,7 @@ pub unsafe extern "C" fn level_add_target(this: *mut level, who: *mut go) {
 pub unsafe extern "C" fn level_add_block(this: *mut level, who: *mut go) {
     if (*this).block_total >= (*this).block_list_size {
         (*this).block_list_size += 1;
-        (*this).block_list = jrealloc((*this).block_list as P, 4i32.wrapping_mul((*this).block_list_size), cs!("block_list")) as *mut *mut go;
+        (*this).block_list = jrealloc((*this).block_list as P, 4i32.wrapping_mul((*this).block_list_size), (cs!("block_list")) as _) as *mut *mut go;
     }
     *(*this).block_list.offset((*this).block_total as isize) = who;
     (*this).block_total += 1;
@@ -3561,7 +3521,7 @@ pub unsafe extern "C" fn level_add_block(this: *mut level, who: *mut go) {
 pub unsafe extern "C" fn level_add_all_block(this: *mut level, who: *mut go) {
     if (*this).all_block_total >= (*this).all_block_list_size {
         (*this).all_block_list_size += 1;
-        (*this).all_block_list = jrealloc((*this).all_block_list as P, 4i32.wrapping_mul((*this).all_block_list_size), cs!("all_block_list")) as *mut *mut go;
+        (*this).all_block_list = jrealloc((*this).all_block_list as P, 4i32.wrapping_mul((*this).all_block_list_size), (cs!("all_block_list")) as _) as *mut *mut go;
     }
     *(*this).all_block_list.offset((*this).all_block_total as isize) = who;
     (*this).all_block_total += 1;
@@ -3588,7 +3548,7 @@ pub unsafe extern "C" fn level_find_object_in_area(this: *mut level, x: i32, y: 
         let mut yp1: i32 = 0;
         let mut xp2: i32 = 0;
         let mut yp2: i32 = 0;
-        go_picture_space(o, &mut xp1, &mut yp1, &mut xp2, &mut yp2);
+        go_picture_space((o) as _, &mut xp1, &mut yp1, &mut xp2, &mut yp2);
 
         if !(xp1 > x2 || xp2 < x1 || yp1 > y2 || yp2 < y1) && o != exclude {
             // check to see if the type is in the list
@@ -3641,7 +3601,7 @@ pub unsafe extern "C" fn level_make_not_list(this: *mut level, list: *mut object
     let mut l: *mut object_node = null_mut();
     let mut o = (*this).first;
     while !o.is_null() {
-        if object_to_number_in_list(o, list) == 0 {
+        if object_to_number_in_list((o) as _, list as _) == 0 {
             let q = new_object_node(o, null_mut());
             if !f.is_null() {
                 (*l).next = q;
@@ -3788,17 +3748,14 @@ pub unsafe extern "C" fn area_controller_ctor_c1(this: *mut area_controller, x: 
 // `new image(w, h)` is the C++ default-argument call image(w, h, NULL, 0). The game_object destructor is D1, the
 // area_controller destructor is trivial, and image is deleted through its vtable (slot 2, the deleting destructor).
 extern "C" {
-    #[link_name = "_ZN11game_objectC1Eii"] fn lvl_go_ctor(this: *mut c_void, ty: i32, load: i32);
-    #[link_name = "_ZN11game_objectD1Ev"] fn lvl_go_dtor(this: *mut c_void);
-    #[link_name = "_ZN4songC1EPc"] fn lvl_song_ctor(this: *mut c_void, name: CS);
 }
 unsafe fn abuse_level_go_new(ty: i32, load: i32) -> *mut go {
     let p = crate::ports::jmalloc::operator_new(size_of::<go>() as u32);
-    lvl_go_ctor(p, ty, load);
+    lvl_go_ctor((p) as _, ty, load);
     p as *mut go
 }
 unsafe fn abuse_level_go_delete(o: *mut go) {
-    if !o.is_null() { lvl_go_dtor(o as *mut c_void); crate::ports::jmalloc::operator_delete(o as *mut c_void) }
+    if !o.is_null() { lvl_go_dtor((o as *mut c_void) as _); crate::ports::jmalloc::operator_delete(o as *mut c_void) }
 }
 unsafe fn abuse_level_view_new(focus: *mut go, next: *mut view, number: i32) -> *mut view {
     crate::ports::view::abuse_view_new(focus as P, next, number)
@@ -3840,7 +3797,7 @@ unsafe fn abuse_level_stat_update(x: i32) {
 }
 unsafe fn abuse_level_song_new(name: CS) -> P {
     let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::sound::song>() as u32);
-    lvl_song_ctor(p, name);
+    lvl_song_ctor((p) as _, name);
     p
 }
 unsafe fn abuse_level_song_delete(s: P) {

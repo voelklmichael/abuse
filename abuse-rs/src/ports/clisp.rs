@@ -187,33 +187,98 @@ use crate::ports::cop::lsaber_ufun;
 use crate::ports::cop::top_ufun;
 use crate::ports::cop::player_rocket_ufun;
 use crate::ports::cop::cop_mover;
+use crate::ports::game::game_mouse_to_game as g_mouse_to_game;
+use crate::ports::game::game_game_to_mouse as g_game_to_mouse;
+use crate::ports::level::level_hurt_radius as lv_hurt_radius;
+use crate::ports::level::level_foreground_intersect as lv_foreground_intersect;
+use crate::ports::level::level_find_object_in_angle as lv_find_object_in_angle;
+use crate::ports::level::level_find_object_in_area as lv_find_object_in_area;
+use crate::ports::objects::game_object_do_damage as o_do_damage;
+use crate::ports::objects::game_object_damage_fun as o_damage_fun;
+use crate::ports::objects::game_object_try_move as o_try_move;
+use crate::ports::objects::game_object_picture_space as o_picture_space;
+use crate::ports::lisp::new_lisp_string;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::specs::open_file;
+use crate::ports::pcxread::write_PCX;
+use crate::ports::objects::create;
+use crate::ports::light::add_light_source;
+use crate::ports::text_gui::nice_input;
+use crate::ports::objects::game_object_bmove as o_bmove;
+use crate::ports::objects::game_object_draw_above as o_draw_above;
+use crate::ports::objects::game_object_draw_trans as o_draw_trans;
+use crate::ports::objects::game_object_draw_tint as o_draw_tint;
+use crate::ports::objects::game_object_draw_double_tint as o_draw_double_tint;
+use crate::ports::objects::game_object_draw_predator as o_draw_predator;
+use crate::ports::objects::game_object_drawer as o_drawer;
+use crate::ports::objects::game_object_float_tick as o_float_tick;
+use crate::ports::objects::game_object_tick as o_tick;
+use crate::ports::objects::game_object_next_picture as o_next_picture;
+use crate::ports::objects::game_object_move as o_move;
+use crate::ports::objects::game_object_mover as o_mover;
+use crate::ports::objects::game_object_set_state as o_set_state;
+use crate::ports::objects::game_object_change_type as o_change_type;
+use crate::ports::objects::game_object_change_aitype as o_change_aitype;
+use crate::ports::objects::game_object_add_power as o_add_power;
+use crate::ports::objects::game_object_add_hp as o_add_hp;
+use crate::ports::extend::simple_object_add_object as o_add_object;
+use crate::ports::extend::simple_object_remove_object as o_remove_object;
+use crate::ports::extend::simple_object_add_light as o_add_light;
+use crate::ports::extend::simple_object_remove_light as o_remove_light;
+use crate::ports::chars::character_type_get_sequence as ct_get_sequence;
+use crate::ports::view::view_give_weapon as v_give_weapon;
+use crate::ports::view::view_local_player as v_local_player;
+use crate::ports::view::view_reset_player as v_reset_player;
+use crate::ports::view::view_weapon_total as v_weapon_total;
+use crate::ports::view::view_add_ammo as v_add_ammo;
+use crate::ports::light::light_source_calc_range as l_calc_range;
+use crate::ports::level::level_add_object as lv_add_object;
+use crate::ports::level::level_add_object_after as lv_add_object_after;
+use crate::ports::level::level_attacker as lv_attacker;
+use crate::ports::level::level_find_closest as lv_find_closest;
+use crate::ports::level::level_find_xclosest as lv_find_xclosest;
+use crate::ports::level::level_find_xrange as lv_find_xrange;
+use crate::ports::level::level_to_back as lv_to_back;
+use crate::ports::level::level_to_front as lv_to_front;
+use crate::ports::level::level_push_characters as lv_push_characters;
+use crate::ports::level::level_platform_push as lv_platform_push;
+use crate::ports::level::level_remove_light as lv_remove_light;
+use crate::ports::game::game_request_level_load as g_request_level_load;
+use crate::ports::game::game_draw as g_draw;
+use crate::ports::game::game_set_level as g_set_level;
+use crate::ports::game::game_set_state as g_set_state;
+use crate::ports::game::game_show_help as g_show_help;
+use crate::ports::game::game_play_sound as g_play_sound;
+use crate::ports::game::game_request_end as g_request_end;
+use crate::ports::director::director_scroll_text as d_scroll_text;
+use crate::ports::director::director_wait as d_wait;
+use crate::ports::dev::dev_add_palette;
+use crate::ports::chat::chat_console_put_all as chat_put_all;
+use crate::ports::cache::cache_list_reg as cash_reg;
+use crate::ports::cache::cache_list_img as cash_img;
+use crate::ports::cache::cache_list_sfx as cash_sfx;
+use crate::ports::sound::sound_effect_play as sfx_play;
+use crate::ports::sound::song_dtor_d1 as song_dtor;
+use crate::ports::sound::song_play;
+use crate::ports::sound::song_stop;
+use crate::ports::sound::song_playing;
+use crate::ports::image::image_bar as im_bar;
+use crate::ports::image::image_line as im_line;
+use crate::ports::image::image_rectangle as im_rectangle;
+use crate::ports::image::image_put_image as im_put_image;
+use crate::ports::image::image_copy as im_copy;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::palette::palette_copy as pal_copy;
+use crate::ports::video::palette_load as pal_load;
+use crate::ports::mouse::jcmouse_set_shape as mouse_set_shape;
+use crate::ports::specs::spec_directory_find_type as sd_find;
 extern "C" {
-    #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
-    fn g_mouse_to_game(this: Ptr, x: i32, y: i32, rx: *mut i32, ry: *mut i32, v: Ptr);
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn g_game_to_mouse(this: Ptr, x: i32, y: i32, v: Ptr, rx: *mut i32, ry: *mut i32);
-    #[link_name = "_ZN5level11hurt_radiusEllllP11game_objectS1_i"]
-    fn lv_hurt_radius(this: Ptr, x: i32, y: i32, r: i32, m: i32, cur: Ptr, o: Ptr, mp: i32);
     #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
     fn lv_all_boundary_setback(this: Ptr, o: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
     #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
     fn lv_boundary_setback(this: Ptr, o: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn lv_foreground_intersect(this: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level20find_object_in_angleEllllPvP11game_object"]
-    fn lv_find_object_in_angle(this: Ptr, x: i32, y: i32, a1: i32, a2: i32, list: Ptr, o: Ptr) -> Ptr;
-    #[link_name = "_ZN5level19find_object_in_areaEllllllPvP11game_object"]
-    fn lv_find_object_in_area(this: Ptr, x: i32, y: i32, x1: i32, y1: i32, x2: i32, y2: i32, list: Ptr, o: Ptr) -> Ptr;
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn o_do_damage(this: Ptr, am: i32, from: Ptr, hitx: i32, hity: i32, px: i32, py: i32);
-    #[link_name = "_ZN11game_object10damage_funEiPS_llll"]
-    fn o_damage_fun(this: Ptr, am: i32, from: Ptr, hitx: i32, hity: i32, px: i32, py: i32);
     #[link_name = "_ZN11game_object10morph_intoEiPFviEii"]
     fn o_morph_into(this: Ptr, t: i32, f: Ptr, anneal: i32, frames: i32);
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn o_try_move(this: Ptr, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> Ptr;
-    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
-    fn o_picture_space(this: Ptr, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
     #[link_name = "major_version"] static mut major_version: u8;
     #[link_name = "minor_version"] static mut minor_version: u8;
     static mut has_joystick: i32;
@@ -275,15 +340,11 @@ extern "C" {
 // ---- lisp / game C++ (mangled; declared in the order of the symbol list) ----
 extern "C" {
     // lisp.c / lisp_gc.c (ported): values and symbols
-    #[link_name = "_Z15new_lisp_stringPc"] fn new_lisp_string(s: *const u8) -> Ptr;
-    #[link_name = "_Z16make_find_symbolPc"] fn make_find_symbol(name: *const u8) -> Ptr;
     #[link_name = "_Z17set_symbol_numberPvl"] fn set_symbol_number(sym: Ptr, n: i32);
     #[link_name = "_Z16set_symbol_valuePvS_"] fn set_symbol_value(sym: Ptr, v: Ptr);
     #[link_name = "_Z14add_c_functionPcsss"] fn add_c_function(name: *const u8, min: i16, max: i16, fun: i16);
     #[link_name = "_Z14add_c_bool_funPcsss"] fn add_c_bool_fun(name: *const u8, min: i16, max: i16, fun: i16);
     #[link_name = "_Z17add_lisp_functionPcsss"] fn add_lisp_function(name: *const u8, min: i16, max: i16, fun: i16);
-    #[link_name = "_Z9open_filePcS_"] fn open_file(name: *mut u8, mode: *mut u8) -> Ptr;
-    #[link_name = "_Z9write_PCXP5imageP7palettePc"] fn write_PCX(im: Ptr, p: Ptr, name: *mut u8);
     #[link_name = "_Z7dprintfPKcz"] fn dprintf(fmt: *const u8, ...);
     fn lbreak(format: *const u8, ...);
     fn exit(code: i32) -> !;
@@ -297,86 +358,15 @@ extern "C" {
     fn system(cmd: *const u8) -> i32;
 
     // dev/game/level/view/director/... (non-inline members and free functions)
-    #[link_name = "_Z6createillii"] fn create(t: i32, x: i32, y: i32, skip: i32, aitype: i32) -> Ptr;
-    #[link_name = "_Z16add_light_sourcecllllll"] fn add_light_source(t: i8, x: i32, y: i32, r1: i32, r2: i32, xs: i32, ys: i32) -> Ptr;
-    #[link_name = "_Z10nice_inputPcS_S_"] fn nice_input(t: *mut u8, p: *mut u8, d: *mut u8) -> Ptr;
     #[link_name = "_Z8top_drawv"] fn top_draw();
     #[link_name = "_Z11bottom_drawv"] fn bottom_draw();
 
     // object methods (game_object, simple_object base) -- non-inline
-    #[link_name = "_ZN11game_object5bmoveERiPS_"] fn o_bmove(this: Ptr, whit: *mut i32, exclude: Ptr) -> Ptr;
-    #[link_name = "_ZN11game_object10draw_aboveEP4view"] fn o_draw_above(this: Ptr, v: Ptr);
-    #[link_name = "_ZN11game_object10draw_transEii"] fn o_draw_trans(this: Ptr, count: i32, max: i32);
-    #[link_name = "_ZN11game_object9draw_tintEi"] fn o_draw_tint(this: Ptr, id: i32);
-    #[link_name = "_ZN11game_object16draw_double_tintEii"] fn o_draw_double_tint(this: Ptr, a: i32, b: i32);
-    #[link_name = "_ZN11game_object13draw_predatorEv"] fn o_draw_predator(this: Ptr);
-    #[link_name = "_ZN11game_object6drawerEv"] fn o_drawer(this: Ptr);
-    #[link_name = "_ZN11game_object10float_tickEv"] fn o_float_tick(this: Ptr) -> Ptr;
-    #[link_name = "_ZN11game_object4tickEv"] fn o_tick(this: Ptr) -> i32;
-    #[link_name = "_ZN11game_object12next_pictureEv"] fn o_next_picture(this: Ptr) -> i32;
-    #[link_name = "_ZN11game_object4moveEiii"] fn o_move(this: Ptr, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object5moverEiii"] fn o_mover(this: Ptr, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"] fn o_set_state(this: Ptr, s: i32, dir: i32);
-    #[link_name = "_ZN11game_object11change_typeEi"] fn o_change_type(this: Ptr, t: i32);
-    #[link_name = "_ZN11game_object13change_aitypeEi"] fn o_change_aitype(this: Ptr, t: i32);
-    #[link_name = "_ZN11game_object9add_powerEi"] fn o_add_power(this: Ptr, a: i32);
-    #[link_name = "_ZN11game_object6add_hpEi"] fn o_add_hp(this: Ptr, a: i32);
-    #[link_name = "_ZN13simple_object10add_objectEP11game_object"] fn o_add_object(this: Ptr, o: Ptr);
-    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"] fn o_remove_object(this: Ptr, o: Ptr);
-    #[link_name = "_ZN13simple_object9add_lightEP12light_source"] fn o_add_light(this: Ptr, l: Ptr);
-    #[link_name = "_ZN13simple_object12remove_lightEP12light_source"] fn o_remove_light(this: Ptr, l: Ptr);
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"] fn ct_get_sequence(this: Ptr, s: i32) -> Ptr;
 
     // view / light / level / game / director / cache / images / fonts / palettes / songs
-    #[link_name = "_ZN4view11give_weaponEi"] fn v_give_weapon(this: Ptr, w: i32);
-    #[link_name = "_ZN4view12local_playerEv"] fn v_local_player(this: Ptr) -> i32;
-    #[link_name = "_ZN4view12reset_playerEv"] fn v_reset_player(this: Ptr);
-    #[link_name = "_ZN4view12weapon_totalEi"] fn v_weapon_total(this: Ptr, w: i32) -> i32;
-    #[link_name = "_ZN4view8add_ammoEii"] fn v_add_ammo(this: Ptr, w: i32, total: i32);
-    #[link_name = "_ZN12light_source10calc_rangeEv"] fn l_calc_range(this: Ptr);
-    #[link_name = "_ZN5level10add_objectEP11game_object"] fn lv_add_object(this: Ptr, o: Ptr);
-    #[link_name = "_ZN5level16add_object_afterEP11game_objectS1_"] fn lv_add_object_after(this: Ptr, o: Ptr, after: Ptr);
-    #[link_name = "_ZN5level8attackerEP11game_object"] fn lv_attacker(this: Ptr, o: Ptr) -> Ptr;
-    #[link_name = "_ZN5level12find_closestEiiiP11game_object"] fn lv_find_closest(this: Ptr, x: i32, y: i32, n: i32, o: Ptr) -> Ptr;
-    #[link_name = "_ZN5level13find_xclosestEiiiP11game_object"] fn lv_find_xclosest(this: Ptr, x: i32, y: i32, n: i32, o: Ptr) -> Ptr;
-    #[link_name = "_ZN5level11find_xrangeEiiii"] fn lv_find_xrange(this: Ptr, x: i32, y: i32, n1: i32, n2: i32) -> Ptr;
     #[link_name = "_ZN5level4saveEPci"] fn lv_save(this: Ptr, fname: *mut u8, mode: i32);
-    #[link_name = "_ZN5level7to_backEP11game_object"] fn lv_to_back(this: Ptr, o: Ptr);
-    #[link_name = "_ZN5level8to_frontEP11game_object"] fn lv_to_front(this: Ptr, o: Ptr);
-    #[link_name = "_ZN5level15push_charactersEP11game_objectii"] fn lv_push_characters(this: Ptr, o: Ptr, x: i32, y: i32) -> i32;
-    #[link_name = "_ZN5level13platform_pushEP11game_objectii"] fn lv_platform_push(this: Ptr, o: Ptr, x: i32, y: i32) -> i32;
-    #[link_name = "_ZN5level12remove_lightEP12light_source"] fn lv_remove_light(this: Ptr, l: Ptr);
-    #[link_name = "_ZN4game18request_level_loadEPc"] fn g_request_level_load(this: Ptr, fname: *mut u8);
-    #[link_name = "_ZN4game4drawEi"] fn g_draw(this: Ptr, scene_mode: i32);
-    #[link_name = "_ZN4game9set_levelEP5level"] fn g_set_level(this: Ptr, l: Ptr);
-    #[link_name = "_ZN4game9set_stateEi"] fn g_set_state(this: Ptr, s: i32);
-    #[link_name = "_ZN4game9show_helpEPc"] fn g_show_help(this: Ptr, s: *mut u8);
-    #[link_name = "_ZN4game10play_soundEiill"] fn g_play_sound(this: Ptr, id: i32, vol: i32, x: i32, y: i32);
-    #[link_name = "_ZN4game11request_endEv"] fn g_request_end(this: Ptr);
-    #[link_name = "_ZN8director11scroll_textEPc"] fn d_scroll_text(this: Ptr, s: *mut u8);
-    #[link_name = "_ZN8director4waitEPv"] fn d_wait(this: Ptr, args: Ptr);
-    #[link_name = "_ZN12dev_controll11add_paletteEPv"] fn dev_add_palette(this: Ptr, args: Ptr);
     #[link_name = "_ZN12dev_controll10do_commandEPcR5event"] fn dev_do_command(this: Ptr, s: *mut u8, ev: Ptr) -> i32;
-    #[link_name = "_ZN12chat_console7put_allEPc"] fn chat_put_all(this: Ptr, s: *mut u8);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"] fn cash_reg(this: Ptr, fname: *mut u8, name: *mut u8, kind: i32, flag: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"] fn cash_img(this: Ptr, id: i32) -> Ptr;
-    #[link_name = "_ZN10cache_list3sfxEi"] fn cash_sfx(this: Ptr, id: i32) -> Ptr;
-    #[link_name = "_ZN12sound_effect4playEiii"] fn sfx_play(this: Ptr, vol: i32, pitch: i32, pan: i32);
-    #[link_name = "_ZN4songD1Ev"] fn song_dtor(this: Ptr);
-    #[link_name = "_ZN4song4playEh"] fn song_play(this: Ptr, vol: u8);
-    #[link_name = "_ZN4song4stopEl"] fn song_stop(this: Ptr, fadeout: i32);
-    #[link_name = "_ZN4song7playingEv"] fn song_playing(this: Ptr) -> i32;
-    #[link_name = "_ZN5image3barEssssh"] fn im_bar(this: Ptr, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image4lineEssssh"] fn im_line(this: Ptr, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image9rectangleEssssh"] fn im_rectangle(this: Ptr, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"] fn im_put_image(this: Ptr, dst: Ptr, x: i16, y: i16, c: i8);
-    #[link_name = "_ZN5image4copyEv"] fn im_copy(this: Ptr) -> Ptr;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"] fn font_put_string(this: Ptr, im: Ptr, x: i32, y: i32, s: *mut u8, color: i32);
-    #[link_name = "_ZN7palette4copyEv"] fn pal_copy(this: Ptr) -> Ptr;
-    #[link_name = "_ZN7palette4loadEv"] fn pal_load(this: Ptr);
-    #[link_name = "_ZN7JCMouse9set_shapeEP5imageii"] fn mouse_set_shape(this: Ptr, im: Ptr, x: i32, y: i32);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"] fn tm_diff_time(this: Ptr, other: Ptr) -> f64;
-    #[link_name = "_ZN14spec_directory4findEi"] fn sd_find(this: Ptr, kind: i32) -> Ptr;
 }
 
 // ---- trampolines (shim/common/tramp_clisp.cc): inline members and C++ new/delete ----
@@ -478,109 +468,109 @@ unsafe fn reg_c(name: &[u8], min: i16, max: i16, n: i16, boolean: bool) {
 
 // clisp.c:90 -- call by lisp_init, defines symbols and functions to interface with c
 pub unsafe extern "C" fn clisp_init() {
-    l_easy = make_find_symbol(b"easy\0".as_ptr());
-    l_medium = make_find_symbol(b"medium\0".as_ptr());
-    l_hard = make_find_symbol(b"hard\0".as_ptr());
-    l_extreme = make_find_symbol(b"extreme\0".as_ptr());
+    l_easy = (make_find_symbol((b"easy\0".as_ptr()) as _)) as _;
+    l_medium = (make_find_symbol((b"medium\0".as_ptr()) as _)) as _;
+    l_hard = (make_find_symbol((b"hard\0".as_ptr()) as _)) as _;
+    l_extreme = (make_find_symbol((b"extreme\0".as_ptr()) as _)) as _;
 
-    l_logo = make_find_symbol(b"logo\0".as_ptr());
-    l_morph = make_find_symbol(b"morph\0".as_ptr());
+    l_logo = (make_find_symbol((b"logo\0".as_ptr()) as _)) as _;
+    l_morph = (make_find_symbol((b"morph\0".as_ptr()) as _)) as _;
 
-    l_pushx = make_find_symbol(b"pushx\0".as_ptr());
-    l_pushy = make_find_symbol(b"pushy\0".as_ptr());
+    l_pushx = (make_find_symbol((b"pushx\0".as_ptr()) as _)) as _;
+    l_pushy = (make_find_symbol((b"pushy\0".as_ptr()) as _)) as _;
 
-    l_dist = make_find_symbol(b"dist\0".as_ptr());
-    l_state_art = make_find_symbol(b"state_art\0".as_ptr());
-    l_abilities = make_find_symbol(b"abilities\0".as_ptr());
-    l_default_abilities = make_find_symbol(b"default_abilities\0".as_ptr());
-    l_state_sfx = make_find_symbol(b"state_sfx\0".as_ptr());
-    l_filename = make_find_symbol(b"filename\0".as_ptr());
-    l_sfx_directory = make_find_symbol(b"sfx_directory\0".as_ptr());
-    l_default_font = make_find_symbol(b"default_font\0".as_ptr());
-    l_console_font = make_find_symbol(b"console_font\0".as_ptr());
-    l_default_ai_function = make_find_symbol(b"default_ai\0".as_ptr());
-    l_tile_files = make_find_symbol(b"tile_files\0".as_ptr());
-    l_empty_cache = make_find_symbol(b"empty_cache\0".as_ptr());
-    l_range = make_find_symbol(b"range\0".as_ptr());
-    l_difficulty = make_find_symbol(b"difficulty\0".as_ptr());
-    l_death_handler = make_find_symbol(b"death_handler\0".as_ptr());
-    l_title_screen = make_find_symbol(b"title_screen\0".as_ptr());
-    l_fields = make_find_symbol(b"fields\0".as_ptr());
-    l_FIRE = make_find_symbol(b"FIRE\0".as_ptr());
-    l_fire_object = make_find_symbol(b"fire_object\0".as_ptr());
-    l_fire_object = make_find_symbol(b"fire_object\0".as_ptr());
-    l_cop_dead_parts = make_find_symbol(b"cop_dead_parts\0".as_ptr());
+    l_dist = (make_find_symbol((b"dist\0".as_ptr()) as _)) as _;
+    l_state_art = (make_find_symbol((b"state_art\0".as_ptr()) as _)) as _;
+    l_abilities = (make_find_symbol((b"abilities\0".as_ptr()) as _)) as _;
+    l_default_abilities = (make_find_symbol((b"default_abilities\0".as_ptr()) as _)) as _;
+    l_state_sfx = (make_find_symbol((b"state_sfx\0".as_ptr()) as _)) as _;
+    l_filename = (make_find_symbol((b"filename\0".as_ptr()) as _)) as _;
+    l_sfx_directory = (make_find_symbol((b"sfx_directory\0".as_ptr()) as _)) as _;
+    l_default_font = (make_find_symbol((b"default_font\0".as_ptr()) as _)) as _;
+    l_console_font = (make_find_symbol((b"console_font\0".as_ptr()) as _)) as _;
+    l_default_ai_function = (make_find_symbol((b"default_ai\0".as_ptr()) as _)) as _;
+    l_tile_files = (make_find_symbol((b"tile_files\0".as_ptr()) as _)) as _;
+    l_empty_cache = (make_find_symbol((b"empty_cache\0".as_ptr()) as _)) as _;
+    l_range = (make_find_symbol((b"range\0".as_ptr()) as _)) as _;
+    l_difficulty = (make_find_symbol((b"difficulty\0".as_ptr()) as _)) as _;
+    l_death_handler = (make_find_symbol((b"death_handler\0".as_ptr()) as _)) as _;
+    l_title_screen = (make_find_symbol((b"title_screen\0".as_ptr()) as _)) as _;
+    l_fields = (make_find_symbol((b"fields\0".as_ptr()) as _)) as _;
+    l_FIRE = (make_find_symbol((b"FIRE\0".as_ptr()) as _)) as _;
+    l_fire_object = (make_find_symbol((b"fire_object\0".as_ptr()) as _)) as _;
+    l_fire_object = (make_find_symbol((b"fire_object\0".as_ptr()) as _)) as _;
+    l_cop_dead_parts = (make_find_symbol((b"cop_dead_parts\0".as_ptr()) as _)) as _;
     set_symbol_value(l_difficulty, l_hard);
-    l_restart_player = make_find_symbol(b"restart_player\0".as_ptr());
-    l_help_screens = make_find_symbol(b"help_screens\0".as_ptr());
-    l_save_order = make_find_symbol(b"save_order\0".as_ptr());
-    l_next_song = make_find_symbol(b"next_song\0".as_ptr());
-    l_player_draw = make_find_symbol(b"player_draw\0".as_ptr());
-    l_sneaky_draw = make_find_symbol(b"sneaky_draw\0".as_ptr());
-    l_keep_backup = make_find_symbol(b"keep_backup\0".as_ptr());
-    l_level_loaded = make_find_symbol(b"level_loaded\0".as_ptr());
+    l_restart_player = (make_find_symbol((b"restart_player\0".as_ptr()) as _)) as _;
+    l_help_screens = (make_find_symbol((b"help_screens\0".as_ptr()) as _)) as _;
+    l_save_order = (make_find_symbol((b"save_order\0".as_ptr()) as _)) as _;
+    l_next_song = (make_find_symbol((b"next_song\0".as_ptr()) as _)) as _;
+    l_player_draw = (make_find_symbol((b"player_draw\0".as_ptr()) as _)) as _;
+    l_sneaky_draw = (make_find_symbol((b"sneaky_draw\0".as_ptr()) as _)) as _;
+    l_keep_backup = (make_find_symbol((b"keep_backup\0".as_ptr()) as _)) as _;
+    l_level_loaded = (make_find_symbol((b"level_loaded\0".as_ptr()) as _)) as _;
 
-    l_draw_fast = make_find_symbol(b"draw_fast\0".as_ptr());
-    l_player_tints = make_find_symbol(b"player_tints\0".as_ptr());
+    l_draw_fast = (make_find_symbol((b"draw_fast\0".as_ptr()) as _)) as _;
+    l_player_tints = (make_find_symbol((b"player_tints\0".as_ptr()) as _)) as _;
 
-    l_max_hp = make_find_symbol(b"max_hp\0".as_ptr());
+    l_max_hp = (make_find_symbol((b"max_hp\0".as_ptr()) as _)) as _;
     set_symbol_number(l_max_hp, 200);
-    l_max_power = make_find_symbol(b"max_power\0".as_ptr());
-    l_main_menu = make_find_symbol(b"main_menu\0".as_ptr());
+    l_max_power = (make_find_symbol((b"max_power\0".as_ptr()) as _)) as _;
+    l_main_menu = (make_find_symbol((b"main_menu\0".as_ptr()) as _)) as _;
     set_symbol_number(l_max_power, 999);
 
-    set_symbol_number(make_find_symbol(b"run_state\0".as_ptr()), RUN_STATE);
-    set_symbol_number(make_find_symbol(b"pause_state\0".as_ptr()), PAUSE_STATE);
-    set_symbol_number(make_find_symbol(b"menu_state\0".as_ptr()), MENU_STATE);
-    set_symbol_number(make_find_symbol(b"scene_state\0".as_ptr()), SCENE_STATE);
+    set_symbol_number((make_find_symbol((b"run_state\0".as_ptr()) as _)) as _, RUN_STATE);
+    set_symbol_number((make_find_symbol((b"pause_state\0".as_ptr()) as _)) as _, PAUSE_STATE);
+    set_symbol_number((make_find_symbol((b"menu_state\0".as_ptr()) as _)) as _, MENU_STATE);
+    set_symbol_number((make_find_symbol((b"scene_state\0".as_ptr()) as _)) as _, SCENE_STATE);
 
-    l_statbar_ammo_x = make_find_symbol(b"statbar_ammo_x\0".as_ptr());
-    l_statbar_ammo_y = make_find_symbol(b"statbar_ammo_y\0".as_ptr());
-    l_statbar_ammo_w = make_find_symbol(b"statbar_ammo_w\0".as_ptr());
-    l_statbar_ammo_h = make_find_symbol(b"statbar_ammo_h\0".as_ptr());
-    l_statbar_ammo_bg_color = make_find_symbol(b"statbar_ammo_bg_color\0".as_ptr());
+    l_statbar_ammo_x = (make_find_symbol((b"statbar_ammo_x\0".as_ptr()) as _)) as _;
+    l_statbar_ammo_y = (make_find_symbol((b"statbar_ammo_y\0".as_ptr()) as _)) as _;
+    l_statbar_ammo_w = (make_find_symbol((b"statbar_ammo_w\0".as_ptr()) as _)) as _;
+    l_statbar_ammo_h = (make_find_symbol((b"statbar_ammo_h\0".as_ptr()) as _)) as _;
+    l_statbar_ammo_bg_color = (make_find_symbol((b"statbar_ammo_bg_color\0".as_ptr()) as _)) as _;
 
-    l_statbar_health_x = make_find_symbol(b"statbar_health_x\0".as_ptr());
-    l_statbar_health_y = make_find_symbol(b"statbar_health_y\0".as_ptr());
-    l_statbar_health_w = make_find_symbol(b"statbar_health_w\0".as_ptr());
-    l_statbar_health_h = make_find_symbol(b"statbar_health_h\0".as_ptr());
-    l_statbar_health_bg_color = make_find_symbol(b"statbar_health_bg_color\0".as_ptr());
+    l_statbar_health_x = (make_find_symbol((b"statbar_health_x\0".as_ptr()) as _)) as _;
+    l_statbar_health_y = (make_find_symbol((b"statbar_health_y\0".as_ptr()) as _)) as _;
+    l_statbar_health_w = (make_find_symbol((b"statbar_health_w\0".as_ptr()) as _)) as _;
+    l_statbar_health_h = (make_find_symbol((b"statbar_health_h\0".as_ptr()) as _)) as _;
+    l_statbar_health_bg_color = (make_find_symbol((b"statbar_health_bg_color\0".as_ptr()) as _)) as _;
 
-    l_statbar_logo_x = make_find_symbol(b"statbar_logo_x\0".as_ptr());
-    l_statbar_logo_y = make_find_symbol(b"statbar_logo_y\0".as_ptr());
-    l_object = make_find_symbol(b"object\0".as_ptr());
-    l_tile = make_find_symbol(b"tile\0".as_ptr());
-    l_cdc_logo = make_find_symbol(b"logo\0".as_ptr());
+    l_statbar_logo_x = (make_find_symbol((b"statbar_logo_x\0".as_ptr()) as _)) as _;
+    l_statbar_logo_y = (make_find_symbol((b"statbar_logo_y\0".as_ptr()) as _)) as _;
+    l_object = (make_find_symbol((b"object\0".as_ptr()) as _)) as _;
+    l_tile = (make_find_symbol((b"tile\0".as_ptr()) as _)) as _;
+    l_cdc_logo = (make_find_symbol((b"logo\0".as_ptr()) as _)) as _;
 
-    l_switch_to_powerful = make_find_symbol(b"switch_to_powerful\0".as_ptr());
-    l_mouse_can_switch = make_find_symbol(b"mouse_can_switch\0".as_ptr());
-    l_ask_save_slot = make_find_symbol(b"ask_save_slot\0".as_ptr());
+    l_switch_to_powerful = (make_find_symbol((b"switch_to_powerful\0".as_ptr()) as _)) as _;
+    l_mouse_can_switch = (make_find_symbol((b"mouse_can_switch\0".as_ptr()) as _)) as _;
+    l_ask_save_slot = (make_find_symbol((b"ask_save_slot\0".as_ptr()) as _)) as _;
 
-    l_level_load_start = make_find_symbol(b"level_load_start\0".as_ptr());
-    l_level_load_end = make_find_symbol(b"level_load_end\0".as_ptr());
-    l_get_local_input = make_find_symbol(b"get_local_input\0".as_ptr());
-    l_chat_input = make_find_symbol(b"chat_input\0".as_ptr());
-    l_player_text_color = make_find_symbol(b"player_text_color\0".as_ptr());
+    l_level_load_start = (make_find_symbol((b"level_load_start\0".as_ptr()) as _)) as _;
+    l_level_load_end = (make_find_symbol((b"level_load_end\0".as_ptr()) as _)) as _;
+    l_get_local_input = (make_find_symbol((b"get_local_input\0".as_ptr()) as _)) as _;
+    l_chat_input = (make_find_symbol((b"chat_input\0".as_ptr()) as _)) as _;
+    l_player_text_color = (make_find_symbol((b"player_text_color\0".as_ptr()) as _)) as _;
 
     // clisp.c:176-182: the three name tables (state_names/ability_names/cflag_names)
     let mut i: i32 = 0;
     while i < MAX_STATE {
-        set_symbol_number(make_find_symbol(state_names[i as usize]), i);
+        set_symbol_number((make_find_symbol(state_names[i as usize])) as _, i);
         i += 1;
     }
     i = 0;
     while i < TOTAL_ABILITIES {
-        set_symbol_number(make_find_symbol(ability_names[i as usize]), i);
+        set_symbol_number((make_find_symbol(ability_names[i as usize])) as _, i);
         i += 1;
     }
     i = 0;
     while i < TOTAL_CFLAGS {
-        set_symbol_number(make_find_symbol(cflag_names[i as usize]), i);
+        set_symbol_number((make_find_symbol(cflag_names[i as usize])) as _, i);
         i += 1;
     }
 
-    l_song_list = make_find_symbol(b"song_list\0".as_ptr());
-    l_post_render = make_find_symbol(b"post_render\0".as_ptr());
+    l_song_list = (make_find_symbol((b"song_list\0".as_ptr()) as _)) as _;
+    l_post_render = (make_find_symbol((b"post_render\0".as_ptr()) as _)) as _;
 
     // clisp.c:187-296 -- add_c_function / add_c_bool_fun, (name, min, max, number)
     reg_c(b"distx\0", 0, 0, 1, false);
@@ -984,9 +974,9 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             } else {
                 o = cur();
             }
-            let hit = o_bmove(cur(), &raw mut whit, o);
+            let hit = o_bmove((cur()) as _, &raw mut whit, (o) as _);
             if !hit.is_null() {
-                new_lisp_pointer(hit)
+                new_lisp_pointer((hit) as _)
             } else if whit != 0 {
                 null_mut()
             } else {
@@ -998,7 +988,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             // clisp.c:604-606
             // clisp.c:604-606: if (player_list->next) ... else ... player_list->focus
             if !(*abuse_clisp_v_next(player_list)).is_null() {
-                new_lisp_pointer(lv_attacker(current_level, cur()))
+                new_lisp_pointer((lv_attacker((current_level) as _, (cur()) as _)) as _)
             } else {
                 new_lisp_pointer(*abuse_clisp_v_focus(player_list))
             }
@@ -1009,14 +999,14 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let n = lnumber_value(eval(CAR(args)));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            new_lisp_pointer(lv_find_closest(current_level, x, y, n, cur()))
+            new_lisp_pointer((lv_find_closest((current_level) as _, x, y, n, (cur()) as _)) as _)
         }
         6 => {
             // clisp.c:611 -- same right-to-left argument order as case 5
             let n = lnumber_value(eval(CAR(args)));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            new_lisp_pointer(lv_find_xclosest(current_level, x, y, n, cur()))
+            new_lisp_pointer((lv_find_xclosest((current_level) as _, x, y, n, (cur()) as _)) as _)
         }
         7 => {
             // clisp.c:616-625
@@ -1024,7 +1014,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let n2 = lnumber_value(eval(CAR(CDR(args))));
             let x = (*so(cur())).x;
             let y = (*so(cur())).y;
-            new_lisp_pointer(lv_find_xrange(current_level, x, y, n1, n2))
+            new_lisp_pointer((lv_find_xrange((current_level) as _, x, y, n1, n2)) as _)
         }
         8 => {
             // clisp.c:626-639
@@ -1037,12 +1027,12 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let o: Ptr;
             if !args.is_null() {
                 let a = lnumber_value(eval(CAR(args)));
-                o = create(typ, x, y, 0, a);
+                o = (create(typ, x, y, 0, a)) as _;
             } else {
-                o = create(typ, x, y, 0, 0);
+                o = (create(typ, x, y, 0, 0)) as _;
             }
             if !current_level.is_null() {
-                lv_add_object(current_level, o);
+                lv_add_object((current_level) as _, (o) as _);
             }
             new_lisp_pointer(o)
         }
@@ -1057,12 +1047,12 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let o: Ptr;
             if !args.is_null() {
                 let a = lnumber_value(eval(CAR(args)));
-                o = create(typ, x, y, 0, a);
+                o = (create(typ, x, y, 0, a)) as _;
             } else {
-                o = create(typ, x, y, 0, 0);
+                o = (create(typ, x, y, 0, 0)) as _;
             }
             if !current_level.is_null() {
-                lv_add_object_after(current_level, o, cur());
+                lv_add_object_after((current_level) as _, (o) as _, (cur()) as _);
             }
             new_lisp_pointer(o)
         }
@@ -1114,7 +1104,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let xs = lnumber_value(eval(CAR(args)));
             args = lcdr(args);
             let ys = lnumber_value(eval(CAR(args)));
-            new_lisp_pointer(add_light_source(t as i8, x, y, r1, r2, xs, ys))
+            new_lisp_pointer((add_light_source(t as i8, x, y, r1, r2, xs, ys)) as _)
         }
         15 => null_mut(), // clisp.c:696-699: empty body
         16 => {
@@ -1146,7 +1136,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             new_lisp_fixed_point(fixed)
         }
         18 => new_lisp_string(*object_names.offset((*so(cur())).otype as isize)),
-        19 => o_float_tick(cur()),
+        19 => o_float_tick((cur()) as _),
         20 => {
             // clisp.c:723-736
             let x1 = lnumber_value(eval(CAR(args)));
@@ -1158,9 +1148,9 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             let y2 = lnumber_value(eval(CAR(args)));
             args = CDR(args);
             let list = eval(CAR(args));
-            let find = lv_find_object_in_area(current_level, (*so(cur())).x, (*so(cur())).y, x1, y1, x2, y2, list, cur());
+            let find = lv_find_object_in_area((current_level) as _, (*so(cur())).x, (*so(cur())).y, x1, y1, x2, y2, list, (cur()) as _);
             if !find.is_null() {
-                new_lisp_pointer(find)
+                new_lisp_pointer((find) as _)
             } else {
                 null_mut()
             }
@@ -1173,9 +1163,9 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             args = CDR(args);
             let mut list = eval(CAR(args));
             let _r1b = PRef::new(&raw mut list); // p_ref r1(list)
-            let find = lv_find_object_in_angle(current_level, (*so(cur())).x, (*so(cur())).y, a1, a2, list, cur());
+            let find = lv_find_object_in_angle((current_level) as _, (*so(cur())).x, (*so(cur())).y, a1, a2, list, (cur()) as _);
             if !find.is_null() {
-                new_lisp_pointer(find)
+                new_lisp_pointer((find) as _)
             } else {
                 null_mut()
             }
@@ -1215,7 +1205,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             args = CDR(args);
             let mut y2 = lnumber_value(eval(CAR(args)));
             let mut x2m = x2;
-            lv_foreground_intersect(current_level, x1, y1, &raw mut x2m, &raw mut y2);
+            lv_foreground_intersect((current_level) as _, x1, y1, &raw mut x2m, &raw mut y2);
             // clisp.c:790 -- no p_ref guard for ret in this case
             let mut ret: Ptr = null_mut();
             push_onto_list(new_lisp_number(y2), &raw mut ret);
@@ -1224,14 +1214,14 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
         }
         25 => {
             // clisp.c:795-808 (__linux__ branch only)
-            make_find_symbol(b"LINUX\0".as_ptr())
+            (make_find_symbol((b"LINUX\0".as_ptr()) as _)) as _
         }
         26 => new_lisp_string(abuse_clisp_lv_name(current_level)),
         27 => ant_ai(),
         28 => sensor_ai(),
         29 => {
             if dev & EDIT_MODE != 0 {
-                o_drawer(cur());
+                o_drawer((cur()) as _);
             }
             null_mut()
         }
@@ -1283,14 +1273,14 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             // clisp.c:852-857
             let mut nm = [0u8; 50];
             last_savegame_name((nm.as_mut_ptr()) as _);
-            new_lisp_string(nm.as_ptr())
+            new_lisp_string((nm.as_ptr()) as _)
         }
         45 => {
             // clisp.c:858-865
             let mut nm = [0u8; 50];
             sprintf(nm.as_mut_ptr(), b"save%04d.pcx\0".as_ptr(), load_game(1, symbol_str(b"LOAD\0".as_ptr() as _)));
             abuse_clisp_g_reset_keymap(the_game);
-            new_lisp_string(nm.as_ptr())
+            new_lisp_string((nm.as_ptr()) as _)
         }
         46 => new_lisp_string(*start_argv.offset(lnumber_value(eval(CAR(args))) as isize)),
         47 => {
@@ -1335,7 +1325,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             args = CDR(args);
             let mut rx: i32 = 0;
             let mut ry: i32 = 0;
-            g_mouse_to_game(the_game, x, y, &raw mut rx, &raw mut ry, null_mut());
+            g_mouse_to_game((the_game) as _, x, y, &raw mut rx, &raw mut ry, null_mut());
             let mut ret: Ptr = null_mut();
             {
                 let _r1b = PRef::new(&raw mut ret);
@@ -1352,7 +1342,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             args = CDR(args);
             let mut rx: i32 = 0;
             let mut ry: i32 = 0;
-            g_game_to_mouse(the_game, x, y, current_view, &raw mut rx, &raw mut ry);
+            g_game_to_mouse((the_game) as _, x, y, (current_view) as _, &raw mut rx, &raw mut ry);
             let mut ret: Ptr = null_mut();
             {
                 let _r1b = PRef::new(&raw mut ret);
@@ -1383,13 +1373,13 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
             args = CDR(args);
             strcpy(def.as_mut_ptr(), lstring_value(eval(CAR(args))));
             args = CDR(args);
-            nice_input(tit.as_mut_ptr(), prompt.as_mut_ptr(), def.as_mut_ptr())
+            nice_input((tit.as_mut_ptr()) as _, (prompt.as_mut_ptr()) as _, (def.as_mut_ptr()) as _)
         }
         54 => {
             // clisp.c:946-951
             let mut cd = [0u8; 150];
             getcwd(cd.as_mut_ptr(), 100);
-            new_lisp_string(cd.as_ptr())
+            new_lisp_string((cd.as_ptr()) as _)
         }
         55 => {
             system(lstring_value(eval(CAR(args))));
@@ -1418,7 +1408,7 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
                 }
                 *tp = 0;
             }
-            new_lisp_string(tmp.as_ptr())
+            new_lisp_string((tmp.as_ptr()) as _)
         }
         57 => show_yes_no(CAR(args), CAR(CDR(args)), CAR(CDR(CDR(args))), CAR(CDR(CDR(CDR(args))))),
         58 => {
@@ -1479,14 +1469,14 @@ pub unsafe extern "C" fn l_caller(number: i32, mut args: Ptr) -> Ptr {
                 i = last;
                 while i >= first {
                     sprintf(name2.as_mut_ptr(), b"%s%04d.pcx\0".as_ptr(), name.as_ptr(), i);
-                    push_onto_list(new_lisp_string(name2.as_ptr()), &raw mut ret);
+                    push_onto_list(new_lisp_string((name2.as_ptr()) as _), &raw mut ret);
                     i -= 1;
                 }
             } else {
                 i = last;
                 while i <= first {
                     sprintf(name2.as_mut_ptr(), b"%s%04d.pcx\0".as_ptr(), name.as_ptr(), i);
-                    push_onto_list(new_lisp_string(name2.as_ptr()), &raw mut ret);
+                    push_onto_list(new_lisp_string((name2.as_ptr()) as _), &raw mut ret);
                     i += 1;
                 }
             }
@@ -1502,12 +1492,12 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
     match number {
         1 => {
             // clisp.c:1055
-            let a = lv_attacker(current_level, cur());
-            ((*so(cur())).x.wrapping_sub((*so(a)).x)).wrapping_abs()
+            let a = lv_attacker((current_level) as _, (cur()) as _);
+            ((*so(cur())).x.wrapping_sub((*so((a) as _)).x)).wrapping_abs()
         }
         2 => {
-            let a = lv_attacker(current_level, cur());
-            ((*so(cur())).y.wrapping_sub((*so(a)).y)).wrapping_abs()
+            let a = lv_attacker((current_level) as _, (cur()) as _);
+            ((*so(cur())).y.wrapping_sub((*so((a) as _)).y)).wrapping_abs()
         }
         3 => {
             // clisp.c:1057-1063
@@ -1519,7 +1509,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             }
         }
         4 => abuse_clisp_g_key_down(the_game, lnumber_value(CAR(args))),
-        5 => (*so(lv_attacker(current_level, cur()))).state,
+        5 => (*so((lv_attacker((current_level) as _, (cur()) as _)) as _)).state,
         6 => abuse_clisp_o_aitype(cur()),
         7 => {
             // clisp.c:1068-1073
@@ -1542,7 +1532,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         10 => abuse_clisp_o_aistate_time_get(cur()),
         11 => (*so(cur())).state,
         12 => {
-            if (*so(lv_attacker(current_level, cur()))).x > (*so(cur())).x {
+            if (*so((lv_attacker((current_level) as _, (cur()) as _)) as _)).x > (*so(cur())).x {
                 1
             } else {
                 -1
@@ -1552,7 +1542,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let a = lnumber_value(CAR(args));
             let b = lnumber_value(CAR(CDR(args)));
             let c = lnumber_value(CAR(CDR(CDR(args))));
-            o_move(cur(), a, b, c)
+            o_move((cur()) as _, a, b, c)
         }
         14 => {
             if (*so(cur())).direction > 0 {
@@ -1562,7 +1552,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             }
         }
         15 => (*so(cur())).otype as i32,
-        16 => o_next_picture(cur()),
+        16 => o_next_picture((cur()) as _),
         17 => {
             abuse_clisp_o_set_fade_dir(cur(), lnumber_value(CAR(args)));
             1
@@ -1574,7 +1564,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let cy = lnumber_value(CAR(args));
             args = CDR(args);
             let but = lnumber_value(CAR(args));
-            o_mover(cur(), cx, cy, but)
+            o_mover((cur()) as _, cx, cy, but)
         }
         19 => {
             abuse_clisp_o_set_fade_count(cur(), lnumber_value(CAR(args)));
@@ -1586,9 +1576,9 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             // clisp.c:1117-1123
             let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
             let (mut xp1, mut yp1, mut xp2, mut yp2) = (0i32, 0i32, 0i32, 0i32);
-            let a = lv_attacker(current_level, cur());
-            o_picture_space(a, &raw mut x1, &raw mut y1, &raw mut x2, &raw mut y2);
-            o_picture_space(cur(), &raw mut xp1, &raw mut yp1, &raw mut xp2, &raw mut yp2);
+            let a = lv_attacker((current_level) as _, (cur()) as _);
+            o_picture_space((a) as _, &raw mut x1, &raw mut y1, &raw mut x2, &raw mut y2);
+            o_picture_space((cur()) as _, &raw mut xp1, &raw mut yp1, &raw mut xp2, &raw mut yp2);
             if xp1 > x2 || xp2 < x1 || yp1 > y2 || yp2 < y1 {
                 0
             } else {
@@ -1596,20 +1586,20 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             }
         }
         23 => {
-            o_add_power(cur(), lnumber_value(CAR(args)));
+            o_add_power((cur()) as _, lnumber_value(CAR(args)));
             0
         }
         24 => {
-            o_add_hp(cur(), lnumber_value(CAR(args)));
+            o_add_hp((cur()) as _, lnumber_value(CAR(args)));
             0
         }
         27 => {
-            o_drawer(cur());
+            o_drawer((cur()) as _);
             1
         }
         28 => dev & EDIT_MODE,
         29 => {
-            o_draw_above(cur(), current_view);
+            o_draw_above((cur()) as _, (current_view) as _);
             1
         }
         30 => (*so(cur())).x,
@@ -1624,17 +1614,17 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             (*so(cur())).y = v;
             1
         }
-        34 => lv_push_characters(current_level, cur(), lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args)))),
+        34 => lv_push_characters((current_level) as _, (cur()) as _, lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args)))),
         37 => {
             // clisp.c:1152-1157
             let s = lnumber_value(CAR(args));
-            o_set_state(cur(), s, 1);
+            o_set_state((cur()) as _, s, 1);
             (s == (*so(cur())).state) as i32
         }
-        38 => (*so(lv_attacker(current_level, cur()))).x,
-        39 => (*so(lv_attacker(current_level, cur()))).y,
+        38 => (*so((lv_attacker((current_level) as _, (cur()) as _)) as _)).x,
+        39 => (*so((lv_attacker((current_level) as _, (cur()) as _)) as _)).y,
         40 => {
-            o_change_aitype(cur(), lnumber_value(CAR(args)));
+            o_change_aitype((cur()) as _, lnumber_value(CAR(args)));
             1
         }
         42 => abuse_clisp_o_xvel(cur()),
@@ -1648,7 +1638,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             1
         }
         46 => {
-            if (*so(lv_attacker(current_level, cur()))).x > (*so(cur())).x {
+            if (*so((lv_attacker((current_level) as _, (cur()) as _)) as _)).x > (*so(cur())).x {
                 -1
             } else {
                 1
@@ -1657,20 +1647,20 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         47 => lnumber_value(CAR(args)) & BLOCKED_LEFT,
         48 => lnumber_value(CAR(args)) & BLOCKED_RIGHT,
         50 => {
-            dev_add_palette(dev_cont, args);
+            dev_add_palette((dev_cont) as _, args);
             0
         }
         51 => {
-            write_PCX(screen, pal, lstring_value(CAR(args)));
+            write_PCX((screen) as _, (pal) as _, (lstring_value(CAR(args))) as _);
             0
         }
         52 => {
             *abuse_clisp_g_zoom(the_game) = lnumber_value(CAR(args));
-            g_draw(the_game, 0);
+            g_draw((the_game) as _, 0);
             0
         }
         55 => {
-            g_show_help(the_game, lstring_value(CAR(args)));
+            g_show_help((the_game) as _, (lstring_value(CAR(args))) as _);
             0
         }
         56 => (*so(cur())).direction as i32,
@@ -1697,7 +1687,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             1
         }
         61 => {
-            g_set_state(the_game, lnumber_value(CAR(args)));
+            g_set_state((the_game) as _, lnumber_value(CAR(args)));
             0
         }
         62 => {
@@ -1725,7 +1715,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             0
         }
         66 => {
-            d_scroll_text(scene_director_ptr(), lstring_value(CAR(args)));
+            d_scroll_text((scene_director_ptr()) as _, (lstring_value(CAR(args))) as _);
             0
         }
         67 => {
@@ -1738,7 +1728,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             0
         }
         68 => {
-            d_wait(scene_director_ptr(), CAR(args));
+            d_wait((scene_director_ptr()) as _, CAR(args));
             0
         }
         73 => {
@@ -1747,7 +1737,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let h = lnumber_value(CAR(CDR(args)));
             let name = lstring_value(CAR(CDR(CDR(args))));
             let l = abuse_clisp_new_level(w, h, name);
-            g_set_level(the_game, l);
+            g_set_level((the_game) as _, (l) as _);
             0
         }
         74 => {
@@ -1771,7 +1761,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                 args = CDR(args);
                 yv = lnumber_value(CAR(args));
             }
-            o_do_damage(o, amount, cur(), (*so(cur())).x, (*so(cur())).y, xv, yv);
+            o_do_damage((o) as _, amount, (cur()) as _, (*so(cur())).x, (*so(cur())).y, xv, yv);
             0
         }
         76 => abuse_clisp_o_hp(cur()),
@@ -1799,7 +1789,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             abuse_clisp_o_set_gravity(cur(), lnumber_value(CAR(args)));
             1
         }
-        80 => o_tick(cur()),
+        80 => o_tick((cur()) as _),
         81 => {
             abuse_clisp_o_set_xacel(cur(), lnumber_value(CAR(args)));
             1
@@ -1832,7 +1822,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             1
         }
         91 => {
-            o_add_object(cur(), lpointer_value(CAR(args)));
+            o_add_object((cur()) as _, (lpointer_value(CAR(args))) as _);
             1
         }
         92 => {
@@ -1847,24 +1837,24 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             args = lcdr(args);
             let c = lnumber_value(CAR(args));
             let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i32, 0i32, 0i32, 0i32);
-            g_game_to_mouse(the_game, x1, y1, current_view, &raw mut cx1, &raw mut cy1);
-            g_game_to_mouse(the_game, x2, y2, current_view, &raw mut cx2, &raw mut cy2);
-            im_line(screen, cx1 as i16, cy1 as i16, cx2 as i16, cy2 as i16, c as u8);
+            g_game_to_mouse((the_game) as _, x1, y1, (current_view) as _, &raw mut cx1, &raw mut cy1);
+            g_game_to_mouse((the_game) as _, x2, y2, (current_view) as _, &raw mut cx2, &raw mut cy2);
+            im_line((screen) as _, cx1 as i16, cy1 as i16, cx2 as i16, cy2 as i16, c as u8);
             1
         }
         93 => abuse_clisp_eh_dark_color(eh),
         94 => abuse_clisp_eh_medium_color(eh),
         95 => abuse_clisp_eh_bright_color(eh),
         99 => {
-            o_remove_object(cur(), lpointer_value(CAR(args)));
+            o_remove_object((cur()) as _, (lpointer_value(CAR(args))) as _);
             1
         }
         100 => {
-            o_add_light(cur(), lpointer_value(CAR(args)));
+            o_add_light((cur()) as _, (lpointer_value(CAR(args))) as _);
             1
         }
         101 => {
-            o_remove_light(cur(), lpointer_value(CAR(args)));
+            o_remove_light((cur()) as _, (lpointer_value(CAR(args))) as _);
             1
         }
         102 => abuse_clisp_o_total_objects(cur()),
@@ -1876,7 +1866,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if x >= 1 {
                 *abuse_clisp_l_inner_radius(l) = x;
             }
-            l_calc_range(l);
+            l_calc_range((l) as _);
             1
         }
         105 => {
@@ -1885,31 +1875,31 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if x > *abuse_clisp_l_inner_radius(l) {
                 *abuse_clisp_l_outer_radius(l) = x;
             }
-            l_calc_range(l);
+            l_calc_range((l) as _);
             1
         }
         106 => {
             let l = lpointer_value(CAR(args));
             *abuse_clisp_l_x(l) = lnumber_value(CAR(CDR(args)));
-            l_calc_range(l);
+            l_calc_range((l) as _);
             1
         }
         107 => {
             let l = lpointer_value(CAR(args));
             *abuse_clisp_l_y(l) = lnumber_value(CAR(CDR(args)));
-            l_calc_range(l);
+            l_calc_range((l) as _);
             1
         }
         108 => {
             let l = lpointer_value(CAR(args));
             *abuse_clisp_l_xshift(l) = lnumber_value(CAR(CDR(args)));
-            l_calc_range(l);
+            l_calc_range((l) as _);
             1
         }
         109 => {
             let l = lpointer_value(CAR(args));
             *abuse_clisp_l_yshift(l) = lnumber_value(CAR(CDR(args)));
-            l_calc_range(l);
+            l_calc_range((l) as _);
             1
         }
         110 => *abuse_clisp_l_inner_radius(lpointer_value(CAR(args))),
@@ -1921,7 +1911,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         116 => abuse_clisp_o_xacel(cur()),
         117 => abuse_clisp_o_yacel(cur()),
         118 => {
-            lv_remove_light(current_level, lpointer_value(CAR(args)));
+            lv_remove_light((current_level) as _, lpointer_value(CAR(args)));
             0
         }
         119 => {
@@ -1954,7 +1944,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             dprintf(b"trap\n\0".as_ptr());
             0
         }
-        128 => lv_platform_push(current_level, cur(), lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args)))),
+        128 => lv_platform_push((current_level) as _, (cur()) as _, lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args)))),
         133 => {
             // def_sound, clisp.c:1341-1362
             let mut sym: Ptr = null_mut();
@@ -1968,7 +1958,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             }
             let sp = current_space;
             current_space = PERM_SPACE;
-            let id = cash_reg(cash_ptr(), lstring_value(lcar(args)), null_mut(), SPEC_EXTERN_SFX, 1);
+            let id = cash_reg((cash_ptr()) as _, (lstring_value(lcar(args))) as _, null_mut(), SPEC_EXTERN_SFX, 1);
             if !sym.is_null() {
                 set_symbol_number(sym, id);
             }
@@ -1985,7 +1975,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             }
             a = CDR(a);
             if a.is_null() {
-                sfx_play(cash_sfx(cash_ptr(), id), 127, 128, 128);
+                sfx_play((cash_sfx((cash_ptr()) as _, id)) as _, 127, 128, 128);
             } else {
                 let vol = lnumber_value(lcar(a));
                 a = CDR(a);
@@ -1998,9 +1988,9 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                         exit(1);
                     }
                     let y = lnumber_value(lcar(a));
-                    g_play_sound(the_game, id, vol, x, y);
+                    g_play_sound((the_game) as _, id, vol, x, y);
                 } else {
-                    sfx_play(cash_sfx(cash_ptr(), id), vol, 128, 128);
+                    sfx_play((cash_sfx((cash_ptr()) as _, id)) as _, vol, 128, 128);
                 }
             }
             0
@@ -2041,7 +2031,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let o = lpointer_value(CAR(args));
             args = CDR(args);
             let mp = lnumber_value(CAR(args));
-            lv_hurt_radius(current_level, x, y, r, m, cur(), o, mp);
+            lv_hurt_radius((current_level) as _, x, y, r, m, (cur()) as _, (o) as _, mp);
             0
         }
         144 => {
@@ -2058,7 +2048,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                     lbreak(b"weapon out of range (%d)\n\0".as_ptr(), x);
                     exit(0);
                 }
-                v_add_ammo(v, x, y);
+                v_add_ammo((v) as _, x, y);
             }
             0
         }
@@ -2067,7 +2057,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if v.is_null() {
                 0
             } else {
-                v_weapon_total(v, lnumber_value(CAR(args)))
+                v_weapon_total((v) as _, lnumber_value(CAR(args)))
             }
         }
         146 => {
@@ -2098,7 +2088,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                 exit(0);
             }
             if !v.is_null() {
-                v_give_weapon(v, x);
+                v_give_weapon((v) as _, x);
             }
             0
         }
@@ -2117,7 +2107,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if v.is_null() {
                 dprintf(b"Can't use reset_player on non-players\n\0".as_ptr());
             } else {
-                v_reset_player(v);
+                v_reset_player((v) as _);
             }
             0
         }
@@ -2185,7 +2175,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         156 => {
             // clisp.c:1527-1532
             let x = (*so(cur())).current_frame as i32;
-            o_set_state(cur(), lnumber_value(CAR(args)), 1);
+            o_set_state((cur()) as _, lnumber_value(CAR(args)), 1);
             (*so(cur())).current_frame = x as i16;
             0
         }
@@ -2209,7 +2199,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let px = lnumber_value(CAR(args));
             args = CDR(args);
             let py = lnumber_value(CAR(args));
-            o_damage_fun(cur(), am, from, hitx, hity, px, py);
+            o_damage_fun((cur()) as _, am, (from) as _, hitx, hity, px, py);
             0
         }
         170 => abuse_clisp_o_gravity(cur()),
@@ -2323,7 +2313,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             0
         }
         182 => {
-            o_change_type(cur(), lnumber_value(CAR(args)));
+            o_change_type((cur()) as _, lnumber_value(CAR(args)));
             0
         }
         184 => (*so(cur())).current_frame as i32,
@@ -2396,46 +2386,46 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         }
         197 => {
             // clisp.c:1672-1692
-            let fp = open_file(lstring_value(CAR(args)), b"rb\0".as_ptr() as *mut u8);
-            if abuse_clisp_bfile_open_failure(fp) != 0 {
-                abuse_clisp_bfile_delete(fp);
+            let fp = open_file((lstring_value(CAR(args))) as _, (b"rb\0".as_ptr() as *mut u8) as _);
+            if abuse_clisp_bfile_open_failure((fp) as _) != 0 {
+                abuse_clisp_bfile_delete((fp) as _);
                 lbreak(b"load_palette : could not open file %s for reading\0".as_ptr(), lstring_value(CAR(args)));
                 exit(1);
             } else {
-                let sd = abuse_clisp_new_spec_directory(fp);
-                let se = sd_find(sd, SPEC_PALETTE);
+                let sd = abuse_clisp_new_spec_directory((fp) as _);
+                let se = sd_find((sd) as _, SPEC_PALETTE);
                 if se.is_null() {
                     lbreak(b"File %s has no palette!\n\0".as_ptr(), lstring_value(CAR(args)));
                 } else {
                     if !pal.is_null() {
                         abuse_clisp_pal_delete(pal);
                     }
-                    pal = abuse_clisp_new_palette(se, fp);
+                    pal = abuse_clisp_new_palette((se) as _, (fp) as _);
                 }
-                abuse_clisp_bfile_delete(fp);
+                abuse_clisp_bfile_delete((fp) as _);
                 abuse_clisp_delete_spec_directory(sd);
             }
             0
         }
         198 => {
             // clisp.c:1693-1713
-            let fp = open_file(lstring_value(CAR(args)), b"rb\0".as_ptr() as *mut u8);
-            if abuse_clisp_bfile_open_failure(fp) != 0 {
-                abuse_clisp_bfile_delete(fp);
+            let fp = open_file((lstring_value(CAR(args))) as _, (b"rb\0".as_ptr() as *mut u8) as _);
+            if abuse_clisp_bfile_open_failure((fp) as _) != 0 {
+                abuse_clisp_bfile_delete((fp) as _);
                 lbreak(b"load_color_filter : could not open file %s for reading\0".as_ptr(), lstring_value(CAR(args)));
                 exit(1);
             } else {
-                let sd = abuse_clisp_new_spec_directory(fp);
-                let se = sd_find(sd, SPEC_COLOR_TABLE);
+                let sd = abuse_clisp_new_spec_directory((fp) as _);
+                let se = sd_find((sd) as _, SPEC_COLOR_TABLE);
                 if se.is_null() {
                     lbreak(b"File %s has no color filter!\0".as_ptr(), lstring_value(CAR(args)));
                 } else {
                     if !color_table.is_null() {
                         abuse_clisp_cf_delete(color_table);
                     }
-                    color_table = abuse_clisp_new_color_filter(se, fp);
+                    color_table = abuse_clisp_new_color_filter((se) as _, (fp) as _);
                 }
-                abuse_clisp_bfile_delete(fp);
+                abuse_clisp_bfile_delete((fp) as _);
                 abuse_clisp_delete_spec_directory(sd);
             }
             0
@@ -2457,7 +2447,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             }
             let oxv = xv;
             let oyv = yv;
-            o_try_move(cur(), (*so(cur())).x, (*so(cur())).y, &raw mut xv, &raw mut yv, 1 | top);
+            o_try_move((cur()) as _, (*so(cur())).x, (*so(cur())).y, &raw mut xv, &raw mut yv, 1 | top);
             (*so(cur())).x = (*so(cur())).x.wrapping_add(xv);
             (*so(cur())).y = (*so(cur())).y.wrapping_add(yv);
             (oxv == xv && oyv == yv) as i32
@@ -2465,7 +2455,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         201 => {
             let x = lnumber_value(CAR(args));
             let ct = *figures.offset((*so(cur())).otype as isize);
-            abuse_clisp_seq_length(ct_get_sequence(ct, x))
+            abuse_clisp_seq_length(ct_get_sequence((ct) as _, x))
         }
         202 => {
             // clisp.c:1738-1755
@@ -2480,7 +2470,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let block_all = CAR(args);
             let nx2 = x2;
             let ny2 = y2;
-            lv_foreground_intersect(current_level, x1, y1, &raw mut x2, &raw mut y2);
+            lv_foreground_intersect((current_level) as _, x1, y1, &raw mut x2, &raw mut y2);
             if x2 != nx2 || y2 != ny2 {
                 return 0;
             }
@@ -2496,7 +2486,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let fnp = lstring_value(CAR(args));
             args = CDR(args);
             let name = lstring_value(CAR(args));
-            let id = cash_reg(cash_ptr(), fnp, name, SPEC_IMAGE, 1);
+            let id = cash_reg((cash_ptr()) as _, (fnp) as _, (name) as _, SPEC_IMAGE, 1);
             match number {
                 203 => big_font_pict = id,
                 204 => small_font_pict = id,
@@ -2515,15 +2505,15 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             0
         }
         208 => {
-            o_draw_trans(cur(), lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args))));
+            o_draw_trans((cur()) as _, lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args))));
             0
         }
         209 => {
-            o_draw_tint(cur(), lnumber_value(CAR(args)));
+            o_draw_tint((cur()) as _, lnumber_value(CAR(args)));
             0
         }
         210 => {
-            o_draw_predator(cur());
+            o_draw_predator((cur()) as _);
             0
         }
         211 => {
@@ -2553,7 +2543,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             args = CDR(args);
             let name = lstring_value(CAR(args));
             args = CDR(args);
-            cash_reg(cash_ptr(), fnp, name, SPEC_IMAGE, 1)
+            cash_reg((cash_ptr()) as _, (fnp) as _, (name) as _, SPEC_IMAGE, 1)
         }
         216 => {
             // clisp.c:1813-1818
@@ -2562,7 +2552,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let y1 = lnumber_value(CAR(args));
             args = lcdr(args);
             let id = lnumber_value(CAR(args));
-            im_put_image(cash_img(cash_ptr(), id), screen, x1 as i16, y1 as i16, 1);
+            im_put_image((cash_img((cash_ptr()) as _, id)) as _, (screen) as _, x1 as i16, y1 as i16, 1);
             0
         }
         217 | 218 | 219 | 220 => {
@@ -2598,7 +2588,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                 lbreak(b"object has no view : local_player\0".as_ptr());
                 0
             } else {
-                v_local_player(v)
+                v_local_player((v) as _)
             }
         }
         223 => {
@@ -2613,18 +2603,18 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         }
         225 => {
             let fnp = lstring_value(CAR(args));
-            g_request_level_load(the_game, fnp);
+            g_request_level_load((the_game) as _, (fnp) as _);
             0
         }
         226 => {
             strcpy(addr_of_mut!(level_file) as *mut u8, lstring_value(CAR(args)));
             0
         }
-        227 => cash_reg(cash_ptr(), lstring_value(CAR(args)), b"palette\0".as_ptr() as *mut u8, SPEC_PALETTE, 1),
+        227 => cash_reg((cash_ptr()) as _, (lstring_value(CAR(args))) as _, (b"palette\0".as_ptr() as *mut u8) as _, SPEC_PALETTE, 1),
         228 => {
             // clisp.c:1877-1893
-            let p = pal_copy(pal);
-            let addr = abuse_clisp_pal_addr(p);
+            let p = pal_copy((pal) as _);
+            let addr = abuse_clisp_pal_addr((p) as _);
             let ra = lnumber_value(CAR(args));
             args = CDR(args);
             let ga = lnumber_value(CAR(args));
@@ -2658,7 +2648,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                 addr = addr.add(1);
             }
             pal_load(p);
-            abuse_clisp_pal_delete(p);
+            abuse_clisp_pal_delete((p) as _);
             0
         }
         229 => {
@@ -2722,8 +2712,8 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             args = lcdr(args);
             let s = lnumber_value(CAR(args));
             let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i32, 0i32, 0i32, 0i32);
-            g_game_to_mouse(the_game, x1, y1, current_view, &raw mut cx1, &raw mut cy1);
-            g_game_to_mouse(the_game, x2, y2, current_view, &raw mut cx2, &raw mut cy2);
+            g_game_to_mouse((the_game) as _, x1, y1, (current_view) as _, &raw mut cx1, &raw mut cy1);
+            g_game_to_mouse((the_game) as _, x2, y2, (current_view) as _, &raw mut cx2, &raw mut cy2);
             scatter_line(cx1, cy1, cx2, cy2, c, s);
             1
         }
@@ -2741,11 +2731,11 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         }
         238 => abuse_clisp_o_total_frames(cur()),
         239 => {
-            lv_to_front(current_level, cur());
+            lv_to_front((current_level) as _, (cur()) as _);
             0
         }
         240 => {
-            lv_to_back(current_level, cur());
+            lv_to_back((current_level) as _, (cur()) as _);
             0
         }
         243 => {
@@ -2772,8 +2762,8 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             args = lcdr(args);
             let s = lnumber_value(CAR(args));
             let (mut cx1, mut cy1, mut cx2, mut cy2) = (0i32, 0i32, 0i32, 0i32);
-            g_game_to_mouse(the_game, x1, y1, current_view, &raw mut cx1, &raw mut cy1);
-            g_game_to_mouse(the_game, x2, y2, current_view, &raw mut cx2, &raw mut cy2);
+            g_game_to_mouse((the_game) as _, x1, y1, (current_view) as _, &raw mut cx1, &raw mut cy1);
+            g_game_to_mouse((the_game) as _, x2, y2, (current_view) as _, &raw mut cx2, &raw mut cy2);
             ascatter_line(cx1, cy1, cx2, cy2, c1, c2, s);
             1
         }
@@ -2793,7 +2783,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let cy2 = lnumber_value(CAR(args));
             args = lcdr(args);
             let c1 = lnumber_value(CAR(args));
-            im_bar(screen, cx1 as i16, cy1 as i16, cx2 as i16, cy2 as i16, c1 as u8);
+            im_bar((screen) as _, cx1 as i16, cy1 as i16, cx2 as i16, cy2 as i16, c1 as u8);
             0
         }
         248 => start_argc,
@@ -2802,21 +2792,21 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if (sound_avail & MUSIC_INITIALIZED) != 0 {
                 let fnp = lstring_value(CAR(args));
                 if !current_song.is_null() {
-                    if song_playing(current_song) != 0 {
-                        song_stop(current_song, 0);
+                    if song_playing((current_song) as _) != 0 {
+                        song_stop((current_song) as _, 0);
                     }
                     abuse_clisp_delete_song(current_song);
                 }
                 current_song = abuse_clisp_new_song(fnp);
-                song_play(current_song, music_volume as u8); // int -> unsigned char (clisp.c:2026)
+                song_play((current_song) as _, music_volume as u8); // int -> unsigned char (clisp.c:2026)
                 dprintf(b"Playing %s at volume %d\n\0".as_ptr(), fnp, music_volume);
             }
             0
         }
         250 => {
             // clisp.c:2030-2036
-            if !current_song.is_null() && song_playing(current_song) != 0 {
-                song_stop(current_song, 0);
+            if !current_song.is_null() && song_playing((current_song) as _) != 0 {
+                song_stop((current_song) as _, 0);
             }
             if !current_song.is_null() {
                 abuse_clisp_delete_song(current_song);
@@ -2834,7 +2824,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             0
         }
         262 => {
-            g_request_end(the_game);
+            g_request_end((the_game) as _);
             0
         }
         263 => {
@@ -2848,11 +2838,11 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
         265 => major_version as i32,
         266 => minor_version as i32,
         267 => {
-            o_draw_double_tint(cur(), lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args))));
+            o_draw_double_tint((cur()) as _, lnumber_value(CAR(args)), lnumber_value(CAR(CDR(args))));
             0
         }
-        268 => abuse_clisp_img_width(cash_img(cash_ptr(), lnumber_value(CAR(args)))),
-        269 => abuse_clisp_img_height(cash_img(cash_ptr(), lnumber_value(CAR(args)))),
+        268 => abuse_clisp_img_width(cash_img((cash_ptr()) as _, lnumber_value(CAR(args)))),
+        269 => abuse_clisp_img_height(cash_img((cash_ptr()) as _, lnumber_value(CAR(args)))),
         270 => abuse_clisp_lv_foreground_width(current_level),
         271 => abuse_clisp_lv_foreground_height(current_level),
         272 => abuse_clisp_lv_background_width(current_level),
@@ -2867,7 +2857,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let y = lnumber_value(CAR(args));
             c_target = id;
             if !screen.is_null() {
-                abuse_clisp_eh_set_mouse_shape(eh, im_copy(cash_img(cash_ptr(), c_target)), x, y);
+                abuse_clisp_eh_set_mouse_shape(eh, (im_copy((cash_img((cash_ptr()) as _, c_target)) as _)) as _, x, y);
             }
             0
         }
@@ -2892,14 +2882,14 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             if !args.is_null() {
                 color = lnumber_value(CAR(args));
             }
-            font_put_string(fnt, screen, x, y, st, color);
+            font_put_string((fnt) as _, (screen) as _, x, y, (st) as _, color);
             0
         }
         278 => abuse_clisp_font_width(lpointer_value(CAR(args))),
         279 => abuse_clisp_font_height(lpointer_value(CAR(args))),
         280 => {
             if !chat.is_null() {
-                chat_put_all(chat, lstring_value(CAR(args)));
+                chat_put_all((chat) as _, (lstring_value(CAR(args))) as _);
             }
             0
         }
@@ -2924,7 +2914,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let y2 = lnumber_value(CAR(args));
             args = CDR(args);
             let c = lnumber_value(CAR(args));
-            im_bar(screen, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
+            im_bar((screen) as _, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
             0
         }
         283 => {
@@ -2938,7 +2928,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
             let y2 = lnumber_value(CAR(args));
             args = CDR(args);
             let c = lnumber_value(CAR(args));
-            im_rectangle(screen, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
+            im_rectangle((screen) as _, x1 as i16, y1 as i16, x2 as i16, y2 as i16, c as u8);
             0
         }
         284 => {
@@ -3022,7 +3012,7 @@ pub unsafe extern "C" fn c_caller(number: i32, mut args: Ptr) -> i32 {
                 let o = cur();
                 current_object = *abuse_clisp_v_focus(v);
                 eval_function(l_restart_player, null_mut());
-                v_reset_player(v);
+                v_reset_player((v) as _);
                 abuse_clisp_o_set_aistate(*abuse_clisp_v_focus(v), 0);
                 current_object = o;
                 v = *abuse_clisp_v_next(v);

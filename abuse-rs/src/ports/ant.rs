@@ -25,19 +25,13 @@ use crate::ports::game::game_play_sound;
 use crate::ports::level::level_foreground_intersect;
 use crate::ports::level::level_boundary_setback;
 use crate::ports::level::level_attacker;
+use crate::ports::objects::game_object_try_move as go_try_move;
+use crate::ports::objects::game_object_mover as go_mover;
+use crate::ports::objects::game_object_move as go_move;
+use crate::ports::objects::game_object_next_picture as go_next_picture;
+use crate::ports::objects::game_object_change_type as go_change_type;
+use crate::ports::objects::game_object_set_state as go_set_state;
 extern "C" {
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn go_try_move(this: *mut c_void, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> *mut c_void;
-    #[link_name = "_ZN11game_object5moverEiii"]
-    fn go_mover(this: *mut c_void, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object4moveEiii"]
-    fn go_move(this: *mut c_void, cx: i32, cy: i32, button: i32) -> i32;
-    #[link_name = "_ZN11game_object12next_pictureEv"]
-    fn go_next_picture(this: *mut c_void) -> i32;
-    #[link_name = "_ZN11game_object11change_typeEi"]
-    fn go_change_type(this: *mut c_void, new_type: i32);
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
     static mut current_object: *mut c_void; // game_object*
     static mut current_level: *mut c_void;  // level*
     static mut player_list: *mut c_void;    // view*
@@ -192,7 +186,7 @@ pub unsafe extern "C" fn ant_dodge(o: *mut c_void) -> c_int {
     if *lv(o, ANT_NEED_TO_DODGE) == 1 {
         *lv(o, ANT_NEED_TO_DODGE) = 0;
         if jrand() % 2 == 0 {
-            go_set_state(o, STOPPED, 1);
+            go_set_state((o) as _, STOPPED, 1);
             abuse_ant_set_aistate(o, ANT_JUMP);
             // is there a roof above?
             if can_see(o, gx(o), gy(o), gx(o), gy(o).wrapping_sub(120)) == 0 {
@@ -254,7 +248,7 @@ unsafe fn fire_at_player(o: *mut c_void, b: *mut c_void) {
         push_onto_list(new_lisp_number(abuse_ant_aitype(o) as i32), addr_of_mut!(call_list));
         push_onto_list(new_lisp_pointer(o), addr_of_mut!(call_list));
         eval_user_fun(l_fire_object, call_list);
-        go_set_state(o, S_weapon_fire, 1);
+        go_set_state((o) as _, S_weapon_fire, 1);
         ptr_pop1(); // ~p_ref
     }
 }
@@ -270,19 +264,19 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         if abuse_ant_state(o) == DEAD {
             return null_mut();
         } else {
-            go_set_state(o, DEAD, 1);
+            go_set_state((o) as _, DEAD, 1);
         }
         return true_symbol;
     }
 
     if abuse_ant_state(o) == FLINCH_UP || abuse_ant_state(o) == FLINCH_DOWN {
-        go_next_picture(o);
+        go_next_picture((o) as _);
         return true_symbol;
     }
 
     match abuse_ant_aistate(o) {
         ANT_START => {
-            go_set_state(o, S_hanging, 1);
+            go_set_state((o) as _, S_hanging, 1);
             if *lv(o, ANT_HIDE_FLAG) != 0 {
                 abuse_ant_set_aistate(o, ANT_HIDING);
             } else {
@@ -294,8 +288,8 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                 game_play_sound((the_game) as _, S_SCARE_SND, 127, gx(o), gy(o));
             }
             if abuse_ant_otype(o) as i32 != S_HIDDEN_ANT {
-                go_change_type(o, S_HIDDEN_ANT); // switch types so noone hurts us.
-                go_set_state(o, STOPPED, 1);
+                go_change_type((o) as _, S_HIDDEN_ANT); // switch types so noone hurts us.
+                go_set_state((o) as _, STOPPED, 1);
                 abuse_ant_set_aistate(o, ANT_HIDING);
             }
 
@@ -314,8 +308,8 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             }
 
             if fall != 0 {
-                go_change_type(o, S_ANT_ROOF);
-                go_set_state(o, S_falling, 1);
+                go_change_type((o) as _, S_ANT_ROOF);
+                go_set_state((o) as _, S_falling, 1);
                 abuse_ant_set_aistate(o, ANT_FALL_DOWN);
                 abuse_ant_set_targetable(o, 1);
             } else {
@@ -330,7 +324,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             if *lv(o, ANT_HIDE_FLAG) != 0 {
                 abuse_ant_set_aistate(o, ANT_HIDING);
             } else {
-                go_set_state(o, S_hanging, 1);
+                go_set_state((o) as _, S_hanging, 1);
                 if abuse_ant_total_objects(o) != 0 {
                     if abuse_ant_aistate(abuse_ant_get_object(o, 0)) != 0 {
                         fall = 1;
@@ -346,7 +340,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                     }
                 }
                 if fall != 0 {
-                    go_set_state(o, S_fall_start, 1);
+                    go_set_state((o) as _, S_fall_start, 1);
                     abuse_ant_set_aistate(o, ANT_FALL_DOWN);
                     abuse_ant_set_targetable(o, 1);
                 } else {
@@ -355,7 +349,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             }
         }
         ANT_FALL_DOWN => {
-            go_set_state(o, S_falling, 1);
+            go_set_state((o) as _, S_falling, 1);
 
             if !abuse_ant_view_next(player_list).is_null() {
                 b = (level_attacker((current_level) as _, (current_object) as _) as _);
@@ -364,23 +358,23 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             }
 
             scream_check(o, b);
-            let ret = go_mover(o, 0, 0, 0);
+            let ret = go_mover((o) as _, 0, 0, 0);
             if (ret & BLOCKED_DOWN) != 0 || can_see(o, gx(o), gy(o), gx(o), gy(o).wrapping_add(1)) == 0 {
-                go_set_state(o, S_landing, 1);
+                go_set_state((o) as _, S_landing, 1);
                 game_play_sound((the_game) as _, S_ALAND_SND, 127, gx(o), gy(o));
                 abuse_ant_set_aistate(o, ANT_LANDING);
             }
         }
         ANT_LANDING => {
-            if go_next_picture(o) == 0 {
+            if go_next_picture((o) as _) == 0 {
                 let mut xv: i32 = 0;
                 let mut yv: i32 = 2;
-                go_try_move(o, gx(o), gy(o), &mut xv, &mut yv, 1);
+                go_try_move((o) as _, gx(o), gy(o), &mut xv, &mut yv, 1);
                 if yv != 0 {
                     abuse_ant_set_gravity(o, 1);
                     abuse_ant_set_aistate(o, ANT_FALL_DOWN);
                 } else {
-                    go_set_state(o, STOPPED, 1);
+                    go_set_state((o) as _, STOPPED, 1);
                     abuse_ant_set_aistate(o, ANT_RUNNING);
                     // sic: ant.c:184 `return ant_ai;` returns the function's address (non-NULL), not true_symbol
                     return ant_ai as usize as *mut c_void;
@@ -401,13 +395,13 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             if ant_dodge(o) == 0 {
                 let dir = *abuse_ant_direction(o) as i32;
                 if (gx(o) > gx(b) && dir == -1) || (gx(o) < gx(b) && dir == 1) {
-                    go_next_picture(o);
+                    go_next_picture((o) as _);
                     if jrand() % 4 == 0
                         && absdiff(gx(o), gx(b)) < 180
                         && absdiff(gy(o), gy(b)) < 100
                         && can_hit_player(o, b) != 0
                     {
-                        go_set_state(o, S_weapon_fire, 1);
+                        go_set_state((o) as _, S_weapon_fire, 1);
                         abuse_ant_set_aistate(o, ANT_FIRE);
                     } else if absdiff(gx(o), gx(b)) < 100 && absdiff(gy(o), gy(b)) < 10 && jrand() % 4 == 0 {
                         abuse_ant_set_aistate(o, ANT_POUNCE_WAIT);
@@ -420,21 +414,21 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                         let mut ym: i32 = 0;
                         let mut new_xm: i32 = xm;
                         if abuse_ant_state(o) != RUNNING_STATE {
-                            go_set_state(o, RUNNING_STATE, 1);
+                            go_set_state((o) as _, RUNNING_STATE, 1);
                         }
 
-                        go_try_move(o, gx(o), gy(o), &mut new_xm, &mut ym, 3);
+                        go_try_move((o) as _, gx(o), gy(o), &mut new_xm, &mut ym, 3);
                         if new_xm != xm {
                             // blocked, see if we can climb ramp
                             new_xm = xm;
                             ym = xm.wrapping_abs().wrapping_neg();
-                            go_try_move(o, gx(o), gy(o), &mut new_xm, &mut ym, 3);
+                            go_try_move((o) as _, gx(o), gy(o), &mut new_xm, &mut ym, 3);
                             if new_xm == xm {
                                 *abuse_ant_x(o) = gx(o).wrapping_add(new_xm);
                                 *abuse_ant_y(o) = gy(o).wrapping_add(ym);
                                 new_xm = 0;
                                 ym = xm.wrapping_abs(); // now get back on the ground
-                                go_try_move(o, gx(o), gy(o), &mut new_xm, &mut ym, 3);
+                                go_try_move((o) as _, gx(o), gy(o), &mut new_xm, &mut ym, 3);
                                 *abuse_ant_x(o) = gx(o).wrapping_add(new_xm);
                                 *abuse_ant_y(o) = gy(o).wrapping_add(ym);
                             } else {
@@ -447,7 +441,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                         }
                         new_xm = 0;
                         ym = 10; // see if we should fall
-                        go_try_move(o, gx(o), gy(o), &mut new_xm, &mut ym, 3);
+                        go_try_move((o) as _, gx(o), gy(o), &mut new_xm, &mut ym, 3);
                         if ym == 10 {
                             abuse_ant_set_aistate(o, ANT_FALL_DOWN);
                         } else {
@@ -462,53 +456,53 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
         }
         ANT_POUNCE_WAIT => {
             if ant_dodge(o) == 0 {
-                go_set_state(o, S_pounce_wait, 1);
+                go_set_state((o) as _, S_pounce_wait, 1);
                 if abuse_ant_aistate_time(o) as i32 > alien_wait_time() {
                     game_play_sound((the_game) as _, S_ASLASH_SND, 127, gx(o), gy(o));
-                    go_set_state(o, STOPPED, 1);
+                    go_set_state((o) as _, STOPPED, 1);
                     abuse_ant_set_aistate(o, ANT_JUMP);
                 }
             }
         }
         ANT_JUMP => {
             *lv(o, ANT_NEED_TO_DODGE) = 0;
-            if go_move(o, *abuse_ant_direction(o) as i32, -1, 0) & BLOCKED_DOWN != 0 {
+            if go_move((o) as _, *abuse_ant_direction(o) as i32, -1, 0) & BLOCKED_DOWN != 0 {
                 abuse_ant_set_aistate(o, ANT_RUNNING);
             }
         }
         ANT_FIRE => {
             if ant_dodge(o) == 0 {
                 if abuse_ant_state(o) == S_fire_wait {
-                    if go_next_picture(o) == 0 || symbol_value(l_difficulty) == l_extreme {
+                    if go_next_picture((o) as _) == 0 || symbol_value(l_difficulty) == l_extreme {
                         if !abuse_ant_view_next(player_list).is_null() {
                             b = (level_attacker((current_level) as _, (current_object) as _) as _);
                         } else {
                             b = abuse_ant_view_focus(player_list);
                         }
                         fire_at_player(o, b);
-                        go_set_state(o, STOPPED, 1);
+                        go_set_state((o) as _, STOPPED, 1);
                         abuse_ant_set_aistate(o, ANT_RUNNING);
                     }
                 } else {
-                    go_set_state(o, S_fire_wait, 1);
+                    go_set_state((o) as _, S_fire_wait, 1);
                 }
             }
         }
         ANT_JUMP_ROOF => {
             *lv(o, ANT_NEED_TO_DODGE) = 0;
-            go_set_state(o, S_jump_up, 1);
+            go_set_state((o) as _, S_jump_up, 1);
             abuse_ant_set_xacel(o, 0);
             let mut xv: i32 = 0;
             let mut yv: i32 = abuse_ant_yvel(o);
             *abuse_ant_y(o) = gy(o).wrapping_sub(31);
-            go_try_move(o, gx(o), gy(o), &mut xv, &mut yv, 1);
+            go_try_move((o) as _, gx(o), gy(o), &mut xv, &mut yv, 1);
             *abuse_ant_y(o) = gy(o).wrapping_add(31i32.wrapping_add(yv));
             if yv != abuse_ant_yvel(o) {
                 if abuse_ant_yvel(o) > 0 {
-                    go_set_state(o, STOPPED, 1);
+                    go_set_state((o) as _, STOPPED, 1);
                     abuse_ant_set_aistate(o, ANT_RUNNING);
                 } else {
-                    go_set_state(o, S_top_walk, 1);
+                    go_set_state((o) as _, S_top_walk, 1);
                     abuse_ant_set_aistate(o, ANT_ROOF_WALK);
                 }
                 abuse_ant_set_yvel(o, 0);
@@ -525,7 +519,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                 || *lv(o, ANT_NEED_TO_DODGE) == 1
             {
                 abuse_ant_set_gravity(o, 1);
-                go_set_state(o, RUN_JUMP, 1);
+                go_set_state((o) as _, RUN_JUMP, 1);
                 abuse_ant_set_aistate(o, ANT_JUMP);
                 let _ = ant_ai();
             } else {
@@ -533,7 +527,7 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                 if (gx(o) > gx(b) && dir > 0) || (gx(o) < gx(b) && dir < 0) {
                     *abuse_ant_direction(o) = 0i32.wrapping_sub(dir) as i8;
                 } else if absdiff(gx(o), gx(b)) < 120 && jrand() % 4 == 0 {
-                    go_set_state(o, S_ceil_fire, 1);
+                    go_set_state((o) as _, S_ceil_fire, 1);
                     abuse_ant_set_aistate(o, ANT_CEIL_SHOOT);
                     let _ = ant_ai();
                 } else {
@@ -549,8 +543,8 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
                         ) == 0
                     {
                         *abuse_ant_x(o) = gx(o).wrapping_add(speed);
-                        if go_next_picture(o) == 0 {
-                            go_set_state(o, S_top_walk, 1);
+                        if go_next_picture((o) as _) == 0 {
+                            go_set_state((o) as _, S_top_walk, 1);
                         }
                     } else {
                         abuse_ant_set_aistate(o, ANT_FALL_DOWN);
@@ -559,14 +553,14 @@ pub unsafe extern "C" fn ant_ai() -> *mut c_void {
             }
         }
         ANT_CEIL_SHOOT => {
-            if go_next_picture(o) == 0 {
+            if go_next_picture((o) as _) == 0 {
                 if !abuse_ant_view_next(player_list).is_null() {
                     b = (level_attacker((current_level) as _, (current_object) as _) as _);
                 } else {
                     b = abuse_ant_view_focus(player_list);
                 }
                 fire_at_player(o, b);
-                go_set_state(o, S_top_walk, 1);
+                go_set_state((o) as _, S_top_walk, 1);
                 abuse_ant_set_aistate(o, ANT_ROOF_WALK);
             }
         }

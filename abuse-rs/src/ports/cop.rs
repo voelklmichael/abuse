@@ -34,73 +34,41 @@ use crate::ports::lisp::lget_array_element;
 use crate::ports::lisp::new_lisp_number;
 use crate::ports::lisp::lnumber_value;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::video::palette_load;
+use crate::ports::palette::palette_copy;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::cache::cache_list_reg as cache_reg;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::image::image_wiget_bar;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_clear;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::game::game_show_help;
+use crate::ports::game::game_play_sound;
+use crate::ports::view::view_add_ammo;
+use crate::ports::view::view_weapon_total;
+use crate::ports::view::view_reset_player;
+use crate::ports::view::view_local_player;
+use crate::ports::level::level_foreground_intersect;
+use crate::ports::level::level_add_object_after;
+use crate::ports::level::level_add_object;
+use crate::ports::objects::create;
+use crate::ports::extend::simple_object_remove_object as so_remove_object;
+use crate::ports::extend::simple_object_add_object as so_add_object;
+use crate::ports::objects::game_object_drawer as go_drawer;
+use crate::ports::objects::game_object_draw_predator as go_draw_predator;
+use crate::ports::objects::game_object_draw_trans as go_draw_trans;
+use crate::ports::objects::game_object_draw_double_tint as go_draw_double_tint;
+use crate::ports::objects::game_object_draw_tint as go_draw_tint;
+use crate::ports::objects::game_object_do_damage as go_do_damage;
+use crate::ports::objects::game_object_bmove as go_bmove;
+use crate::ports::objects::game_object_try_move as go_try_move;
+use crate::ports::objects::game_object_mover as go_mover;
+use crate::ports::objects::game_object_next_picture as go_next_picture;
+use crate::ports::objects::game_object_set_state as go_set_state;
 extern "C" {
-    #[link_name = "_ZN7palette4loadEv"]
-    fn palette_load(this: P);
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: P) -> P;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: P, dst: P, x: i32, y: i32, st: *mut u8, color: i32);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: P, filename: *mut u8, name: *mut u8, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: P, id: i32) -> P;
-    #[link_name = "_ZN5image9wiget_barEsssshhh"]
-    fn image_wiget_bar(this: P, x1: i16, y1: i16, x2: i16, y2: i16, hi: u8, med: u8, low: u8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: P, dst: P, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: P, color: i16);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: P);
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(this: P, s: *mut u8);
-    #[link_name = "_ZN4game10play_soundEiill"]
-    fn game_play_sound(this: P, id: i32, vol: i32, x: i32, y: i32);
-    #[link_name = "_ZN4view8add_ammoEii"]
-    fn view_add_ammo(this: P, w: i32, n: i32);
-    #[link_name = "_ZN4view12weapon_totalEi"]
-    fn view_weapon_total(this: P, w: i32) -> i32;
-    #[link_name = "_ZN4view12reset_playerEv"]
-    fn view_reset_player(this: P);
-    #[link_name = "_ZN4view12local_playerEv"]
-    fn view_local_player(this: P) -> i32;
     #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
     fn level_all_boundary_setback(this: P, o: P, x: i32, y: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn level_foreground_intersect(this: P, x: i32, y: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level16add_object_afterEP11game_objectS1_"]
-    fn level_add_object_after(this: P, o: P, after: P);
-    #[link_name = "_ZN5level10add_objectEP11game_object"]
-    fn level_add_object(this: P, o: P);
-    #[link_name = "_Z6createillii"]
-    fn create(ty: i32, x: i32, y: i32, skip: i32, aitype: i32) -> P;
-    #[link_name = "_ZN13simple_object13remove_objectEP11game_object"]
-    fn so_remove_object(this: P, o: P);
-    #[link_name = "_ZN13simple_object10add_objectEP11game_object"]
-    fn so_add_object(this: P, o: P);
-    #[link_name = "_ZN11game_object6drawerEv"]
-    fn go_drawer(this: P);
-    #[link_name = "_ZN11game_object13draw_predatorEv"]
-    fn go_draw_predator(this: P);
-    #[link_name = "_ZN11game_object10draw_transEii"]
-    fn go_draw_trans(this: P, count: i32, max: i32);
-    #[link_name = "_ZN11game_object16draw_double_tintEii"]
-    fn go_draw_double_tint(this: P, t1: i32, t2: i32);
-    #[link_name = "_ZN11game_object9draw_tintEi"]
-    fn go_draw_tint(this: P, tint: i32);
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn go_do_damage(this: P, amount: i32, from: P, hitx: i32, hity: i32, pxv: i32, pyv: i32);
-    #[link_name = "_ZN11game_object5bmoveERiPS_"]
-    fn go_bmove(this: P, whit: *mut i32, exclude: P) -> P;
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn go_try_move(this: P, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> P;
-    #[link_name = "_ZN11game_object5moverEiii"]
-    fn go_mover(this: P, xm: i32, ym: i32, but: i32) -> i32;
-    #[link_name = "_ZN11game_object12next_pictureEv"]
-    fn go_next_picture(this: P) -> i32;
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(this: P, s: i32, frame_direction: i32);
     static mut current_object: P;           // objects.hpp
     static mut current_level: P;            // level.hpp
     static mut player_list: P;              // view.hpp
@@ -454,7 +422,7 @@ pub unsafe extern "C" fn player_fire_weapon(
     if *abuse_cop_go_y(other) == firey {
         // now try to move out to end of gun if we were not blocked above
         x2 = firex;
-        level_foreground_intersect(current_level, *abuse_cop_go_x(other), *abuse_cop_go_y(other), &mut x2, &mut y2);
+        level_foreground_intersect((current_level) as _, *abuse_cop_go_x(other), *abuse_cop_go_y(other), &mut x2, &mut y2);
         level_all_boundary_setback(
             current_level,
             other,
@@ -719,10 +687,10 @@ unsafe fn player_move(o: P, xm: i32, ym: i32, but: i32) -> i32 {
     if *abuse_cop_go_lvars(o).add(IN_CLIMBING_AREA) == 0 {
         if *abuse_cop_go_state(o) == S_climbing {
             abuse_cop_go_set_gravity(o, 1);
-            go_set_state(o, RUN_JUMP_FALL, 1);
+            go_set_state((o) as _, RUN_JUMP_FALL, 1);
         }
-        go_next_picture(o);
-        go_mover(o, xm, ym, but)
+        go_next_picture((o) as _);
+        go_mover((o) as _, xm, ym, but)
     } else {
         climb_handler(o, xm, ym, but)
     }
@@ -755,9 +723,9 @@ unsafe fn do_special_power(o: P, xm: i32, ym: i32, but: i32, _top: P) {
                 let cy = (*abuse_cop_go_y(o)).wrapping_add(jrand() % 5);
                 let cloud = create(S_CLOUD, cx, cy, 0, 0);
                 if !current_level.is_null() {
-                    level_add_object(current_level, cloud);
+                    level_add_object((current_level) as _, (cloud) as _);
                 }
-                go_set_state(o, RUN_JUMP, 1);
+                go_set_state((o) as _, RUN_JUMP, 1);
                 abuse_cop_go_set_gravity(o, 1);
                 abuse_cop_go_set_yacel(o, 0);
                 if abuse_cop_go_yvel(o) > 0 {
@@ -768,13 +736,13 @@ unsafe fn do_special_power(o: P, xm: i32, ym: i32, but: i32, _top: P) {
                 } else {
                     abuse_cop_go_set_yvel(o, abuse_cop_go_yvel(o).wrapping_sub(2));
                 }
-                game_play_sound(the_game, S_FLY_SND, 32, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
+                game_play_sound((the_game) as _, S_FLY_SND, 32, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
             }
         }
         1 => {
             // FAST_POWER
             if (abuse_cop_level_tick(current_level) % 16) == 0 {
-                game_play_sound(the_game, S_SPEED_SND, 100, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
+                game_play_sound((the_game) as _, S_SPEED_SND, 100, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
             }
 
             *abuse_cop_go_lvars(o).add(USED_SPECIAL_POWER) = 1;
@@ -806,23 +774,23 @@ unsafe fn do_special_power(o: P, xm: i32, ym: i32, but: i32, _top: P) {
 
 /// `static int climb_off_handler(game_object *o)`  // cop.c:492
 unsafe fn climb_off_handler(o: P) -> i32 {
-    if go_next_picture(o) != 0 {
+    if go_next_picture((o) as _) != 0 {
         *abuse_cop_view_pan_y(abuse_cop_go_controller(o)) -= 4;
     } else {
         *abuse_cop_go_y(o) = (*abuse_cop_go_y(o)).wrapping_sub(28);
         *abuse_cop_view_pan_y(abuse_cop_go_controller(o)) += 28;
         *abuse_cop_view_last_y(abuse_cop_go_controller(o)) -= 28;
-        go_set_state(o, STOPPED, 1);
+        go_set_state((o) as _, STOPPED, 1);
     }
     0
 }
 
 /// `static int climb_on_handler(game_object *o)`  // cop.c:507
 unsafe fn climb_on_handler(o: P) -> i32 {
-    if go_next_picture(o) != 0 {
+    if go_next_picture((o) as _) != 0 {
         *abuse_cop_view_pan_y(abuse_cop_go_controller(o)) += 4;
     } else {
-        go_set_state(o, S_climbing, 1);
+        go_set_state((o) as _, S_climbing, 1);
     }
     0
 }
@@ -846,10 +814,10 @@ unsafe fn climb_handler(o: P, xm: i32, ym: i32, but: i32) -> i32 {
                 *abuse_cop_go_y(o) = (*abuse_cop_go_y(o)).wrapping_add(3);
             } else if ym < 0 {
                 if yd < 32 {
-                    go_set_state(o, S_climb_off, 1);
+                    go_set_state((o) as _, S_climb_off, 1);
                 } else {
-                    if go_next_picture(o) == 0 {
-                        go_set_state(o, S_climbing, 1);
+                    if go_next_picture((o) as _) == 0 {
+                        go_set_state((o) as _, S_climbing, 1);
                     }
                     *abuse_cop_go_y(o) = (*abuse_cop_go_y(o)).wrapping_sub(3);
                 }
@@ -858,13 +826,13 @@ unsafe fn climb_handler(o: P, xm: i32, ym: i32, but: i32) -> i32 {
                 // trying to get off the ladder, check to see if that's ok
                 let mut x2: i32 = 0;
                 let mut y2: i32 = -20;
-                go_try_move(o, *abuse_cop_go_x(o), *abuse_cop_go_y(o), &mut x2, &mut y2, 3);
+                go_try_move((o) as _, *abuse_cop_go_x(o), *abuse_cop_go_y(o), &mut x2, &mut y2, 3);
                 if y2 == -20 {
                     abuse_cop_go_set_gravity(o, 1);
                     if ym >= 0 {
-                        go_set_state(o, RUN_JUMP_FALL, 1);
+                        go_set_state((o) as _, RUN_JUMP_FALL, 1);
                     } else {
-                        go_set_state(o, RUN_JUMP, 1);
+                        go_set_state((o) as _, RUN_JUMP, 1);
                         abuse_cop_go_set_yvel(o, get_ability(*abuse_cop_go_otype(o) as i32, JUMP_YVEL));
                     }
                 }
@@ -873,9 +841,9 @@ unsafe fn climb_handler(o: P, xm: i32, ym: i32, but: i32) -> i32 {
             *abuse_cop_go_y(o) = (*abuse_cop_go_y(o)).wrapping_add(28);
             *abuse_cop_view_pan_y(abuse_cop_go_controller(o)) -= 28;
             *abuse_cop_view_last_y(abuse_cop_go_controller(o)) += 28;
-            go_set_state(o, S_climb_on, 1);
+            go_set_state((o) as _, S_climb_on, 1);
         } else if abuse_cop_go_yvel(o) >= 0 && (ym > 0 || (ym < 0 && yd > 8)) {
-            go_set_state(o, S_climbing, 1);
+            go_set_state((o) as _, S_climbing, 1);
             abuse_cop_go_set_gravity(o, 0);
             abuse_cop_go_set_xvel(o, 0);
             abuse_cop_go_set_yvel(o, 0);
@@ -883,8 +851,8 @@ unsafe fn climb_handler(o: P, xm: i32, ym: i32, but: i32) -> i32 {
             abuse_cop_go_set_yacel(o, 0);
             return 0;
         } else {
-            go_next_picture(o);
-            return go_mover(o, xm, ym, but);
+            go_next_picture((o) as _);
+            return go_mover((o) as _, xm, ym, but);
         }
     }
     0
@@ -905,10 +873,10 @@ pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
     } else {
         // if no top create one
         if total(o) == 0 {
-            top = create(S_MGUN_TOP, *abuse_cop_go_x(o), *abuse_cop_go_y(o), 0, 0);
-            level_add_object_after(current_level, top, o);
-            so_add_object(o, top);
-            so_add_object(top, o);
+            top = (create(S_MGUN_TOP, *abuse_cop_go_x(o), *abuse_cop_go_y(o), 0, 0)) as _;
+            level_add_object_after((current_level) as _, (top) as _, (o) as _);
+            so_add_object((o) as _, (top) as _);
+            so_add_object((top) as _, (o) as _);
         } else {
             top = abuse_cop_go_get(o, 0);
         }
@@ -925,17 +893,17 @@ pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
             // normal play
             if abuse_cop_go_hp(o) == 0 {
                 abuse_cop_go_set_aistate(o, 2); // go to deing state
-                go_set_state(o, DEAD, 1);
+                go_set_state((o) as _, DEAD, 1);
             } else {
                 let hp = abuse_cop_go_hp(o);
                 let tick = abuse_cop_level_tick(current_level);
                 // if low on health play heart beat
                 if hp < 40 && (tick % 16) == 0 {
-                    game_play_sound(the_game, S_LOW_HEALTH_SND, 127, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
+                    game_play_sound((the_game) as _, S_LOW_HEALTH_SND, 127, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
                 } else if hp < 15 && (tick % 8) == 0 {
-                    game_play_sound(the_game, S_LOW_HEALTH_SND, 127, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
+                    game_play_sound((the_game) as _, S_LOW_HEALTH_SND, 127, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
                 } else if hp < 7 && (tick % 4) == 0 {
-                    game_play_sound(the_game, S_LOW_HEALTH_SND, 127, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
+                    game_play_sound((the_game) as _, S_LOW_HEALTH_SND, 127, *abuse_cop_go_x(o), *abuse_cop_go_y(o));
                 }
 
                 if (but & 1) != 0 {
@@ -959,7 +927,7 @@ pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
                     let v = abuse_cop_go_controller(o);
 
                     push_onto_list(
-                        new_lisp_number(view_weapon_total(v, *abuse_cop_view_current_weapon(v))),
+                        new_lisp_number(view_weapon_total((v) as _, *abuse_cop_view_current_weapon(v))),
                         addr_of_mut!(args),
                     );
                     push_onto_list(l_FIRE, addr_of_mut!(args));
@@ -968,17 +936,17 @@ pub unsafe extern "C" fn cop_mover(xm: i32, ym: i32, but: i32) -> P {
                     let fun = abuse_cop_figure_user_fun(*abuse_cop_go_otype(top) as i32);
                     let rv = eval_function(fun, args);
                     current_object = o;
-                    view_add_ammo(v, *abuse_cop_view_current_weapon(v), lnumber_value(rv));
+                    view_add_ammo((v) as _, *abuse_cop_view_current_weapon(v), lnumber_value(rv));
                 }
             }
         } else if abuse_cop_go_aistate(o) == 3 {
             let c = abuse_cop_go_controller(o);
             if c.is_null() || abuse_cop_view_key_down(c, JK_SPACE) != 0 {
                 eval_function(l_restart_player, null_mut()); // call the user function to reset the player
-                view_reset_player(abuse_cop_go_controller(o));
+                view_reset_player((abuse_cop_go_controller(o)) as _);
                 abuse_cop_go_set_aistate(o, 0);
-            } else if !abuse_cop_go_controller(o).is_null() && view_local_player(abuse_cop_go_controller(o)) != 0 {
-                game_show_help(the_game, (symbol_str((b"space_cont\0".as_ptr() as *mut u8) as _)) as _);
+            } else if !abuse_cop_go_controller(o).is_null() && view_local_player((abuse_cop_go_controller(o)) as _) != 0 {
+                game_show_help((the_game) as _, (symbol_str((b"space_cont\0".as_ptr() as *mut u8) as _)) as _);
             }
         } else {
             abuse_cop_go_set_aistate(o, abuse_cop_go_aistate(o).wrapping_add(1));
@@ -1024,17 +992,17 @@ pub unsafe extern "C" fn player_draw(just_fired_var: i32, num: i32) -> P {
     let jf = just_fired_var as usize;
     if num == 0 {
         if *abuse_cop_go_lvars(o).add(jf) != 0 {
-            go_draw_tint(o, S_bright_tint);
+            go_draw_tint((o) as _, S_bright_tint);
             *abuse_cop_go_lvars(o).add(jf) = 0;
         } else {
-            go_drawer(o);
+            go_drawer((o) as _);
         }
     } else if *abuse_cop_go_lvars(o).add(jf) != 0 {
         let tint = lnumber_value(lget_array_element(symbol_value(l_player_tints), num as i32));
-        go_draw_double_tint(o, tint, S_bright_tint);
+        go_draw_double_tint((o) as _, tint, S_bright_tint);
         *abuse_cop_go_lvars(o).add(jf) = 0;
     } else {
-        go_draw_tint(o, lnumber_value(lget_array_element(symbol_value(l_player_tints), num as i32)));
+        go_draw_tint((o) as _, lnumber_value(lget_array_element(symbol_value(l_player_tints), num as i32)));
     }
     null_mut()
 }
@@ -1068,9 +1036,9 @@ pub unsafe extern "C" fn top_draw() -> P {
                     if *abuse_cop_go_lvars(bot).add(USED_SPECIAL_POWER) == 0 {
                         player_draw(TOP_JUST_FIRED as i32, *abuse_cop_view_player_number(abuse_cop_go_controller(bot)));
                     } else if *abuse_cop_go_lvars(bot).add(USED_SPECIAL_POWER) < 15 {
-                        go_draw_trans(o, *abuse_cop_go_lvars(bot).add(USED_SPECIAL_POWER), 16);
+                        go_draw_trans((o) as _, *abuse_cop_go_lvars(bot).add(USED_SPECIAL_POWER), 16);
                     } else {
-                        go_draw_predator(o);
+                        go_draw_predator((o) as _);
                     }
                 } else {
                     eval_function(l_player_draw, ret);
@@ -1119,8 +1087,8 @@ pub unsafe extern "C" fn bottom_draw() -> P {
         }
         *abuse_cop_go_lvars(o).add(B_RAMP) = b;
 
-        let p = palette_copy(pal);
-        let mut addr = abuse_cop_pal_addr(p) as *mut u8;
+        let p = palette_copy((pal) as _);
+        let mut addr = abuse_cop_pal_addr((p) as _) as *mut u8;
         for _ in 0..256 {
             let mut ra = (*addr as i32).wrapping_add(r);
             if ra > 255 {
@@ -1148,7 +1116,7 @@ pub unsafe extern "C" fn bottom_draw() -> P {
             addr = addr.add(1);
         }
         palette_load(p);
-        crate::ports::palette::palette_d0(p);
+        crate::ports::palette::palette_d0((p) as _);
     }
 
     if abuse_cop_go_aistate(o) > 0 {
@@ -1159,10 +1127,10 @@ pub unsafe extern "C" fn bottom_draw() -> P {
             HEALTH_POWER => {
                 let c = abuse_cop_go_controller(o);
                 player_draw(JUST_FIRED as i32, *abuse_cop_view_player_number(c));
-                if !c.is_null() && view_local_player(c) != 0 {
+                if !c.is_null() && view_local_player((c) as _) != 0 {
                     image_put_image(
-                        cache_img(addr_of_mut!(cash) as P, S_health_image),
-                        screen,
+                        (cache_img((addr_of_mut!(cash) as P) as _, S_health_image)) as _,
+                        (screen) as _,
                         (*abuse_cop_view_cx2(c)).wrapping_sub(20) as i16,
                         (*abuse_cop_view_cy1(c)).wrapping_add(5) as i16,
                         1,
@@ -1185,10 +1153,10 @@ pub unsafe extern "C" fn bottom_draw() -> P {
                 let c = abuse_cop_go_controller(o);
                 player_draw(JUST_FIRED as i32, *abuse_cop_view_player_number(c));
                 *abuse_cop_go_state(o) = old_state;
-                if !c.is_null() && view_local_player(c) != 0 {
+                if !c.is_null() && view_local_player((c) as _) != 0 {
                     image_put_image(
-                        cache_img(addr_of_mut!(cash) as P, S_fast_image),
-                        screen,
+                        (cache_img((addr_of_mut!(cash) as P) as _, S_fast_image)) as _,
+                        (screen) as _,
                         (*abuse_cop_view_cx2(c)).wrapping_sub(20) as i16,
                         (*abuse_cop_view_cy1(c)).wrapping_add(5) as i16,
                         1,
@@ -1211,10 +1179,10 @@ pub unsafe extern "C" fn bottom_draw() -> P {
                 player_draw(JUST_FIRED as i32, *abuse_cop_view_player_number(c));
                 *abuse_cop_go_state(o) = old_state;
 
-                if !c.is_null() && view_local_player(c) != 0 {
+                if !c.is_null() && view_local_player((c) as _) != 0 {
                     image_put_image(
-                        cache_img(addr_of_mut!(cash) as P, S_fly_image),
-                        screen,
+                        (cache_img((addr_of_mut!(cash) as P) as _, S_fly_image)) as _,
+                        (screen) as _,
                         (*abuse_cop_view_cx2(c)).wrapping_sub(20) as i16,
                         (*abuse_cop_view_cy1(c)).wrapping_add(5) as i16,
                         1,
@@ -1225,16 +1193,16 @@ pub unsafe extern "C" fn bottom_draw() -> P {
                 if *abuse_cop_go_lvars(o).add(USED_SPECIAL_POWER) == 0 {
                     player_draw(JUST_FIRED as i32, *abuse_cop_view_player_number(abuse_cop_go_controller(o)));
                 } else if *abuse_cop_go_lvars(o).add(USED_SPECIAL_POWER) < 15 {
-                    go_draw_trans(o, *abuse_cop_go_lvars(o).add(USED_SPECIAL_POWER), 16);
+                    go_draw_trans((o) as _, *abuse_cop_go_lvars(o).add(USED_SPECIAL_POWER), 16);
                 } else {
-                    go_draw_predator(o);
+                    go_draw_predator((o) as _);
                 }
 
                 let c = abuse_cop_go_controller(o);
-                if !c.is_null() && view_local_player(c) != 0 {
+                if !c.is_null() && view_local_player((c) as _) != 0 {
                     image_put_image(
-                        cache_img(addr_of_mut!(cash) as P, S_sneaky_image),
-                        screen,
+                        (cache_img((addr_of_mut!(cash) as P) as _, S_sneaky_image)) as _,
+                        (screen) as _,
                         (*abuse_cop_view_cx2(c)).wrapping_sub(20) as i16,
                         (*abuse_cop_view_cy1(c)).wrapping_add(5) as i16,
                         1,
@@ -1274,30 +1242,30 @@ pub unsafe extern "C" fn sgun_ai() -> P {
     abuse_cop_go_set_fyvel(current_object, ((yvel & 0xffff) >> 8) as u8);
 
     let mut whit: i32 = 0;
-    let who = go_bmove(o, &mut whit, first_or_null(o));
+    let who = go_bmove((o) as _, &mut whit, (first_or_null(o)) as _);
 
     if whit != 0
         || (!who.is_null()
-            && abuse_cop_figure_unactive_shield(*abuse_cop_go_otype(who) as i32) != 0
-            && total(who) != 0
-            && abuse_cop_go_aistate(abuse_cop_go_get(who, 0)) == 0)
+            && abuse_cop_figure_unactive_shield(*abuse_cop_go_otype((who) as _) as i32) != 0
+            && total((who) as _) != 0
+            && abuse_cop_go_aistate(abuse_cop_go_get((who) as _, 0)) == 0)
     {
         *abuse_cop_go_lvars(o).add(SGB_LIFETIME) = 0;
         // g++ -m32 evaluates the y argument (and its jrand()) before the x argument
         let yy = (*abuse_cop_go_y(o)).wrapping_add(jrand() % 4);
         let xx = (*abuse_cop_go_x(o)).wrapping_add(jrand() % 4);
         let n = create(S_EXPLODE5, xx, yy, 0, 0);
-        level_add_object(current_level, n);
-    } else if !who.is_null() && abuse_cop_figure_hurtable(*abuse_cop_go_otype(who) as i32) != 0 {
+        level_add_object((current_level) as _, (n) as _);
+    } else if !who.is_null() && abuse_cop_figure_hurtable(*abuse_cop_go_otype((who) as _) as i32) != 0 {
         *abuse_cop_go_lvars(o).add(SGB_LIFETIME) = 0;
         let yy = (*abuse_cop_go_y(o)).wrapping_add(jrand() % 4);
         let xx = (*abuse_cop_go_x(o)).wrapping_add(jrand() % 4);
         let n = create(S_EXPLODE3, xx, yy, 0, 0);
-        level_add_object(current_level, n);
+        level_add_object((current_level) as _, (n) as _);
         go_do_damage(
             who,
             5,
-            o,
+            (o) as _,
             *abuse_cop_go_x(o),
             *abuse_cop_go_y(o),
             lisp_cos(ang).wrapping_mul(10) >> 16,
@@ -1314,9 +1282,9 @@ pub unsafe extern "C" fn mover_ai() -> P {
     if total(o) == 2 {
         if abuse_cop_go_aistate(o) < 2 {
             let obj = abuse_cop_go_get(o, 1);
-            so_remove_object(o, obj);
+            so_remove_object((o) as _, (obj) as _);
             let d = abuse_cop_go_get(o, 0);
-            so_add_object(d, obj);
+            so_add_object((d) as _, (obj) as _);
             abuse_cop_go_set_aistate(d, abuse_cop_go_aitype(d) as u16);
         } else {
             abuse_cop_go_set_aistate(o, abuse_cop_go_aistate(o).wrapping_sub(1));
@@ -1356,9 +1324,9 @@ pub unsafe extern "C" fn respawn_ai() -> P {
             // jrandom(x) = jrand() % x
             let typ = *abuse_cop_go_otype(abuse_cop_go_get(o, jrand() % x)) as i32;
             let n = create(typ, *abuse_cop_go_x(o), *abuse_cop_go_y(o), 0, 0);
-            level_add_object(current_level, n);
-            so_add_object(o, n);
-            abuse_cop_go_set_fade_count(n, 15);
+            level_add_object((current_level) as _, (n) as _);
+            so_add_object((o) as _, n);
+            abuse_cop_go_set_fade_count((n) as _, 15);
             abuse_cop_go_set_aistate_time(o, 0);
         }
     }
@@ -1395,7 +1363,7 @@ pub unsafe extern "C" fn score_draw() -> P {
     while !f.is_null() {
         *sp.add(tp) = f;
         tp += 1;
-        if view_local_player(f) != 0 {
+        if view_local_player((f) as _) != 0 {
             local = f;
         }
         f = abuse_cop_view_next(f);
@@ -1424,7 +1392,7 @@ pub unsafe extern "C" fn score_draw() -> P {
                 strcat(msg.as_mut_ptr(), b" <<\0".as_ptr());
             }
 
-            font_put_string(fnt, screen, x, y, msg.as_mut_ptr(), color);
+            font_put_string((fnt) as _, (screen) as _, x, y, (msg.as_mut_ptr()) as _, color);
             y += abuse_cop_font_height(fnt);
         }
     }
@@ -1436,16 +1404,16 @@ pub unsafe extern "C" fn score_draw() -> P {
 pub unsafe extern "C" fn show_kills() -> P {
     fade_out(8);
     abuse_cop_wm_set_mouse(eh, 0, 0);
-    image_clear(screen, -1);
+    image_clear((screen) as _, -1);
     let id = cache_reg(
-        addr_of_mut!(cash) as P,
-        b"art/frame.spe\0".as_ptr() as *mut u8,
-        b"end_level_screen\0".as_ptr() as *mut u8,
+        (addr_of_mut!(cash) as P) as _,
+        (b"art/frame.spe\0".as_ptr() as *mut u8) as _,
+        (b"end_level_screen\0".as_ptr() as *mut u8) as _,
         SPEC_IMAGE,
         1,
     );
-    let im = cache_img(addr_of_mut!(cash) as P, id);
-    image_put_image(im, screen, 0, 0, 0);
+    let im = cache_img((addr_of_mut!(cash) as P) as _, id);
+    image_put_image((im) as _, (screen) as _, 0, 0, 0);
     let x1 = abuse_cop_image_width(im) + 1;
     let y1 = 0;
     let y2 = abuse_cop_image_height(screen);
@@ -1461,11 +1429,11 @@ pub unsafe extern "C" fn show_kills() -> P {
     let mut y = (y1 + y2) / 2 - (tp + 2).wrapping_mul(abuse_cop_font_height(fnt)) / 2;
     let x = x1 + 10;
     let header_str = symbol_str((b"score_header\0".as_ptr() as *mut u8) as _);
-    font_put_string(fnt, screen, x, y, (header_str) as _, abuse_cop_wm_bright(eh));
+    font_put_string((fnt) as _, (screen) as _, x, y, (header_str) as _, abuse_cop_wm_bright(eh));
     y += abuse_cop_font_height(fnt);
 
     image_wiget_bar(
-        screen,
+        (screen) as _,
         x as i16,
         (y + 2) as i16,
         x.wrapping_add((strlen((header_str) as _) as i32).wrapping_mul(abuse_cop_font_width(fnt))) as i16,
@@ -1493,13 +1461,13 @@ pub unsafe extern "C" fn show_kills() -> P {
             *abuse_cop_view_kills(v),
             (*abuse_cop_view_tkills(v)).wrapping_add(*abuse_cop_view_kills(v)),
         );
-        font_put_string(fnt, screen, x, y, msg.as_mut_ptr(), color);
+        font_put_string((fnt) as _, (screen) as _, x, y, (msg.as_mut_ptr()) as _, color);
 
         y += abuse_cop_font_height(fnt);
         v = abuse_cop_view_next(v);
     }
 
-    wm_flush_screen(eh);
+    wm_flush_screen((eh) as _);
     milli_wait(4000); // wait 4 seconds
     null_mut()
 }

@@ -35,31 +35,20 @@ use crate::ports::innet::NF_tell;
 use crate::ports::jmalloc::operator_delete as nfs_op_delete;
 use crate::ports::jmalloc::operator_new as nfs_op_new;
 use crate::ports::cache::crc_manager_ctor_c1 as crc_manager_ctor;
+use crate::ports::cache::crc_manager_load_crc_file as crc_load_crc_file;
+use crate::ports::cache::crc_manager_clean_up as crc_clean_up;
+use crate::ports::cache::crc_manager_set_crc as crc_set_crc;
+use crate::ports::cache::crc_manager_get_crc as crc_get_crc;
+use crate::ports::cache::crc_manager_get_filenumber as crc_get_filenumber;
+use crate::ports::crc::crc_file;
+use crate::ports::specs::bfile_tell;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::flush_writes as bfile_flush_writes;
 extern "C" {
     #[link_name = "prot"]
-    static mut prot: P;     #[link_name = "_ZN11crc_manager13load_crc_fileEPc"]
-    fn crc_load_crc_file(this: P, filename: *mut i8) -> i32;
-    #[link_name = "_ZN11crc_manager8clean_upEv"]
-    fn crc_clean_up(this: P);
-    #[link_name = "_ZN11crc_manager7set_crcElm"]
-    fn crc_set_crc(this: P, filenumber: i32, crc: u32);
-    #[link_name = "_ZN11crc_manager7get_crcElRi"]
-    fn crc_get_crc(this: P, filenumber: i32, failed: *mut i32) -> u32;
-    #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
-    fn crc_get_filenumber(this: P, filename: *mut i8) -> i32;
-    #[link_name = "_Z8crc_fileP5bFILE"]
-    fn crc_file(fp: P) -> u32;
-    #[link_name = "_ZN5bFILE4tellEv"]
-    fn bfile_tell(this: P) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: P, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: P, buf: P, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: P, buf: P, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE12flush_writesEv"]
-    fn bfile_flush_writes(this: P) -> i32;
-    #[link_name = "_Z7dprintfPKcz"]
+    static mut prot: P;    #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const u8, ...);
     #[link_name = "crc_man"]
     static mut crc_man: u8; // crc_manager object (cache.hpp)
@@ -147,16 +136,16 @@ pub unsafe extern "C" fn abuse_nfs_ctor(this: *mut nfs_file, filename: *mut i8, 
             local_filename = local_filename.add(1);
         }
 
-        let remote_file_num = crc_get_filenumber(net_crcs, local_filename);
-        let remote_crc = crc_get_crc(net_crcs, remote_file_num, &mut fail2);
+        let remote_file_num = crc_get_filenumber((net_crcs) as _, local_filename);
+        let remote_crc = crc_get_crc((net_crcs) as _, remote_file_num, &mut fail2);
         if fail2 == 0 {
-            let local_file_num = crc_get_filenumber(crc_man_ptr(), local_filename);
-            let mut local_crc = crc_get_crc(crc_man_ptr(), local_file_num, &mut fail1);
+            let local_file_num = crc_get_filenumber((crc_man_ptr()) as _, local_filename);
+            let mut local_crc = crc_get_crc((crc_man_ptr()) as _, local_file_num, &mut fail1);
             if fail1 != 0 {
                 let fp = abuse_nfclient_new_jfile(local_filename, b"rb\0".as_ptr() as *mut i8);
                 if abuse_nfclient_bfile_open_failure(fp) == 0 {
-                    local_crc = crc_file(fp);
-                    crc_set_crc(crc_man_ptr(), local_file_num, local_crc);
+                    local_crc = crc_file((fp) as _);
+                    crc_set_crc((crc_man_ptr()) as _, local_file_num, local_crc);
                 } else {
                     fail3 = 1;
                 }
@@ -204,7 +193,7 @@ pub unsafe extern "C" fn abuse_nfs_open_failure(this: *mut nfs_file) -> i32 {
 #[no_mangle]
 pub unsafe extern "C" fn abuse_nfs_unbuffered_read(this: *mut nfs_file, buf: P, count: u32) -> i32 {
     if !(*this).local.is_null() {
-        bfile_read((*this).local as P, buf, count)
+        bfile_read(((*this).local as P) as _, buf, count)
     } else if (*this).nfs_fd >= 0 {
         let a = NF_read((*this).nfs_fd, buf, count as i32);
         if (a as u32) > count {
@@ -221,7 +210,7 @@ pub unsafe extern "C" fn abuse_nfs_unbuffered_read(this: *mut nfs_file, buf: P, 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_nfs_unbuffered_write(this: *mut nfs_file, buf: P, count: u32) -> i32 {
     if !(*this).local.is_null() {
-        bfile_write((*this).local as P, buf, count)
+        bfile_write(((*this).local as P) as _, buf, count)
     } else {
         fprintf(stderr, b"write to nfs file not allowed for now!\n\0".as_ptr());
         exit(0);
@@ -232,7 +221,7 @@ pub unsafe extern "C" fn abuse_nfs_unbuffered_write(this: *mut nfs_file, buf: P,
 #[no_mangle]
 pub unsafe extern "C" fn abuse_nfs_unbuffered_seek(this: *mut nfs_file, off: i32, whence: i32) -> i32 {
     if !(*this).local.is_null() {
-        return bfile_seek((*this).local as P, off, whence);
+        return bfile_seek(((*this).local as P) as _, off, whence);
     } else if (*this).nfs_fd >= 0 {
         if whence != SEEK_SET {
             fprintf(stderr, b"JC's a fork\n\0".as_ptr());
@@ -247,7 +236,7 @@ pub unsafe extern "C" fn abuse_nfs_unbuffered_seek(this: *mut nfs_file, off: i32
 #[no_mangle]
 pub unsafe extern "C" fn abuse_nfs_unbuffered_tell(this: *mut nfs_file) -> i32 {
     if !(*this).local.is_null() {
-        bfile_tell((*this).local as P)
+        bfile_tell(((*this).local as P) as _)
     } else if (*this).nfs_fd >= 0 {
         NF_tell((*this).nfs_fd)
     } else {
@@ -269,7 +258,7 @@ pub unsafe extern "C" fn abuse_nfs_file_size(this: *mut nfs_file) -> i32 {
 
 /// nfclient.c:188 nfs_file::~nfs_file() (the base class destructor runs after this, in the shim)
 pub unsafe extern "C" fn abuse_nfs_dtor(this: *mut nfs_file) {
-    bfile_flush_writes(this as P);
+    bfile_flush_writes((this as P) as _);
     if !(*this).local.is_null() {
         abuse_nfclient_bfile_delete((*this).local as P);
     } else if (*this).nfs_fd >= 0 {
@@ -281,12 +270,12 @@ pub unsafe extern "C" fn abuse_nfs_dtor(this: *mut nfs_file) {
 pub unsafe extern "C" fn set_file_server_addr(addr: P) -> i32 {
     if NF_set_file_server(addr) != 0 {
         if !net_crcs.is_null() {
-            crc_clean_up(net_crcs);
+            crc_clean_up((net_crcs) as _);
             abuse_nfclient_delete_crc_manager(net_crcs);
         }
 
         net_crcs = abuse_nfclient_new_crc_manager();
-        if crc_load_crc_file(net_crcs, NET_CRC_FILENAME as *mut i8) == 0 {
+        if crc_load_crc_file((net_crcs) as _, NET_CRC_FILENAME as *mut i8) == 0 {
             abuse_nfclient_delete_crc_manager(net_crcs);
             net_crcs = null_mut();
             return 0;

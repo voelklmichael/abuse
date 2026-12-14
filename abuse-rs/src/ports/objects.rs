@@ -116,33 +116,22 @@ use crate::ports::timage::trans_image_put_remaped as ti_put_remaped;
 use crate::ports::timage::trans_image_put_scan_line as ti_put_scan_line;
 use crate::ports::chars::character_type_get_sequence as ct_get_sequence;
 use crate::ports::lisp::symbol_name;
+use crate::ports::level::level_foreground_intersect;
+use crate::ports::level::level_all_boundary_setback;
+use crate::ports::level::level_boundary_setback;
+use crate::ports::level::level_is_attacker;
+use crate::ports::game::game_game_to_mouse as game_to_mouse;
+use crate::ports::extend::simple_object_add_light as so_add_light;
+use crate::ports::cache::cache_list_ctint as cache_ctint;
+use crate::ports::cache::cache_list_fig as cache_fig;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::lisp::new_cons_cell;
+use crate::ports::lisp::lstring_value;
 extern "C" {
     #[link_name = "_ZN13simple_object16set_morph_statusEP10morph_char"]
     fn so_set_morph_status(this: *mut simple_object, mc: *mut morph_char);
     #[link_name = "_ZN10morph_char4drawEP11game_objectP4view"]
     fn morph_char_draw(this: *mut morph_char, who: GO, v: *mut view);
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn level_foreground_intersect(this: P, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
-    fn level_all_boundary_setback(this: P, subject: GO, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> GO;
-    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
-    fn level_boundary_setback(this: P, subject: GO, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32) -> GO;
-    #[link_name = "_ZN5level11is_attackerEP11game_object"]
-    fn level_is_attacker(this: P, who: GO) -> i32;
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn game_to_mouse(this: P, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
-    fn so_add_light(this: *mut simple_object, ls: P);
-    #[link_name = "_ZN10cache_list5ctintEi"]
-    fn cache_ctint(this: P, id: i32) -> *mut char_tint;
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: P, id: i32) -> *mut figure;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const i8) -> P;
-    #[link_name = "_Z13new_cons_cellv"]
-    fn new_cons_cell() -> P;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: P) -> *mut i8;
     static mut cash: u8; // cache_list; only its address is used as `this`
     static mut color_table: *mut color_filter;
     static mut current_level: P;
@@ -274,7 +263,7 @@ unsafe fn current_sequence(o: GO) -> *mut sequence {
 #[inline(always)]
 unsafe fn seq_get_frame(s: *mut sequence, current: i16, direction: i32) -> *mut trans_image {
     let id = *(*s).seq.offset(current as isize);
-    let f = cache_fig(cashp(), id);
+    let f = cache_fig((cashp()) as _, id) as *mut figure;
     if direction > 0 {
         (*f).forward
     } else {
@@ -551,7 +540,7 @@ pub unsafe extern "C" fn game_object_copy(this: GO) -> GO {
     i = 0;
     while i < (*s).tlights as i32 {
         let l = get_light(s, i);
-        so_add_light(os, l);
+        so_add_light(os, (l) as _);
         i += 1;
     }
     o
@@ -571,7 +560,7 @@ pub unsafe extern "C" fn game_object_get_var_by_name(this: GO, name: *mut i8, er
     i = 0;
     while (i as i32) < (*fig_of(this)).tiv as i32 {
         let t = fig_of(this);
-        if strcmp(lstring_value(symbol_name(*(*t).vars.add(i))), name) == 0 {
+        if strcmp((lstring_value(symbol_name(*(*t).vars.add(i)))) as _, name) == 0 {
             let t = fig_of(this);
             return *(*this).lvars.offset(*(*t).var_index.add(i) as isize);
         }
@@ -595,7 +584,7 @@ pub unsafe extern "C" fn game_object_set_var_by_name(this: GO, name: *mut i8, va
     i = 0;
     while (i as i32) < (*fig_of(this)).tiv as i32 {
         let t = fig_of(this);
-        if strcmp(lstring_value(symbol_name(*(*t).vars.add(i))), name) == 0 {
+        if strcmp((lstring_value(symbol_name(*(*t).vars.add(i)))) as _, name) == 0 {
             let t = fig_of(this);
             *(*this).lvars.offset(*(*t).var_index.add(i) as isize) = value;
             return 1;
@@ -735,12 +724,12 @@ pub unsafe extern "C" fn game_object_draw_above(this: GO, v: *mut view) {
     let (mut x1, mut y1, mut x2, mut y2, mut sy1, mut sy2, mut sx, mut i) = (0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32);
     game_object_picture_space(this, &mut x1, &mut y1, &mut x2, &mut y2);
 
-    game_to_mouse(the_game, x1, y1, v, &mut sx, &mut sy2);
+    game_to_mouse((the_game) as _, x1, y1, v, &mut sx, &mut sy2);
     if sy2 >= (*v).cy1 {
         let mut draw_to = y1.wrapping_sub(sy2.wrapping_sub((*v).cy1));
         let mut tmp = (*s).x;
-        level_foreground_intersect(current_level, (*s).x, y1, &mut tmp, &mut draw_to);
-        game_to_mouse(the_game, x1, draw_to, v, &mut i, &mut sy1);
+        level_foreground_intersect((current_level) as _, (*s).x, y1, &mut tmp, &mut draw_to);
+        game_to_mouse((the_game) as _, x1, draw_to, v, &mut i, &mut sy1);
 
         // max(v->cy1,sy1), min(v->cy2,sy2): macros `(x>y ? x:y)`, `(x<y ? x:y)`
         sy1 = if (*v).cy1 > sy1 { (*v).cy1 } else { sy1 };
@@ -797,9 +786,9 @@ pub unsafe extern "C" fn game_object_decide(this: GO) -> i32 {
 
 /// `int game_object::can_hurt(game_object *who)`  // objects.c:425
 pub unsafe extern "C" fn game_object_can_hurt(this: GO, who: GO) -> i32 {
-    let is_attacker = level_is_attacker(current_level, this);
+    let is_attacker = level_is_attacker((current_level) as _, (this) as _);
     if hurtable(who) != 0
-        && (is_attacker != 0 || level_is_attacker(current_level, who) != 0 || hurt_all(this) != 0)
+        && (is_attacker != 0 || level_is_attacker((current_level) as _, (who) as _) != 0 || hurt_all(this) != 0)
     {
         1
     } else {
@@ -837,37 +826,37 @@ pub unsafe extern "C" fn game_object_do_damage(this: GO, amount: i32, from: GO, 
         let m = mark_heap(TMP_SPACE);
 
         // each `((cons_cell *)X)->car=new_lisp_number(..)`: g++ loads X before the call (see header comment)
-        am = new_cons_cell();
+        am = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut am);
         let a = read_volatile(&am);
         let n = new_lisp_number(amount);
         (*(a as *mut cons_cell)).car = n;
 
-        frm = new_cons_cell();
+        frm = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut frm);
         let a = read_volatile(&frm);
         let n = new_lisp_pointer(from as P);
         (*(a as *mut cons_cell)).car = n;
 
-        hx = new_cons_cell();
+        hx = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut hx);
         let a = read_volatile(&hx);
         let n = new_lisp_number(hitx);
         (*(a as *mut cons_cell)).car = n;
 
-        hy = new_cons_cell();
+        hy = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut hy);
         let a = read_volatile(&hy);
         let n = new_lisp_number(hity);
         (*(a as *mut cons_cell)).car = n;
 
-        px = new_cons_cell();
+        px = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut px);
         let a = read_volatile(&px);
         let n = new_lisp_number(push_xvel);
         (*(a as *mut cons_cell)).car = n;
 
-        py = new_cons_cell();
+        py = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut py);
         let a = read_volatile(&py);
         let n = new_lisp_number(push_yvel);
@@ -1001,7 +990,7 @@ pub unsafe extern "C" fn game_object_x_center(this: GO) -> i32 {
     let s = this as *mut simple_object;
     let q = current_sequence(this);
     // sequence::x_center(current): (short)(cash.fig(seq[current])->xcfg)
-    let f = cache_fig(cashp(), *(*q).seq.offset((*s).current_frame as isize));
+    let f = cache_fig((cashp()) as _, *(*q).seq.offset((*s).current_frame as isize)) as *mut figure;
     (*f).xcfg as i16 as i32
 }
 
@@ -1077,12 +1066,12 @@ pub unsafe extern "C" fn game_object_draw_tint(this: GO, tint_id: i32) {
     let cpict = picture(this);
     if (*s).Fade_count != 0 {
         // right to left: ctint(), then y, then x_center()
-        let tint = cache_ctint(cashp(), tint_id) as *mut u8;
+        let tint = cache_ctint((cashp()) as _, tint_id) as *mut u8;
         let y = draw_y(this, cpict);
         let x = draw_x(this, cpict);
         ti_put_fade_tint(cpict, screen, x, y, (*s).Fade_count as i32, (*s).Fade_max as i32, tint, color_table, pal);
     } else {
-        let tint = cache_ctint(cashp(), tint_id) as *mut u8;
+        let tint = cache_ctint((cashp()) as _, tint_id) as *mut u8;
         let y = draw_y(this, cpict);
         let x = draw_x(this, cpict);
         ti_put_remaped(cpict, screen, x, y, tint);
@@ -1095,14 +1084,14 @@ pub unsafe extern "C" fn game_object_draw_double_tint(this: GO, tint_id: i32, ti
     let s = this as *mut simple_object;
     let cpict = picture(this);
     if (*s).Fade_count != 0 {
-        let tint = cache_ctint(cashp(), tint_id) as *mut u8;
+        let tint = cache_ctint((cashp()) as _, tint_id) as *mut u8;
         let y = draw_y(this, cpict);
         let x = draw_x(this, cpict);
         ti_put_fade_tint(cpict, screen, x, y, (*s).Fade_count as i32, (*s).Fade_max as i32, tint, color_table, pal);
     } else {
         // right to left: ctint(tint2), ctint(tint_id), y, then x_center()
-        let t2 = cache_ctint(cashp(), tint2) as *mut u8;
-        let t1 = cache_ctint(cashp(), tint_id) as *mut u8;
+        let t2 = cache_ctint((cashp()) as _, tint2) as *mut u8;
+        let t1 = cache_ctint((cashp()) as _, tint_id) as *mut u8;
         let y = draw_y(this, cpict);
         let x = draw_x(this, cpict);
         ti_put_double_remaped(cpict, screen, x, y, t1, t2);
@@ -1152,11 +1141,11 @@ pub unsafe extern "C" fn game_object_try_move(this: GO, x: i32, y: i32, xv: *mut
         if checks & 1 != 0 {
             x2 = x.wrapping_add(*xv);
             y2 = y.wrapping_add(*yv);
-            level_foreground_intersect(current_level, x, y, &mut x2, &mut y2);
+            level_foreground_intersect((current_level) as _, x, y, &mut x2, &mut y2);
             if stoppable(this) == 0 {
-                who1 = level_boundary_setback(current_level, this, x, y, &mut x2, &mut y2);
+                who1 = (level_boundary_setback((current_level) as _, (this) as _, x, y, &mut x2, &mut y2)) as _;
             } else {
-                who1 = level_all_boundary_setback(current_level, this, x, y, &mut x2, &mut y2);
+                who1 = (level_all_boundary_setback((current_level) as _, (this) as _, x, y, &mut x2, &mut y2)) as _;
             }
             *xv = x2.wrapping_sub(x);
             *yv = y2.wrapping_sub(y);
@@ -1166,11 +1155,11 @@ pub unsafe extern "C" fn game_object_try_move(this: GO, x: i32, y: i32, xv: *mut
             let h = (*picture(this)).h as i32;
             x2 = x.wrapping_add(*xv);
             y2 = y.wrapping_sub(h).wrapping_add(1).wrapping_add(*yv);
-            level_foreground_intersect(current_level, x, y.wrapping_sub(h).wrapping_add(1), &mut x2, &mut y2);
+            level_foreground_intersect((current_level) as _, x, y.wrapping_sub(h).wrapping_add(1), &mut x2, &mut y2);
             if stoppable(this) == 0 {
-                who2 = level_all_boundary_setback(current_level, this, x, y.wrapping_sub(h).wrapping_add(1), &mut x2, &mut y2);
+                who2 = (level_all_boundary_setback((current_level) as _, (this) as _, x, y.wrapping_sub(h).wrapping_add(1), &mut x2, &mut y2)) as _;
             } else {
-                who2 = level_boundary_setback(current_level, this, x, y.wrapping_sub(h).wrapping_add(1), &mut x2, &mut y2);
+                who2 = (level_boundary_setback((current_level) as _, (this) as _, x, y.wrapping_sub(h).wrapping_add(1), &mut x2, &mut y2)) as _;
             }
             *xv = x2.wrapping_sub(x);
             *yv = y2.wrapping_sub(y).wrapping_add(h).wrapping_sub(1);
@@ -1559,7 +1548,7 @@ pub unsafe extern "C" fn game_object_frame_advance(this: GO) {
     let s = this as *mut simple_object;
     // sequence::get_advance(current): cash.fig(seq[current])->advance
     let q = current_sequence(this);
-    let f = cache_fig(cashp(), *(*q).seq.offset((*s).current_frame as isize));
+    let f = cache_fig((cashp()) as _, *(*q).seq.offset((*s).current_frame as isize)) as *mut figure;
     let ad = (*f).advance as i32;
     if ad != 0 && !current_level.is_null() {
         let mut xv: i32 = if (*s).direction > 0 { ad } else { ad.wrapping_neg() };
@@ -1651,19 +1640,19 @@ pub unsafe extern "C" fn game_object_move(this: GO, cx: i32, cy: i32, button: i3
 
         // make a list of the parameters, and call the lisp function
         // (each car store goes through the pre-call value of the cell pointer, as g++ does)
-        lcx = new_cons_cell();
+        lcx = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut lcx);
         let a = read_volatile(&lcx);
         let n = new_lisp_number(cx);
         (*(a as *mut cons_cell)).car = n;
 
-        lcy = new_cons_cell();
+        lcy = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut lcy);
         let a = read_volatile(&lcy);
         let n = new_lisp_number(cy);
         (*(a as *mut cons_cell)).car = n;
 
-        lb = new_cons_cell();
+        lb = (new_cons_cell()) as _;
         abuse_objects_ptr_push(&mut lb);
         let a = read_volatile(&lb);
         let n = new_lisp_number(button);
@@ -1882,19 +1871,19 @@ pub unsafe extern "C" fn game_object_bmove(this: GO, whit: *mut i32, exclude: GO
     let ox2 = nx;
     let oy2 = ny; // save the correct veloicties
 
-    level_foreground_intersect(current_level, (*s).x, (*s).y, &mut nx, &mut ny); // first see how far we can travel
-    let ret = level_all_boundary_setback(current_level, exclude, (*s).x, (*s).y, &mut nx, &mut ny);
+    level_foreground_intersect((current_level) as _, (*s).x, (*s).y, &mut nx, &mut ny); // first see how far we can travel
+    let ret = level_all_boundary_setback((current_level) as _, (exclude) as _, (*s).x, (*s).y, &mut nx, &mut ny);
     (*s).x = nx;
     (*s).y = ny;
     (*s).Fx = (nfx & 0xff) as u8;
     (*s).Fy = (nfy & 0xff) as u8;
     if !ret.is_null() {
-        if hurtable(ret) == 0 {
+        if hurtable((ret) as _) == 0 {
             // object is not hurtable, return as if hit wall.
             *whit = 1;
             return null_mut();
         } else {
-            return ret;
+            return (ret) as _;
         }
     } else {
         *whit = (nx != ox2 || ny != oy2) as i32;
@@ -1961,7 +1950,7 @@ pub unsafe extern "C" fn abuse_game_object_ctor(this: GO, ty: i32, load: i32) {
     if ty < 0xffff {
         let t = (**figures.offset(ty as isize)).tv as i32;
         if t != 0 {
-            (*this).lvars = jmalloc(t * 4, b"object vars\0".as_ptr() as *const i8) as *mut i32;
+            (*this).lvars = jmalloc(t * 4, (b"object vars\0".as_ptr() as *const i8) as _) as *mut i32;
             memset((*this).lvars as P, 0, (t * 4) as usize);
         } else {
             (*this).lvars = null_mut();
@@ -2026,7 +2015,7 @@ pub unsafe extern "C" fn game_object_change_type(this: GO, new_type: i32) {
     if (*s).otype < 0xffff {
         let t = (**figures.offset(new_type as isize)).tv as i32;
         if t != 0 {
-            (*this).lvars = jmalloc(t * 4, b"object vars\0".as_ptr() as *const i8) as *mut i32;
+            (*this).lvars = jmalloc(t * 4, (b"object vars\0".as_ptr() as *const i8) as _) as *mut i32;
             memset((*this).lvars as P, 0, (t * 4) as usize);
         } else {
             (*this).lvars = null_mut();
