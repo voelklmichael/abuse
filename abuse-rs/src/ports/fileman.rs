@@ -88,7 +88,7 @@ unsafe fn ptr_eq_c(s: *const c_char, lit: &[u8]) -> bool {
 
 /// The function pointer in slot `i` of the vtable of `obj`.
 #[inline]
-unsafe fn vfn<F: Copy>(obj: *mut c_void, i: usize) -> F {
+pub(crate) unsafe fn vfn<F: Copy>(obj: *mut c_void, i: usize) -> F {
     let vt = *(obj as *const *const *const c_void);
     core::mem::transmute_copy::<*const c_void, F>(&*vt.add(i))
 }
