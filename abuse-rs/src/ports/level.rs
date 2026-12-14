@@ -129,6 +129,7 @@ extern "C" {
     static mut nforetiles: i32;
     static mut f_wid: i32;
     static mut f_hi: i32;
+    static mut stat_man: *mut c_void; // status.hpp
     static mut bg_xmul: i32;
     static mut bg_xdiv: i32;
     static mut bg_ymul: i32;
@@ -364,23 +365,7 @@ extern "C" {
     fn cache_load_cache_prof_info(c: P, name: CS, l: *mut level);
 
     // shim/common/tramp_level.cc
-    fn abuse_level_go_new(ty: i32, load: i32) -> *mut go;
-    fn abuse_level_go_delete(o: *mut go);
     fn abuse_level_go_picture_height(o: *mut go) -> i32;
-    fn abuse_level_view_new(focus: *mut go, next: *mut view, number: i32) -> *mut view;
-    fn abuse_level_view_delete(v: *mut view);
-    fn abuse_level_area_new(x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) -> *mut area_controller;
-    fn abuse_level_area_delete(a: *mut area_controller);
-    fn abuse_level_game_ftile_width() -> i32;
-    fn abuse_level_game_ftile_height() -> i32;
-    fn abuse_level_game_get_fg(x: i32) -> *mut foretile;
-    fn abuse_level_image_new(w: i16, h: i16) -> P;
-    fn abuse_level_image_delete(im: P);
-    fn abuse_level_stat_push(st: CS);
-    fn abuse_level_stat_pop();
-    fn abuse_level_stat_update(x: i32);
-    fn abuse_level_song_new(name: CS) -> P;
-    fn abuse_level_song_delete(s: P);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3903,4 +3888,70 @@ pub unsafe extern "C" fn area_controller_ctor_c2(this: *mut area_controller, x: 
 #[export_name = "_ZN15area_controllerC1EllllPS_"]
 pub unsafe extern "C" fn area_controller_ctor_c1(this: *mut area_controller, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) {
     abuse_level_area_ctor(this, x, y, w, h, next)
+}
+
+// ---- the forwards of tramp_level.cc, now in Rust. `new X(args)` is operator new plus the exported constructor;
+// `new image(w, h)` is the C++ default-argument call image(w, h, NULL, 0). The game_object destructor is D1, the
+// area_controller destructor is trivial, and image is deleted through its vtable (slot 2, the deleting destructor).
+extern "C" {
+    #[link_name = "_ZN11game_objectC1Eii"] fn lvl_go_ctor(this: *mut c_void, ty: i32, load: i32);
+    #[link_name = "_ZN11game_objectD1Ev"] fn lvl_go_dtor(this: *mut c_void);
+    #[link_name = "_ZN15area_controllerC1EllllPS_"] fn lvl_area_ctor(this: *mut c_void, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller);
+    #[link_name = "_ZN5imageC1EssPhs"] fn lvl_image_ctor(this: *mut c_void, w: i16, h: i16, buf: *mut u8, create: i16);
+    #[link_name = "_ZN4songC1EPc"] fn lvl_song_ctor(this: *mut c_void, name: CS);
+    #[link_name = "_ZN4songD1Ev"] fn lvl_song_dtor(this: *mut c_void);
+}
+unsafe fn abuse_level_go_new(ty: i32, load: i32) -> *mut go {
+    let p = crate::ports::jmalloc::operator_new(size_of::<go>() as u32);
+    lvl_go_ctor(p, ty, load);
+    p as *mut go
+}
+unsafe fn abuse_level_go_delete(o: *mut go) {
+    if !o.is_null() { lvl_go_dtor(o as *mut c_void); crate::ports::jmalloc::operator_delete(o as *mut c_void) }
+}
+unsafe fn abuse_level_view_new(focus: *mut go, next: *mut view, number: i32) -> *mut view {
+    crate::ports::view::abuse_view_new(focus as P, next, number)
+}
+unsafe fn abuse_level_view_delete(v: *mut view) { crate::ports::view::abuse_view_delete(v) }
+unsafe fn abuse_level_area_new(x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) -> *mut area_controller {
+    let p = crate::ports::jmalloc::operator_new(size_of::<area_controller>() as u32);
+    lvl_area_ctor(p, x, y, w, h, next);
+    p as *mut area_controller
+}
+unsafe fn abuse_level_area_delete(a: *mut area_controller) {
+    if !a.is_null() { crate::ports::jmalloc::operator_delete(a as *mut c_void) }
+}
+/// the_game->ftile_width() and ftile_height() return the f_wid and f_hi globals
+unsafe fn abuse_level_game_ftile_width() -> i32 { f_wid }
+unsafe fn abuse_level_game_ftile_height() -> i32 { f_hi }
+/// the_game->get_fg(x): the foreground tile for x (game.rs get_fg_)
+unsafe fn abuse_level_game_get_fg(x: i32) -> *mut foretile {
+    crate::ports::game::get_fg_(the_game as *mut crate::types::game::game, x)
+}
+unsafe fn abuse_level_image_new(w: i16, h: i16) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<image_t>() as u32);
+    lvl_image_ctor(p, w, h, null_mut(), 0);
+    p
+}
+/// image is virtual (LinkedVt); its deleting destructor is slot 2
+unsafe fn abuse_level_image_delete(im: P) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(P)>(im, 2)(im) }
+}
+/// status_manager calls: push and pop are skipped when there is no status manager, update is not
+unsafe fn abuse_level_stat_push(st: CS) {
+    if !stat_man.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(P, CS, P)>(stat_man, 0)(stat_man, st, null_mut()) }
+}
+unsafe fn abuse_level_stat_pop() {
+    if !stat_man.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(P)>(stat_man, 2)(stat_man) }
+}
+unsafe fn abuse_level_stat_update(x: i32) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(P, i32)>(stat_man, 1)(stat_man, x)
+}
+unsafe fn abuse_level_song_new(name: CS) -> P {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::sound::song>() as u32);
+    lvl_song_ctor(p, name);
+    p
+}
+unsafe fn abuse_level_song_delete(s: P) {
+    if !s.is_null() { lvl_song_dtor(s); crate::ports::jmalloc::operator_delete(s) }
 }

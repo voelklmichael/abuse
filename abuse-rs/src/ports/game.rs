@@ -746,7 +746,7 @@ unsafe fn get_bg_(g: *mut game, x: i32) -> *mut backtile {
     }
 }
 #[inline(always)]
-unsafe fn get_fg_(g: *mut game, x: i32) -> *mut foretile {
+pub(crate) unsafe fn get_fg_(g: *mut game, x: i32) -> *mut foretile {
     if x < 0 || x >= nforetiles || *foretiles.offset(x as isize) < 0 {
         cache_foret(cash_p(), *foretiles.add(BLACK))
     } else {

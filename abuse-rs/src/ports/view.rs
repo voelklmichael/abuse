@@ -1467,12 +1467,12 @@ pub unsafe extern "C" fn view_dtor_d1(this: *mut view) {
 // ---- view and object_node new/delete (formerly shim/common/tramp_view.cc). `new view(...)` is operator new plus
 // the exported constructor; `delete v` calls the exported D1 then operator delete. object_node has no members
 // with a destructor: its constructor only stores me and next.
-unsafe fn abuse_view_new(focus: P, next: *mut view, number: i32) -> *mut view {
+pub(crate) unsafe fn abuse_view_new(focus: P, next: *mut view, number: i32) -> *mut view {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<view>() as u32) as *mut view;
     view_ctor_c1(p, focus, next, number);
     p
 }
-unsafe fn abuse_view_delete(v: *mut view) {
+pub(crate) unsafe fn abuse_view_delete(v: *mut view) {
     if !v.is_null() { view_dtor_d1(v); crate::ports::jmalloc::operator_delete(v as *mut c_void) }
 }
 unsafe fn abuse_view_new_object_node(me: P, next: *mut view_object_node) -> *mut view_object_node {
