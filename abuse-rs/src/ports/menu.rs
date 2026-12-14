@@ -252,21 +252,6 @@ extern "C" {
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
-    // shim/common/tramp_menu.cc
-    fn abuse_menu_new_image(w: i16, h: i16) -> *mut image;
-    fn abuse_menu_delete_image(im: *mut image);
-    fn abuse_menu_new_time_marker() -> *mut time_marker;
-    fn abuse_menu_delete_time_marker(t: *mut time_marker);
-    fn abuse_menu_push_quit();
-    fn abuse_menu_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char) -> *mut c_void;
-    fn abuse_menu_new_ico_button_def(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield) -> *mut c_void;
-    fn abuse_menu_new_ico_switch(x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield) -> *mut c_void;
-    fn abuse_menu_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield) -> *mut c_void;
-    fn abuse_menu_new_input_manager(screen: *mut image, wm: *mut window_manager, list: *mut ifield) -> *mut c_void;
-    fn abuse_menu_delete_input_manager(inm: *mut c_void);
-    fn abuse_menu_new_net_config() -> *mut c_void;
-    fn abuse_menu_delete_net_config(c: *mut c_void);
-    fn abuse_menu_reset_keymap();
 }
 
 // ---- small helpers -------------------------------------------------------------------------------------
@@ -1258,3 +1243,80 @@ pub unsafe extern "C" fn abuse_menu_net_state(c: *mut c_void) -> i32 { (*(c as *
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_menu_set_mouse_shape(im: *mut image, x: i32, y: i32) { let ev = (*crate::ports::game::eh).eh as *mut crate::types::event_handler::event_handler; crate::ports::mouse::jcmouse_set_shape((*ev).mouse, im, -x, -y) }
+
+// ---- constructors and deletes formerly in shim/common/tramp_menu.cc. Constructor defaults: act_id -1, help NULL,
+// the one-argument ico_button form passes NULL for both.
+extern "C" {
+    #[link_name = "_ZN11time_markerC1Ev"]
+    fn menu_time_marker_ctor(this: *mut c_void);
+    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
+    fn menu_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char);
+    #[link_name = "_ZN17ico_switch_buttonC1EiiiiP6ifieldS1_"]
+    fn menu_ico_switch_ctor(this: *mut c_void, x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield);
+    #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
+    fn menu_info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield);
+    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
+    fn menu_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
+    #[link_name = "_ZN13input_managerD1Ev"]
+    fn menu_input_manager_dtor(this: *mut c_void);
+    #[link_name = "_ZN17net_configurationC1Ev"]
+    fn menu_net_config_ctor(this: *mut c_void);
+}
+unsafe fn abuse_menu_new_image(w: i16, h: i16) -> *mut image {
+    crate::ports::image::abuse_new_image(w, h)
+}
+unsafe fn abuse_menu_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im as *mut c_void, 2)(im as *mut c_void) }
+}
+unsafe fn abuse_menu_new_time_marker() -> *mut crate::types::time_marker::time_marker {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::time_marker::time_marker>() as u32);
+    menu_time_marker_ctor(p);
+    p as *mut crate::types::time_marker::time_marker
+}
+unsafe fn abuse_menu_delete_time_marker(t: *mut crate::types::time_marker::time_marker) {
+    if !t.is_null() { crate::ports::jmalloc::operator_delete(t as *mut c_void) }
+}
+/// eh->push_event(new event(ID_QUIT, NULL))
+unsafe fn abuse_menu_push_quit() {
+    crate::ports::game::abuse_game_push_new_event(crate::ports::game::eh, ID_QUIT, core::ptr::null_mut())
+}
+unsafe fn abuse_menu_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::ico_button::ico_button>() as u32);
+    menu_ico_button_ctor(p, x, y, id, up, down, upa, downa, next, act, key);
+    p
+}
+unsafe fn abuse_menu_new_ico_button_def(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield) -> *mut c_void {
+    abuse_menu_new_ico_button(x, y, id, up, down, upa, downa, next, -1, core::ptr::null_mut())
+}
+unsafe fn abuse_menu_new_ico_switch(x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::ico_switch_button::ico_switch_button>() as u32);
+    menu_ico_switch_ctor(p, x, y, id, start_on, butts, next);
+    p
+}
+unsafe fn abuse_menu_new_info_field(x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::info_field::info_field>() as u32);
+    menu_info_field_ctor(p, x, y, id, text, next);
+    p
+}
+unsafe fn abuse_menu_new_input_manager(scr: *mut image, wm: *mut window_manager, list: *mut ifield) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::input_manager::input_manager>() as u32);
+    menu_input_manager_ctor(p, scr, wm, list);
+    p
+}
+/// `delete inm`: input_manager's destructor is not virtual, so D1 then operator delete.
+unsafe fn abuse_menu_delete_input_manager(inm: *mut c_void) {
+    if !inm.is_null() { menu_input_manager_dtor(inm); crate::ports::jmalloc::operator_delete(inm) }
+}
+unsafe fn abuse_menu_new_net_config() -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::net_configuration::net_configuration>() as u32);
+    menu_net_config_ctor(p);
+    p
+}
+/// net_configuration has no destructor body: delete is operator delete.
+unsafe fn abuse_menu_delete_net_config(c: *mut c_void) {
+    if !c.is_null() { crate::ports::jmalloc::operator_delete(c) }
+}
+/// the_game->reset_keymap(): memset(keymap, 0, sizeof keymap), inline in game.hpp.
+unsafe fn abuse_menu_reset_keymap() {
+    (*crate::ports::game::the_game).keymap = [0; 64];
+}
