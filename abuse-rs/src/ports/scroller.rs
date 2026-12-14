@@ -45,38 +45,31 @@ pub struct pick_list_item {
     pub number: i32,
 }
 
+use crate::ports::image::image_bar;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_rectangle;
+use crate::ports::image::image_set_clip;
+use crate::ports::image::image_wiget_bar;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::operator_delete as scroller_op_delete;
 extern "C" {
+    #[link_name = "_ZN13input_manager13release_focusEv"]
+    fn inm_release_focus(this: *mut c_void);
+    #[link_name = "_ZN13input_manager10grab_focusEP6ifield"]
+    fn inm_grab_focus(this: *mut c_void, i: *mut c_void);
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn memset(s: *mut c_void, c: c_int, n: usize) -> *mut c_void;
     fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int;
     fn strcmp(a: *const c_char, b: *const c_char) -> c_int;
     fn strlen(s: *const c_char) -> usize;
     fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> c_int;
     fn qsort(base: *mut c_void, n: usize, size: usize, cmp: unsafe extern "C" fn(*const c_void, *const c_void) -> c_int);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
 
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9wiget_barEsssshhh"]
-    fn image_wiget_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, hi: u8, med: u8, low: u8);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
-    #[link_name = "_ZN13input_manager10grab_focusEP6ifield"]
-    fn inm_grab_focus(this: *mut c_void, i: *mut c_void);
-    #[link_name = "_ZN13input_manager13release_focusEv"]
-    fn inm_release_focus(this: *mut c_void);
 
     // shim/scroller.cc: inline C++ members and the new event
 
@@ -1014,8 +1007,6 @@ impl SpickerVt {
 
 extern "C" {
     fn abort() -> !;
-    #[link_name = "_ZdlPv"]
-    fn scroller_op_delete(p: *mut c_void);
 }
 pub(crate) unsafe extern "C" fn scroller_pure_slot() { abort() }
 pub(crate) unsafe extern "C" fn scroller_pure_slot_i(_this: *mut c_void, _a: i32) -> i32 { abort() }

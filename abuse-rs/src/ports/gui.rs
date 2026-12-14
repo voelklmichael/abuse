@@ -23,26 +23,24 @@ use crate::ports::input::{abuse_input_v_draw_first, abuse_input_v_read};
 const EV_MOUSE_BUTTON: i32 = 2;
 const EV_KEY: i32 = 4;
 
+use crate::ports::image::image_bar;
+use crate::ports::image::image_put_image;
+use crate::ports::jmalloc::operator_delete as op_delete_gui;
+use crate::ports::dev::symbol_str_ as symbol_str;
 extern "C" {
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut i8, color: i32);
+    #[link_name = "_ZN12sound_effect4playEiii"]
+    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
+    #[link_name = "_ZN10cache_list3sfxEi"]
+    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
     static mut cash: u8; // cache_list cash: only its address is used
     static mut color_table: *mut color_filter; // loader2.hpp: color_filter *color_table
     static mut S_BUTTON_PRESS_SND: i32;        // long, 32 bit
     static mut sfx_volume: i32;
 
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut i8) -> *mut i8;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut i8, color: i32);
 
 
     fn strncpy(d: *mut i8, s: *const i8, n: usize) -> *mut i8;
@@ -317,8 +315,6 @@ pub unsafe extern "C" fn ico_switch_ctor_c1(this: *mut ico_switch_button, X: i32
 // ---- destructors and vtables (PLAN 4.5b F5e). ico_button's implicit destructor is ifield's;
 // ico_switch_button's is out of line (abuse_gui_ico_switch_dtor) and then ifield's.
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn op_delete_gui(p: *mut c_void);
 }
 
 unsafe fn ico_switch_dtor_full(this: *mut ico_switch_button) {
