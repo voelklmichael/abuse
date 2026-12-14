@@ -54,6 +54,8 @@ const DEMO_PLAYING: i32 = 2;
 use crate::types::event::event;
 
 extern "C" {
+    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
+    fn view_go_set_state(o: *mut c_void, s: i32, frame_direction: i32);
     static mut base: P;
     static mut chat: P;
     static mut current_level: P;
@@ -137,22 +139,6 @@ extern "C" {
     fn level_get_random_start(this: P, minx: i32, v: P) -> P;
 
     // shim/common/tramp_view.cc
-    fn abuse_view_obj_x(o: P) -> i32;
-    fn abuse_view_obj_y(o: P) -> i32;
-    fn abuse_view_obj_set_x(o: P, v: i32);
-    fn abuse_view_obj_set_y(o: P, v: i32);
-    fn abuse_view_obj_hp(o: P) -> u16;
-    fn abuse_view_obj_controller(o: P) -> P;
-    fn abuse_view_obj_set_controller(o: P, v: *mut view);
-    fn abuse_view_obj_set_aistate(o: P, s: u16);
-    fn abuse_view_obj_total_objects(o: P) -> i32;
-    fn abuse_view_obj_get_object(o: P, i: i32) -> P;
-    fn abuse_view_obj_lvars(o: P) -> *mut i32;
-    fn abuse_view_obj_tv(o: P) -> i32;
-    fn abuse_view_obj_ctor_fun(o: P) -> P;
-    fn abuse_view_obj_set_state_stopped(o: P);
-    fn abuse_view_tick_counter() -> u32;
-    fn abuse_view_game_state() -> i32;
     fn abuse_view_game_draw_default();
     fn abuse_view_game_draw(scene_mode: i32);
     fn abuse_view_sbar_associate(v: *mut view);
@@ -1412,3 +1398,54 @@ pub unsafe extern "C" fn process_packet_commands(mut pk: *mut u8, size: i32) {
         }
     }
 }
+
+// ---- accessors (were shim/common/tramp_view.cc, PLAN 4.5; new/delete, demo, sbar, packet and draw stay C++ for now) ----
+use crate::ports::objects::get_fun;
+use crate::types::simple_object::game_object;
+use crate::types::character_type::character_type;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_x(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.x }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_y(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.y }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_set_x(o: *mut c_void, v: i32) { (*(o as *mut game_object)).base.x = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_set_y(o: *mut c_void, v: i32) { (*(o as *mut game_object)).base.y = v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_hp(o: *mut c_void) -> u16 { (*(o as *mut game_object)).base.Hp }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_controller(o: *mut c_void) -> *mut c_void { (*(o as *mut game_object)).base.Controller as *mut c_void }
+/// simple_object::set_controller(view *v) { Controller=v; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_set_controller(o: *mut c_void, v: *mut view) { (*(o as *mut game_object)).base.Controller = v as *mut crate::types::simple_object::view; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_set_aistate(o: *mut c_void, s: u16) { (*(o as *mut game_object)).base.Aistate = s; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_total_objects(o: *mut c_void) -> i32 { (*(o as *mut game_object)).base.tobjs as i32 }
+/// game_object::get_object(i) with its bounds check (shared with ant)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_get_object(o: *mut c_void, i: i32) -> *mut c_void {
+    crate::ports::ant::abuse_ant_get_object(o, i)
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_lvars(o: *mut c_void) -> *mut i32 { (*(o as *mut game_object)).lvars }
+/// figures[otype]->tv
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_tv(o: *mut c_void) -> i32 {
+    let ct = *crate::ports::chars::figures.offset((*(o as *mut game_object)).base.otype as isize) as *mut character_type;
+    (*ct).tv as i32
+}
+/// figures[otype]->get_fun(OFUN_CONSTRUCTOR), OFUN_CONSTRUCTOR = 7
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_ctor_fun(o: *mut c_void) -> *mut c_void {
+    let ct = *crate::ports::chars::figures.offset((*(o as *mut game_object)).base.otype as isize) as *mut character_type;
+    get_fun(ct, 7)
+}
+/// game_object::set_state(stopped) with the default frame_direction 1; stopped = 2 (chars.hpp)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_obj_set_state_stopped(o: *mut c_void) { view_go_set_state(o, 2, 1); }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_tick_counter() -> u32 { (*crate::ports::level::current_level).ctick }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_view_game_state() -> i32 { (*crate::ports::game::the_game).state }

@@ -13,26 +13,10 @@
 
 extern "C" {
 // game_object
-long abuse_view_obj_x(game_object *o) { return o->x; }
-long abuse_view_obj_y(game_object *o) { return o->y; }
-void abuse_view_obj_set_x(game_object *o, long v) { o->x = v; }
-void abuse_view_obj_set_y(game_object *o, long v) { o->y = v; }
-unsigned short abuse_view_obj_hp(game_object *o) { return o->hp(); }
-view *abuse_view_obj_controller(game_object *o) { return o->controller(); }
-void abuse_view_obj_set_controller(game_object *o, view *v) { o->set_controller(v); }
-void abuse_view_obj_set_aistate(game_object *o, unsigned short s) { o->set_aistate(s); }
-int abuse_view_obj_total_objects(game_object *o) { return o->total_objects(); }
-game_object *abuse_view_obj_get_object(game_object *o, int i) { return o->get_object(i); }
-long *abuse_view_obj_lvars(game_object *o) { return o->lvars; }
 // figures[o->otype]->tv
-int abuse_view_obj_tv(game_object *o) { return figures[o->otype]->tv; }
 // figures[o->otype]->get_fun(OFUN_CONSTRUCTOR)
-void *abuse_view_obj_ctor_fun(game_object *o) { return figures[o->otype]->get_fun(OFUN_CONSTRUCTOR); }
-void abuse_view_obj_set_state_stopped(game_object *o) { o->set_state(stopped); }
 
 // level / game / sbar / demo / packet
-unsigned long abuse_view_tick_counter() { return current_level->tick_counter(); }
-int abuse_view_game_state() { return the_game->state; }
 void abuse_view_game_draw_default() { the_game->draw(); }
 void abuse_view_game_draw(int scene_mode) { the_game->draw(scene_mode); }
 void abuse_view_sbar_associate(view *v) { sbar.associate(v); }
