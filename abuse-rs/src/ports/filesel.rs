@@ -24,30 +24,24 @@ use crate::types::button::button;
 use crate::types::info_field::info_field;
 use crate::types::text_field::text_field;
 
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_top;
+use crate::ports::jdir::get_directory;
+use crate::ports::image::image_bar;
+use crate::ports::jmalloc::jfree;
 extern "C" {
-    #[link_name = "_Z13get_directoryPcRPS_RiS1_S2_"]
-    fn get_directory(path: *mut c_char, files: *mut *mut *mut c_char, tfiles: *mut c_int,
-                     dirs: *mut *mut *mut c_char, tdirs: *mut c_int);
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN7spicker11reconfigureEv"]
-    fn spicker_reconfigure(this: *mut file_picker);
-    #[link_name = "_ZN13input_manager3getEi"]
-    fn input_get(this: *mut c_void, id: c_int) -> *mut c_void;
-    #[link_name = "_ZN10text_field11change_dataEPciiP5imageP14window_manager"]
-    fn text_change_data(this: *mut c_void, data: *mut c_char, cursor: c_int, active: c_int,
-                        screen: *mut image, wm: *mut c_void);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: c_int, y: c_int, st: *const c_char, color: c_int);
     #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
     fn wm_new_window(this: *mut c_void, x: c_int, y: c_int, l: c_int, h: c_int, fields: *mut c_void,
                      name: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> c_int;
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> c_int;
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: c_int, y: c_int, st: *const c_char, color: c_int);
+    #[link_name = "_ZN10text_field11change_dataEPciiP5imageP14window_manager"]
+    fn text_change_data(this: *mut c_void, data: *mut c_char, cursor: c_int, active: c_int,
+                        screen: *mut image, wm: *mut c_void);
+    #[link_name = "_ZN13input_manager3getEi"]
+    fn input_get(this: *mut c_void, id: c_int) -> *mut c_void;
+    #[link_name = "_ZN7spicker11reconfigureEv"]
+    fn spicker_reconfigure(this: *mut file_picker);
 
     fn getcwd(buf: *mut c_char, size: usize) -> *mut c_char;
     fn chdir(path: *const c_char) -> c_int;

@@ -39,37 +39,29 @@ use core::ptr::{addr_of_mut, null_mut};
 // event.hpp
 const EV_CLOSE_WINDOW: i32 = 0x100;
 
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_right;
+use crate::ports::jwindow::frame_top;
+use crate::ports::image::image_bar;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_new_window;
 extern "C" {
+    #[link_name = "_ZN16property_manager3getEPcd"]
+    fn prop_get(this: *mut property_manager, name: *mut c_char, def: f64) -> f64;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what: *const c_char) -> *mut c_void;
     static mut eh: *mut window_manager;          // game.c:54 window_manager *eh
     static mut console_font: *mut JCFont;        // loadgame.c / loader2.c: JCFont *console_font
     static mut prop: *mut property_manager;      // loader2.c:28 property_manager *prop
     static mut total_objects: i32;               // objects.c:25 int total_objects
     static mut object_names: *mut *mut c_char;   // objects.hpp:13 char **object_names
 
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
     fn qsort(base: *mut c_void, n: usize, size: usize, cmp: unsafe extern "C" fn(*const c_void, *const c_void) -> i32);
 
     // jwindow.hpp: int frame_top(); int frame_left(); int frame_right();
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z11frame_rightv"]
-    fn frame_right() -> i32;
 
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut window_manager, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *const c_char) -> *mut jwindow;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut window_manager, j: *mut jwindow);
-    #[link_name = "_ZN16property_manager3getEPcd"]
-    fn prop_get(this: *mut property_manager, name: *mut c_char, def: f64) -> f64;
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
 }
 
 /// profile.c:12 `prof_info` (ushort otype; float total_time; size 8, align 4)
