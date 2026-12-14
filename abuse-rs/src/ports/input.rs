@@ -125,7 +125,6 @@ pub unsafe extern "C" fn button_push(this: *mut button) {
 // ---- button --------------------------------------------------------------------------------------------
 
 // input.c:5 button::remap
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_remap(this: *mut button, f: *mut filter) {
     if !(*this).visual.is_null() {
         filter_apply(f, (*this).visual);
@@ -142,7 +141,6 @@ pub unsafe extern "C" fn button_change_visual(this: *mut button, new_visual: *mu
 }
 
 // input.c:178 button::area
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_area(this: *mut button, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
     let x = (*this).base.x;
     let y = (*this).base.y;
@@ -163,8 +161,9 @@ pub unsafe extern "C" fn abuse_input_button_area(this: *mut button, x1: *mut i32
 }
 
 // input.c:201 button::button(X,Y,ID,char *Text,Next)
-#[no_mangle]
+#[export_name = "_ZN6buttonC2EiiiPcP6ifield"]
 pub unsafe extern "C" fn abuse_input_button_ctor_text(this: *mut button, x: i32, y: i32, id: i32, text: *const c_char, next: *mut ifield) {
+    (*this).base.vptr = BUTTON_VT.vptr();
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
@@ -179,8 +178,9 @@ pub unsafe extern "C" fn abuse_input_button_ctor_text(this: *mut button, x: i32,
 }
 
 // input.c:212 button::button(X,Y,ID,image *vis,Next). act_pict is not written (uninitialised in C++).
-#[no_mangle]
+#[export_name = "_ZN6buttonC2EiiiP5imageP6ifield"]
 pub unsafe extern "C" fn abuse_input_button_ctor_vis(this: *mut button, x: i32, y: i32, id: i32, vis: *mut image, next: *mut ifield) {
+    (*this).base.vptr = BUTTON_VT.vptr();
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
@@ -194,8 +194,9 @@ pub unsafe extern "C" fn abuse_input_button_ctor_vis(this: *mut button, x: i32, 
 }
 
 // input.c:219 button::button(X,Y,ID,Depressed,Pressed,active,Next)
-#[no_mangle]
+#[export_name = "_ZN6buttonC2EiiiP5imageS1_S1_P6ifield"]
 pub unsafe extern "C" fn abuse_input_button_ctor_pressed(this: *mut button, x: i32, y: i32, id: i32, depressed: *mut image, pressed: *mut image, active: *mut image, next: *mut ifield) {
+    (*this).base.vptr = BUTTON_VT.vptr();
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
@@ -210,7 +211,6 @@ pub unsafe extern "C" fn abuse_input_button_ctor_pressed(this: *mut button, x: i
 }
 
 // input.c:367 button::draw
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_draw(this: *mut button, active: i32, screen: *mut image, wm: *mut window_manager) {
     let color = if active != 0 { (*wm).hi } else { (*wm).med };
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
@@ -237,7 +237,6 @@ pub unsafe extern "C" fn abuse_input_button_draw(this: *mut button, active: i32,
 }
 
 // input.c:391 button::draw_first
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_draw_first(this: *mut button, screen: *mut image, wm: *mut window_manager) {
     if !(*this).pressed.is_null() {
         abuse_input_v_draw(as_ifield_button(this), 0, screen, wm);
@@ -274,7 +273,6 @@ pub unsafe extern "C" fn abuse_input_button_draw_first(this: *mut button, screen
 }
 
 // input.c:353 button::handle_event
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_handle_event(this: *mut button, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
     let _ = im;
     if ((*ev).ty == EV_KEY && (*ev).key == 13) || ((*ev).ty == EV_MOUSE_BUTTON && (*ev).mouse_button != 0) {
@@ -290,7 +288,6 @@ pub unsafe extern "C" fn abuse_input_button_handle_event(this: *mut button, ev: 
 // ---- button_box ----------------------------------------------------------------------------------------
 
 // input.c:5 (button_box::remap is input.c:19)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_remap(this: *mut button_box, f: *mut filter) {
     let mut b = (*this).buttons;
     while !b.is_null() {
@@ -300,7 +297,6 @@ pub unsafe extern "C" fn abuse_input_button_box_remap(this: *mut button_box, f: 
 }
 
 // input.c:25 button_box::find (virtual, from ifield)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_find(this: *mut button_box, search_id: i32) -> *mut ifield {
     if search_id == (*this).base.id {
         return this as *mut ifield;
@@ -316,8 +312,9 @@ pub unsafe extern "C" fn abuse_input_button_box_find(this: *mut button_box, sear
 }
 
 // input.c:33 button_box::button_box
-#[no_mangle]
+#[export_name = "_ZN10button_boxC2EiiiiP6buttonP6ifield"]
 pub unsafe extern "C" fn abuse_input_button_box_ctor(this: *mut button_box, x: i32, y: i32, id: i32, maxdown: i32, buttons: *mut button, next: *mut ifield) {
+    (*this).base.vptr = BUTTON_BOX_VT.vptr();
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
@@ -330,7 +327,6 @@ pub unsafe extern "C" fn abuse_input_button_box_ctor(this: *mut button_box, x: i
 }
 
 // input.c:41 button_box::~button_box
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_dtor(this: *mut button_box) {
     while !(*this).buttons.is_null() {
         let b = (*this).buttons;
@@ -340,7 +336,6 @@ pub unsafe extern "C" fn abuse_input_button_box_dtor(this: *mut button_box) {
 }
 
 // input.c:51 button_box::area
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_area(this: *mut button_box, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
     let mut b = (*this).buttons;
     if b.is_null() {
@@ -368,7 +363,6 @@ pub unsafe extern "C" fn abuse_input_button_box_area(this: *mut button_box, x1: 
 }
 
 // input.c:70 button_box::draw_first
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_draw_first(this: *mut button_box, screen: *mut image, wm: *mut window_manager) {
     let mut b = (*this).buttons;
     while !b.is_null() {
@@ -378,12 +372,10 @@ pub unsafe extern "C" fn abuse_input_button_box_draw_first(this: *mut button_box
 }
 
 // input.c:76 button_box::draw (empty)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_draw(this: *mut button_box, active: i32, screen: *mut image, wm: *mut window_manager) {
 }
 
 // input.c:81 button_box::read
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_read(this: *mut button_box) -> *mut c_char {
     let mut b = (*this).buttons;
     while !b.is_null() {
@@ -396,7 +388,6 @@ pub unsafe extern "C" fn abuse_input_button_box_read(this: *mut button_box) -> *
 }
 
 // input.c:91 button_box::handle_event
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_button_box_handle_event(this: *mut button_box, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
     if (*ev).ty != EV_MOUSE_BUTTON {
         return;
@@ -552,7 +543,6 @@ pub unsafe extern "C" fn text_field_change_data(this: *mut text_field, new_data:
 }
 
 // input.c:241 text_field::read
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_text_field_read(this: *mut text_field) -> *mut c_char {
     let d = (*this).data;
     while *d != 0 {
@@ -566,7 +556,6 @@ pub unsafe extern "C" fn abuse_input_text_field_read(this: *mut text_field) -> *
 }
 
 // input.c:251 text_field::handle_event
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_text_field_handle_event(this: *mut text_field, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
     let _ = im;
     if (*ev).ty != EV_KEY {
@@ -646,7 +635,6 @@ pub unsafe extern "C" fn abuse_input_text_field_handle_event(this: *mut text_fie
 }
 
 // input.c:299 text_field::draw
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_text_field_draw(this: *mut text_field, active: i32, screen: *mut image, wm: *mut window_manager) {
     if active != 0 {
         image_rectangle(screen, s16(xstart(this, wm)), s16((*this).base.y), s16(xend(this, wm)), s16(yend(this, wm)), u8c((*wm).hi));
@@ -658,7 +646,6 @@ pub unsafe extern "C" fn abuse_input_text_field_draw(this: *mut text_field, acti
 }
 
 // input.c:313 text_field::area
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_text_field_area(this: *mut text_field, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
     *x1 = (*this).base.x;
     *y1 = (*this).base.y;
@@ -667,8 +654,9 @@ pub unsafe extern "C" fn abuse_input_text_field_area(this: *mut text_field, x1: 
 }
 
 // input.c:320 text_field::text_field(X,Y,ID,Prompt,Format,char *Data,Next)
-#[no_mangle]
+#[export_name = "_ZN10text_fieldC2EiiiPcS0_S0_P6ifield"]
 pub unsafe extern "C" fn abuse_input_text_field_ctor_text(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, data: *const c_char, next: *mut ifield) {
+    (*this).base.vptr = TEXT_FIELD_VT.vptr();
     let slen = (if strlen(format) > strlen(data) { strlen(format) } else { strlen(data) }) as i32;
     (*this).base.x = x;
     (*this).base.y = y;
@@ -684,8 +672,9 @@ pub unsafe extern "C" fn abuse_input_text_field_ctor_text(this: *mut text_field,
 }
 
 // input.c:334 text_field::text_field(X,Y,ID,Prompt,Format,double Data,Next)
-#[no_mangle]
+#[export_name = "_ZN10text_fieldC2EiiiPcS0_dP6ifield"]
 pub unsafe extern "C" fn abuse_input_text_field_ctor_num(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, value: f64, next: *mut ifield) {
+    (*this).base.vptr = TEXT_FIELD_VT.vptr();
     let mut num = [0 as c_char; 20];
     sprintf(num.as_mut_ptr(), b"%lg\0".as_ptr() as *const c_char, value);
     let slen = (if strlen(format) > strlen(num.as_ptr()) { strlen(format) } else { strlen(num.as_ptr()) }) as i32;
@@ -703,7 +692,6 @@ pub unsafe extern "C" fn abuse_input_text_field_ctor_num(this: *mut text_field, 
 }
 
 // input.c:426 text_field::draw_first
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_text_field_draw_first(this: *mut text_field, screen: *mut image, wm: *mut window_manager) {
     font_put_string((*wm).fnt, screen, (*this).base.x, (*this).base.y.wrapping_add(3), (*this).prompt, -1);
     image_bar(screen, s16(xstart(this, wm)), s16((*this).base.y), s16(xend(this, wm)), s16(yend(this, wm)), u8c((*wm).low));
@@ -713,8 +701,9 @@ pub unsafe extern "C" fn abuse_input_text_field_draw_first(this: *mut text_field
 // ---- info_field ----------------------------------------------------------------------------------------
 
 // input.c:449 info_field::info_field
-#[no_mangle]
+#[export_name = "_ZN10info_fieldC2EiiiPcP6ifield"]
 pub unsafe extern "C" fn abuse_input_info_field_ctor(this: *mut info_field, x: i32, y: i32, id: i32, info: *const c_char, next: *mut ifield) {
+    (*this).base.vptr = INFO_FIELD_VT.vptr();
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
@@ -724,7 +713,6 @@ pub unsafe extern "C" fn abuse_input_info_field_ctor(this: *mut info_field, x: i
 }
 
 // input.c:457 info_field::area
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_info_field_area(this: *mut info_field, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
     if (*this).w == -1 {
         // if we haven't calculated this yet
@@ -774,7 +762,6 @@ pub unsafe extern "C" fn info_field_put_para(this: *mut info_field, screen: *mut
 }
 
 // input.c:501 info_field::draw_first
-#[no_mangle]
 pub unsafe extern "C" fn abuse_input_info_field_draw_first(this: *mut info_field, screen: *mut image, wm: *mut window_manager) {
     let fw = font_width(wm);
     let fh = font_height(wm);
@@ -783,4 +770,265 @@ pub unsafe extern "C" fn abuse_input_info_field_draw_first(this: *mut info_field
     let y = (*this).base.y;
     info_field_put_para(this, screen, (*this).text, x.wrapping_add(1), y.wrapping_add(1), fw, fh, font, (*wm).bk);
     info_field_put_para(this, screen, (*this).text, x, y, fw, fh, font, (*wm).hi);
+}
+
+// ---- vtables (PLAN 4.5b F5a). ifield's virtual slots in declaration order (jwindow.hpp:57-66), then ~ifield's
+// D1 and D0. Each derived class's vtable is a Rust static; the vptr is the address point (table + 8).
+// The slots the header defines inline (ifield::selectable/remap/find/unlink and the derived inline
+// bodies) are Rust functions here. No typeinfo (-fno-rtti).
+#[repr(C)]
+pub struct IfieldVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub area: unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32, *mut i32, *mut window_manager),
+    pub draw_first: unsafe extern "C" fn(*mut c_void, *mut image, *mut window_manager),
+    pub draw: unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut window_manager),
+    pub handle_event: unsafe extern "C" fn(*mut c_void, *mut event, *mut image, *mut window_manager, *mut c_void),
+    pub selectable: unsafe extern "C" fn(*mut c_void) -> i32,
+    pub remap: unsafe extern "C" fn(*mut c_void, *mut filter),
+    pub read: unsafe extern "C" fn(*mut c_void) -> *mut c_char,
+    pub find: unsafe extern "C" fn(*mut c_void, i32) -> *mut c_void,
+    pub unlink: unsafe extern "C" fn(*mut c_void, i32) -> *mut c_void,
+    pub d1: unsafe extern "C" fn(*mut c_void),
+    pub d0: unsafe extern "C" fn(*mut c_void),
+}
+unsafe impl Sync for IfieldVt {}
+impl IfieldVt {
+    fn vptr(&'static self) -> *const c_void {
+        (self as *const IfieldVt as *const u8).wrapping_add(8) as *const c_void
+    }
+}
+
+extern "C" {
+    #[link_name = "_ZdlPv"]
+    fn op_delete_ifield(p: *mut c_void);
+}
+
+// ifield defaults (jwindow.hpp:61-65)
+unsafe extern "C" fn ifield_selectable_default(_this: *mut c_void) -> i32 { 1 }
+unsafe extern "C" fn ifield_remap_default(_this: *mut c_void, _f: *mut filter) {}
+unsafe extern "C" fn ifield_find_default(this: *mut c_void, search_id: i32) -> *mut c_void {
+    if (*(this as *mut ifield)).id == search_id { this } else { null_mut() }
+}
+unsafe extern "C" fn ifield_unlink_default(_this: *mut c_void, _id: i32) -> *mut c_void { null_mut() }
+unsafe extern "C" fn ifield_dtor_body(this: *mut c_void) {
+    crate::ports::jwindow::abuse_jwindow_ifield_dtor(this as *mut ifield);
+}
+
+// button (input.hpp:7-29). ~button: if (text) jfree(text); then ifield's dtor.
+unsafe extern "C" fn button_area(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    abuse_input_button_area(this as *mut button, x1, y1, x2, y2, wm)
+}
+unsafe extern "C" fn button_draw_first_slot(this: *mut c_void, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_button_draw_first(this as *mut button, screen, wm)
+}
+unsafe extern "C" fn button_draw_slot(this: *mut c_void, active: i32, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_button_draw(this as *mut button, active, screen, wm)
+}
+unsafe extern "C" fn button_handle_event_slot(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
+    abuse_input_button_handle_event(this as *mut button, ev, screen, wm, im)
+}
+unsafe extern "C" fn button_remap_slot(this: *mut c_void, f: *mut filter) {
+    abuse_input_button_remap(this as *mut button, f)
+}
+unsafe extern "C" fn button_read_slot(this: *mut c_void) -> *mut c_char {
+    &raw mut (*(this as *mut button)).up as *mut c_char
+}
+unsafe extern "C" fn button_d1(this: *mut c_void) {
+    let b = this as *mut button;
+    if !(*b).text.is_null() {
+        jfree((*b).text as *mut c_void);
+    }
+    ifield_dtor_body(this);
+}
+unsafe extern "C" fn button_d0(this: *mut c_void) {
+    button_d1(this);
+    op_delete_ifield(this);
+}
+#[export_name = "_ZTV6button"]
+pub static BUTTON_VT: IfieldVt = IfieldVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: button_area,
+    draw_first: button_draw_first_slot,
+    draw: button_draw_slot,
+    handle_event: button_handle_event_slot,
+    selectable: ifield_selectable_default,
+    remap: button_remap_slot,
+    read: button_read_slot,
+    find: ifield_find_default,
+    unlink: ifield_unlink_default,
+    d1: button_d1,
+    d0: button_d0,
+};
+
+// button_box (input.hpp:31-49). ~button_box is out of line: abuse_input_button_box_dtor, then ifield's dtor.
+unsafe extern "C" fn button_box_area(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    abuse_input_button_box_area(this as *mut button_box, x1, y1, x2, y2, wm)
+}
+unsafe extern "C" fn button_box_draw_first_slot(this: *mut c_void, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_button_box_draw_first(this as *mut button_box, screen, wm)
+}
+unsafe extern "C" fn button_box_draw_slot(this: *mut c_void, active: i32, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_button_box_draw(this as *mut button_box, active, screen, wm)
+}
+unsafe extern "C" fn button_box_handle_event_slot(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
+    abuse_input_button_box_handle_event(this as *mut button_box, ev, screen, wm, im)
+}
+unsafe extern "C" fn button_box_remap_slot(this: *mut c_void, f: *mut filter) {
+    abuse_input_button_box_remap(this as *mut button_box, f)
+}
+unsafe extern "C" fn button_box_read_slot(this: *mut c_void) -> *mut c_char {
+    abuse_input_button_box_read(this as *mut button_box)
+}
+unsafe extern "C" fn button_box_find_slot(this: *mut c_void, search_id: i32) -> *mut c_void {
+    abuse_input_button_box_find(this as *mut button_box, search_id) as *mut c_void
+}
+unsafe extern "C" fn button_box_d1(this: *mut c_void) {
+    abuse_input_button_box_dtor(this as *mut button_box);
+    ifield_dtor_body(this);
+}
+unsafe extern "C" fn button_box_d0(this: *mut c_void) {
+    button_box_d1(this);
+    op_delete_ifield(this);
+}
+#[export_name = "_ZTV10button_box"]
+pub static BUTTON_BOX_VT: IfieldVt = IfieldVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: button_box_area,
+    draw_first: button_box_draw_first_slot,
+    draw: button_box_draw_slot,
+    handle_event: button_box_handle_event_slot,
+    selectable: ifield_selectable_default,
+    remap: button_box_remap_slot,
+    read: button_box_read_slot,
+    find: button_box_find_slot,
+    unlink: ifield_unlink_default,
+    d1: button_box_d1,
+    d0: button_box_d0,
+};
+
+// text_field (input.hpp:51-81). ~text_field inline: jfree prompt, format, data; then ifield's dtor.
+unsafe extern "C" fn text_field_area(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    abuse_input_text_field_area(this as *mut text_field, x1, y1, x2, y2, wm)
+}
+unsafe extern "C" fn text_field_draw_first_slot(this: *mut c_void, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_text_field_draw_first(this as *mut text_field, screen, wm)
+}
+unsafe extern "C" fn text_field_draw_slot(this: *mut c_void, active: i32, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_text_field_draw(this as *mut text_field, active, screen, wm)
+}
+unsafe extern "C" fn text_field_handle_event_slot(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
+    abuse_input_text_field_handle_event(this as *mut text_field, ev, screen, wm, im)
+}
+unsafe extern "C" fn text_field_read_slot(this: *mut c_void) -> *mut c_char {
+    abuse_input_text_field_read(this as *mut text_field)
+}
+unsafe extern "C" fn text_field_d1(this: *mut c_void) {
+    let t = this as *mut text_field;
+    jfree((*t).prompt as *mut c_void);
+    jfree((*t).format as *mut c_void);
+    jfree((*t).data as *mut c_void);
+    ifield_dtor_body(this);
+}
+unsafe extern "C" fn text_field_d0(this: *mut c_void) {
+    text_field_d1(this);
+    op_delete_ifield(this);
+}
+#[export_name = "_ZTV10text_field"]
+pub static TEXT_FIELD_VT: IfieldVt = IfieldVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: text_field_area,
+    draw_first: text_field_draw_first_slot,
+    draw: text_field_draw_slot,
+    handle_event: text_field_handle_event_slot,
+    selectable: ifield_selectable_default,
+    remap: ifield_remap_default,
+    read: text_field_read_slot,
+    find: ifield_find_default,
+    unlink: ifield_unlink_default,
+    d1: text_field_d1,
+    d0: text_field_d0,
+};
+
+// info_field (input.hpp:83-98). draw, handle_event, read and selectable are inline in the header.
+unsafe extern "C" fn info_field_area(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    abuse_input_info_field_area(this as *mut info_field, x1, y1, x2, y2, wm)
+}
+unsafe extern "C" fn info_field_draw_first_slot(this: *mut c_void, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_info_field_draw_first(this as *mut info_field, screen, wm)
+}
+unsafe extern "C" fn info_field_draw_slot(_this: *mut c_void, _active: i32, _screen: *mut image, _wm: *mut window_manager) {}
+unsafe extern "C" fn info_field_handle_event_slot(_this: *mut c_void, _ev: *mut event, _screen: *mut image, _wm: *mut window_manager, _im: *mut c_void) {}
+unsafe extern "C" fn info_field_selectable_slot(_this: *mut c_void) -> i32 { 0 }
+unsafe extern "C" fn info_field_read_slot(this: *mut c_void) -> *mut c_char {
+    (*(this as *mut info_field)).text
+}
+unsafe extern "C" fn info_field_d1(this: *mut c_void) {
+    jfree((*(this as *mut info_field)).text as *mut c_void);
+    ifield_dtor_body(this);
+}
+unsafe extern "C" fn info_field_d0(this: *mut c_void) {
+    info_field_d1(this);
+    op_delete_ifield(this);
+}
+#[export_name = "_ZTV10info_field"]
+pub static INFO_FIELD_VT: IfieldVt = IfieldVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: info_field_area,
+    draw_first: info_field_draw_first_slot,
+    draw: info_field_draw_slot,
+    handle_event: info_field_handle_event_slot,
+    selectable: info_field_selectable_slot,
+    remap: ifield_remap_default,
+    read: info_field_read_slot,
+    find: ifield_find_default,
+    unlink: ifield_unlink_default,
+    d1: info_field_d1,
+    d0: info_field_d0,
+};
+
+// ---- Itanium names of the out-of-line constructors and of button_box's destructor (C1 = C2 here).
+#[export_name = "_ZN6buttonC1EiiiPcP6ifield"]
+pub unsafe extern "C" fn button_ctor_c1_text(this: *mut button, x: i32, y: i32, id: i32, text: *const c_char, next: *mut ifield) {
+    abuse_input_button_ctor_text(this, x, y, id, text, next)
+}
+#[export_name = "_ZN6buttonC1EiiiP5imageP6ifield"]
+pub unsafe extern "C" fn button_ctor_c1_vis(this: *mut button, x: i32, y: i32, id: i32, vis: *mut image, next: *mut ifield) {
+    abuse_input_button_ctor_vis(this, x, y, id, vis, next)
+}
+#[export_name = "_ZN6buttonC1EiiiP5imageS1_S1_P6ifield"]
+pub unsafe extern "C" fn button_ctor_c1_pressed(this: *mut button, x: i32, y: i32, id: i32, depressed: *mut image, pressed: *mut image, active: *mut image, next: *mut ifield) {
+    abuse_input_button_ctor_pressed(this, x, y, id, depressed, pressed, active, next)
+}
+#[export_name = "_ZN10button_boxC1EiiiiP6buttonP6ifield"]
+pub unsafe extern "C" fn button_box_ctor_c1(this: *mut button_box, x: i32, y: i32, id: i32, maxdown: i32, buttons: *mut button, next: *mut ifield) {
+    abuse_input_button_box_ctor(this, x, y, id, maxdown, buttons, next)
+}
+#[export_name = "_ZN10button_boxD2Ev"]
+pub unsafe extern "C" fn button_box_dtor_d2(this: *mut button_box) {
+    button_box_d1(this as *mut c_void)
+}
+#[export_name = "_ZN10button_boxD1Ev"]
+pub unsafe extern "C" fn button_box_dtor_d1(this: *mut button_box) {
+    button_box_d1(this as *mut c_void)
+}
+#[export_name = "_ZN10button_boxD0Ev"]
+pub unsafe extern "C" fn button_box_dtor_d0(this: *mut button_box) {
+    button_box_d0(this as *mut c_void)
+}
+#[export_name = "_ZN10text_fieldC1EiiiPcS0_S0_P6ifield"]
+pub unsafe extern "C" fn text_field_ctor_c1_text(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, data: *const c_char, next: *mut ifield) {
+    abuse_input_text_field_ctor_text(this, x, y, id, prompt, format, data, next)
+}
+#[export_name = "_ZN10text_fieldC1EiiiPcS0_dP6ifield"]
+pub unsafe extern "C" fn text_field_ctor_c1_num(this: *mut text_field, x: i32, y: i32, id: i32, prompt: *const c_char, format: *const c_char, value: f64, next: *mut ifield) {
+    abuse_input_text_field_ctor_num(this, x, y, id, prompt, format, value, next)
+}
+#[export_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
+pub unsafe extern "C" fn info_field_ctor_c1(this: *mut info_field, x: i32, y: i32, id: i32, info: *const c_char, next: *mut ifield) {
+    abuse_input_info_field_ctor(this, x, y, id, info, next)
 }
