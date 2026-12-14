@@ -312,7 +312,6 @@ unsafe fn cdr(x: P) -> P {
 }
 
 // loader2.c:23
-#[export_name = "_Z10load_imageP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn load_image_spec(e: *mut spec_entry, fp: *mut bFILE) -> *mut image {
     let im = abuse_loader2_new_image_spec(e, fp);
     if scale_mult != 1 || scale_div != 1 {
@@ -324,7 +323,6 @@ pub unsafe extern "C" fn load_image_spec(e: *mut spec_entry, fp: *mut bFILE) -> 
 }
 
 // loader2.c:30
-#[export_name = "_Z10load_imageP5bFILE"]
 pub unsafe extern "C" fn load_image(fp: *mut bFILE) -> *mut image {
     let im = abuse_loader2_new_image_fp(fp);
     if scale_mult != 1 || scale_div != 1 {
@@ -336,7 +334,6 @@ pub unsafe extern "C" fn load_image(fp: *mut bFILE) -> *mut image {
 }
 
 // loader2.c:39
-#[export_name = "_Z8use_filePcRP5bFILERP14spec_directory"]
 pub unsafe extern "C" fn use_file(filename: *mut i8, fp: *mut *mut bFILE, sd: *mut *mut spec_directory) {
     let mut fn_buf = [0i8; 100];
     *fp = open_file(filename, c!("rb"));
@@ -354,14 +351,12 @@ pub unsafe extern "C" fn use_file(filename: *mut i8, fp: *mut *mut bFILE, sd: *m
 }
 
 // loader2.c:58
-#[export_name = "_Z9done_fileRP5bFILERP14spec_directory"]
 pub unsafe extern "C" fn done_file(fp: *mut *mut bFILE, sd: *mut *mut spec_directory) {
     abuse_bfile_delete(*fp);
     abuse_loader2_delete_spec_directory(*sd);
 }
 
 // loader2.c:65
-#[export_name = "_Z12insert_tilesPc"]
 pub unsafe extern "C" fn insert_tiles(filename: *mut i8) {
     let fp = open_file(filename, c!("rb"));
     if abuse_bfile_open_failure(fp) == 0 {
@@ -546,7 +541,6 @@ pub unsafe extern "C" fn load_tiles(file_list: P) {
 }
 
 // loader2.c:264
-#[export_name = "_Z9load_dataiPPc"]
 pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
     total_objects = 0;
     total_weapons = 0;
@@ -746,7 +740,6 @@ pub unsafe extern "C" fn load_data(argc: i32, argv: *mut *mut i8) {
 }
 
 // loader2.c:483
-#[export_name = "_Z11load_scriptPc"]
 pub unsafe extern "C" fn load_script(name: *mut i8) -> *mut i8 {
     let mut fn_buf = [0i8; 100];
     __sprintf_chk(fn_buf.as_mut_ptr(), 1, 100, c!("%s"), name);

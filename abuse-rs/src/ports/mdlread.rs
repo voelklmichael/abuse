@@ -48,7 +48,6 @@ unsafe fn scan_line(im: *mut image, y: i16) -> *mut u8 {
 }
 
 /// `void write_mdl(image **images, short total_images, palette *pal, char *fn, short firstpage, short images_per_page)`  // mdlread.c:13
-#[export_name = "_Z9write_mdlPP5imagesP7palettePcss"]
 pub unsafe extern "C" fn write_mdl(
     images: *mut *mut image,
     total_images: i16,
@@ -113,7 +112,6 @@ pub unsafe extern "C" fn write_mdl(
 }
 
 /// `short mdl_total_images(char *fn)`  // mdlread.c:69
-#[export_name = "_Z16mdl_total_imagesPc"]
 pub unsafe extern "C" fn mdl_total_images(fname: *mut i8) -> i16 {
     let mut buf = [0u8; 800];
     // C++ leaves xy uninitialised when the 2-byte size read fails (a truncated file); zeroed here.
@@ -152,7 +150,6 @@ pub unsafe extern "C" fn mdl_total_images(fname: *mut i8) -> i16 {
 }
 
 /// `image **read_mdl(char *fn, palette *&pal, short startn, short endn, short &total)`  // mdlread.c:106
-#[export_name = "_Z8read_mdlPcRP7palettessRs"]
 pub unsafe extern "C" fn read_mdl(
     fname: *mut i8,
     pal: *mut *mut palette,

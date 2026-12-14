@@ -176,7 +176,6 @@ impl MorphCharVt {
     }
 }
 
-#[export_name = "_ZTV10morph_char"]
 pub static MORPH_CHAR_VT: MorphCharVt = MorphCharVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
@@ -198,13 +197,11 @@ unsafe extern "C" fn morph_char_dtor_d0(this: *mut morph_char) {
     morpher_op_delete(this as *mut c_void);
 }
 
-#[export_name = "_ZN10morph_charC2EP11game_objectiPFviEii"]
 pub unsafe extern "C" fn morph_char_ctor_c2(this: *mut morph_char, who: *mut game_object, to_type: i32,
                                             stat_fun: Option<unsafe extern "C" fn(i32)>, anneal: i32, frames: i32) {
     (*this).vptr = MORPH_CHAR_VT.vptr();
     abuse_morph_char_ctor(this, who, to_type, stat_fun, anneal, frames)
 }
-#[export_name = "_ZN10morph_charC1EP11game_objectiPFviEii"]
 pub unsafe extern "C" fn morph_char_ctor_c1(this: *mut morph_char, who: *mut game_object, to_type: i32,
                                             stat_fun: Option<unsafe extern "C" fn(i32)>, anneal: i32, frames: i32) {
     morph_char_ctor_c2(this, who, to_type, stat_fun, anneal, frames)
@@ -213,11 +210,9 @@ pub unsafe extern "C" fn morph_char_ctor_c1(this: *mut morph_char, who: *mut gam
 pub unsafe extern "C" fn morph_char_draw_x(this: *mut morph_char, who: *mut game_object, v: *mut view) {
     abuse_morph_char_draw(this, who, v)
 }
-#[export_name = "_ZN10morph_charD2Ev"]
 pub unsafe extern "C" fn morph_char_dtor_d2(this: *mut morph_char) {
     morph_char_dtor_body(this)
 }
-#[export_name = "_ZN10morph_charD1Ev"]
 pub unsafe extern "C" fn morph_char_dtor_d1_x(this: *mut morph_char) {
     morph_char_dtor_body(this)
 }

@@ -99,7 +99,6 @@ unsafe fn eh_ptr() -> *mut c_void {
 }
 
 /// `void load_number_icons()`  // loadgame.c:16
-#[export_name = "_Z17load_number_iconsv"]
 pub unsafe extern "C" fn load_number_icons() {
     let mut i: i32 = 0;
     while i < MAX_SAVE_GAMES * 3 {
@@ -119,7 +118,6 @@ pub unsafe extern "C" fn last_savegame_name(buf: *mut c_char) {
 }
 
 /// `jwindow *create_num_window(int mx, int total_saved, image **thumb_nails)`  // loadgame.c:36
-#[export_name = "_Z17create_num_windowiiPP5image"]
 pub unsafe extern "C" fn create_num_window(mx: i32, total_saved: i32, thumb_nails: *mut *mut image) -> *mut c_void {
     // C++ leaves buts[] uninitialised; only buts[0..total_saved) is ever read (except the total_saved==0 case, see above)
     let mut buts: [*mut c_void; MAX_SAVE_GAMES as usize] = [null_mut(); MAX_SAVE_GAMES as usize];
@@ -156,7 +154,6 @@ pub unsafe extern "C" fn create_num_window(mx: i32, total_saved: i32, thumb_nail
 }
 
 /// `int get_save_spot()`  // loadgame.c:71
-#[export_name = "_Z13get_save_spotv"]
 pub unsafe extern "C" fn get_save_spot() -> i32 {
     let mut i: i32 = MAX_SAVE_GAMES;
     let mut last_free: i32 = 0;
@@ -212,7 +209,6 @@ pub unsafe extern "C" fn get_save_spot() -> i32 {
 }
 
 /// `void get_savegame_name(char *buf)`  // loadgame.c:118
-#[export_name = "_Z17get_savegame_namePc"]
 pub unsafe extern "C" fn get_savegame_name(buf: *mut c_char) {
     let v = last_save_game_number;
     last_save_game_number = v.wrapping_add(1);
@@ -220,7 +216,6 @@ pub unsafe extern "C" fn get_savegame_name(buf: *mut c_char) {
 }
 
 /// `int show_load_icon()`  // loadgame.c:136
-#[export_name = "_Z14show_load_iconv"]
 pub unsafe extern "C" fn show_load_icon() -> i32 {
     let mut i: i32 = 0;
     while i < MAX_SAVE_GAMES {

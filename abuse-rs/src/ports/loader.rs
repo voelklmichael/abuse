@@ -58,7 +58,6 @@ const IM_NOT_SUPPORTED: i16 = 6; // image.hpp imNOT_SUPPORTED
 const PPM_REG: i32 = 3; // ppmread.hpp
 
 /// `int tell_color_size(char *filename)`  // loader.c:12
-#[export_name = "_Z15tell_color_sizePc"]
 pub unsafe extern "C" fn tell_color_size(filename: *mut i8) -> i32 {
     if bmp_bits(filename) == 24 {
         return 24;
@@ -71,7 +70,6 @@ pub unsafe extern "C" fn tell_color_size(filename: *mut i8) -> i32 {
 }
 
 /// `image24 *load_any24(char *filename)`  // loader.c:20
-#[export_name = "_Z10load_any24Pc"]
 pub unsafe extern "C" fn load_any24(filename: *mut i8) -> *mut image24 {
     if bmp_bits(filename) == 24 {
         return read_bmp24(filename);
@@ -84,7 +82,6 @@ pub unsafe extern "C" fn load_any24(filename: *mut i8) -> *mut image24 {
 
 /// `short load_any(char *filename, image **&images, palette *&pal, short &total_read, palette *ref_pal)`
 /// // loader.c:32. If total_read returned<0 then, this function returns a error message number.
-#[export_name = "_Z8load_anyPcRPP5imageRP7paletteRsS5_"]
 pub unsafe extern "C" fn load_any(
     filename: *mut i8,
     images: *mut *mut *mut image,
@@ -161,7 +158,6 @@ pub unsafe extern "C" fn load_any(
 }
 
 /// `graphics_type tell_file_type(char *filename)`  // loader.c:103
-#[export_name = "_Z14tell_file_typePc"]
 pub unsafe extern "C" fn tell_file_type(filename: *mut i8) -> i32 {
     // C++: unsigned char header[10]; read with 12 bytes (see the module comment)
     let mut header = [0u8; 12];

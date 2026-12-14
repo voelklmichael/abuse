@@ -66,7 +66,6 @@ unsafe fn pop_ref() {
 }
 
 /// `void *comp_optimize(void *list)`  // lisp_opt.c:24
-#[export_name = "_Z13comp_optimizePv"]
 pub unsafe extern "C" fn comp_optimize(mut list: *mut c_void) -> *mut c_void {
     let mut return_val = list;
     push_ref(&raw mut list); // p_ref r1(list)
@@ -128,7 +127,6 @@ pub unsafe extern "C" fn comp_optimize(mut list: *mut c_void) -> *mut c_void {
 }
 
 /// `void l_comp_init()`  // lisp_opt.c:105
-#[export_name = "_Z11l_comp_initv"]
 pub unsafe extern "C" fn l_comp_init() {
     l_undefined = make_find_symbol(b":UNDEFINED\0".as_ptr() as *mut u8); // this needs to be defined first
     (*(l_undefined as *mut lisp_symbol)).function = null_mut(); // collection problems result if we don't do this

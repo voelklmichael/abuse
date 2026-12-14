@@ -387,7 +387,6 @@ unsafe fn diff_gt_10(this: *mut time_marker, other: *mut time_marker) -> bool {
 
 /// `void tint_area(int x1, int y1, int x2, int y2, int r_to, int g_to, int b_to, int percent)`  // menu.c:27
 /// percent is 0..256
-#[export_name = "_Z9tint_areaiiiiiiii"]
 pub unsafe extern "C" fn tint_area(mut x1: i32, mut y1: i32, mut x2: i32, mut y2: i32, r_to: i32, g_to: i32, b_to: i32, mut percent: i32) {
     let mut cx1: i16 = 0;
     let mut cy1: i16 = 0;
@@ -423,7 +422,6 @@ pub unsafe extern "C" fn tint_area(mut x1: i32, mut y1: i32, mut x2: i32, mut y2
 }
 
 /// `void darken_area(int x1, int y1, int x2, int y2, int amount)`  // menu.c:55
-#[export_name = "_Z11darken_areaiiiii"]
 pub unsafe extern "C" fn darken_area(mut x1: i32, mut y1: i32, mut x2: i32, mut y2: i32, amount: i32) {
     let mut cx1: i16 = 0;
     let mut cy1: i16 = 0;
@@ -456,7 +454,6 @@ pub unsafe extern "C" fn darken_area(mut x1: i32, mut y1: i32, mut x2: i32, mut 
 }
 
 /// `void dark_wiget(int x1, int y1, int x2, int y2, int br, int dr, int amount)`  // menu.c:81
-#[export_name = "_Z10dark_wigetiiiiiii"]
 pub unsafe extern "C" fn dark_wiget(x1: i32, y1: i32, x2: i32, y2: i32, br: i32, dr: i32, amount: i32) {
     add_dirty(screen, x1, y1, x2, y2);
     image_line(screen, x1 as i16, y1 as i16, x1 as i16, y2 as i16, br as u8);
@@ -469,7 +466,6 @@ pub unsafe extern "C" fn dark_wiget(x1: i32, y1: i32, x2: i32, y2: i32, br: i32,
 // ---- men_str / menu ------------------------------------------------------------------------------------
 
 /// `char *men_str(void *arg)`  // menu.c:91
-#[export_name = "_Z7men_strPv"]
 pub unsafe extern "C" fn men_str(arg: *mut c_void) -> *mut c_char {
     match item_type(arg) {
         L_STRING => {
@@ -804,7 +800,6 @@ unsafe fn create_volume_window() {
 // ---- save / show_sell ----------------------------------------------------------------------------------
 
 /// `void save_difficulty()`  // menu.c:399
-#[export_name = "_Z15save_difficultyv"]
 pub unsafe extern "C" fn save_difficulty() {
     let fp = open_file(b"hardness.lsp\0".as_ptr() as *const c_char, b"wb\0".as_ptr() as *const c_char);
     if fp.is_null() {
@@ -829,7 +824,6 @@ pub unsafe extern "C" fn save_difficulty() {
 }
 
 /// `void show_sell(int abortable)`  // menu.c:427
-#[export_name = "_Z9show_selli"]
 pub unsafe extern "C" fn show_sell(abortable: i32) {
     let mut ss = make_find_symbol(b"sell_screens\0".as_ptr() as *const c_char);
     if !defined(symbol_value(ss)) {
@@ -876,7 +870,6 @@ pub unsafe extern "C" fn show_sell(abortable: i32) {
 // ---- menu_handler --------------------------------------------------------------------------------------
 
 /// `void menu_handler(event &ev, input_manager *inm)`  // menu.c:468
-#[export_name = "_Z12menu_handlerR5eventP13input_manager"]
 pub unsafe extern "C" fn menu_handler(ev: *mut event, inm: *mut c_void) {
     match (*ev).ty {
         EV_MESSAGE => {
@@ -1001,7 +994,6 @@ unsafe fn load_icon(num: i32, id: i32, x: i32, y: i32, h: *mut i32, next: *mut i
 }
 
 /// `ico_button *make_default_buttons(int x,int &y, ico_button *append_list)`  // menu.c:601
-#[export_name = "_Z20make_default_buttonsiRiP10ico_button"]
 pub unsafe extern "C" fn make_default_buttons(x: i32, y: *mut i32, mut append_list: *mut ico_button) -> *mut ico_button {
     let mut h: i32 = 0;
     let diff_on: i32;
@@ -1081,7 +1073,6 @@ pub unsafe extern "C" fn make_default_buttons(x: i32, y: *mut i32, mut append_li
 }
 
 /// `ico_button *make_conditional_buttons(int x,int &y)`  // menu.c:676
-#[export_name = "_Z24make_conditional_buttonsiRi"]
 pub unsafe extern "C" fn make_conditional_buttons(x: i32, y: *mut i32) -> *mut ico_button {
     let mut start_list: *mut ico_button = null_mut();
     let mut h: i32 = 0;
@@ -1109,7 +1100,6 @@ pub unsafe extern "C" fn make_conditional_buttons(x: i32, y: *mut i32) -> *mut i
 }
 
 /// `void main_menu()`  // menu.c:697
-#[export_name = "_Z9main_menuv"]
 pub unsafe extern "C" fn main_menu() {
     let mut y: i32 = (yres / 2).wrapping_sub(100) as i32;
     let list = make_conditional_buttons(xres.wrapping_sub(33) as i32, &mut y);
