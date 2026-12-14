@@ -50,13 +50,6 @@ extern "C" {
     fn bfile_seek(this: P, offset: i32, whence: i32) -> i32;
     #[link_name = "_ZN5bFILE4tellEv"]
     fn bfile_tell(this: P) -> i32;
-    fn abuse_nfclient_new_jfile(filename: *mut i8, mode: *mut i8) -> P;
-    fn abuse_nfclient_bfile_open_failure(f: P) -> i32;
-    fn abuse_nfclient_bfile_delete(f: P);
-    fn abuse_nfclient_new_crc_manager() -> P;
-    fn abuse_nfclient_delete_crc_manager(c: P);
-    fn abuse_nfclient_get_node_address(p: P, name: *mut *mut i8, port: i32, force: i32) -> P;
-    fn abuse_nfclient_delete_net_address(a: P);
     #[link_name = "_Z8crc_fileP5bFILE"]
     fn crc_file(fp: P) -> u32;
     #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
@@ -377,3 +370,35 @@ pub static NFS_FILE_VT: crate::ports::specs::FileVt = crate::ports::specs::FileV
     d1: nfs_d1,
     d0: nfs_d0,
 };
+
+// ---- formerly shim/common/tramp_nfclient.cc: jFILE new, bFILE virtuals (specs.rs), crc_manager new/delete (no
+// destructor body), the virtual net_protocol::get_node_address (slot 1; the name is passed through as char *&) and
+// the operator delete of a net_address (no virtual destructor).
+#[allow(dead_code)]
+unsafe fn abuse_nfclient_new_jfile(filename: *mut i8, mode: *mut i8) -> P {
+    crate::ports::specs::abuse_jfile_new(filename, mode) as P
+}
+unsafe fn abuse_nfclient_bfile_open_failure(f: P) -> i32 {
+    crate::ports::specs::abuse_bfile_open_failure(f as *mut bFILE)
+}
+unsafe fn abuse_nfclient_bfile_delete(f: P) {
+    crate::ports::specs::abuse_bfile_delete(f as *mut bFILE)
+}
+extern "C" {
+    #[link_name = "_ZN11crc_managerC1Ev"]
+    fn crc_manager_ctor(this: *mut c_void);
+}
+unsafe fn abuse_nfclient_new_crc_manager() -> P {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::cache::crc_manager>() as u32);
+    crc_manager_ctor(p);
+    p
+}
+unsafe fn abuse_nfclient_delete_crc_manager(c: P) {
+    if !c.is_null() { crate::ports::jmalloc::operator_delete(c) }
+}
+unsafe fn abuse_nfclient_get_node_address(p: P, name: *mut *mut i8, port: i32, force: i32) -> P {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(P, *mut *mut i8, i32, i32) -> P>(p, 1)(p, name, port, force)
+}
+unsafe fn abuse_nfclient_delete_net_address(a: P) {
+    if !a.is_null() { crate::ports::jmalloc::operator_delete(a) }
+}
