@@ -102,13 +102,26 @@ pub unsafe extern "C" fn open_nfs_file(filename: *mut i8, mode: *mut i8) -> *mut
     abuse_nfs_new(filename, mode) as *mut bFILE
 }
 
+/// shim/nfclient.cc: `new nfs_file(filename, mode)`: op new, then the nfs_file constructor.
+#[no_mangle]
+pub unsafe extern "C" fn abuse_nfs_new(filename: *mut i8, mode: *mut i8) -> P {
+    let p = nfs_op_new(core::mem::size_of::<nfs_file>() as u32) as *mut nfs_file;
+    abuse_nfs_ctor(p, filename, mode);
+    p as P
+}
 extern "C" {
-    fn abuse_nfs_new(filename: *mut i8, mode: *mut i8) -> P; // shim/nfclient.cc
+    #[link_name = "_Znwj"]
+    fn nfs_op_new(n: u32) -> P;
+    #[link_name = "_ZdlPv"]
+    fn nfs_op_delete(p: P);
 }
 
 /// nfclient.c:48 nfs_file::nfs_file(char *filename, char *mode)
-#[no_mangle]
+#[export_name = "_ZN8nfs_fileC2EPcS0_"]
 pub unsafe extern "C" fn abuse_nfs_ctor(this: *mut nfs_file, filename: *mut i8, mode: *mut i8) {
+    // the bFILE base constructor, then the nfs_file vptr
+    crate::ports::specs::abuse_bfile_ctor(this as *mut bFILE);
+    (*this).base.vptr = NFS_FILE_VT.vptr();
     (*this).local = null_mut();
     (*this).nfs_fd = -1;
 
@@ -272,7 +285,6 @@ pub unsafe extern "C" fn abuse_nfs_file_size(this: *mut nfs_file) -> i32 {
 }
 
 /// nfclient.c:188 nfs_file::~nfs_file() (the base class destructor runs after this, in the shim)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_nfs_dtor(this: *mut nfs_file) {
     bfile_flush_writes(this as P);
     if !(*this).local.is_null() {
@@ -322,3 +334,46 @@ pub unsafe extern "C" fn set_file_server_name(name: *mut i8) -> i32 {
         0
     }
 }
+
+#[export_name = "_ZN8nfs_fileC1EPcS0_"]
+pub unsafe extern "C" fn nfs_ctor_c1(this: *mut nfs_file, filename: *mut i8, mode: *mut i8) {
+    abuse_nfs_ctor(this, filename, mode)
+}
+
+// ---- nfs_file's vtable (nfclient.c class nfs_file : bFILE). Overrides: open_failure, unbuffered_*, file_size,
+// ~nfs_file (the body, then ~bFILE). allow_*_buffering and the rest are bFILE's.
+unsafe extern "C" fn nfs_open_failure(this: *mut c_void) -> i32 { abuse_nfs_open_failure(this as *mut nfs_file) }
+unsafe extern "C" fn nfs_unbuffered_read(this: *mut c_void, buf: *mut c_void, count: u32) -> i32 {
+    abuse_nfs_unbuffered_read(this as *mut nfs_file, buf, count)
+}
+unsafe extern "C" fn nfs_unbuffered_write(this: *mut c_void, buf: *mut c_void, count: u32) -> i32 {
+    abuse_nfs_unbuffered_write(this as *mut nfs_file, buf, count)
+}
+unsafe extern "C" fn nfs_unbuffered_seek(this: *mut c_void, off: i32, whence: i32) -> i32 {
+    abuse_nfs_unbuffered_seek(this as *mut nfs_file, off, whence)
+}
+unsafe extern "C" fn nfs_unbuffered_tell(this: *mut c_void) -> i32 { abuse_nfs_unbuffered_tell(this as *mut nfs_file) }
+unsafe extern "C" fn nfs_file_size(this: *mut c_void) -> i32 { abuse_nfs_file_size(this as *mut nfs_file) }
+unsafe extern "C" fn nfs_d1(this: *mut c_void) {
+    abuse_nfs_dtor(this as *mut nfs_file);
+    crate::ports::specs::abuse_bfile_dtor(this as *mut bFILE);
+}
+unsafe extern "C" fn nfs_d0(this: *mut c_void) {
+    nfs_d1(this);
+    nfs_op_delete(this as P);
+}
+#[export_name = "_ZTV8nfs_file"]
+pub static NFS_FILE_VT: crate::ports::specs::FileVt = crate::ports::specs::FileVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    unbuffered_read: nfs_unbuffered_read,
+    unbuffered_write: nfs_unbuffered_write,
+    unbuffered_tell: nfs_unbuffered_tell,
+    unbuffered_seek: nfs_unbuffered_seek,
+    allow_read_buffering: crate::ports::specs::bfile_allow_read,
+    allow_write_buffering: crate::ports::specs::bfile_allow_write,
+    open_failure: nfs_open_failure,
+    file_size: nfs_file_size,
+    d1: nfs_d1,
+    d0: nfs_d0,
+};

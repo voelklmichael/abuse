@@ -1098,8 +1098,8 @@ unsafe extern "C" fn bfile_pure_tell(_this: *mut c_void) -> i32 { abort_specs() 
 unsafe extern "C" fn bfile_pure_seek(_this: *mut c_void, _offset: i32, _whence: i32) -> i32 { abort_specs() }
 unsafe extern "C" fn bfile_pure_open_failure(_this: *mut c_void) -> i32 { abort_specs() }
 unsafe extern "C" fn bfile_pure_file_size(_this: *mut c_void) -> i32 { abort_specs() }
-unsafe extern "C" fn bfile_allow_read(this: *mut c_void) -> i32 { abuse_bfile_allow_read_buffering_impl(this as *mut bFILE) }
-unsafe extern "C" fn bfile_allow_write(this: *mut c_void) -> i32 { abuse_bfile_allow_write_buffering_impl(this as *mut bFILE) }
+pub(crate) unsafe extern "C" fn bfile_allow_read(this: *mut c_void) -> i32 { abuse_bfile_allow_read_buffering_impl(this as *mut bFILE) }
+pub(crate) unsafe extern "C" fn bfile_allow_write(this: *mut c_void) -> i32 { abuse_bfile_allow_write_buffering_impl(this as *mut bFILE) }
 unsafe extern "C" fn bfile_d1(this: *mut c_void) { abuse_bfile_dtor(this as *mut bFILE) }
 unsafe extern "C" fn bfile_d0(this: *mut c_void) { abuse_bfile_dtor(this as *mut bFILE); op_delete_specs(this) }
 

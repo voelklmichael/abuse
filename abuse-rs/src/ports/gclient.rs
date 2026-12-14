@@ -276,16 +276,90 @@ pub unsafe extern "C" fn abuse_gclient_quit(this: *mut game_client) -> c_int {
 
 /// `game_client::game_client(net_socket *client_sock, net_address *server_addr)` body  (gclient.c:~199);
 /// the member initialiser `client_sock(client_sock)` is done by shim/gclient.cc.
-#[no_mangle]
-pub unsafe extern "C" fn abuse_gclient_ctor(this: *mut game_client, server_addr: *mut c_void) {
+#[export_name = "_ZN11game_clientC2EP10net_socketP11net_address"]
+pub unsafe extern "C" fn abuse_gclient_ctor(this: *mut game_client, client_sock: *mut c_void, server_addr: *mut c_void) {
+    // game_handler (no data) then game_client: the vptr, then the member initialiser client_sock(s)
+    (*this)._vptr = GAME_CLIENT_VT.vptr();
+    (*this).client_sock = client_sock;
     (*this).server_data_port = abuse_gclient_addr_copy(server_addr);
     abuse_gclient_sock_read_selectable((*this).client_sock);
     (*this).wait_local_input = 1;
 }
 
 /// `game_client::~game_client()` body: delete client_sock; delete server_data_port.
-#[no_mangle]
+#[export_name = "_ZN11game_clientD2Ev"]
 pub unsafe extern "C" fn abuse_gclient_dtor(this: *mut game_client) {
     abuse_gclient_delete_socket((*this).client_sock);
     abuse_gclient_delete_address((*this).server_data_port);
 }
+
+#[export_name = "_ZN11game_clientC1EP10net_socketP11net_address"]
+pub unsafe extern "C" fn gclient_ctor_c1(this: *mut game_client, client_sock: *mut c_void, server_addr: *mut c_void) {
+    abuse_gclient_ctor(this, client_sock, server_addr)
+}
+
+#[export_name = "_ZN11game_clientD1Ev"]
+pub unsafe extern "C" fn gclient_dtor_d1(this: *mut game_client) {
+    abuse_gclient_dtor(this)
+}
+
+// ---- game_client's vtable (ghandler.hpp:13-26 game_handler, then game_client's overrides). Slots: process_net,
+// add_engine_input, input_missing, start_reload, end_reload, add_client, kill_slackers, quit, game_start_wait,
+// ~game_handler (D1, D0). add_client and game_start_wait are game_handler's inline defaults (return 0; no-op).
+#[repr(C)]
+pub struct GameHandlerVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub process_net: unsafe extern "C" fn(*mut c_void) -> c_int,
+    pub add_engine_input: unsafe extern "C" fn(*mut c_void),
+    pub input_missing: unsafe extern "C" fn(*mut c_void) -> c_int,
+    pub start_reload: unsafe extern "C" fn(*mut c_void) -> c_int,
+    pub end_reload: unsafe extern "C" fn(*mut c_void, c_int) -> c_int,
+    pub add_client: unsafe extern "C" fn(*mut c_void, c_int, *mut c_void, *mut c_void) -> c_int,
+    pub kill_slackers: unsafe extern "C" fn(*mut c_void) -> c_int,
+    pub quit: unsafe extern "C" fn(*mut c_void) -> c_int,
+    pub game_start_wait: unsafe extern "C" fn(*mut c_void),
+    pub d1: unsafe extern "C" fn(*mut c_void),
+    pub d0: unsafe extern "C" fn(*mut c_void),
+}
+unsafe impl Sync for GameHandlerVt {}
+impl GameHandlerVt {
+    pub fn vptr(&'static self) -> *const c_void {
+        (self as *const GameHandlerVt as *const u8).wrapping_add(8) as *const c_void
+    }
+}
+
+unsafe extern "C" fn gc_process_net(this: *mut c_void) -> c_int { abuse_gclient_process_net(this as *mut game_client) }
+unsafe extern "C" fn gc_add_engine_input(this: *mut c_void) { abuse_gclient_add_engine_input(this as *mut game_client) }
+unsafe extern "C" fn gc_input_missing(this: *mut c_void) -> c_int { abuse_gclient_input_missing(this as *mut game_client) }
+unsafe extern "C" fn gc_start_reload(this: *mut c_void) -> c_int { abuse_gclient_start_reload(this as *mut game_client) }
+unsafe extern "C" fn gc_end_reload(this: *mut c_void, disconnect: c_int) -> c_int { abuse_gclient_end_reload(this as *mut game_client, disconnect) }
+unsafe extern "C" fn gc_add_client(_this: *mut c_void, _t: c_int, _sock: *mut c_void, _from: *mut c_void) -> c_int { 0 }
+unsafe extern "C" fn gc_kill_slackers(this: *mut c_void) -> c_int { abuse_gclient_kill_slackers(this as *mut game_client) }
+unsafe extern "C" fn gc_quit(this: *mut c_void) -> c_int { abuse_gclient_quit(this as *mut game_client) }
+unsafe extern "C" fn gc_game_start_wait(_this: *mut c_void) {}
+unsafe extern "C" fn gc_d1(this: *mut c_void) { abuse_gclient_dtor(this as *mut game_client) }
+unsafe extern "C" fn gc_d0(this: *mut c_void) {
+    abuse_gclient_dtor(this as *mut game_client);
+    gclient_op_delete(this);
+}
+extern "C" {
+    #[link_name = "_ZdlPv"]
+    fn gclient_op_delete(p: *mut c_void);
+}
+#[export_name = "_ZTV11game_client"]
+pub static GAME_CLIENT_VT: GameHandlerVt = GameHandlerVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    process_net: gc_process_net,
+    add_engine_input: gc_add_engine_input,
+    input_missing: gc_input_missing,
+    start_reload: gc_start_reload,
+    end_reload: gc_end_reload,
+    add_client: gc_add_client,
+    kill_slackers: gc_kill_slackers,
+    quit: gc_quit,
+    game_start_wait: gc_game_start_wait,
+    d1: gc_d1,
+    d0: gc_d0,
+};
