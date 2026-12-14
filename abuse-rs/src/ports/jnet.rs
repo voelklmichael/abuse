@@ -1,8 +1,8 @@
 //! abuse/imlib/port/unix/jnet.c -- literal port of the unix socket layer (jnet.hpp).
 //!
-//! The classes (out_socket, in_socket, unix_out_socket, unix_in_socket), their vtables, the `new` expressions
-//! (create_in_socket, create_out_socket, check_for_connect) and the out_socket destructor are in shim/jnet.cc; the
-//! member bodies and the free functions are here. The fd_set operations are done on the i386 glibc layout
+//! The classes unix_out_socket and unix_in_socket: their vtables (`_ZTV15unix_out_socket`, `_ZTV14unix_in_socket`),
+//! constructors, destructors, the `new` expressions (create_in_socket, create_out_socket, check_for_connect) and the
+//! member bodies are here. out_socket and in_socket are abstract with empty destructors, so they have no code. The fd_set operations are done on the i386 glibc layout
 //! (1024 bits in 32-bit words), the same bits FD_SET / FD_ISSET use.
 //!
 //! Kept as in C++ (baseline behaviour):
@@ -158,7 +158,7 @@ pub unsafe extern "C" fn get_local_address() -> *mut u8 {
 // ---- unix_out_socket ----
 
 /// `int unix_out_socket::ready_to_read()`
-#[no_mangle]
+#[export_name = "_ZN15unix_out_socket13ready_to_readEv"]
 pub unsafe extern "C" fn abuse_jnet_out_ready_to_read(this: *mut unix_out_socket) -> c_int {
     if (*this).pk_buffer_last > (*this).pk_buffer_ro {
         return 1;
@@ -173,7 +173,7 @@ pub unsafe extern "C" fn abuse_jnet_out_ready_to_read(this: *mut unix_out_socket
 }
 
 /// `int unix_out_socket::ready_to_write()`
-#[no_mangle]
+#[export_name = "_ZN15unix_out_socket14ready_to_writeEv"]
 pub unsafe extern "C" fn abuse_jnet_out_ready_to_write(this: *mut unix_out_socket) -> c_int {
     let mut tv = timeval { tv_sec: 0, tv_usec: 0 };
     let mut set = fd_set::zero();
@@ -183,7 +183,7 @@ pub unsafe extern "C" fn abuse_jnet_out_ready_to_write(this: *mut unix_out_socke
 }
 
 /// `void unix_out_socket::fill_buffer()`
-#[no_mangle]
+#[export_name = "_ZN15unix_out_socket11fill_bufferEv"]
 pub unsafe extern "C" fn abuse_jnet_out_fill_buffer(this: *mut unix_out_socket) {
     while abuse_jnet_out_ready_to_read(this) == 0 {}
     (*this).pk_buffer_last = read((*this).fd, addr_of_mut!((*this).pk_buffer) as *mut c_void, PK_BUFFER_SIZE) as c_long;
@@ -191,7 +191,7 @@ pub unsafe extern "C" fn abuse_jnet_out_fill_buffer(this: *mut unix_out_socket) 
 }
 
 /// `int unix_out_socket::get(packet &pk)`
-#[no_mangle]
+#[export_name = "_ZN15unix_out_socket3getER6packet"]
 pub unsafe extern "C" fn abuse_jnet_out_get(this: *mut unix_out_socket, pk: *mut packet) -> c_int {
     (*pk).ro = 2;
     (*pk).wo = 2;
@@ -243,7 +243,7 @@ pub unsafe extern "C" fn abuse_jnet_out_get(this: *mut unix_out_socket, pk: *mut
 }
 
 /// `int unix_out_socket::send(packet &pk)`
-#[no_mangle]
+#[export_name = "_ZN15unix_out_socket4sendER6packet"]
 pub unsafe extern "C" fn abuse_jnet_out_send(this: *mut unix_out_socket, pk: *mut packet) -> c_int {
     while abuse_jnet_out_ready_to_write(this) == 0 {}
     let size: u16 = ((*pk).wo - 2) as u16;
@@ -252,7 +252,7 @@ pub unsafe extern "C" fn abuse_jnet_out_send(this: *mut unix_out_socket, pk: *mu
 }
 
 /// `int unix_out_socket::try_connect(char *rhost, int port)`
-#[no_mangle]
+#[export_name = "_ZN15unix_out_socket11try_connectEPci"]
 pub unsafe extern "C" fn abuse_jnet_out_try_connect(this: *mut unix_out_socket, rhost: *mut c_char, port: c_int) -> c_int {
     // kept literal: rhost[1] where rhost[3] was meant, so the stream type is never chosen
     if strlen(rhost) > 5 && *rhost.add(0) == b't' as c_char && *rhost.add(1) == b'c' as c_char
@@ -341,7 +341,7 @@ pub unsafe extern "C" fn abuse_jnet_in_dtor(this: *mut unix_in_socket) {
 }
 
 /// The accept half of `unix_in_socket::check_for_connect`: -1 when nobody is waiting, -2 when accept fails
-/// (the error is set), otherwise the new descriptor (the shim wraps it in a unix_out_socket).
+/// (the error is set), otherwise the new descriptor (check_for_connect wraps it in a unix_out_socket).
 #[no_mangle]
 pub unsafe extern "C" fn abuse_jnet_in_check(this: *mut unix_in_socket) -> c_int {
     let mut tv = timeval { tv_sec: 0, tv_usec: 0 };
@@ -366,4 +366,159 @@ pub unsafe extern "C" fn abuse_jnet_in_check(this: *mut unix_in_socket) -> c_int
 
 unsafe fn puts(s: *const c_char) {
     printf(b"%s\n\0".as_ptr() as *const c_char, s);
+}
+
+// ---- vtables, constructors, destructors and the `new` expressions ----
+
+extern "C" {
+    #[link_name = "_Znwj"]
+    fn jnet_op_new(n: u32) -> *mut c_void;
+    #[link_name = "_ZdlPv"]
+    fn jnet_op_delete(p: *mut c_void);
+}
+
+/// unix_out_socket's vtable: out_socket's four pure virtuals and its virtual destructor (D1, D0) in declaration
+/// order, then unix_out_socket's own new virtual try_connect. The vptr is the address point (table + 8).
+#[repr(C)]
+pub struct UnixOutVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub ready_to_read: unsafe extern "C" fn(*mut unix_out_socket) -> c_int,
+    pub ready_to_write: unsafe extern "C" fn(*mut unix_out_socket) -> c_int,
+    pub send: unsafe extern "C" fn(*mut unix_out_socket, *mut packet) -> c_int,
+    pub get: unsafe extern "C" fn(*mut unix_out_socket, *mut packet) -> c_int,
+    pub d1: unsafe extern "C" fn(*mut unix_out_socket),
+    pub d0: unsafe extern "C" fn(*mut unix_out_socket),
+    pub try_connect: unsafe extern "C" fn(*mut unix_out_socket, *mut c_char, c_int) -> c_int,
+}
+unsafe impl Sync for UnixOutVt {}
+
+#[export_name = "_ZTV15unix_out_socket"]
+pub static UNIX_OUT_VT: UnixOutVt = UnixOutVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    ready_to_read: abuse_jnet_out_ready_to_read,
+    ready_to_write: abuse_jnet_out_ready_to_write,
+    send: abuse_jnet_out_send,
+    get: abuse_jnet_out_get,
+    d1: unix_out_dtor_d1,
+    d0: unix_out_dtor_d0,
+    try_connect: abuse_jnet_out_try_connect,
+};
+
+fn unix_out_vptr() -> *mut c_void {
+    (&UNIX_OUT_VT as *const UnixOutVt as *const u8).wrapping_add(8) as *mut c_void
+}
+
+/// `unix_out_socket::unix_out_socket()`: the vptr, then the shim's member init (fd = -1).
+#[export_name = "_ZN15unix_out_socketC2Ev"]
+pub unsafe extern "C" fn unix_out_ctor(this: *mut unix_out_socket) {
+    (*this).vptr = unix_out_vptr();
+    abuse_jnet_out_init(this, -1);
+}
+#[export_name = "_ZN15unix_out_socketC1Ev"]
+pub unsafe extern "C" fn unix_out_ctor_c1(this: *mut unix_out_socket) {
+    unix_out_ctor(this)
+}
+
+#[export_name = "_ZN15unix_out_socketD2Ev"]
+pub unsafe extern "C" fn unix_out_dtor_d2(this: *mut unix_out_socket) {
+    abuse_jnet_out_dtor(this)
+}
+#[export_name = "_ZN15unix_out_socketD1Ev"]
+pub unsafe extern "C" fn unix_out_dtor_d1(this: *mut unix_out_socket) {
+    abuse_jnet_out_dtor(this)
+}
+#[export_name = "_ZN15unix_out_socketD0Ev"]
+pub unsafe extern "C" fn unix_out_dtor_d0(this: *mut unix_out_socket) {
+    abuse_jnet_out_dtor(this);
+    jnet_op_delete(this as *mut c_void);
+}
+
+/// `new unix_out_socket(fd)` (check_for_connect) and `new unix_out_socket()` (fd = -1): operator new, then the
+/// constructor.
+unsafe fn unix_out_new_fd(fd: c_int) -> *mut unix_out_socket {
+    let p = jnet_op_new(core::mem::size_of::<unix_out_socket>() as u32) as *mut unix_out_socket;
+    (*p).vptr = unix_out_vptr();
+    abuse_jnet_out_init(p, fd);
+    p
+}
+
+/// unix_in_socket's vtable: check_for_connect, then the virtual destructor (D1, D0).
+#[repr(C)]
+pub struct UnixInVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub check_for_connect: unsafe extern "C" fn(*mut unix_in_socket) -> *mut c_void,
+    pub d1: unsafe extern "C" fn(*mut unix_in_socket),
+    pub d0: unsafe extern "C" fn(*mut unix_in_socket),
+}
+unsafe impl Sync for UnixInVt {}
+
+#[export_name = "_ZTV14unix_in_socket"]
+pub static UNIX_IN_VT: UnixInVt = UnixInVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    check_for_connect: unix_in_check_for_connect,
+    d1: unix_in_dtor_d1,
+    d0: unix_in_dtor_d0,
+};
+
+fn unix_in_vptr() -> *mut c_void {
+    (&UNIX_IN_VT as *const UnixInVt as *const u8).wrapping_add(8) as *mut c_void
+}
+
+/// `unix_in_socket::unix_in_socket(int Port)`
+#[export_name = "_ZN14unix_in_socketC2Ei"]
+pub unsafe extern "C" fn unix_in_ctor(this: *mut unix_in_socket, port: c_int) {
+    (*this).vptr = unix_in_vptr();
+    abuse_jnet_in_init(this, port);
+}
+#[export_name = "_ZN14unix_in_socketC1Ei"]
+pub unsafe extern "C" fn unix_in_ctor_c1(this: *mut unix_in_socket, port: c_int) {
+    unix_in_ctor(this, port)
+}
+
+#[export_name = "_ZN14unix_in_socketD2Ev"]
+pub unsafe extern "C" fn unix_in_dtor_d2(this: *mut unix_in_socket) {
+    abuse_jnet_in_dtor(this)
+}
+#[export_name = "_ZN14unix_in_socketD1Ev"]
+pub unsafe extern "C" fn unix_in_dtor_d1(this: *mut unix_in_socket) {
+    abuse_jnet_in_dtor(this)
+}
+#[export_name = "_ZN14unix_in_socketD0Ev"]
+pub unsafe extern "C" fn unix_in_dtor_d0(this: *mut unix_in_socket) {
+    abuse_jnet_in_dtor(this);
+    jnet_op_delete(this as *mut c_void);
+}
+
+/// `out_socket *unix_in_socket::check_for_connect()`: NULL when nobody connected or accept failed, otherwise a
+/// new unix_out_socket on the accepted descriptor.
+#[export_name = "_ZN14unix_in_socket17check_for_connectEv"]
+pub unsafe extern "C" fn unix_in_check_for_connect(this: *mut unix_in_socket) -> *mut c_void {
+    let new_fd = abuse_jnet_in_check(this);
+    if new_fd < 0 {
+        return null_mut();
+    }
+    unix_out_new_fd(new_fd) as *mut c_void
+}
+
+/// `in_socket *create_in_socket(int port)`
+#[export_name = "_Z16create_in_socketi"]
+pub unsafe extern "C" fn create_in_socket(port: c_int) -> *mut c_void {
+    let p = jnet_op_new(core::mem::size_of::<unix_in_socket>() as u32) as *mut unix_in_socket;
+    unix_in_ctor(p, port);
+    p as *mut c_void
+}
+
+/// `out_socket *create_out_socket(char *name, int port)`: connect, or delete the socket and return NULL.
+#[export_name = "_Z17create_out_socketPci"]
+pub unsafe extern "C" fn create_out_socket(name: *mut c_char, port: c_int) -> *mut c_void {
+    let s = unix_out_new_fd(-1);
+    if abuse_jnet_out_try_connect(s, name, port) != 0 {
+        return s as *mut c_void;
+    }
+    unix_out_dtor_d0(s);
+    null_mut()
 }

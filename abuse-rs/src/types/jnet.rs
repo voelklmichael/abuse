@@ -1,4 +1,4 @@
-//! imlib/port/unix/jnet.c (classes defined there, see shim/jnet.cc): unix_out_socket and unix_in_socket, and the
+//! imlib/port/unix/jnet.c: unix_out_socket and unix_in_socket (their vtables and code are in ports/jnet.rs), and the
 //! C sockaddr_in they hold (i386 glibc layout). The out_socket / in_socket bases are the vptr only.
 use core::ffi::{c_int, c_long, c_void};
 
