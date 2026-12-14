@@ -4,17 +4,13 @@ use crate::ports::image::abuse_new_image;
 use crate::types::image::{image, palette};
 use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
+use crate::ports::specs::bfile_read_byte;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::open_file;
+use crate::ports::palette::palette_find_closest_non0;
 extern "C" {
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(filename: *mut i8, mode: *mut i8) -> *mut bFILE;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
     #[link_name = "_ZN5bFILE4readEPvj"]
     fn bfile_read(this: *mut bFILE, buf: *mut u8, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bfile_read_byte(this: *mut bFILE) -> u8;
-    #[link_name = "_ZN7palette17find_closest_non0Ehhh"]
-    fn palette_find_closest_non0(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
 }
 
 // image::scan_line(short y) is inline: data+y*w

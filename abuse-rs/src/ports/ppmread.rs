@@ -4,6 +4,10 @@ use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::image::clear_errors;
+use crate::ports::palette::palette_add_color;
+use crate::ports::palette::palette_find_color;
+use crate::ports::image::set_error;
 extern "C" {
     fn fscanf(fp: *mut c_void, fmt: *const u8, ...) -> i32;
     fn sscanf(s: *const u8, fmt: *const u8, ...) -> i32;
@@ -17,14 +21,6 @@ extern "C" {
     fn printf(fmt: *const u8, ...) -> i32;
     fn strcmp(a: *const u8, b: *const u8) -> i32;
     fn exit(c: i32) -> !;
-    #[link_name = "_Z12clear_errorsv"]
-    fn clear_errors();
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN7palette10find_colorEhhh"]
-    fn palette_find_color(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN7palette9add_colorEjjji"]
-    fn palette_add_color(this: *mut palette, r: u32, g: u32, b: u32, closest_only: i32) -> i32;
 }
 
 const IM_WRITE_ERROR: i16 = 7;
