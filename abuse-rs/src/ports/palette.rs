@@ -3,7 +3,7 @@ use core::arch::asm;
 use core::ffi::c_void;
 use crate::types::bfile::bFILE;
 use crate::types::image::{color, palette};
-use crate::types::linked::{linked_list, linked_node};
+use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use crate::types::quant::{quant_node, quant_palette};
 use crate::types::spec_entry::spec_entry;
 
@@ -709,4 +709,129 @@ pub unsafe extern "C" fn palette_fade_to(this: *mut palette, total_fades: i32, f
         sl = sl.add(1);
         i += 1;
     }
+}
+
+// ---- C++ ABI surface: constructors, destructors and vtables (was shim/palette.cc; PLAN 4.5b) ----
+// palette and quant_node derive from linked_node (virtual dtor, compare): each has its own vtable.
+// quant_palette is not polymorphic.
+
+extern "C" {
+    #[link_name = "_ZdlPv"]
+    fn op_delete(p: *mut c_void);
+}
+
+unsafe extern "C" fn palette_d1(this: *mut c_void) { abuse_palette_dtor(this as *mut palette); }
+unsafe extern "C" fn palette_d0(this: *mut c_void) {
+    abuse_palette_dtor(this as *mut palette);
+    op_delete(this);
+}
+static PALETTE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: palette_d1,
+    d0: palette_d0,
+};
+
+#[export_name = "_ZN7paletteC1Ei"]
+pub unsafe extern "C" fn palette_ctor_c1_int(this: *mut palette, n: i32) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_int(this, n);
+}
+#[export_name = "_ZN7paletteC2Ei"]
+pub unsafe extern "C" fn palette_ctor_c2_int(this: *mut palette, n: i32) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_int(this, n);
+}
+#[export_name = "_ZN7paletteC1EP10spec_entryP5bFILE"]
+pub unsafe extern "C" fn palette_ctor_c1_spec(this: *mut palette, e: *mut spec_entry, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_spec(this, e, fp);
+}
+#[export_name = "_ZN7paletteC2EP10spec_entryP5bFILE"]
+pub unsafe extern "C" fn palette_ctor_c2_spec(this: *mut palette, e: *mut spec_entry, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_spec(this, e, fp);
+}
+#[export_name = "_ZN7paletteC1EP5bFILE"]
+pub unsafe extern "C" fn palette_ctor_c1_file(this: *mut palette, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_file(this, fp);
+}
+#[export_name = "_ZN7paletteC2EP5bFILE"]
+pub unsafe extern "C" fn palette_ctor_c2_file(this: *mut palette, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &PALETTE_VT);
+    abuse_palette_ctor_file(this, fp);
+}
+#[export_name = "_ZN7paletteD1Ev"]
+pub unsafe extern "C" fn palette_dtor_d1(this: *mut palette) { abuse_palette_dtor(this); }
+#[export_name = "_ZN7paletteD2Ev"]
+pub unsafe extern "C" fn palette_dtor_d2(this: *mut palette) { abuse_palette_dtor(this); }
+#[export_name = "_ZN7paletteD0Ev"]
+pub unsafe extern "C" fn palette_dtor_d0(this: *mut palette) { abuse_palette_dtor(this); op_delete(this as *mut c_void); }
+
+// quant_node: linked_node-derived, its dtor body is empty (palette.c, shim/palette.cc)
+unsafe extern "C" fn quant_node_d1(_this: *mut c_void) {}
+unsafe extern "C" fn quant_node_d0(this: *mut c_void) { op_delete(this); }
+static QUANT_NODE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: quant_node_d1,
+    d0: quant_node_d0,
+};
+
+#[export_name = "_ZN10quant_nodeC1EiPS_hhh"]
+pub unsafe extern "C" fn quant_node_ctor_c1(this: *mut quant_node, level: i32, dad: *mut quant_node, r: u8, g: u8, b: u8) {
+    linked_base_init(this as *mut linked_node, &QUANT_NODE_VT);
+    abuse_quant_node_ctor(this, level, dad, r, g, b);
+}
+#[export_name = "_ZN10quant_nodeC2EiPS_hhh"]
+pub unsafe extern "C" fn quant_node_ctor_c2(this: *mut quant_node, level: i32, dad: *mut quant_node, r: u8, g: u8, b: u8) {
+    linked_base_init(this as *mut linked_node, &QUANT_NODE_VT);
+    abuse_quant_node_ctor(this, level, dad, r, g, b);
+}
+#[export_name = "_ZN10quant_nodeD1Ev"]
+pub unsafe extern "C" fn quant_node_dtor_d1(_this: *mut quant_node) {}
+#[export_name = "_ZN10quant_nodeD2Ev"]
+pub unsafe extern "C" fn quant_node_dtor_d2(_this: *mut quant_node) {}
+#[export_name = "_ZN10quant_nodeD0Ev"]
+pub unsafe extern "C" fn quant_node_dtor_d0(this: *mut quant_node) { op_delete(this as *mut c_void); }
+
+/// The C++ ctor first runs the member constructors (`linked_list level[8]`), then the body.
+unsafe fn quant_palette_members_init(this: *mut quant_palette) {
+    let mut i = 0;
+    while i < 8 {
+        crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).level[i], core::ptr::null_mut());
+        i += 1;
+    }
+}
+/// The C++ dtor runs the body, then the member destructors in reverse order.
+unsafe fn quant_palette_members_fini(this: *mut quant_palette) {
+    let mut i = 8;
+    while i > 0 {
+        i -= 1;
+        crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).level[i]);
+    }
+}
+
+#[export_name = "_ZN13quant_paletteC1Ei"]
+pub unsafe extern "C" fn quant_palette_ctor_c1(this: *mut quant_palette, max_colors: i32) {
+    quant_palette_members_init(this);
+    abuse_quant_palette_ctor(this, max_colors);
+}
+#[export_name = "_ZN13quant_paletteC2Ei"]
+pub unsafe extern "C" fn quant_palette_ctor_c2(this: *mut quant_palette, max_colors: i32) {
+    quant_palette_members_init(this);
+    abuse_quant_palette_ctor(this, max_colors);
+}
+#[export_name = "_ZN13quant_paletteD1Ev"]
+pub unsafe extern "C" fn quant_palette_dtor_d1(this: *mut quant_palette) {
+    abuse_quant_palette_dtor(this);
+    quant_palette_members_fini(this);
+}
+#[export_name = "_ZN13quant_paletteD2Ev"]
+pub unsafe extern "C" fn quant_palette_dtor_d2(this: *mut quant_palette) {
+    abuse_quant_palette_dtor(this);
+    quant_palette_members_fini(this);
 }
