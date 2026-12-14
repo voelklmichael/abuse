@@ -206,6 +206,9 @@ use crate::ports::specs::open_file;
 use crate::ports::fonts::JCFont_ctor_c1 as loader2_jcfont_ctor;
 use crate::ports::image::image_ctor_fp_c1 as loader2_image_ctor_fp;
 use crate::ports::image::image_ctor_spec_c1 as loader2_image_ctor_spec;
+use crate::ports::lisp::lcar;
+use crate::ports::lisp::eval;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_ZN20spec_directory_cache5clearEv"]
     fn sd_cache_clear(this: P);
@@ -231,16 +234,10 @@ extern "C" {
     fn jmalloc(size: i32, what: *mut i8) -> P;
     #[link_name = "_Z7compileRPc"]
     fn compile(cs: *mut *mut i8) -> P;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(x: P) -> P;
-    #[link_name = "_Z4evalPv"]
-    fn eval(x: P) -> P;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut i8) -> P;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(x: P) -> *mut i8;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: P) -> P;
     static mut cash: u8; // cache_list cash: only its address is used as `this`
     static mut sd_cache: u8; // spec_directory_cache sd_cache (specache.rs): only its address is used
     static mut sbar: u8; // status_bar sbar: only its address is used

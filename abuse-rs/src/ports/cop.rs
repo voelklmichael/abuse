@@ -30,17 +30,13 @@ use crate::ports::timing::milli_wait;
 use crate::ports::lisp::new_lisp_pointer;
 use crate::ports::lisp::push_onto_list;
 use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::lisp::lget_array_element;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_ZN7palette4loadEv"]
     fn palette_load(this: P);
-    #[link_name = "_Z18lget_array_elementPvl"]
-    fn lget_array_element(arr: P, i: i32) -> P;
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(x: i32) -> P;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: P) -> i32;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: P) -> P;
     #[link_name = "_ZN7palette4copyEv"]
     fn palette_copy(this: P) -> P;
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]

@@ -68,6 +68,7 @@ use crate::ports::lisp::restore_heap;
 use crate::ports::lisp::symbol_function;
 use crate::ports::lisp::symbol_value_c as symbol_value;
 use crate::ports::game::game_draw as view_game_draw_link;
+use crate::ports::lisp::push_onto_list;
 extern "C" {
     #[link_name = "_Z6createillii"]
     fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> P;
@@ -95,8 +96,6 @@ extern "C" {
     fn object_to_number_in_list(o: P, first: *mut view_object_node) -> i32;
     #[link_name = "_Z15new_lisp_stringPc"]
     fn new_lisp_string(s: *mut i8) -> P;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(x: P, list: *mut P);
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
     fn view_go_set_state(o: *mut c_void, s: i32, frame_direction: i32);
     static mut chat: P;

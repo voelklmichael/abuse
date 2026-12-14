@@ -144,12 +144,18 @@ extern "C" {
     fn level_check_collisions(l: *mut level);
     #[link_name = "_Z18delete_object_listP11object_node"]
     fn delete_object_list(l: *mut object_node);
+}
+use crate::ports::specs::open_file;
+use crate::ports::specs::spec_directory_find_name as sd_find;
+use crate::ports::specs::bfile_write as bf_write;
+use crate::ports::lisp::eval_function;
+use crate::ports::lisp::symbol_function;
+use crate::ports::lisp::symbol_name;
+extern "C" {
     #[link_name = "_ZN14spec_directory5writeEPc"]
     fn sd_write(this: *mut spec_directory, name: CS) -> *mut bFILE;
     #[link_name = "_Z6createillii"]
     fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> *mut go;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: CS, mode: CS) -> *mut bFILE;
     #[link_name = "_ZN10cache_list20load_cache_prof_infoEPcP5level"]
     fn cache_load_cache_prof_info(c: P, name: CS, l: *mut level);
     #[link_name = "_ZN10cache_list10prof_writeEP5bFILE"]
@@ -228,22 +234,12 @@ extern "C" {
     fn number_to_object_in_list(x: i32, l: *mut object_node) -> *mut go;
     #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
     fn object_to_number_in_list(o: *mut go, l: *mut object_node) -> i32;
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn sd_find(this: *mut spec_directory, name: CS) -> *mut spec_entry;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bf_write(f: *mut bFILE, buf: P, n: u32) -> i32;
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: P, size: i32, what: CS) -> P;
     #[link_name = "_Z7jmalloclPc"]
     fn jmalloc(size: i32, what: CS) -> P;
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: P, args: P) -> P;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(s: CS) -> P;
-    #[link_name = "_Z15symbol_functionPv"]
-    fn symbol_function(p: P) -> P;
-    #[link_name = "_Z11symbol_namePv"]
-    fn symbol_name(p: P) -> P;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(p: P) -> CS;
     // libc
