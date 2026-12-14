@@ -57,9 +57,44 @@ pub unsafe extern "C" fn timer_uninit() {}
 /// `void time_marker::get_time()`  (timing.c:21)
 #[export_name = "_ZN11time_marker8get_timeEv"]
 pub unsafe extern "C" fn time_marker_get_time(this: *mut time_marker) {
-    hl_clock_us = hl_clock_us.wrapping_add(HL_GETTIME_TICK_US);
+    if crate::ports::video::hl_sdl_on != 0 {
+        // -sdl: the clock is real time (microseconds since the first reading), not the virtual clock.
+        hl_clock_us = real_now_us();
+    } else {
+        hl_clock_us = hl_clock_us.wrapping_add(HL_GETTIME_TICK_US);
+    }
     (*this).seconds = (hl_clock_us / 1000000) as i32;
     (*this).micro_seconds = (hl_clock_us % 1000000) as i32;
+}
+
+extern "C" {
+    fn clock_gettime(clk: i32, ts: *mut [i32; 2]) -> i32;
+    fn nanosleep(req: *const [i32; 2], rem: *mut [i32; 2]) -> i32;
+}
+
+static mut REAL_BASE_US: i64 = -1;
+
+/// -sdl frame pacing: sleeps until real time reaches `target_us` (since the first reading), then resyncs
+/// `hl_clock_us` to real time. A frame that overruns its slot is not compensated for.
+pub unsafe fn sync_real_frame(target_us: i64) {
+    let now = real_now_us();
+    if target_us > now {
+        let d = target_us - now;
+        let req = [(d / 1_000_000) as i32, ((d % 1_000_000) * 1000) as i32];
+        nanosleep(&req, core::ptr::null_mut());
+    }
+    hl_clock_us = real_now_us();
+}
+
+/// Microseconds of CLOCK_MONOTONIC since the first call (-sdl only).
+pub unsafe fn real_now_us() -> i64 {
+    let mut ts = [0i32; 2];
+    clock_gettime(1, &mut ts); // CLOCK_MONOTONIC
+    let now = ts[0] as i64 * 1_000_000 + ts[1] as i64 / 1000;
+    if REAL_BASE_US < 0 {
+        REAL_BASE_US = now;
+    }
+    now - REAL_BASE_US
 }
 
 /// shim/timing.cc: `time_marker::time_marker() { abuse_time_marker_ctor(this); }`  (timing.c:28, `get_time()`)
@@ -70,6 +105,13 @@ pub unsafe extern "C" fn abuse_time_marker_ctor(this: *mut time_marker) {
 
 /// `void milli_wait(unsigned wait_time)`  (timing.c:31)
 pub unsafe extern "C" fn milli_wait(wait_time: u32) {
+    if crate::ports::video::hl_sdl_on != 0 {
+        // -sdl: really wait (an interrupted nanosleep just ends the wait early), then resync the clock.
+        let req = [(wait_time / 1000) as i32, ((wait_time % 1000) as i32) * 1_000_000];
+        nanosleep(&req, core::ptr::null_mut());
+        hl_clock_us = real_now_us();
+        return;
+    }
     hl_clock_us = hl_clock_us.wrapping_add((wait_time as i64).wrapping_mul(1000));
 }
 

@@ -535,7 +535,13 @@ pub unsafe extern "C" fn hl_frame_done() {
         );
     }
     hl_frame += 1;
-    hl_clock_us += hl_frame_us as i64;
+    if crate::ports::video::hl_sdl_on != 0 {
+        // -sdl: real-time pacing. Each frame ends at its slot hl_frame * hl_frame_us (the same slots the
+        // headless clock steps through) and the clock is real time.
+        crate::ports::timing::sync_real_frame(hl_frame as i64 * hl_frame_us as i64);
+    } else {
+        hl_clock_us += hl_frame_us as i64;
+    }
     check_end();
     if hl_max_frames < 0 && !script_fp.is_null() && script_done != 0 && have_pending == 0 && live == 0 {
         hl_exit();
