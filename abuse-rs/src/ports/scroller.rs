@@ -79,34 +79,7 @@ extern "C" {
     fn inm_release_focus(this: *mut c_void);
 
     // shim/scroller.cc: inline C++ members and the new event
-    fn abuse_scroller_wm_black(wm: *mut c_void) -> i32;
-    fn abuse_scroller_wm_bright(wm: *mut c_void) -> i32;
-    fn abuse_scroller_wm_medium(wm: *mut c_void) -> i32;
-    fn abuse_scroller_wm_dark(wm: *mut c_void) -> i32;
-    fn abuse_scroller_wm_font(wm: *mut c_void) -> *mut c_void;
-    fn abuse_scroller_font_width(f: *mut c_void) -> i32;
-    fn abuse_scroller_font_height(f: *mut c_void) -> i32;
-    fn abuse_scroller_push_list_event(wm: *mut c_void, id: i32, data: *mut c_void);
 
-    // shim/common/tramp_scroller.cc: virtual calls
-    fn abuse_scroller_v_area(o: *mut scroller, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut c_void);
-    fn abuse_scroller_v_area_config(o: *mut scroller, wm: *mut c_void);
-    fn abuse_scroller_v_draw(o: *mut scroller, active: i32, screen: *mut image, wm: *mut c_void);
-    fn abuse_scroller_v_scroll_event(o: *mut scroller, newx: i32, screen: *mut image, wm: *mut c_void);
-    fn abuse_scroller_v_handle_inside_event(o: *mut scroller, ev: *mut event, screen: *mut image, wm: *mut c_void, inm: *mut c_void);
-    fn abuse_scroller_v_activate_on_mouse_move(o: *mut scroller) -> i32;
-    fn abuse_scroller_v_handle_left(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void);
-    fn abuse_scroller_v_handle_right(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void);
-    fn abuse_scroller_v_handle_up(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void);
-    fn abuse_scroller_v_handle_down(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void);
-    fn abuse_spicker_v_total(o: *mut spicker) -> i32;
-    fn abuse_spicker_v_item_width(o: *mut spicker, wm: *mut c_void) -> i32;
-    fn abuse_spicker_v_item_height(o: *mut spicker, wm: *mut c_void) -> i32;
-    fn abuse_spicker_v_draw_item(o: *mut spicker, wm: *mut c_void, screen: *mut image, x: i32, y: i32, num: i32, active: i32);
-    fn abuse_spicker_v_draw_background(o: *mut spicker, wm: *mut c_void, screen: *mut image);
-    fn abuse_spicker_v_ok_to_select(o: *mut spicker, num: i32) -> i32;
-    fn abuse_spicker_v_note_selection(o: *mut spicker, wm: *mut c_void, screen: *mut image, inm: *mut c_void, x: i32);
-    fn abuse_spicker_v_note_new_current(o: *mut spicker, wm: *mut c_void, screen: *mut image, inm: *mut c_void, x: i32);
 }
 
 // shim/common: the bitmaps of scroller.c (globals, unmangled)
@@ -1392,3 +1365,74 @@ pub unsafe extern "C" fn x_spicker_set_x(this: *mut c_void, x: i32, screen: *mut
     sp_set_x(this, x, screen, wm)
 }
 
+
+// ---- calls through the scroller and spicker vtables and the window_manager/JCFont accessors (formerly
+// shim/common/tramp_scroller.cc). ScrollerVt slots: area 0, draw_first 1, draw 2, handle_event 3, selectable 4, remap 5,
+// read 6, find 7, unlink 8, D1 9, D0 10, activate_on_mouse_move 11, handle_inside_event 12, scroll_event 13, handle_up 14,
+// handle_down 15, handle_left 16, handle_right 17, area_config 18, set_x 19; SpickerVt adds draw_background 20,
+// draw_item 21, total 22, item_width 23, item_height 24, note_selection 25, note_new_current 26, ok_to_select 27.
+pub(crate) unsafe fn abuse_scroller_v_area(o: *mut scroller, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32, *mut i32, *mut c_void)>(o as *mut c_void, 0)(o as *mut c_void, x1, y1, x2, y2, wm)
+}
+pub(crate) unsafe fn abuse_scroller_v_area_config(o: *mut scroller, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void)>(o as *mut c_void, 18)(o as *mut c_void, wm)
+}
+pub(crate) unsafe fn abuse_scroller_v_draw(o: *mut scroller, active: i32, screen: *mut image, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut c_void)>(o as *mut c_void, 2)(o as *mut c_void, active, screen, wm)
+}
+pub(crate) unsafe fn abuse_scroller_v_scroll_event(o: *mut scroller, newx: i32, screen: *mut image, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut c_void)>(o as *mut c_void, 13)(o as *mut c_void, newx, screen, wm)
+}
+pub(crate) unsafe fn abuse_scroller_v_handle_inside_event(o: *mut scroller, ev: *mut event, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut event, *mut image, *mut c_void, *mut c_void)>(o as *mut c_void, 12)(o as *mut c_void, ev, screen, wm, inm)
+}
+pub(crate) unsafe fn abuse_scroller_v_activate_on_mouse_move(o: *mut scroller) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(o as *mut c_void, 11)(o as *mut c_void)
+}
+pub(crate) unsafe fn abuse_scroller_v_handle_left(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut c_void, *mut c_void)>(o as *mut c_void, 16)(o as *mut c_void, screen, wm, inm)
+}
+pub(crate) unsafe fn abuse_scroller_v_handle_right(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut c_void, *mut c_void)>(o as *mut c_void, 17)(o as *mut c_void, screen, wm, inm)
+}
+pub(crate) unsafe fn abuse_scroller_v_handle_up(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut c_void, *mut c_void)>(o as *mut c_void, 14)(o as *mut c_void, screen, wm, inm)
+}
+pub(crate) unsafe fn abuse_scroller_v_handle_down(o: *mut scroller, screen: *mut image, wm: *mut c_void, inm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut c_void, *mut c_void)>(o as *mut c_void, 15)(o as *mut c_void, screen, wm, inm)
+}
+pub(crate) unsafe fn abuse_spicker_v_total(o: *mut spicker) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(o as *mut c_void, 22)(o as *mut c_void)
+}
+pub(crate) unsafe fn abuse_spicker_v_item_width(o: *mut spicker, wm: *mut c_void) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32>(o as *mut c_void, 23)(o as *mut c_void, wm)
+}
+pub(crate) unsafe fn abuse_spicker_v_item_height(o: *mut spicker, wm: *mut c_void) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32>(o as *mut c_void, 24)(o as *mut c_void, wm)
+}
+pub(crate) unsafe fn abuse_spicker_v_draw_item(o: *mut spicker, wm: *mut c_void, screen: *mut image, x: i32, y: i32, num: i32, active: i32) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, *mut image, i32, i32, i32, i32)>(o as *mut c_void, 21)(o as *mut c_void, wm, screen, x, y, num, active)
+}
+pub(crate) unsafe fn abuse_spicker_v_draw_background(o: *mut spicker, wm: *mut c_void, screen: *mut image) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, *mut image)>(o as *mut c_void, 20)(o as *mut c_void, wm, screen)
+}
+pub(crate) unsafe fn abuse_spicker_v_ok_to_select(o: *mut spicker, num: i32) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32) -> i32>(o as *mut c_void, 27)(o as *mut c_void, num)
+}
+pub(crate) unsafe fn abuse_spicker_v_note_selection(o: *mut spicker, wm: *mut c_void, screen: *mut image, inm: *mut c_void, x: i32) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, *mut image, *mut c_void, i32)>(o as *mut c_void, 25)(o as *mut c_void, wm, screen, inm, x)
+}
+pub(crate) unsafe fn abuse_spicker_v_note_new_current(o: *mut spicker, wm: *mut c_void, screen: *mut image, inm: *mut c_void, x: i32) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, *mut image, *mut c_void, i32)>(o as *mut c_void, 26)(o as *mut c_void, wm, screen, inm, x)
+}
+pub(crate) unsafe fn abuse_scroller_wm_black(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).bk }
+pub(crate) unsafe fn abuse_scroller_wm_bright(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).hi }
+pub(crate) unsafe fn abuse_scroller_wm_medium(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).med }
+pub(crate) unsafe fn abuse_scroller_wm_dark(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).low }
+pub(crate) unsafe fn abuse_scroller_wm_font(wm: *mut c_void) -> *mut c_void { (*(wm as *mut crate::types::window_manager::window_manager)).fnt as *mut c_void }
+pub(crate) unsafe fn abuse_scroller_font_width(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).tl }
+pub(crate) unsafe fn abuse_scroller_font_height(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).th }
+/// wm->push_event(new event(id, data)) (see game.rs abuse_game_push_new_event).
+pub(crate) unsafe fn abuse_scroller_push_list_event(wm: *mut c_void, id: i32, data: *mut c_void) {
+    crate::ports::game::abuse_game_push_new_event(wm as *mut crate::types::window_manager::window_manager, id, data)
+}

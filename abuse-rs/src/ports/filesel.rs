@@ -58,11 +58,6 @@ extern "C" {
 
 
     // shim/common/tramp_filesel.cc (virtual dispatch stays in C++)
-    fn abuse_filesel_varea(o: *mut c_void, x1: *mut c_int, y1: *mut c_int, x2: *mut c_int, y2: *mut c_int,
-                           wm: *mut c_void);
-    fn abuse_filesel_vdraw_first(o: *mut c_void, screen: *mut image, wm: *mut c_void);
-    fn abuse_filesel_vitem_width(o: *mut c_void, wm: *mut c_void) -> c_int;
-    fn abuse_filesel_vitem_height(o: *mut c_void, wm: *mut c_void) -> c_int;
 }
 
 // filesel.c:9 layout of file_picker (shim/filesel.cc holds the table; checked at startup)
@@ -296,4 +291,18 @@ pub unsafe extern "C" fn file_dialog(wm: *mut c_void, prompt: *mut c_char, def: 
                                       def, ok);
     let info = abuse_filesel_new_info(wl.wrapping_add(5), wh.wrapping_add(5), 0, prompt, text);
     wm_new_window(wm, 0, 0, -1, -1, info, filename_str)
+}
+
+// ---- filesel virtual calls (formerly shim/common/tramp_filesel.cc): scroller area (0), draw_first (1), spicker item_width (23), item_height (24).
+pub(crate) unsafe fn abuse_filesel_varea(o: *mut c_void, x1: *mut c_int, y1: *mut c_int, x2: *mut c_int, y2: *mut c_int, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int, *mut c_int, *mut c_int, *mut c_void)>(o as *mut c_void, 0)(o as *mut c_void, x1, y1, x2, y2, wm)
+}
+pub(crate) unsafe fn abuse_filesel_vdraw_first(o: *mut c_void, screen: *mut image, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut c_void)>(o as *mut c_void, 1)(o as *mut c_void, screen, wm)
+}
+pub(crate) unsafe fn abuse_filesel_vitem_width(o: *mut c_void, wm: *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int>(o as *mut c_void, 23)(o as *mut c_void, wm)
+}
+pub(crate) unsafe fn abuse_filesel_vitem_height(o: *mut c_void, wm: *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int>(o as *mut c_void, 24)(o as *mut c_void, wm)
 }
