@@ -3,8 +3,6 @@ use crate::types::tool_picker::tool_picker_tail;
 use core::ffi::c_void;
 
 extern "C" {
-    // shim/common/tramp_tools.cc: &tool_picker::map (the offset comes from the C++ class)
-    fn abuse_tools_tail(t: *mut c_void) -> *mut tool_picker_tail;
     #[link_name = "_ZN7palette4copyEv"]
     fn palette_copy(p: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN7spicker11reconfigureEv"]
@@ -14,13 +12,6 @@ extern "C" {
     #[link_name = "_ZN5image3barEssssh"]
     fn image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, color: i32);
 
-    fn abuse_tools_delete_palette(p: *mut c_void);
-    fn abuse_tools_delete_filter(f: *mut c_void);
-    fn abuse_tools_delete_visual(v: *mut c_void);
-    fn abuse_tools_new_filter(a: *mut c_void, b: *mut c_void) -> *mut c_void;
-    fn abuse_tools_vis_width(v: *mut c_void, wm: *mut c_void) -> i32;
-    fn abuse_tools_vis_height(v: *mut c_void, wm: *mut c_void) -> i32;
-    fn abuse_tools_vis_draw(v: *mut c_void, s: *mut c_void, x: i32, y: i32, wm: *mut c_void, f: *mut c_void);
 }
 
 // tools.c:5 (body of ~tool_picker; base destructors run in the shim)
@@ -120,8 +111,6 @@ unsafe fn tool_tail(this: *mut c_void) -> *mut tool_picker_tail {
     (this as *mut u8).add(TOOL_TAIL_OFFSET) as *mut tool_picker_tail
 }
 extern "C" {
-    // shim/common/tramp_tools.cc: `wm->push_event(new event(id, NULL))`
-    fn abuse_tools_push_id_event(wm: *mut c_void, id: i32);
 }
 unsafe extern "C" fn tp_draw_item(this: *mut c_void, wm: *mut c_void, screen: *mut crate::types::image::image, x: i32, y: i32, num: i32, active: i32) {
     abuse_tools_draw_item(this, wm, screen as *mut c_void, x, y, num, active)
@@ -212,3 +201,43 @@ pub unsafe extern "C" fn tool_picker_dtor_d1(this: *mut c_void) {
     tp_d1(this)
 }
 
+
+// ---- formerly shim/common/tramp_tools.cc. tool_picker's tail starts at &map = sizeof(spicker) = 72 (layout_frozen).
+extern "C" {
+    #[link_name = "_ZN6filterC1EP7paletteS1_"]
+    fn tools_filter_ctor_pal(this: *mut c_void, from: *mut c_void, to: *mut c_void);
+}
+unsafe fn abuse_tools_tail(t: *mut c_void) -> *mut crate::types::tool_picker::tool_picker_tail {
+    (t as *mut u8).add(72) as *mut crate::types::tool_picker::tool_picker_tail
+}
+unsafe fn abuse_tools_delete_palette(p: *mut c_void) {
+    crate::ports::palette::palette_d0(p)
+}
+/// `delete f` on a filter: ~filter() { jfree(fdat); } then operator delete (no virtuals).
+unsafe fn abuse_tools_delete_filter(f: *mut c_void) {
+    if f.is_null() { return; }
+    crate::ports::jmalloc::jfree((*(f as *mut crate::types::filter::filter)).fdat as *mut c_void);
+    crate::ports::jmalloc::operator_delete(f);
+}
+/// `delete v` on a visual_object: no virtual destructor and no destructor body, so operator delete only.
+unsafe fn abuse_tools_delete_visual(v: *mut c_void) {
+    if !v.is_null() { crate::ports::jmalloc::operator_delete(v) }
+}
+unsafe fn abuse_tools_new_filter(a: *mut c_void, b: *mut c_void) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::filter::filter>() as u32);
+    tools_filter_ctor_pal(p, a, b);
+    p
+}
+unsafe fn abuse_tools_vis_width(v: *mut c_void, wm: *mut c_void) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32>(v, 1)(v, wm)
+}
+unsafe fn abuse_tools_vis_height(v: *mut c_void, wm: *mut c_void) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32>(v, 2)(v, wm)
+}
+unsafe fn abuse_tools_vis_draw(v: *mut c_void, s: *mut c_void, x: i32, y: i32, wm: *mut c_void, f: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, i32, i32, *mut c_void, *mut c_void)>(v, 0)(v, s, x, y, wm, f)
+}
+/// `wm->push_event(new event(id, NULL))`
+unsafe fn abuse_tools_push_id_event(wm: *mut c_void, id: i32) {
+    crate::ports::game::abuse_game_push_new_event(wm as *mut crate::types::window_manager::window_manager, id, core::ptr::null_mut())
+}
