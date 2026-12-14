@@ -1,5 +1,4 @@
-//! imlib/filesel.c -- literal port of file_picker (the class, its ctor, vtable and the virtuals note_selection and
-//! draw_item stay in C++: shim/filesel.cc, forwarding here) and file_dialog.
+//! imlib/filesel.c -- literal port of file_picker (its vtable, constructor and the virtuals are here) and file_dialog.
 //! C++ behaviour kept as is:
 //! - note_selection: `char st[200]` / `nm[200]` get `"%s/%s"` of cd (up to 199 bytes) and a name: an over-long pair
 //!   overflows the buffer (g++ __sprintf_chk aborts, the Rust sprintf does not; not reachable by the selftest).
@@ -11,7 +10,19 @@
 use core::ffi::{c_char, c_int, c_void};
 use core::ptr::null_mut;
 use crate::types::file_picker::file_picker;
+use crate::types::ifield::ifield;
 use crate::types::image::image;
+use crate::types::scroller::spicker;
+use crate::types::window_manager::window_manager;
+use crate::ports::input::{abuse_input_button_ctor_text, abuse_input_text_field_ctor_text, info_field_ctor_c1};
+use crate::ports::jmalloc::operator_new;
+use crate::ports::scroller::{sc_area, sc_draw, sc_draw_first, sc_find, sc_handle_event, sc_read, sc_remap,
+    sc_selectable, sc_unlink, sp_area_config, sp_d0, sp_d1, sp_draw_background, sp_handle_down, sp_handle_inside_event,
+    sp_handle_left, sp_handle_right, sp_handle_up, sp_note_noop, sp_ok_to_select, sp_scroll_event, sp_set_x,
+    spicker_ctor_c2, ScrollerVt, SpickerVt};
+use crate::types::button::button;
+use crate::types::info_field::info_field;
+use crate::types::text_field::text_field;
 
 extern "C" {
     #[link_name = "_Z13get_directoryPcRPS_RiS1_S2_"]
@@ -45,17 +56,6 @@ extern "C" {
     fn strcpy(dst: *mut c_char, src: *const c_char) -> *mut c_char;
     fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> c_int;
 
-    // shim/filesel.cc
-    fn abuse_filesel_wm_font(wm: *mut c_void) -> *mut c_void;
-    fn abuse_filesel_wm_black(wm: *mut c_void) -> c_int;
-    fn abuse_filesel_wm_bright(wm: *mut c_void) -> c_int;
-    fn abuse_filesel_wm_medium(wm: *mut c_void) -> c_int;
-    fn abuse_filesel_font_height(wm: *mut c_void) -> c_int;
-    fn abuse_filesel_new_picker(x: c_int, y: c_int, id: c_int, rows: c_int, next: *mut c_void) -> *mut c_void;
-    fn abuse_filesel_new_button(x: c_int, y: c_int, id: c_int, text: *mut c_char, next: *mut c_void) -> *mut c_void;
-    fn abuse_filesel_new_text(x: c_int, y: c_int, id: c_int, prompt: *mut c_char, format: *mut c_char,
-                              data: *mut c_char, next: *mut c_void) -> *mut c_void;
-    fn abuse_filesel_new_info(x: c_int, y: c_int, id: c_int, info: *mut c_char, next: *mut c_void) -> *mut c_void;
 
     // shim/common/tramp_filesel.cc (virtual dispatch stays in C++)
     fn abuse_filesel_varea(o: *mut c_void, x1: *mut c_int, y1: *mut c_int, x2: *mut c_int, y2: *mut c_int,
@@ -70,6 +70,96 @@ layout_check!(abuse_layout_file_picker, file_picker,
     [x, y, id, next, l, h, drag, vert, last_click, t, sx, r, c, m, last_sel, cur_sel, select, f, d, tf, td, wid, sid, cd]);
 
 const DOT: *const c_char = b".\0".as_ptr() as *const c_char;
+
+// ---- file_picker: vtable, constructor and the window_manager/JCFont accessors (were in shim/filesel.cc) ----
+
+unsafe extern "C" fn fp_total(this: *mut c_void) -> c_int {
+    let f = this as *mut file_picker;
+    (*f).tf + (*f).td
+}
+unsafe extern "C" fn fp_item_width(this: *mut c_void, wm: *mut c_void) -> c_int {
+    let f = this as *mut file_picker;
+    (*(*(wm as *mut window_manager)).fnt).tl * (*f).wid
+}
+unsafe extern "C" fn fp_item_height(_this: *mut c_void, wm: *mut c_void) -> c_int {
+    (*(*(wm as *mut window_manager)).fnt).th + 1
+}
+unsafe extern "C" fn fp_draw_item(this: *mut c_void, wm: *mut c_void, screen: *mut image, x: c_int, y: c_int, num: c_int, active: c_int) {
+    abuse_filesel_draw_item(this as *mut file_picker, wm, screen, x, y, num, active)
+}
+unsafe extern "C" fn fp_note_selection(this: *mut c_void, wm: *mut c_void, screen: *mut image, inm: *mut c_void, x: c_int) {
+    abuse_filesel_note_selection(this as *mut file_picker, wm, screen, inm, x)
+}
+/// ~file_picker() { free_up(); } then the spicker destructor
+unsafe extern "C" fn fp_d1(this: *mut c_void) { file_picker_free_up(this as *mut file_picker); sp_d1(this) }
+unsafe extern "C" fn fp_d0(this: *mut c_void) { file_picker_free_up(this as *mut file_picker); sp_d0(this) }
+
+/// file_picker's vtable: the spicker slots with total, item_width, item_height, draw_item, note_selection and the
+/// destructors overridden
+pub static FILE_PICKER_VT: SpickerVt = SpickerVt {
+    s: ScrollerVt {
+        off_to_top: 0,
+        typeinfo: core::ptr::null(),
+        area: sc_area,
+        draw_first: sc_draw_first,
+        draw: sc_draw,
+        handle_event: sc_handle_event,
+        selectable: sc_selectable,
+        remap: sc_remap,
+        read: sc_read,
+        find: sc_find,
+        unlink: sc_unlink,
+        d1: fp_d1,
+        d0: fp_d0,
+        activate_on_mouse_move: crate::ports::scroller::sc_activate_on_mouse_move,
+        handle_inside_event: sp_handle_inside_event,
+        scroll_event: sp_scroll_event,
+        handle_up: sp_handle_up,
+        handle_down: sp_handle_down,
+        handle_left: sp_handle_left,
+        handle_right: sp_handle_right,
+        area_config: sp_area_config,
+        set_x: sp_set_x,
+    },
+    draw_background: sp_draw_background,
+    draw_item: fp_draw_item,
+    total: fp_total,
+    item_width: fp_item_width,
+    item_height: fp_item_height,
+    note_selection: fp_note_selection,
+    note_new_current: sp_note_noop,
+    ok_to_select: sp_ok_to_select,
+};
+
+/// `new file_picker(X, Y, ID, Rows, Next)`: spicker(X,Y,0,Rows,1,1,0,Next), then the vptr, then the ctor body
+unsafe fn abuse_filesel_new_picker(x: c_int, y: c_int, id: c_int, rows: c_int, next: *mut c_void) -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<file_picker>() as u32) as *mut c_void;
+    spicker_ctor_c2(p as *mut spicker, x, y, 0, rows, 1, 1, 0, next);
+    *(p as *mut *mut c_void) = FILE_PICKER_VT.vptr() as *mut c_void;
+    abuse_filesel_ctor(p as *mut file_picker, id);
+    p
+}
+unsafe fn abuse_filesel_new_button(x: c_int, y: c_int, id: c_int, text: *mut c_char, next: *mut c_void) -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<button>() as u32) as *mut button;
+    abuse_input_button_ctor_text(p, x, y, id, text, next as *mut ifield);
+    p as *mut c_void
+}
+unsafe fn abuse_filesel_new_text(x: c_int, y: c_int, id: c_int, prompt: *mut c_char, format: *mut c_char,
+                                 data: *mut c_char, next: *mut c_void) -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<text_field>() as u32) as *mut text_field;
+    abuse_input_text_field_ctor_text(p, x, y, id, prompt, format, data, next as *mut ifield);
+    p as *mut c_void
+}
+unsafe fn abuse_filesel_new_info(x: c_int, y: c_int, id: c_int, info: *mut c_char, next: *mut c_void) -> *mut c_void {
+    let p = operator_new(core::mem::size_of::<info_field>() as u32) as *mut info_field;
+    info_field_ctor_c1(p, x, y, id, info, next as *mut ifield);
+    p as *mut c_void
+}
+unsafe fn abuse_filesel_wm_font(wm: *mut c_void) -> *mut c_void { (*(wm as *mut window_manager)).fnt as *mut c_void }
+unsafe fn abuse_filesel_wm_black(wm: *mut c_void) -> c_int { (*(wm as *mut window_manager)).bk }
+unsafe fn abuse_filesel_wm_bright(wm: *mut c_void) -> c_int { (*(wm as *mut window_manager)).hi }
+unsafe fn abuse_filesel_wm_medium(wm: *mut c_void) -> c_int { (*(wm as *mut window_manager)).med }
+unsafe fn abuse_filesel_font_height(wm: *mut c_void) -> c_int { (*(*(wm as *mut window_manager)).fnt).th }
 
 // filesel.c:26 file_picker::free_up
 #[export_name = "_ZN11file_picker7free_upEv"]
@@ -162,7 +252,7 @@ pub unsafe extern "C" fn abuse_filesel_draw_item(this: *mut file_picker, wm: *mu
     }
 }
 
-// filesel.c:93 file_picker::file_picker (body; the spicker base is initialised in shim/filesel.cc)
+// filesel.c:93 file_picker::file_picker (body; the spicker base and the vptr are set by abuse_filesel_new_picker)
 #[no_mangle]
 pub unsafe extern "C" fn abuse_filesel_ctor(this: *mut file_picker, id: c_int) {
     (*this).sid = id;
