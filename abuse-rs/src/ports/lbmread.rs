@@ -5,6 +5,9 @@ use core::ffi::c_void;
 use crate::ports::image::abuse_new_image;
 use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::specs::read_other_long;
+use crate::ports::specs::read_other_short;
+use crate::ports::image::set_error;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
@@ -13,12 +16,6 @@ extern "C" {
     fn fseek(fp: *mut c_void, off: i32, whence: i32) -> i32;
     fn ftell(fp: *mut c_void) -> i32;
     // specs.c: both return the value truncated to their declared width (read_other_long -> unsigned short)
-    #[link_name = "_Z15read_other_longP8_IO_FILE"]
-    fn read_other_long(fp: *mut c_void) -> u16;
-    #[link_name = "_Z16read_other_shortP8_IO_FILE"]
-    fn read_other_short(fp: *mut c_void) -> u32;
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
 }
 
 const SEEK_CUR: i32 = 1;

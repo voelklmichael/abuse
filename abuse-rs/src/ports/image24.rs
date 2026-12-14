@@ -4,15 +4,11 @@ use crate::ports::image::abuse_new_image;
 use crate::types::image::{image, palette};
 use crate::types::image24::image24;
 
+use crate::ports::image::image_putpixel;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::palette::palette_get;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_ZN5image8putpixelEssc"]
-    fn image_putpixel(this: *mut image, x: i16, y: i16, color: i8);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
 }
 
 // image24.c:4  image24::image24(ushort, ushort, uchar*)
