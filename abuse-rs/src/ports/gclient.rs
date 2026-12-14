@@ -58,14 +58,6 @@ extern "C" {
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
     // shim/common/tramp_gclient.cc
-    fn abuse_gclient_sock_error(s: *mut c_void) -> c_int;
-    fn abuse_gclient_sock_ready_to_read(s: *mut c_void) -> c_int;
-    fn abuse_gclient_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int;
-    fn abuse_gclient_sock_write(s: *mut c_void, buf: *const c_void, size: c_int, addr: *mut c_void) -> c_int;
-    fn abuse_gclient_sock_read_selectable(s: *mut c_void);
-    fn abuse_gclient_addr_copy(a: *mut c_void) -> *mut c_void;
-    fn abuse_gclient_delete_socket(s: *mut c_void);
-    fn abuse_gclient_delete_address(a: *mut c_void);
 }
 
 // ---- net_packet inline members (netface.hpp) ----
@@ -363,3 +355,31 @@ pub static GAME_CLIENT_VT: GameHandlerVt = GameHandlerVt {
     d1: gc_d1,
     d0: gc_d0,
 };
+
+// ---- socket and address calls (formerly shim/common/tramp_gclient.cc): net_socket error (0), ready_to_read (1),
+// write (3), read (4, the address argument defaults to NULL), read_selectable (8), deleting destructor (7);
+// net_address copy (5) and operator delete.
+unsafe fn abuse_gclient_sock_error(s: *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> c_int>(s, 0)(s)
+}
+unsafe fn abuse_gclient_sock_ready_to_read(s: *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> c_int>(s, 1)(s)
+}
+unsafe fn abuse_gclient_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, c_int, *mut c_void) -> c_int>(s, 4)(s, buf, size, core::ptr::null_mut())
+}
+unsafe fn abuse_gclient_sock_write(s: *mut c_void, buf: *const c_void, size: c_int, addr: *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *const c_void, c_int, *mut c_void) -> c_int>(s, 3)(s, buf, size, addr)
+}
+unsafe fn abuse_gclient_sock_read_selectable(s: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(s, 8)(s)
+}
+unsafe fn abuse_gclient_addr_copy(a: *mut c_void) -> *mut c_void {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> *mut c_void>(a, 5)(a)
+}
+unsafe fn abuse_gclient_delete_socket(s: *mut c_void) {
+    if !s.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(s, 7)(s) }
+}
+unsafe fn abuse_gclient_delete_address(a: *mut c_void) {
+    if !a.is_null() { crate::ports::jmalloc::operator_delete(a) }
+}

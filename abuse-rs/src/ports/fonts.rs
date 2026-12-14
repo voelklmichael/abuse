@@ -19,10 +19,6 @@ extern "C" {
     fn trans_put_color(this: *mut trans_image, screen: *mut image, x: i32, y: i32, color: i32);
     #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
     fn trans_put_image(this: *mut trans_image, screen: *mut image, x: i32, y: i32);
-    /// tramp: `new trans_image(im, name)`
-    fn abuse_new_trans_image(im: *mut image, name: *const u8) -> *mut trans_image;
-    /// tramp: `delete t`
-    fn abuse_delete_trans_image(t: *mut trans_image);
 }
 
 /// `texture_font::texture_font(image*, image*)` body  // fonts.c:4
@@ -107,7 +103,7 @@ pub unsafe extern "C" fn abuse_JCFont_ctor(this: *mut JCFont, letters: *mut imag
             ((ch % 32).wrapping_mul(tl)) as i16, ((ch / 32).wrapping_mul(th)) as i16,
             ((ch % 32).wrapping_mul(tl).wrapping_add(tl).wrapping_sub(1)) as i16,
             ((ch / 32).wrapping_mul(th).wrapping_add(th).wrapping_sub(1)) as i16, 1);
-        f.let_[ch as usize] = abuse_new_trans_image(tmp, b"JCfont\0".as_ptr());
+        f.let_[ch as usize] = abuse_new_trans_image(tmp, b"JCfont\0".as_ptr()) as *mut trans_image;
         ch += 1;
     }
     image_dtor(tmp);
@@ -120,7 +116,7 @@ pub unsafe extern "C" fn abuse_JCFont_dtor(this: *mut JCFont) {
     while ch < 256 {
         let p = (*this).let_[ch];
         if !p.is_null() {
-            abuse_delete_trans_image(p);
+            abuse_delete_trans_image(p as *mut crate::types::timage::trans_image);
         }
         ch += 1;
     }
@@ -138,4 +134,20 @@ pub unsafe extern "C" fn JCFont_ctor_c1(this: *mut JCFont, letters: *mut image) 
 #[export_name = "_ZN6JCFontD1Ev"]
 pub unsafe extern "C" fn JCFont_dtor_c1(this: *mut JCFont) {
     abuse_JCFont_dtor(this)
+}
+
+// ---- trans_image (formerly shim/common/tramp_fonts.cc). `new trans_image(im, name)` is operator new plus the exported
+// constructor; ~trans_image() is jfree(data) (its first member), then operator delete.
+extern "C" {
+    #[link_name = "_ZN11trans_imageC1EP5imagePc"] fn trans_image_ctor_c1(this: *mut core::ffi::c_void, im: *mut image, name: *const u8);
+}
+pub(crate) unsafe fn abuse_new_trans_image(im: *mut image, name: *const u8) -> *mut crate::types::timage::trans_image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::timage::trans_image>() as u32);
+    trans_image_ctor_c1(p, im, name);
+    p as *mut crate::types::timage::trans_image
+}
+pub(crate) unsafe fn abuse_delete_trans_image(t: *mut crate::types::timage::trans_image) {
+    if t.is_null() { return }
+    crate::ports::jmalloc::jfree(*(t as *mut *mut core::ffi::c_void));
+    crate::ports::jmalloc::operator_delete(t as *mut core::ffi::c_void)
 }

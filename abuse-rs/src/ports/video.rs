@@ -50,11 +50,6 @@ extern "C" {
     #[link_name = "_ZN7palette4copyEv"]
     fn palette_copy(this: *mut palette) -> *mut palette;
 
-    /// shim/video.cc: `new image(w,h,NULL,2)`, and the `delete` expressions of this file
-    fn abuse_video_new_screen(w: u32, h: u32) -> *mut image;
-    fn abuse_video_delete_image(im: *mut image);
-    fn abuse_video_delete_palette(p: *mut palette);
-    fn abuse_video_delete_dirty(q: *mut dirty_rect);
 }
 
 /// `int get_vmode()`  (video.c:26)
@@ -186,4 +181,22 @@ pub unsafe extern "C" fn palette_load(this: *mut palette) {
 #[export_name = "_ZN7palette9load_niceEv"]
 pub unsafe extern "C" fn palette_load_nice(this: *mut palette) {
     current_background = (*this).bg as u8;
+}
+
+// ---- screen and buffer new/delete (formerly shim/common/tramp_video.cc). new image(w, h, NULL, 2) is operator new
+// plus the image constructor; image and dirty_rect are deleted through their vtables (slot 2, the deleting
+// destructor); palette_d0 is the palette's deleting destructor.
+pub(crate) unsafe fn abuse_video_new_screen(w: u32, h: u32) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32) as *mut image;
+    crate::ports::image::image_ctor_wh_c1(p, w as i16, h as i16, core::ptr::null_mut(), 2);
+    p
+}
+pub(crate) unsafe fn abuse_video_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void)>(im as *mut core::ffi::c_void, 2)(im as *mut core::ffi::c_void) }
+}
+pub(crate) unsafe fn abuse_video_delete_palette(p: *mut palette) {
+    crate::ports::palette::palette_d0(p as *mut core::ffi::c_void)
+}
+pub(crate) unsafe fn abuse_video_delete_dirty(q: *mut dirty_rect) {
+    if !q.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut core::ffi::c_void)>(q as *mut core::ffi::c_void, 2)(q as *mut core::ffi::c_void) }
 }
