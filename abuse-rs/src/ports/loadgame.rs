@@ -84,16 +84,6 @@ extern "C" {
     #[link_name = "_ZN14spec_directory4findEPc"]
     fn spec_directory_find(this: *mut spec_directory, name: *mut c_char) -> *mut spec_entry;
 
-    fn abuse_loadgame_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32) -> *mut c_void;
-    fn abuse_loadgame_ico_set_next(a: *mut c_void, b: *mut c_void);
-    fn abuse_loadgame_open_failure(f: *mut c_void) -> i32;
-    fn abuse_loadgame_delete_bfile(f: *mut c_void);
-    fn abuse_loadgame_new_image(w: i16, h: i16) -> *mut image;
-    fn abuse_loadgame_new_image_spec(se: *mut spec_entry, fp: *mut c_void) -> *mut image;
-    fn abuse_loadgame_delete_image(im: *mut image);
-    fn abuse_loadgame_reset_keymap(g: *mut c_void);
-    fn abuse_loadgame_win_y1(j: *mut c_void) -> i32;
-    fn abuse_loadgame_win_clear(j: *mut c_void);
 }
 
 #[inline]
@@ -379,3 +369,60 @@ pub unsafe extern "C" fn abuse_loadgame_win_x1(j: *mut c_void) -> i32 { frame_le
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_loadgame_win_y(j: *mut c_void) -> i32 { (*(j as *mut crate::types::jwindow::jwindow)).y }
+
+// ---- operations formerly in shim/common/tramp_loadgame.cc.
+extern "C" {
+    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
+    fn loadgame_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut c_void, act_id: i32, help_key: *mut c_char);
+    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+    fn loadgame_image_ctor_spec(this: *mut c_void, se: *mut spec_entry, fp: *mut crate::types::bfile::bFILE);
+    #[link_name = "_ZN5image3barEssssh"]
+    fn loadgame_image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
+}
+/// `new ico_button(x, y, id, up, down, upa, downa, NULL)`.
+unsafe fn abuse_loadgame_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::ico_button::ico_button>() as u32);
+    loadgame_ico_button_ctor(p, x, y, id, up, down, upa, downa, null_mut(), -1, null_mut());
+    p
+}
+/// `((ico_button *)a)->next = (ifield *)b`: ifield is the primary base at offset 0.
+unsafe fn abuse_loadgame_ico_set_next(a: *mut c_void, b: *mut c_void) {
+    (*(a as *mut crate::types::ifield::ifield)).next = b as *mut crate::types::ifield::ifield;
+}
+unsafe fn abuse_loadgame_open_failure(f: *mut c_void) -> i32 {
+    crate::ports::specs::abuse_bfile_open_failure(f as *mut crate::types::bfile::bFILE)
+}
+unsafe fn abuse_loadgame_delete_bfile(f: *mut c_void) {
+    crate::ports::specs::abuse_bfile_delete(f as *mut crate::types::bfile::bFILE)
+}
+/// `new image(w, h)`.
+unsafe fn abuse_loadgame_new_image(w: i16, h: i16) -> *mut image {
+    crate::ports::image::abuse_new_image(w, h)
+}
+/// `new image(se, fp)`.
+unsafe fn abuse_loadgame_new_image_spec(se: *mut spec_entry, fp: *mut c_void) -> *mut image {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<image>() as u32);
+    loadgame_image_ctor_spec(p, se, fp as *mut crate::types::bfile::bFILE);
+    p as *mut image
+}
+/// `delete im` on an image: deleting destructor (vtable slot 2).
+unsafe fn abuse_loadgame_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im as *mut c_void, 2)(im as *mut c_void) }
+}
+/// game::reset_keymap() is inline: memset(keymap, 0, sizeof keymap).
+unsafe fn abuse_loadgame_reset_keymap(g: *mut c_void) {
+    (*(g as *mut crate::types::game::game)).keymap = [0; 64];
+}
+/// `j->clear()`: screen->bar(x1(), y1(), x2(), y2(), 0) with the jwindow frame geometry (jwindow.hpp).
+unsafe fn abuse_loadgame_win_clear(j: *mut c_void) {
+    let w = j as *mut crate::types::jwindow::jwindow;
+    let x1 = crate::ports::jwindow::frame_left() as i16;
+    let y1 = crate::ports::jwindow::frame_top() as i16;
+    let x2 = ((*w).l - crate::ports::jwindow::frame_right() - 1) as i16;
+    let y2 = ((*w).h - crate::ports::jwindow::frame_bottom() - 1) as i16;
+    loadgame_image_bar((*w).screen, x1, y1, x2, y2, 0);
+}
+/// `j->y1()`: the frame top.
+unsafe fn abuse_loadgame_win_y1(_j: *mut c_void) -> i32 {
+    crate::ports::jwindow::frame_top()
+}
