@@ -55,10 +55,6 @@ extern "C" {
     #[link_name = "_ZN14window_manager11move_windowEP7jwindowii"]
     fn wm_move_window(this: *mut window_manager, j: *mut jwindow, x: i32, y: i32);
 
-    // shim/pmenu.cc: C++ `delete` (runs the destructor) and `wm->push_event(new event(id, data))`
-    fn abuse_pmenu_item_delete(p: *mut pmenu_item);
-    fn abuse_psub_menu_delete(s: *mut psub_menu);
-    fn abuse_pmenu_push_event(wm: *mut window_manager, id: i32, data: *mut c_void);
 }
 
 // window_manager::font() / JCFont::width() / JCFont::height() are inline in the headers
@@ -829,4 +825,17 @@ pub unsafe extern "C" fn pmenu_item_dtor_d1(this: *mut pmenu_item) {
 #[export_name = "_ZN9psub_menuD1Ev"]
 pub unsafe extern "C" fn psub_menu_dtor_d1(this: *mut psub_menu) {
     abuse_psub_menu_dtor(this)
+}
+
+/// `delete p` on a pmenu_item: non-virtual destructor (the Rust D1 port) then operator delete (formerly shim/common/tramp_pmenu.cc).
+pub(crate) unsafe fn abuse_pmenu_item_delete(p: *mut pmenu_item) {
+    if !p.is_null() { pmenu_item_dtor_d1(p); crate::ports::jmalloc::operator_delete(p as *mut c_void) }
+}
+/// `delete s` on a psub_menu.
+pub(crate) unsafe fn abuse_psub_menu_delete(s: *mut psub_menu) {
+    if !s.is_null() { psub_menu_dtor_d1(s); crate::ports::jmalloc::operator_delete(s as *mut c_void) }
+}
+/// wm->push_event(new event(id, data)) (game.rs abuse_game_push_new_event).
+pub(crate) unsafe fn abuse_pmenu_push_event(wm: *mut window_manager, id: i32, data: *mut c_void) {
+    crate::ports::game::abuse_game_push_new_event(wm, id, data)
 }
