@@ -8,7 +8,9 @@ use crate::types::character_type::character_type;
 use crate::types::lisp_symbol::lisp_symbol;
 use crate::types::simple_object::simple_object;
 use core::ffi::c_void;
-use core::ptr::null_mut;
+use core::mem::size_of;
+use core::ptr::{addr_of_mut, null_mut};
+use crate::ports::jmalloc::{operator_delete, operator_new};
 
 const L_CONS_CELL: i32 = 1;
 const L_NUMBER: i32 = 2;
@@ -94,12 +96,11 @@ extern "C" {
     fn strcmp(a: *const i8, b: *const i8) -> i32;
     fn memset(p: *mut c_void, c: i32, n: usize) -> *mut c_void;
 
-    // tramp_chars.cc
-    fn abuse_chars_new_sequence(name: *mut i8, e: *mut c_void) -> *mut c_void;
-    fn abuse_chars_delete_sequence(s: *mut c_void);
-    fn abuse_chars_new_named_field(real: *mut i8, fake: *mut i8) -> *mut c_void;
-    fn abuse_chars_delete_named_field(f: *mut c_void);
-    fn abuse_chars_reg_logo(fname: *mut i8, o: *mut i8) -> i32;
+    // seq.hpp / cache.hpp: exported by ports/seq.rs and ports/cache.rs
+    #[link_name = "_ZN8sequenceC1EPcPvS1_"] fn sequence_ctor_c1(this: *mut c_void, fname: *mut i8, e: *mut c_void, next: *mut c_void);
+    #[link_name = "_ZN8sequenceD1Ev"] fn sequence_dtor_d1(this: *mut c_void);
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"] fn cash_reg(this: *mut c_void, filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32;
+    static mut cash: u8; // cache_list cash: only its address is used as `this`
 }
 
 // chars.c:15-16
@@ -677,4 +678,43 @@ pub unsafe extern "C" fn chars_dtor_d2(t: *mut character_type) {
 #[export_name = "_ZN14character_typeD1Ev"]
 pub unsafe extern "C" fn chars_dtor_d1(t: *mut character_type) {
     abuse_chars_dtor(t)
+}
+
+// ---- sequence, named_field and the logo registration (formerly shim/common/tramp_chars.cc). `new sequence(fn, e,
+// NULL)` is operator new plus the exported constructor. named_field has no C++ symbol of its own: its constructor
+// and destructor are inline in chars.hpp (strdup-style jmalloc copies of the two names), so they are written here.
+const SPEC_IMAGE_CHARS: i32 = 4; // specs.hpp SPEC_IMAGE
+
+unsafe fn abuse_chars_new_sequence(fname: *mut i8, e: *mut c_void) -> *mut c_void {
+    let p = operator_new(size_of::<crate::types::sequence::sequence>() as u32);
+    sequence_ctor_c1(p, fname, e, null_mut());
+    p
+}
+unsafe fn abuse_chars_delete_sequence(s: *mut c_void) {
+    if !s.is_null() { sequence_dtor_d1(s); operator_delete(s) }
+}
+/// jmalloc(strlen(s)+1) copy of a NUL-terminated name, as chars.hpp's named_field constructor does.
+unsafe fn named_field_copy(s: *const i8) -> *mut i8 {
+    let n = core::ffi::CStr::from_ptr(s).to_bytes().len() + 1;
+    let d = crate::ports::jmalloc::jmalloc(n as i32, b"var_name\0".as_ptr()) as *mut i8;
+    core::ptr::copy_nonoverlapping(s, d, n);
+    d
+}
+unsafe fn abuse_chars_new_named_field(real: *mut i8, fake: *mut i8) -> *mut c_void {
+    let p = operator_new(2 * size_of::<*mut i8>() as u32) as *mut *mut i8;
+    *p = named_field_copy(real);
+    *p.add(1) = named_field_copy(fake);
+    p as *mut c_void
+}
+/// ~named_field(): jfree(real_name); jfree(descript_name); then the operator delete of `delete f`.
+unsafe fn abuse_chars_delete_named_field(f: *mut c_void) {
+    if f.is_null() { return }
+    let p = f as *mut *mut i8;
+    jfree(*p as *mut c_void);
+    jfree(*p.add(1) as *mut c_void);
+    operator_delete(f)
+}
+/// cash.reg(fn, o, SPEC_IMAGE, 1)
+unsafe fn abuse_chars_reg_logo(fname: *mut i8, o: *mut i8) -> i32 {
+    cash_reg(addr_of_mut!(cash) as *mut c_void, fname, o, SPEC_IMAGE_CHARS, 1)
 }
