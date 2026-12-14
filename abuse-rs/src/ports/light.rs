@@ -16,6 +16,7 @@ use core::ffi::c_void;
 use core::mem::{size_of, MaybeUninit};
 use core::ptr::{addr_of, addr_of_mut, null_mut};
 use crate::ports::lisp::{abuse_lisp_stat_push, abuse_lisp_stat_update, abuse_lisp_stat_pop};
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
 #[allow(clashing_extern_declarations)] // same ABI as the declarations in other ports
 extern "C" {
@@ -91,8 +92,6 @@ extern "C" {
     fn filter_ctor_pal(this: *mut filter, from: *mut palette, to: *mut palette);
 
     // shim/common/tramp_specs.cc (bFILE virtuals)
-    fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(f: *mut bFILE);
 }
 
 const HIGH_DETAIL: i32 = 0; // config.hpp

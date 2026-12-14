@@ -1,5 +1,6 @@
 //! imlib/readwav.c -- literal port.
 use crate::types::bfile::bFILE;
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
 extern "C" {
     fn printf(fmt: *const u8, ...) -> i32;
@@ -23,8 +24,6 @@ extern "C" {
     fn write_short(f: *mut bFILE, x: u16);
     #[link_name = "_ZN5bFILE10write_longEm"]
     fn write_long(f: *mut bFILE, x: u32);
-    fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(f: *mut bFILE);
 }
 
 const SEEK_CUR: i32 = 1;

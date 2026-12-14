@@ -186,9 +186,6 @@ extern "C" {
     fn open_file(name: CS, mode: CS) -> *mut bFILE;
     #[link_name = "_Z9open_FILEPcS_"]
     fn open_FILE(name: CS, mode: CS) -> *mut c_void;
-    fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(f: *mut bFILE);
-    fn abuse_bfile_file_size(f: *mut bFILE) -> i32;
     #[link_name = "_ZN5bFILE10read_shortEv"]
     fn bf_read_short(f: *mut bFILE) -> u16;
     #[link_name = "_ZN5bFILE9read_longEv"]
@@ -3809,6 +3806,7 @@ use crate::types::fonts::JCFont;
 use crate::types::image::image as image_t;
 use crate::types::light_source::light_source;
 use crate::types::simple_object::game_object;
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_file_size, abuse_bfile_delete};
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_level_go_current_figure(o: *mut go) -> *mut crate::types::figure::figure { go_current_figure(o as *mut game_object) }

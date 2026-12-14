@@ -4,6 +4,7 @@ use crate::types::bfile::bFILE;
 use crate::types::specache::{filename_node, spec_directory_cache};
 use crate::types::specs::spec_directory;
 use core::ffi::c_void;
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
 extern "C" {
     fn strcmp(a: *const i8, b: *const i8) -> i32;
@@ -27,8 +28,6 @@ extern "C" {
     fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
     #[link_name = "_ZN14spec_directory5writeEP5bFILE"]
     fn sd_write(this: *mut spec_directory, fp: *mut bFILE) -> i32;
-    fn abuse_bfile_open_failure(fp: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(fp: *mut bFILE);
 }
 
 #[no_mangle]

@@ -1,6 +1,7 @@
 //! abuse/src/crc.c -- literal port.
 use core::ffi::c_void;
 use crate::types::bfile::bFILE;
+use crate::ports::specs::{abuse_bfile_file_size};
 
 
 extern "C" {
@@ -14,8 +15,6 @@ extern "C" {
     fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
     #[link_name = "_ZN5bFILE4tellEv"]
     fn bfile_tell(this: *mut bFILE) -> i32;
-    /// shim: virtual bFILE::file_size()
-    fn abuse_bfile_file_size(this: *mut bFILE) -> i32;
 }
 
 /// `unsigned short calc_crc(unsigned char *buf, long len)`

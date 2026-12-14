@@ -17,6 +17,7 @@ use core::ffi::c_void;
 use core::ptr::{addr_of_mut, null_mut};
 use crate::types::bfile::bFILE;
 use crate::types::nfs_file::nfs_file;
+use crate::ports::specs::{abuse_bfile_file_size};
 
 type P = *mut c_void;
 
@@ -49,7 +50,6 @@ extern "C" {
     fn bfile_seek(this: P, offset: i32, whence: i32) -> i32;
     #[link_name = "_ZN5bFILE4tellEv"]
     fn bfile_tell(this: P) -> i32;
-    fn abuse_bfile_file_size(this: P) -> i32; // shim/common/trampolines.cc
     fn abuse_nfclient_new_jfile(filename: *mut i8, mode: *mut i8) -> P;
     fn abuse_nfclient_bfile_open_failure(f: P) -> i32;
     fn abuse_nfclient_bfile_delete(f: P);
@@ -276,7 +276,7 @@ pub unsafe extern "C" fn abuse_nfs_unbuffered_tell(this: *mut nfs_file) -> i32 {
 #[no_mangle]
 pub unsafe extern "C" fn abuse_nfs_file_size(this: *mut nfs_file) -> i32 {
     if !(*this).local.is_null() {
-        abuse_bfile_file_size((*this).local as P)
+        abuse_bfile_file_size((*this).local as *mut crate::types::bfile::bFILE)
     } else if (*this).nfs_fd >= 0 {
         NF_filelength((*this).nfs_fd)
     } else {

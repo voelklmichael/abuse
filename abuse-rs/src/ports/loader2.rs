@@ -27,6 +27,7 @@ use crate::types::foretile::foretile;
 use crate::types::image::image;
 use crate::types::spec_entry::spec_entry;
 use crate::types::specs::spec_directory;
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_file_size, abuse_bfile_delete};
 
 type P = *mut c_void;
 
@@ -286,9 +287,6 @@ extern "C" {
     fn abuse_loader2_new_image_wh(w: i16, h: i16, page: *mut u8, create: i16) -> *mut image;
     fn abuse_loader2_delete_image(im: *mut image);
     fn abuse_loader2_new_jcfont(im: *mut image) -> P;
-    fn abuse_bfile_open_failure(fp: *mut bFILE) -> i32;
-    fn abuse_bfile_file_size(fp: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(fp: *mut bFILE);
 
     // libc
     fn printf(fmt: *const i8, ...) -> i32;

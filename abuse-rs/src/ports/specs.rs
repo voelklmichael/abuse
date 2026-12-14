@@ -40,19 +40,6 @@ extern "C" {
     fn fgetc(f: *mut c_void) -> i32;
     fn fputc(c: i32, f: *mut c_void) -> i32;
 
-    // trampolines (shim/common/tramp_specs.cc, trampolines.cc)
-    fn abuse_bfile_unbuffered_read(f: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    fn abuse_bfile_unbuffered_write(f: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    fn abuse_bfile_unbuffered_tell(f: *mut bFILE) -> i32;
-    fn abuse_bfile_unbuffered_seek(f: *mut bFILE, offset: i32, whence: i32) -> i32;
-    fn abuse_bfile_allow_read_buffering(f: *mut bFILE) -> i32;
-    fn abuse_bfile_allow_write_buffering(f: *mut bFILE) -> i32;
-    fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
-    fn abuse_bfile_file_size(f: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(f: *mut bFILE);
-    fn abuse_jfile_new(filename: *mut i8, mode: *mut i8) -> *mut jFILE;
-    fn abuse_jfile_ctor_inplace(mem: *mut c_void, fp: *mut c_void);
-    fn abuse_jfile_dtor_inplace(mem: *mut c_void);
 }
 
 const SEEK_SET: i32 = 0;
@@ -1230,3 +1217,57 @@ pub unsafe extern "C" fn jfile_unbuffered_tell_named(this: *mut jFILE) -> i32 { 
 pub unsafe extern "C" fn jfile_open_failure_named(this: *mut jFILE) -> i32 { jfile_open_failure(this as *mut c_void) }
 #[export_name = "_ZN5jFILE9file_sizeEv"]
 pub unsafe extern "C" fn jfile_file_size_named(this: *mut jFILE) -> i32 { jfile_file_size(this as *mut c_void) }
+
+// ---- bFILE and jFILE virtuals and constructions (formerly shim/common/tramp_specs.cc and trampolines.cc).
+// bFILE vtable slots: 0 unbuffered_read, 1 unbuffered_write, 2 unbuffered_tell, 3 unbuffered_seek,
+// 4 allow_read_buffering, 5 allow_write_buffering, 6 open_failure, 7 file_size, 8 D1, 9 D0 (deleting).
+extern "C" {
+    #[link_name = "_ZN5jFILEC1EPcS0_"]
+    fn jfile_ctor_names(this: *mut c_void, filename: *mut i8, mode: *mut i8);
+    #[link_name = "_ZN5jFILEC1EP8_IO_FILE"]
+    fn jfile_ctor_fp(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN5jFILED1Ev"]
+    fn jfile_dtor_d1_link(this: *mut c_void);
+}
+pub(crate) unsafe fn abuse_bfile_unbuffered_read(f: *mut bFILE, buf: *mut c_void, count: u32) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, u32) -> i32>(f as *mut c_void, 0)(f as *mut c_void, buf, count)
+}
+pub(crate) unsafe fn abuse_bfile_unbuffered_write(f: *mut bFILE, buf: *mut c_void, count: u32) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, u32) -> i32>(f as *mut c_void, 1)(f as *mut c_void, buf, count)
+}
+pub(crate) unsafe fn abuse_bfile_unbuffered_tell(f: *mut bFILE) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 2)(f as *mut c_void)
+}
+pub(crate) unsafe fn abuse_bfile_unbuffered_seek(f: *mut bFILE, offset: i32, whence: i32) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, i32) -> i32>(f as *mut c_void, 3)(f as *mut c_void, offset, whence)
+}
+pub(crate) unsafe fn abuse_bfile_allow_read_buffering(f: *mut bFILE) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 4)(f as *mut c_void)
+}
+pub(crate) unsafe fn abuse_bfile_allow_write_buffering(f: *mut bFILE) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 5)(f as *mut c_void)
+}
+pub(crate) unsafe fn abuse_bfile_open_failure(f: *mut bFILE) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 6)(f as *mut c_void)
+}
+pub(crate) unsafe fn abuse_bfile_file_size(f: *mut bFILE) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 7)(f as *mut c_void)
+}
+/// `delete f` on a bFILE: the deleting destructor (slot 9); null is a no-op.
+pub(crate) unsafe fn abuse_bfile_delete(f: *mut bFILE) {
+    if !f.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(f as *mut c_void, 9)(f as *mut c_void) }
+}
+/// `new jFILE(filename, mode)`.
+pub(crate) unsafe fn abuse_jfile_new(filename: *mut i8, mode: *mut i8) -> *mut jFILE {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<jFILE>() as u32);
+    jfile_ctor_names(p, filename, mode);
+    p as *mut jFILE
+}
+/// `new(mem) jFILE(fp)`.
+pub(crate) unsafe fn abuse_jfile_ctor_inplace(mem: *mut c_void, fp: *mut c_void) {
+    jfile_ctor_fp(mem, fp)
+}
+/// `((jFILE *)mem)->~jFILE()`: the complete-object destructor called directly.
+pub(crate) unsafe fn abuse_jfile_dtor_inplace(mem: *mut c_void) {
+    jfile_dtor_d1_link(mem)
+}

@@ -11,6 +11,7 @@ use crate::types::lisp_objects::*;
 use crate::types::lisp_symbol::lisp_symbol;
 use core::ffi::c_void;
 use core::ptr::null_mut;
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_file_size, abuse_bfile_delete, abuse_jfile_new};
 
 // lisp.hpp: enum { L_BAD_CELL, L_CONS_CELL, L_NUMBER, L_SYMBOL, L_SYS_FUNCTION, L_USER_FUNCTION,
 //                  L_STRING, L_CHARACTER, L_C_FUNCTION, L_C_BOOL, L_L_FUNCTION, L_POINTER,
@@ -93,10 +94,6 @@ extern "C" {
     fn bfile_read(this: *mut c_void, buf: *mut c_void, n: u32) -> i32;
     #[link_name = "_Z9open_filePcS_"]
     fn open_file(name: *const u8, mode: *const u8) -> *mut c_void;
-    fn abuse_bfile_open_failure(f: *mut c_void) -> i32;
-    fn abuse_bfile_delete(f: *mut c_void);
-    fn abuse_bfile_file_size(f: *mut c_void) -> i32;
-    fn abuse_jfile_new(name: *mut u8, mode: *mut u8) -> *mut c_void;
 
     // lisp_opt.c (ported) and clisp.c (C++ until stage 2)
     #[link_name = "_Z11l_comp_initv"]
@@ -2012,19 +2009,19 @@ unsafe fn sys_load(fun_number: i32, arg_list: *mut c_void) -> *mut c_void {
     let fp: *mut c_void;
     if fun_number == 98 {
         // local load
-        fp = abuse_jfile_new(st, b"rb\0".as_ptr() as *mut u8);
+        fp = abuse_jfile_new(st as *mut i8, b"rb\0".as_ptr() as *mut i8) as *mut c_void;
     } else {
         fp = open_file(st, b"rb\0".as_ptr());
     }
 
-    if abuse_bfile_open_failure(fp) != 0 {
-        abuse_bfile_delete(fp);
+    if abuse_bfile_open_failure(fp as *mut crate::types::bfile::bFILE) != 0 {
+        abuse_bfile_delete(fp as *mut crate::types::bfile::bFILE);
         if symbol_value(load_warning) != l_undefined && !symbol_value(load_warning).is_null() {
             dprintf(b"Warning : file %s does not exists\n\0".as_ptr(), st);
         }
         ret = null_mut();
     } else {
-        let l = abuse_bfile_file_size(fp) as i32;
+        let l = abuse_bfile_file_size(fp as *mut crate::types::bfile::bFILE) as i32;
         let s = jmalloc(l + 1, b"loaded script\0".as_ptr()) as *mut u8;
         if s.is_null() {
             printf(b"Malloc error in load_script\n\0".as_ptr());
@@ -2033,7 +2030,7 @@ unsafe fn sys_load(fun_number: i32, arg_list: *mut c_void) -> *mut c_void {
 
         bfile_read(fp, s as *mut c_void, l as u32);
         *s.add(l as usize) = 0;
-        abuse_bfile_delete(fp);
+        abuse_bfile_delete(fp as *mut crate::types::bfile::bFILE);
         let mut cs = s;
         let mut msg = [0u8; 100];
         sprintf(msg.as_mut_ptr(), b"(load \"%s\")\0".as_ptr(), st);
@@ -2818,13 +2815,13 @@ pub unsafe extern "C" fn eval_sys_function(fun: *mut lisp_sys_function, mut arg_
 
             current_print_file = open_file(lstring_value(str1), lstring_value(str2));
 
-            if abuse_bfile_open_failure(current_print_file) == 0 {
+            if abuse_bfile_open_failure(current_print_file as *mut crate::types::bfile::bFILE) == 0 {
                 while !arg_list.is_null() {
                     ret = eval(CAR(arg_list));
                     arg_list = CDR(arg_list);
                 }
             }
-            abuse_bfile_delete(current_print_file);
+            abuse_bfile_delete(current_print_file as *mut crate::types::bfile::bFILE);
             current_print_file = old_file;
         }
         67 => {

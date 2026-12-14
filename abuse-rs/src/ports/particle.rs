@@ -9,6 +9,7 @@ use crate::types::specs::spec_directory;
 use core::ffi::c_void;
 use core::mem::MaybeUninit;
 use core::ptr::{addr_of, addr_of_mut, null_mut};
+use crate::ports::specs::{abuse_bfile_open_failure, abuse_bfile_delete};
 
 extern "C" {
     static mut total_files_open: i32;       // particle.c: extern int total_files_open (file.c)
@@ -66,8 +67,6 @@ extern "C" {
     fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
 
     // shim/common/tramp_specs.cc (virtual calls on bFILE)
-    fn abuse_bfile_open_failure(f: *mut bFILE) -> i32;
-    fn abuse_bfile_delete(f: *mut bFILE);
 }
 
 // lisp.hpp enum: L_BAD_CELL, L_CONS_CELL, L_NUMBER, L_SYMBOL, ...
