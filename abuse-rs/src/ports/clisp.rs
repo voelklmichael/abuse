@@ -157,6 +157,7 @@ extern "C" {
     static mut morph_detail: i32;
     static mut ambient_ramp: i16;
     static mut rand_on: u16;
+    static mut rtable: [u16; 1024];
     static mut frame_panic: i32;
     static mut bg_xmul: i32;
     static mut bg_xdiv: i32;
@@ -374,7 +375,6 @@ extern "C" {
 // ---- trampolines (shim/common/tramp_clisp.cc): inline members and C++ new/delete ----
 extern "C" {
     // game_object inline members (objects.hpp, extend.hpp)
-    fn abuse_clisp_o_get_light(o: Ptr, i: i32) -> Ptr;
     fn abuse_clisp_o_picture_height(o: Ptr) -> i32;
 
     // view fields and inline members (view.hpp)
@@ -382,46 +382,8 @@ extern "C" {
     // light_source fields (light.hpp)
 
     // level inline members (level.hpp)
-    fn abuse_clisp_lv_name(l: Ptr) -> *mut u8;
-    fn abuse_clisp_lv_foreground_width(l: Ptr) -> i32;
-    fn abuse_clisp_lv_foreground_height(l: Ptr) -> i32;
-    fn abuse_clisp_lv_background_width(l: Ptr) -> i32;
-    fn abuse_clisp_lv_background_height(l: Ptr) -> i32;
-    fn abuse_clisp_lv_put_fg(l: Ptr, x: i32, y: i32, t: i32);
-    fn abuse_clisp_lv_get_fg(l: Ptr, x: i32, y: i32) -> i32;
-    fn abuse_clisp_lv_put_bg(l: Ptr, x: i32, y: i32, t: i32);
-    fn abuse_clisp_lv_get_bg(l: Ptr, x: i32, y: i32) -> i32;
-    fn abuse_clisp_lv_tick_counter(l: Ptr) -> i32;
-    fn abuse_clisp_new_level(w: i32, h: i32, name: *const u8) -> Ptr;
-    fn abuse_clisp_delete_level(l: Ptr);
 
     // game / director / demo / event handler / cache / image / font / palette / net / chat (inline parts)
-    fn abuse_clisp_g_reset_keymap(g: Ptr);
-    fn abuse_clisp_g_set_delay(g: Ptr, on: i32);
-    fn abuse_clisp_dir_set_text_region(d: Ptr, x1: i32, y1: i32, x2: i32, y2: i32);
-    fn abuse_clisp_dir_set_frame_speed(d: Ptr, v: i32);
-    fn abuse_clisp_dir_set_scroll_speed(d: Ptr, v: i32);
-    fn abuse_clisp_dir_set_pan_speed(d: Ptr, v: i32);
-    fn abuse_clisp_dir_set_pan(d: Ptr, x: i32, y: i32, z: i32);
-    fn abuse_clisp_demo_state(d: Ptr) -> i32;
-    fn abuse_clisp_demo_normal() -> i32;
-    fn abuse_clisp_pal_delete(p: Ptr);
-    fn abuse_clisp_new_palette(se: Ptr, fp: Ptr) -> Ptr;
-    fn abuse_clisp_cf_lookup(cf: Ptr, r: i32, g: i32, b: i32) -> i32;
-    fn abuse_clisp_cf_delete(cf: Ptr);
-    fn abuse_clisp_new_color_filter(se: Ptr, fp: Ptr) -> Ptr;
-    fn abuse_clisp_new_song(fn_: *mut u8) -> Ptr;
-    fn abuse_clisp_delete_song(s: Ptr);
-    fn abuse_clisp_new_character_type(args: Ptr, sym: Ptr) -> Ptr;
-    fn abuse_clisp_new_spec_directory(fp: Ptr) -> Ptr;
-    fn abuse_clisp_delete_spec_directory(sd: Ptr);
-    fn abuse_clisp_bfile_delete(fp: Ptr);
-    fn abuse_clisp_bfile_open_failure(fp: Ptr) -> i32;
-    fn abuse_clisp_new_time_marker() -> Ptr;
-    fn abuse_clisp_delete_time_marker(t: Ptr);
-    fn abuse_clisp_new_event() -> Ptr;
-    fn abuse_clisp_delete_event(e: Ptr);
-    fn abuse_clisp_jrandom(x: i32) -> i32;
 }
 
 // ---- lisp.hpp macros ----
@@ -3388,3 +3350,153 @@ pub unsafe extern "C" fn abuse_clisp_v_x_suggestion(v: *mut c_void) -> *mut i32 
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_clisp_v_y_suggestion(v: *mut c_void) -> *mut i32 { core::ptr::addr_of_mut!((*(v as *mut crate::types::view::view)).y_suggestion) }
+
+// ---- the forwards of tramp_clisp.cc, now in Rust. `new X(args)` is operator new plus the exported constructor;
+// `new event()` value-initialises, so the block is zeroed; inline accessors read the fields directly.
+extern "C" {
+    #[link_name = "_ZN14character_typeC1EPvS0_"] fn clisp_ct_ctor(this: *mut c_void, args: *mut c_void, sym: *mut c_void);
+    #[link_name = "_ZN5levelC1EiiPc"] fn clisp_level_ctor(this: *mut c_void, w: i32, h: i32, name: *const u8);
+    #[link_name = "_ZN5levelD1Ev"] fn clisp_level_dtor(this: *mut c_void);
+    #[link_name = "_ZN4songC1EPc"] fn clisp_song_ctor(this: *mut c_void, fn_: *mut u8);
+    #[link_name = "_ZN4songD1Ev"] fn clisp_song_dtor(this: *mut c_void);
+    #[link_name = "_ZN14spec_directoryC1EP5bFILE"] fn clisp_sd_ctor(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN14spec_directoryD1Ev"] fn clisp_sd_dtor(this: *mut c_void);
+    #[link_name = "_ZN7paletteC1EP10spec_entryP5bFILE"] fn clisp_palette_ctor(this: *mut c_void, se: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN12color_filterC1EP10spec_entryP5bFILE"] fn clisp_cf_ctor(this: *mut c_void, se: *mut c_void, fp: *mut c_void);
+}
+
+unsafe fn abuse_clisp_o_get_light(o: Ptr, i: i32) -> Ptr {
+    let so = o as *mut crate::types::simple_object::simple_object;
+    if i >= (*so).tlights as i32 {
+        lbreak(b"bad x for light\n\0".as_ptr());
+        exit(0);
+    }
+    *(*so).lights.add(i as usize) as Ptr
+}
+/// jrandom(x) is jrand() % x; jrand() is rtable[rand_on++ & 1023] (jrand.hpp).
+unsafe fn abuse_clisp_jrandom(x: i32) -> i32 {
+    let idx = (rand_on & 1023) as usize;
+    rand_on = rand_on.wrapping_add(1);
+    (rtable[idx] as i32) % x
+}
+unsafe fn abuse_clisp_new_character_type(args: Ptr, sym: Ptr) -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::character_type::character_type>() as u32);
+    clisp_ct_ctor(p, args, sym);
+    p
+}
+unsafe fn abuse_clisp_lv_name(l: Ptr) -> *mut u8 { (*(l as *mut crate::types::level::level)).Name as *mut u8 }
+unsafe fn abuse_clisp_lv_foreground_width(l: Ptr) -> i32 { (*(l as *mut crate::types::level::level)).fg_width as i32 }
+unsafe fn abuse_clisp_lv_foreground_height(l: Ptr) -> i32 { (*(l as *mut crate::types::level::level)).fg_height as i32 }
+unsafe fn abuse_clisp_lv_background_width(l: Ptr) -> i32 { (*(l as *mut crate::types::level::level)).bg_width as i32 }
+unsafe fn abuse_clisp_lv_background_height(l: Ptr) -> i32 { (*(l as *mut crate::types::level::level)).bg_height as i32 }
+/// level::put_fg / put_bg: *(map + x + y*width) = tile (no bounds check in C++)
+unsafe fn abuse_clisp_lv_put_fg(l: Ptr, x: i32, y: i32, t: i32) {
+    let lv = l as *mut crate::types::level::level;
+    *(*lv).map_fg.offset((x + y * (*lv).fg_width as i32) as isize) = t as u16;
+}
+unsafe fn abuse_clisp_lv_put_bg(l: Ptr, x: i32, y: i32, t: i32) {
+    let lv = l as *mut crate::types::level::level;
+    *(*lv).map_bg.offset((x + y * (*lv).bg_width as i32) as isize) = t as u16;
+}
+/// level::get_fg: fgvalue(tile) = tile & 0x3fff inside the map, 0 outside
+unsafe fn abuse_clisp_lv_get_fg(l: Ptr, x: i32, y: i32) -> i32 {
+    let lv = l as *mut crate::types::level::level;
+    if x >= 0 && y >= 0 && x < (*lv).fg_width as i32 && y < (*lv).fg_height as i32 {
+        (*(*lv).map_fg.offset((x + y * (*lv).fg_width as i32) as isize) & 0x3fff) as i32
+    } else {
+        0
+    }
+}
+/// level::get_bg: the tile inside the map, 0 outside
+unsafe fn abuse_clisp_lv_get_bg(l: Ptr, x: i32, y: i32) -> i32 {
+    let lv = l as *mut crate::types::level::level;
+    if x >= 0 && y >= 0 && x < (*lv).bg_width as i32 && y < (*lv).bg_height as i32 {
+        *(*lv).map_bg.offset((x + y * (*lv).bg_width as i32) as isize) as i32
+    } else {
+        0
+    }
+}
+unsafe fn abuse_clisp_lv_tick_counter(l: Ptr) -> i32 { (*(l as *mut crate::types::level::level)).ctick as i32 }
+unsafe fn abuse_clisp_new_level(w: i32, h: i32, name: *const u8) -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::level::level>() as u32);
+    clisp_level_ctor(p, w, h, name);
+    p
+}
+unsafe fn abuse_clisp_delete_level(l: Ptr) {
+    if !l.is_null() { clisp_level_dtor(l); crate::ports::jmalloc::operator_delete(l) }
+}
+unsafe fn abuse_clisp_g_reset_keymap(g: Ptr) { (*(g as *mut crate::types::game::game)).keymap = [0; 64] }
+unsafe fn abuse_clisp_g_set_delay(g: Ptr, on: i32) { (*(g as *mut crate::types::game::game)).no_delay = (on == 0) as i32 }
+unsafe fn abuse_clisp_dir_set_text_region(d: Ptr, x1: i32, y1: i32, x2: i32, y2: i32) {
+    let dr = d as *mut crate::types::director::director;
+    (*dr).tleft = x1; (*dr).ttop = y1; (*dr).tright = x2; (*dr).tbottom = y2;
+}
+unsafe fn abuse_clisp_dir_set_frame_speed(d: Ptr, v: i32) { (*(d as *mut crate::types::director::director)).frame_speed = v }
+unsafe fn abuse_clisp_dir_set_scroll_speed(d: Ptr, v: i32) { (*(d as *mut crate::types::director::director)).scroll_speed = v }
+unsafe fn abuse_clisp_dir_set_pan_speed(d: Ptr, v: i32) { (*(d as *mut crate::types::director::director)).pan_speed = v }
+unsafe fn abuse_clisp_dir_set_pan(d: Ptr, x: i32, y: i32, z: i32) {
+    let dr = d as *mut crate::types::director::director;
+    (*dr).pan_xv = x; (*dr).pan_yv = y; (*dr).pan_steps = z;
+}
+unsafe fn abuse_clisp_demo_state(d: Ptr) -> i32 { (*(d as *mut crate::types::demo_manager::demo_manager)).state }
+/// demo_manager::NORMAL is the first enumerator
+unsafe fn abuse_clisp_demo_normal() -> i32 { 0 }
+unsafe fn abuse_clisp_pal_delete(p: Ptr) { crate::ports::palette::palette_d0(p) }
+unsafe fn abuse_clisp_new_palette(se: Ptr, fp: Ptr) -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::image::palette>() as u32);
+    clisp_palette_ctor(p, se, fp);
+    p
+}
+/// color_table[r*32*32 + g*32 + b]; color_table is the first member
+unsafe fn abuse_clisp_cf_lookup(cf: Ptr, r: i32, g: i32, b: i32) -> i32 {
+    let table = *(cf as *mut *mut u8);
+    *table.offset((r * 32 * 32 + g * 32 + b) as isize) as i32
+}
+/// ~color_filter() { jfree(color_table); }, then operator delete
+unsafe fn abuse_clisp_cf_delete(cf: Ptr) {
+    if cf.is_null() { return }
+    crate::ports::jmalloc::jfree(*(cf as *mut *mut u8) as Ptr);
+    crate::ports::jmalloc::operator_delete(cf)
+}
+unsafe fn abuse_clisp_new_color_filter(se: Ptr, fp: Ptr) -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::filter::color_filter>() as u32);
+    clisp_cf_ctor(p, se, fp);
+    p
+}
+unsafe fn abuse_clisp_new_song(fn_: *mut u8) -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::sound::song>() as u32);
+    clisp_song_ctor(p, fn_);
+    p
+}
+unsafe fn abuse_clisp_delete_song(s: Ptr) {
+    if !s.is_null() { clisp_song_dtor(s); crate::ports::jmalloc::operator_delete(s) }
+}
+unsafe fn abuse_clisp_new_spec_directory(fp: Ptr) -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::specs::spec_directory>() as u32);
+    clisp_sd_ctor(p, fp);
+    p
+}
+unsafe fn abuse_clisp_delete_spec_directory(sd: Ptr) {
+    if !sd.is_null() { clisp_sd_dtor(sd); crate::ports::jmalloc::operator_delete(sd) }
+}
+/// bFILE::open_failure (slot 6) and the virtual deleting destructor (slot 9)
+unsafe fn abuse_clisp_bfile_open_failure(fp: Ptr) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(fp, 6)(fp)
+}
+unsafe fn abuse_clisp_bfile_delete(fp: Ptr) {
+    if !fp.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(fp, 9)(fp) }
+}
+unsafe fn abuse_clisp_new_time_marker() -> Ptr {
+    let p = crate::ports::jmalloc::operator_new(size_of::<crate::types::time_marker::time_marker>() as u32);
+    crate::ports::timing::time_marker_ctor_c1(p as *mut crate::types::time_marker::time_marker);
+    p
+}
+unsafe fn abuse_clisp_delete_time_marker(t: Ptr) { if !t.is_null() { crate::ports::jmalloc::operator_delete(t) } }
+/// `new event()` value-initialises: zero the block
+unsafe fn abuse_clisp_new_event() -> Ptr {
+    let n = size_of::<crate::types::event::event>();
+    let p = crate::ports::jmalloc::operator_new(n as u32);
+    core::ptr::write_bytes(p as *mut u8, 0, n);
+    p
+}
+unsafe fn abuse_clisp_delete_event(e: Ptr) { if !e.is_null() { crate::ports::jmalloc::operator_delete(e) } }

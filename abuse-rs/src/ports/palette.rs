@@ -721,7 +721,7 @@ extern "C" {
 }
 
 unsafe extern "C" fn palette_d1(this: *mut c_void) { abuse_palette_dtor(this as *mut palette); }
-unsafe extern "C" fn palette_d0(this: *mut c_void) {
+pub(crate) unsafe extern "C" fn palette_d0(this: *mut c_void) {
     abuse_palette_dtor(this as *mut palette);
     op_delete(this);
 }
