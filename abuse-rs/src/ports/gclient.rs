@@ -35,10 +35,14 @@ const DB_IMPORTANT_EVENT: i32 = 2;
 // net_configuration::state
 const RESTART_SINGLE: i32 = 5;
 
+use crate::ports::innet::base;
+use crate::ports::innet::game_sock;
+use crate::ports::jmalloc::operator_delete as gclient_op_delete;
+use crate::ports::innet::kill_net;
+use crate::ports::innet::prot;
+use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
+use crate::ports::timing::time_marker_get_time;
 extern "C" {
-    static mut base: *mut base_memory_struct;
-    static mut game_sock: *mut c_void;
-    static mut prot: *mut net_protocol;
     static mut main_net_cfg: *mut net_configuration;
     static mut lsf: [c_char; 256];
     static mut start_running: i32;
@@ -47,13 +51,7 @@ extern "C" {
     fn fprintf(stream: *mut c_void, fmt: *const c_char, ...) -> c_int;
     fn strcpy(dst: *mut c_char, src: *const c_char) -> *mut c_char;
 
-    #[link_name = "_Z8kill_netv"]
-    fn kill_net() -> c_int;
 
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_marker_ctor(this: *mut time_marker);
-    #[link_name = "_ZN11time_marker8get_timeEv"]
-    fn time_marker_get_time(this: *mut time_marker);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
@@ -336,8 +334,6 @@ unsafe extern "C" fn gc_d0(this: *mut c_void) {
     gclient_op_delete(this);
 }
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn gclient_op_delete(p: *mut c_void);
 }
 #[export_name = "_ZTV11game_client"]
 pub static GAME_CLIENT_VT: GameHandlerVt = GameHandlerVt {

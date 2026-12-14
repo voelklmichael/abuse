@@ -7,24 +7,18 @@ use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::image::image_clear;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_unpack_scanline;
+use crate::ports::image::make_block;
+use crate::ports::palette::palette_shift;
+use crate::ports::image::set_error;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
     fn fread(p: *mut u8, sz: u32, n: u32, fp: *mut c_void) -> u32;
     fn fseek(fp: *mut c_void, off: i32, whence: i32) -> i32;
     fn printf(fmt: *const u8, ...) -> i32;
-    #[link_name = "_Z10make_blockj"]
-    fn make_block(size: u32);
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN5image15unpack_scanlineEsc"]
-    fn image_unpack_scanline(this: *mut image, line: i16, bitsperpixel: i8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN7palette5shiftEi"]
-    fn palette_shift(this: *mut palette, amount: i32);
 }
 
 const IM_FILE_CORRUPTED: i16 = 3;
