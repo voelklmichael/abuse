@@ -34,7 +34,41 @@ pub static mut last_save_game_number: i32 = 0;
 #[no_mangle]
 pub static mut save_buts: [i32; 15] = [0; 15];
 
+use crate::ports::jwindow::frame_top;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_bar as loadgame_image_bar;
+use crate::ports::game::open_FILE as open_file_c;
+use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
+use crate::ports::specs::spec_directory_find_name as spec_directory_find;
 extern "C" {
+    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
+    fn spec_directory_ctor(this: *mut spec_directory, fp: *mut c_void);
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(filename: *mut c_char, mode: *mut c_char) -> *mut c_void;         #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+    fn loadgame_image_ctor_spec(this: *mut c_void, se: *mut spec_entry, fp: *mut crate::types::bfile::bFILE);
+    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
+    fn loadgame_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut c_void, act_id: i32, help_key: *mut c_char);
+    #[link_name = "_ZN5image9put_imageEPS_ssc"]
+    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
+    #[link_name = "_ZN14window_manager9get_eventER5event"]
+    fn window_manager_get_event(this: *mut c_void, ev: *mut event);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn window_manager_flush_screen(this: *mut c_void);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn window_manager_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn window_manager_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
+    #[link_name = "_ZN10ico_button10set_act_idEi"]
+    fn ico_button_set_act_id(this: *mut c_void, id: i32);
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_list_img(this: *mut c_void, id: i32) -> *mut image;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_list_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_Z10symbol_strPc"]
+    fn symbol_str(name: *mut c_char) -> *mut c_char;       #[link_name = "_Z10frame_leftv"]
+    fn frame_left() -> i32;
     static mut eh: *mut c_void;             // game.c: window_manager *eh
     static mut the_game: *mut c_void;       // game.c: game *the_game
     static mut console_font: *mut c_void;   // JCFont *console_font
@@ -43,46 +77,14 @@ extern "C" {
     static mut yres: u32;
     static mut last_demo_mx: i32;           // demo.c: int last_demo_mx,last_demo_my,last_demo_mbut
 
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;                  // jwindow.hpp
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut c_char) -> *mut c_char;   // dev.c
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_file_c(filename: *mut c_char, mode: *mut c_char) -> *mut c_void;   // game.c (FILE*)
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(filename: *mut c_char, mode: *mut c_char) -> *mut c_void;     // specs.c (bFILE*)
+// jwindow.hpp
+// dev.c
+// game.c (FILE*)
+// specs.c (bFILE*)
     fn fclose(fp: *mut c_void) -> i32;
     fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> i32;
     fn memset(p: *mut c_void, c: i32, n: usize) -> *mut c_void;
 
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_list_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_list_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10ico_button10set_act_idEi"]
-    fn ico_button_set_act_id(this: *mut c_void, id: i32);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn window_manager_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn window_manager_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn window_manager_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_manager_get_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_directory_ctor(this: *mut spec_directory, fp: *mut c_void);
-    #[link_name = "_ZN14spec_directoryD1Ev"]
-    fn spec_directory_dtor(this: *mut spec_directory);
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn spec_directory_find(this: *mut spec_directory, name: *mut c_char) -> *mut spec_entry;
 
 }
 
@@ -372,12 +374,6 @@ pub unsafe extern "C" fn abuse_loadgame_win_y(j: *mut c_void) -> i32 { (*(j as *
 
 // ---- operations formerly in shim/common/tramp_loadgame.cc.
 extern "C" {
-    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
-    fn loadgame_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut c_void, act_id: i32, help_key: *mut c_char);
-    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
-    fn loadgame_image_ctor_spec(this: *mut c_void, se: *mut spec_entry, fp: *mut crate::types::bfile::bFILE);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn loadgame_image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
 }
 /// `new ico_button(x, y, id, up, down, upa, downa, NULL)`.
 unsafe fn abuse_loadgame_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32) -> *mut c_void {

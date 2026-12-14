@@ -47,7 +47,52 @@ pub struct ex_char {
     pub next: *mut ex_char,
 }
 
+use crate::ports::game::fade_in;
+use crate::ports::game::fade_out;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_copy;
+use crate::ports::image::image_ctor_wh_c1 as image_ctor;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_dtor_d1 as image_dtor;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_putpixel;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::dev::scale_put_trans;
+use crate::ports::menu::show_sell;
+use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
+use crate::ports::timing::time_marker_get_time;
+use crate::ports::timage::trans_image_put_image as trans_put_image;
 extern "C" {
+    #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
+    fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut u8, font: *mut c_void, cmap: *mut u8, color: i8) -> i32;
+    #[link_name = "_ZN5levelD1Ev"]
+    fn level_dtor(this: *mut c_void);
+    #[link_name = "_ZN4game9set_stateEi"]
+    fn game_set_state(this: *mut c_void, state: i32);
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn font_put_string(this: *mut c_void, scr: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
+    #[link_name = "_ZN7palette12find_closestEhhh"]
+    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> u8;
+    #[link_name = "_ZN12sound_effect4playEiii"]
+    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
+    #[link_name = "_ZN10cache_list3sfxEi"]
+    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;     #[link_name = "_ZN10cache_list3figEi"]
+    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut u8) -> *mut c_void;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(sym: *mut c_void) -> *mut u8;
+    #[link_name = "_Z13lnumber_valuePv"]
+    fn lnumber_value(sym: *mut c_void) -> i32;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     #[link_name = "_ZN13event_handler9get_eventER5event"] fn ev_get_event(this: *mut c_void, ev: *mut c_void);
     #[link_name = "_ZN13event_handler12flush_screenEv"] fn ev_flush(this: *mut c_void);
@@ -67,77 +112,14 @@ extern "C" {
     static mut xres: u32;
     static mut yres: u32;
 
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(sym: *mut c_void) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(sym: *mut c_void) -> *mut u8;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn operator_new(size: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
 
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3figEi"]
-    fn cache_fig(this: *mut c_void, id: i32) -> *mut figure;
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void; // sound_effect*
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
+// sound_effect*
 
-    #[link_name = "_ZN5imageC1EssPhs"]
-    fn image_ctor(this: *mut image, w: i16, h: i16, page: *mut u8, create_descriptor: i16);
-    #[link_name = "_ZN5imageD1Ev"]
-    fn image_dtor(this: *mut image);
-    #[link_name = "_ZN5image4copyEv"]
-    fn image_copy(this: *mut image) -> *mut image;
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN5image8putpixelEssc"]
-    fn image_putpixel(this: *mut image, x: i16, y: i16, color: i8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, scr: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
-    fn trans_put_image(this: *mut trans_image, scr: *mut image, x: i32, y: i32);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> u8;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, scr: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
 
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_marker_ctor(this: *mut time_marker);
-    #[link_name = "_ZN11time_marker8get_timeEv"]
-    fn time_marker_get_time(this: *mut time_marker);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
-    #[link_name = "_ZN4game9set_stateEi"]
-    fn game_set_state(this: *mut c_void, state: i32);
-    #[link_name = "_ZN5levelD1Ev"]
-    fn level_dtor(this: *mut c_void);
 
-    #[link_name = "_Z7fade_inP5imagei"]
-    fn fade_in(im: *mut image, steps: i32);
-    #[link_name = "_Z8fade_outi"]
-    fn fade_out(steps: i32);
-    #[link_name = "_Z9show_selli"]
-    fn show_sell(abortable: i32);
-    #[link_name = "_Z15scale_put_transP5imageS0_iiss"]
-    fn scale_put_trans(im: *mut image, scr: *mut image, x: i32, y: i32, w: i16, h: i16);
-    #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
-    fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut u8, font: *mut c_void, cmap: *mut u8, color: i8) -> i32;
 
 
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;
