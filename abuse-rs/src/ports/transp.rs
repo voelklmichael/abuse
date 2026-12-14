@@ -5,9 +5,8 @@
 use core::ffi::c_void;
 use crate::types::image::image;
 
+use crate::ports::image::image_get_clip;
 extern "C" {
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
     #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
     fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
 }

@@ -2,13 +2,10 @@
 use crate::types::packet::packet;
 use core::ffi::c_void;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::jrealloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what_for: *const u8) -> *mut c_void;
     fn memcpy(d: *mut c_void, s: *const c_void, n: usize) -> *mut c_void;
 }
 

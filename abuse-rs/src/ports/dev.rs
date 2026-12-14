@@ -136,7 +136,10 @@ const PERM_SPACE: i32 = 0; // lisp2.hpp: enum { PERM_SPACE, ... }
 static mut copy_object: *mut c_void = null_mut();
 
 // ---- globals of the rest of the program used here ----
+use crate::ports::image::image_get_clip;
 extern "C" {
+    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
+    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     static mut the_game: *mut game;
     static mut eh: *mut c_void;                 // window_manager *
     static mut screen: *mut c_void;             // image *
@@ -517,10 +520,6 @@ pub unsafe extern "C" fn dev_cleanup() {
 
 extern "C" {
     #[link_name = "_Z5jfreePv"] fn jfree(p: *mut c_void);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
 }
 
 /// `dev_controll::dev_controll()` (dev.c:910): the C++ constructor is forwarded here by shim/dev.cc.

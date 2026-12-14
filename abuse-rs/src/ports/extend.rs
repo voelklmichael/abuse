@@ -6,9 +6,8 @@ use core::ffi::c_void;
 const KNOWN_FLAG: i32 = 8;
 const STOPPED: i32 = 2; // chars.hpp: character_state, stopped
 
+use crate::ports::jmalloc::jfree;
 extern "C" {
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
 }
