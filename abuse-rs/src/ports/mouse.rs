@@ -60,7 +60,7 @@ pub unsafe extern "C" fn jcmouse_set_shape(this: *mut JCMouse, im: *mut image, c
 }
 
 /// shim/mouse.cc: `JCMouse::JCMouse(image *Screen, palette *pal)`  // mouse.c:68
-#[no_mangle]
+#[export_name = "_ZN7JCMouseC2EP5imageP7palette"]
 pub unsafe extern "C" fn abuse_jcmouse_ctor(this: *mut JCMouse, screen: *mut image, pal: *mut palette) {
     let mut f = MaybeUninit::<filter>::uninit();
     let f = f.as_mut_ptr();
@@ -108,7 +108,7 @@ pub unsafe extern "C" fn jcmouse_set_position(this: *mut JCMouse, new_mx: i32, n
 }
 
 /// shim/mouse.cc: `JCMouse::~JCMouse()`  // mouse.c:102
-#[no_mangle]
+#[export_name = "_ZN7JCMouseD2Ev"]
 pub unsafe extern "C" fn abuse_jcmouse_dtor(this: *mut JCMouse) {
     if !(*this).sp.is_null() {
         let vis = (*(*this).sp).visual;
@@ -119,4 +119,14 @@ pub unsafe extern "C" fn abuse_jcmouse_dtor(this: *mut JCMouse) {
             abuse_mouse_delete_sprite((*this).sp);     // delete sp
         }
     }
+}
+
+#[export_name = "_ZN7JCMouseC1EP5imageP7palette"]
+pub unsafe extern "C" fn jcmouse_ctor_c1(this: *mut JCMouse, screen: *mut image, pal: *mut palette) {
+    abuse_jcmouse_ctor(this, screen, pal)
+}
+
+#[export_name = "_ZN7JCMouseD1Ev"]
+pub unsafe extern "C" fn jcmouse_dtor_d1(this: *mut JCMouse) {
+    abuse_jcmouse_dtor(this)
 }

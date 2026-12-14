@@ -638,8 +638,11 @@ pub unsafe extern "C" fn event_handler_event_waiting(this: *mut event_handler) -
 }
 
 /// shim/event.cc: `event_handler::event_handler(image *screen, palette *pal)`  (event.c:314)
-#[no_mangle]
+#[export_name = "_ZN13event_handlerC2EP5imageP7palette"]
 pub unsafe extern "C" fn abuse_event_handler_ctor(this: *mut event_handler, screen_: *mut image, pal: *mut palette) {
+    // implicit member constructors run before the body, in declaration order: sc (its sprites list), events
+    crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).sc.sprites, core::ptr::null_mut());
+    crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).events, core::ptr::null_mut());
     (*this).mouse = abuse_event_new_mouse(screen_, pal);
     (*this).mhere = 1;
     (*this).last_keystat = 0;
@@ -647,9 +650,12 @@ pub unsafe extern "C" fn abuse_event_handler_ctor(this: *mut event_handler, scre
 }
 
 /// shim/event.cc: `event_handler::~event_handler() { delete mouse; }`  (event.c:366)
-#[no_mangle]
+#[export_name = "_ZN13event_handlerD2Ev"]
 pub unsafe extern "C" fn abuse_event_handler_dtor(this: *mut event_handler) {
     abuse_event_delete_mouse((*this).mouse);
+    // implicit member destructors, reverse declaration order: events, then sc.sprites
+    crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).events);
+    crate::ports::linked::abuse_linked_list_dtor(&raw mut (*this).sc.sprites);
 }
 
 /// `void event_handler::get_event(event &ev)`  (event.c:323)
@@ -708,4 +714,14 @@ pub unsafe extern "C" fn event_handler_add_redraw(this: *mut event_handler, x1: 
     (*ev).redraw_y2 = y2;
     (*ev).redraw_start = start;
     linked_list_add_end(addr_of_mut!((*this).events), ev as *mut linked_node);
+}
+
+#[export_name = "_ZN13event_handlerC1EP5imageP7palette"]
+pub unsafe extern "C" fn event_handler_ctor_c1(this: *mut event_handler, screen_: *mut image, pal: *mut palette) {
+    abuse_event_handler_ctor(this, screen_, pal)
+}
+
+#[export_name = "_ZN13event_handlerD1Ev"]
+pub unsafe extern "C" fn event_handler_dtor_d1(this: *mut event_handler) {
+    abuse_event_handler_dtor(this)
 }
