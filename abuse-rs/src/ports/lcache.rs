@@ -18,38 +18,25 @@ const SZ_CHARACTER: i32 = 8;
 const SZ_STRING_HDR: u32 = 4;
 const SZ_POINTER: i32 = 8;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_byte;
+use crate::ports::specs::bfile_read_long;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_write_byte;
+use crate::ports::specs::bfile_write_long;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::lisp::lcharacter_value;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::new_cons_cell;
+use crate::ports::lisp::new_lisp_character;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::new_lisp_string_size as new_lisp_string;
 extern "C" {
-    fn strlen(s: *const i8) -> usize;
-    #[link_name = "_Z13new_cons_cellv"]
-    fn new_cons_cell() -> *mut cons_cell;
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(num: i32) -> *mut c_void;
-    #[link_name = "_Z18new_lisp_charactert"]
-    fn new_lisp_character(ch: u16) -> *mut c_void;
-    #[link_name = "_Z15new_lisp_stringl"]
-    fn new_lisp_string(length: i32) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(p: *mut c_void) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(p: *mut c_void) -> *mut i8;
-    #[link_name = "_Z16lcharacter_valuePv"]
-    fn lcharacter_value(p: *mut c_void) -> u16;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bfile_read_byte(this: *mut bFILE) -> u8;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn bfile_read_long(this: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bfile_write_byte(this: *mut bFILE, x: u8);
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE10write_longEm"]
-    fn bfile_write_long(this: *mut bFILE, x: u32);
     #[link_name = "_ZN5bFILE5writeEPvj"]
     fn bfile_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(p: *mut c_void) -> *mut i8;
+    fn strlen(s: *const i8) -> usize;
 }
 
 // item_type(c) in lisp.hpp: c ? *(ltype*)c : L_CONS_CELL   (ltype = long = i32)

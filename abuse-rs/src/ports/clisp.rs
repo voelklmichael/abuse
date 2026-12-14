@@ -116,7 +116,36 @@ pub type Ptr = *mut c_void;
 #[no_mangle] pub static mut game_name: [u8; 50] = [0; 50];
 
 // tables and globals defined elsewhere (see the symbol list of clisp.o)
+use crate::ports::joystick::joy_status;
 extern "C" {
+    #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
+    fn g_mouse_to_game(this: Ptr, x: i32, y: i32, rx: *mut i32, ry: *mut i32, v: Ptr);
+    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
+    fn g_game_to_mouse(this: Ptr, x: i32, y: i32, v: Ptr, rx: *mut i32, ry: *mut i32);
+    #[link_name = "_ZN5level11hurt_radiusEllllP11game_objectS1_i"]
+    fn lv_hurt_radius(this: Ptr, x: i32, y: i32, r: i32, m: i32, cur: Ptr, o: Ptr, mp: i32);
+    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
+    fn lv_all_boundary_setback(this: Ptr, o: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
+    fn lv_boundary_setback(this: Ptr, o: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
+    fn lv_foreground_intersect(this: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_ZN5level20find_object_in_angleEllllPvP11game_object"]
+    fn lv_find_object_in_angle(this: Ptr, x: i32, y: i32, a1: i32, a2: i32, list: Ptr, o: Ptr) -> Ptr;
+    #[link_name = "_ZN5level19find_object_in_areaEllllllPvP11game_object"]
+    fn lv_find_object_in_area(this: Ptr, x: i32, y: i32, x1: i32, y1: i32, x2: i32, y2: i32, list: Ptr, o: Ptr) -> Ptr;
+    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
+    fn o_do_damage(this: Ptr, am: i32, from: Ptr, hitx: i32, hity: i32, px: i32, py: i32);
+    #[link_name = "_ZN11game_object10damage_funEiPS_llll"]
+    fn o_damage_fun(this: Ptr, am: i32, from: Ptr, hitx: i32, hity: i32, px: i32, py: i32);
+    #[link_name = "_ZN11game_object10morph_intoEiPFviEii"]
+    fn o_morph_into(this: Ptr, t: i32, f: Ptr, anneal: i32, frames: i32);
+    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
+    fn o_try_move(this: Ptr, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> Ptr;
+    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
+    fn o_picture_space(this: Ptr, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
+    #[link_name = "_Z13get_directoryPcRPS_RiS1_S2_"]
+    fn get_directory(path: *mut u8, files: *mut *mut *mut u8, tfiles: *mut i32, dirs: *mut *mut *mut u8, tdirs: *mut i32);
     #[link_name = "major_version"] static mut major_version: u8;
     #[link_name = "minor_version"] static mut minor_version: u8;
     static mut has_joystick: i32;
@@ -242,10 +271,6 @@ extern "C" {
     #[link_name = "_Z10nice_inputPcS_S_"] fn nice_input(t: *mut u8, p: *mut u8, d: *mut u8) -> Ptr;
     #[link_name = "_Z9nice_menuPvS_S_"] fn nice_menu(t: Ptr, mt: Ptr, list: Ptr) -> Ptr;
     #[link_name = "_Z11show_yes_noPvS_S_S_"] fn show_yes_no(t: Ptr, m: Ptr, y: Ptr, n: Ptr) -> Ptr;
-    #[link_name = "_Z13get_directoryPcRPS_RiS1_S2_"]
-    fn get_directory(path: *mut u8, files: *mut *mut *mut u8, tfiles: *mut i32, dirs: *mut *mut *mut u8, tdirs: *mut i32);
-    #[link_name = "_Z10joy_statusRiS_S_S_S_"]
-    fn joy_status(b1: *mut i32, b2: *mut i32, b3: *mut i32, xv: *mut i32, yv: *mut i32);
     #[link_name = "_Z4menuPvP6JCFont"] fn menu(args: Ptr, font: Ptr) -> i32;
     #[link_name = "_Z9add_panimilli"] fn add_panim(id: i32, x: i32, y: i32, dir: i32);
     #[link_name = "_Z10defun_pseqPv"] fn defun_pseq(args: Ptr) -> i32;
@@ -271,11 +296,7 @@ extern "C" {
     #[link_name = "_Z9cop_moveriii"] fn cop_mover(xm: i32, ym: i32, but: i32) -> Ptr;
 
     // object methods (game_object, simple_object base) -- non-inline
-    #[link_name = "_ZN11game_object13picture_spaceERlS0_S0_S0_"]
-    fn o_picture_space(this: Ptr, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32);
     #[link_name = "_ZN11game_object5bmoveERiPS_"] fn o_bmove(this: Ptr, whit: *mut i32, exclude: Ptr) -> Ptr;
-    #[link_name = "_ZN11game_object8try_moveEllRlS0_i"]
-    fn o_try_move(this: Ptr, x: i32, y: i32, xv: *mut i32, yv: *mut i32, checks: i32) -> Ptr;
     #[link_name = "_ZN11game_object10draw_aboveEP4view"] fn o_draw_above(this: Ptr, v: Ptr);
     #[link_name = "_ZN11game_object10draw_transEii"] fn o_draw_trans(this: Ptr, count: i32, max: i32);
     #[link_name = "_ZN11game_object9draw_tintEi"] fn o_draw_tint(this: Ptr, id: i32);
@@ -292,12 +313,6 @@ extern "C" {
     #[link_name = "_ZN11game_object13change_aitypeEi"] fn o_change_aitype(this: Ptr, t: i32);
     #[link_name = "_ZN11game_object9add_powerEi"] fn o_add_power(this: Ptr, a: i32);
     #[link_name = "_ZN11game_object6add_hpEi"] fn o_add_hp(this: Ptr, a: i32);
-    #[link_name = "_ZN11game_object10morph_intoEiPFviEii"]
-    fn o_morph_into(this: Ptr, t: i32, f: Ptr, anneal: i32, frames: i32);
-    #[link_name = "_ZN11game_object10damage_funEiPS_llll"]
-    fn o_damage_fun(this: Ptr, am: i32, from: Ptr, hitx: i32, hity: i32, px: i32, py: i32);
-    #[link_name = "_ZN11game_object9do_damageEiPS_llll"]
-    fn o_do_damage(this: Ptr, am: i32, from: Ptr, hitx: i32, hity: i32, px: i32, py: i32);
     #[link_name = "_ZN13simple_object10add_objectEP11game_object"] fn o_add_object(this: Ptr, o: Ptr);
     #[link_name = "_ZN13simple_object13remove_objectEP11game_object"] fn o_remove_object(this: Ptr, o: Ptr);
     #[link_name = "_ZN13simple_object9add_lightEP12light_source"] fn o_add_light(this: Ptr, l: Ptr);
@@ -317,28 +332,12 @@ extern "C" {
     #[link_name = "_ZN5level12find_closestEiiiP11game_object"] fn lv_find_closest(this: Ptr, x: i32, y: i32, n: i32, o: Ptr) -> Ptr;
     #[link_name = "_ZN5level13find_xclosestEiiiP11game_object"] fn lv_find_xclosest(this: Ptr, x: i32, y: i32, n: i32, o: Ptr) -> Ptr;
     #[link_name = "_ZN5level11find_xrangeEiiii"] fn lv_find_xrange(this: Ptr, x: i32, y: i32, n1: i32, n2: i32) -> Ptr;
-    #[link_name = "_ZN5level19find_object_in_areaEllllllPvP11game_object"]
-    fn lv_find_object_in_area(this: Ptr, x: i32, y: i32, x1: i32, y1: i32, x2: i32, y2: i32, list: Ptr, o: Ptr) -> Ptr;
-    #[link_name = "_ZN5level20find_object_in_angleEllllPvP11game_object"]
-    fn lv_find_object_in_angle(this: Ptr, x: i32, y: i32, a1: i32, a2: i32, list: Ptr, o: Ptr) -> Ptr;
-    #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
-    fn lv_foreground_intersect(this: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level16boundary_setbackEP11game_objectllRlS2_"]
-    fn lv_boundary_setback(this: Ptr, o: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
-    #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
-    fn lv_all_boundary_setback(this: Ptr, o: Ptr, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
     #[link_name = "_ZN5level4saveEPci"] fn lv_save(this: Ptr, fname: *mut u8, mode: i32);
     #[link_name = "_ZN5level7to_backEP11game_object"] fn lv_to_back(this: Ptr, o: Ptr);
     #[link_name = "_ZN5level8to_frontEP11game_object"] fn lv_to_front(this: Ptr, o: Ptr);
     #[link_name = "_ZN5level15push_charactersEP11game_objectii"] fn lv_push_characters(this: Ptr, o: Ptr, x: i32, y: i32) -> i32;
     #[link_name = "_ZN5level13platform_pushEP11game_objectii"] fn lv_platform_push(this: Ptr, o: Ptr, x: i32, y: i32) -> i32;
-    #[link_name = "_ZN5level11hurt_radiusEllllP11game_objectS1_i"]
-    fn lv_hurt_radius(this: Ptr, x: i32, y: i32, r: i32, m: i32, cur: Ptr, o: Ptr, mp: i32);
     #[link_name = "_ZN5level12remove_lightEP12light_source"] fn lv_remove_light(this: Ptr, l: Ptr);
-    #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
-    fn g_game_to_mouse(this: Ptr, x: i32, y: i32, v: Ptr, rx: *mut i32, ry: *mut i32);
-    #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
-    fn g_mouse_to_game(this: Ptr, x: i32, y: i32, rx: *mut i32, ry: *mut i32, v: Ptr);
     #[link_name = "_ZN4game18request_level_loadEPc"] fn g_request_level_load(this: Ptr, fname: *mut u8);
     #[link_name = "_ZN4game4drawEi"] fn g_draw(this: Ptr, scene_mode: i32);
     #[link_name = "_ZN4game9set_levelEP5level"] fn g_set_level(this: Ptr, l: Ptr);
