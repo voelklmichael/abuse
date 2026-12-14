@@ -88,23 +88,6 @@ extern "C" {
     #[link_name = "_ZN13event_handler9get_eventER5event"]
     fn event_handler_get_event(this: *mut c_void, ev: *mut event);
 
-    // shim/common/tramp_jwindow.cc
-    fn abuse_jwindow_ifield_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager);
-    fn abuse_jwindow_ifield_draw_first(f: *mut ifield, screen: *mut image, wm: *mut window_manager);
-    fn abuse_jwindow_ifield_draw(f: *mut ifield, active: i32, screen: *mut image, wm: *mut window_manager);
-    fn abuse_jwindow_ifield_handle_event(f: *mut ifield, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut input_manager);
-    fn abuse_jwindow_ifield_selectable(f: *mut ifield) -> i32;
-    fn abuse_jwindow_ifield_remap(f: *mut ifield, fl: *mut filter);
-    fn abuse_jwindow_ifield_find(f: *mut ifield, id: i32) -> *mut ifield;
-    fn abuse_jwindow_ifield_unlink(f: *mut ifield, id: i32) -> *mut ifield;
-    fn abuse_jwindow_delete_ifield(f: *mut ifield);
-    fn abuse_jwindow_new(x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char) -> *mut jwindow;
-    fn abuse_jwindow_delete(j: *mut jwindow);
-    fn abuse_jwindow_new_input_manager(screen: *mut image, wm: *mut window_manager, first: *mut ifield) -> *mut input_manager;
-    fn abuse_jwindow_new_image(w: i16, h: i16) -> *mut image;
-    fn abuse_jwindow_new_event_handler(screen: *mut image, pal: *mut palette) -> *mut c_void;
-    fn abuse_jwindow_has_mouse(wm: *mut window_manager) -> i32;
-    fn abuse_jwindow_mouse_info(wm: *mut window_manager, pic: *mut *mut image, save: *mut *mut image, mx: *mut i32, my: *mut i32);
 }
 
 // ---------------------------------------------------------------- helpers (jwindow.hpp / image.hpp inline)
@@ -1006,4 +989,100 @@ pub unsafe extern "C" fn im_dtor_d1(this: *mut input_manager) {
 #[export_name = "_ZN7jwindowC1EiiiiP14window_managerP6ifieldPc"]
 pub unsafe extern "C" fn jwindow_ctor_c1(this: *mut jwindow, X: i32, Y: i32, L: i32, H: i32, wm: *mut window_manager, fields: *mut ifield, name_arg: *mut c_char) {
     abuse_jwindow_ctor(this, X, Y, L, H, wm, fields, name_arg)
+}
+
+// ---- formerly shim/common/tramp_jwindow.cc. ifield virtuals by IfieldVt slot (area 0, draw_first 1, draw 2,
+// handle_event 3, selectable 4, remap 5, find 7, unlink 8, D0 10); constructors through their C1 symbols; jwindow's
+// destructor is inline (local_close, delete screen, delete inm, jfree(name)) and is written here.
+extern "C" {
+    #[link_name = "_ZN7jwindowC1EiiiiP14window_managerP6ifieldPc"]
+    fn jwindow_ctor_c1_link(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char);
+    #[link_name = "_ZN7jwindow11local_closeEv"]
+    fn jwindow_local_close_link(this: *mut c_void);
+    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
+    fn jwindow_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
+    #[link_name = "_ZN13input_managerD1Ev"]
+    fn jwindow_input_manager_dtor(this: *mut c_void);
+    #[link_name = "_ZN13event_handlerC1EP5imageP7palette"]
+    fn jwindow_event_handler_ctor(this: *mut c_void, screen: *mut image, pal: *mut palette);
+}
+unsafe fn abuse_jwindow_ifield_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32, *mut i32, *mut c_void)>(f as *mut c_void, 0)(f as *mut c_void, x1, y1, x2, y2, wm as *mut c_void)
+}
+unsafe fn abuse_jwindow_ifield_draw_first(f: *mut ifield, screen: *mut image, wm: *mut window_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut image, *mut c_void)>(f as *mut c_void, 1)(f as *mut c_void, screen, wm as *mut c_void)
+}
+unsafe fn abuse_jwindow_ifield_draw(f: *mut ifield, active: i32, screen: *mut image, wm: *mut window_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut c_void)>(f as *mut c_void, 2)(f as *mut c_void, active, screen, wm as *mut c_void)
+}
+unsafe fn abuse_jwindow_ifield_handle_event(f: *mut ifield, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut input_manager) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut event, *mut image, *mut c_void, *mut c_void)>(f as *mut c_void, 3)(f as *mut c_void, ev, screen, wm as *mut c_void, im as *mut c_void)
+}
+unsafe fn abuse_jwindow_ifield_selectable(f: *mut ifield) -> i32 {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> i32>(f as *mut c_void, 4)(f as *mut c_void)
+}
+unsafe fn abuse_jwindow_ifield_remap(f: *mut ifield, fl: *mut crate::types::filter::filter) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut crate::types::filter::filter)>(f as *mut c_void, 5)(f as *mut c_void, fl)
+}
+unsafe fn abuse_jwindow_ifield_find(f: *mut ifield, id: i32) -> *mut ifield {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32) -> *mut ifield>(f as *mut c_void, 7)(f as *mut c_void, id)
+}
+unsafe fn abuse_jwindow_ifield_unlink(f: *mut ifield, id: i32) -> *mut ifield {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32) -> *mut ifield>(f as *mut c_void, 8)(f as *mut c_void, id)
+}
+/// `delete f` on an ifield: deleting destructor (slot 10); null is a no-op.
+unsafe fn abuse_jwindow_delete_ifield(f: *mut ifield) {
+    if !f.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(f as *mut c_void, 10)(f as *mut c_void) }
+}
+/// `new jwindow(X, Y, L, H, wm, fields, Name)`.
+unsafe fn abuse_jwindow_new(x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char) -> *mut jwindow {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<jwindow>() as u32);
+    jwindow_ctor_c1_link(p, x, y, l, h, wm, fields, name);
+    p as *mut jwindow
+}
+/// `delete j`: ~jwindow() { local_close(); delete screen; delete inm; jfree(name); } then operator delete.
+unsafe fn abuse_jwindow_delete(j: *mut jwindow) {
+    if j.is_null() { return; }
+    jwindow_local_close_link(j as *mut c_void);
+    let screen = (*j).screen;
+    if !screen.is_null() { abuse_jwindow_image_delete(screen) }
+    let inm = (*j).inm;
+    if !inm.is_null() { jwindow_input_manager_dtor(inm as *mut c_void); crate::ports::jmalloc::operator_delete(inm as *mut c_void) }
+    crate::ports::jmalloc::jfree((*j).name as *mut c_void);
+    crate::ports::jmalloc::operator_delete(j as *mut c_void);
+}
+/// `delete im` on an image: deleting destructor (slot 2).
+unsafe fn abuse_jwindow_image_delete(im: *mut image) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im as *mut c_void, 2)(im as *mut c_void)
+}
+/// `new input_manager(screen, wm, first)`.
+unsafe fn abuse_jwindow_new_input_manager(screen: *mut image, wm: *mut window_manager, first: *mut ifield) -> *mut input_manager {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<input_manager>() as u32);
+    jwindow_input_manager_ctor(p, screen, wm, first);
+    p as *mut input_manager
+}
+/// `new image(w, h, NULL, 2)`.
+unsafe fn abuse_jwindow_new_image(w: i16, h: i16) -> *mut image {
+    crate::ports::video::abuse_video_new_screen(w as u32, h as u32)
+}
+/// `new event_handler(screen, pal)`.
+unsafe fn abuse_jwindow_new_event_handler(screen: *mut image, pal: *mut palette) -> *mut c_void {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::event_handler::event_handler>() as u32);
+    jwindow_event_handler_ctor(p, screen, pal);
+    p
+}
+/// wm->has_mouse(): eh->has_mouse() -> mouse->exsist() (the `here` flag).
+unsafe fn abuse_jwindow_has_mouse(wm: *mut window_manager) -> i32 {
+    let eh = (*wm).eh as *mut crate::types::event_handler::event_handler;
+    (*(*eh).mouse).here
+}
+/// the mouse sprite's visual and save images and the mouse's drawx/drawy (cx/cy offsets), as jwindow.hpp reads them.
+unsafe fn abuse_jwindow_mouse_info(wm: *mut window_manager, pic: *mut *mut image, save: *mut *mut image, mx: *mut i32, my: *mut i32) {
+    let eh = (*wm).eh as *mut crate::types::event_handler::event_handler;
+    let m = (*eh).mouse;
+    let sp = (*m).sp;
+    *pic = (*sp).visual;
+    *save = (*sp).save;
+    *mx = (*m).mx - (*m).cx;
+    *my = (*m).my - (*m).cy;
 }
