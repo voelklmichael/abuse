@@ -18,42 +18,28 @@ const EV_MOUSE_MOVE: i32 = 1; // event.hpp
 const EV_MOUSE_BUTTON: i32 = 2;
 const EV_KEY: i32 = 4;
 
+use crate::ports::jwindow::frame_bottom;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_right;
+use crate::ports::jwindow::frame_top;
+use crate::ports::image::image_bar;
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_wiget_bar;
+use crate::ports::image::image_xor_bar;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jwindow::jwindow_set_moveability;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_move_window;
+use crate::ports::jwindow::wm_new_window;
 extern "C" {
-    static mut screen: *mut image; // game-wide screen (psub_menu uses it without a parameter)
     #[link_name = "_Z7jmalloclPc"]
     fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
+    static mut screen: *mut image; // game-wide screen (psub_menu uses it without a parameter)
     fn strlen(s: *const c_char) -> usize;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     // jwindow.hpp WINDOW_FRAME_* macros
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_Z12frame_bottomv"]
-    fn frame_bottom() -> i32;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z11frame_rightv"]
-    fn frame_right() -> i32;
 
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image7xor_barEssssh"]
-    fn image_xor_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9wiget_barEsssshhh"]
-    fn image_wiget_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, a: u8, b: u8, c: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN7jwindow15set_moveabilityEi"]
-    fn jwindow_set_moveability(this: *mut jwindow, x: i32);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut window_manager, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut jwindow;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut window_manager, j: *mut jwindow);
-    #[link_name = "_ZN14window_manager11move_windowEP7jwindowii"]
-    fn wm_move_window(this: *mut window_manager, j: *mut jwindow, x: i32, y: i32);
 
 }
 
