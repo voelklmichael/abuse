@@ -42,7 +42,32 @@ struct LispObjectVar {
     number: i32,
 }
 
+use crate::ports::lisp::add_c_object;
+use crate::ports::ability::get_ability_default;
+use crate::ports::jmalloc::jfree;
+use crate::ports::lisp::lcar;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::lprint;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::lisp::set_symbol_number;
+use crate::ports::jmalloc::small_ptr_size;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
+    #[link_name = "_ZN8sequence8cache_inEv"]
+    fn sequence_cache_in(this: *mut c_void);
+    #[link_name = "_Z4evalPv"]
+    fn eval(prog: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z5assocPvS_"]
+    fn assoc(item: *mut c_void, list: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *mut i8) -> *mut c_void;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(v: *mut c_void) -> *mut i8;
+    #[link_name = "_Z11symbol_namePv"]
+    fn symbol_name(s: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z8jreallocPvlPc"]
+    fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
     static mut current_object: *mut c_void; // objects.hpp game_object *
     static mut current_space: i32;
     static mut total_objects: i32;
@@ -50,44 +75,8 @@ extern "C" {
     static mut l_undefined: *mut c_void;
     static mut ability_names: [*mut i8; TOTAL_ABILITIES];
 
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z11symbol_namePv"]
-    fn symbol_name(s: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(s: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(v: *mut c_void) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(v: *mut c_void) -> *mut i8;
-    #[link_name = "_Z14small_ptr_sizePv"]
-    fn small_ptr_size(p: *mut c_void) -> i32;
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(n: i32) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut i8) -> *mut c_void;
-    #[link_name = "_Z17set_symbol_numberPvl"]
-    fn set_symbol_number(s: *mut c_void, n: i32) -> *mut c_void;
-    #[link_name = "_Z12add_c_objectPvs"]
-    fn add_c_object(s: *mut c_void, n: i16) -> *mut lisp_symbol;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(c: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z5assocPvS_"]
-    fn assoc(item: *mut c_void, list: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4evalPv"]
-    fn eval(prog: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z6lprintPv"]
-    fn lprint(i: *mut c_void);
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const i8, ...);
-    #[link_name = "_Z19get_ability_default7ability"]
-    fn get_ability_default(a: i32) -> i32;
-    #[link_name = "_ZN8sequence8cache_inEv"]
-    fn sequence_cache_in(this: *mut c_void);
 
     fn lbreak(fmt: *const i8, ...);
     fn exit(code: i32) -> !;

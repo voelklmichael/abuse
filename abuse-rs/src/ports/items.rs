@@ -25,36 +25,31 @@ const AUTOTILE_HEIGHT: i32 = 3; // items.hpp
 const SPEC_CHARACTER: i32 = 7; // specs.hpp
 
 #[allow(clashing_extern_declarations)] // same ABI as the declarations in other ports
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_byte;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::image::image_flip_x;
+use crate::ports::image::image_putpixel;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::loader2::load_image;
+use crate::ports::loader2::load_image_spec;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::timage::trans_image_size;
 extern "C" {
+    #[link_name = "_ZN7paletteC1EP5bFILE"]
+    fn palette_ctor_c1_file(this: *mut c_void, fp: *mut bFILE);
+    #[link_name = "_ZN8boundaryC1EPS_"]
+    fn boundary_ctor_c1_copy(this: *mut c_void, p: *mut boundary);
+    #[link_name = "_ZN8boundaryC1EP5bFILEPc"]
+    fn boundary_ctor_c1_file(this: *mut c_void, fp: *mut bFILE, er_name: *mut u8);
+    #[link_name = "_ZN10point_listC1EhPh"]
+    fn point_list_ctor_data(this: *mut point_list, how_many: u8, data: *mut u8);
+    #[link_name = "_ZN10point_listC1EP5bFILE"]
+    fn point_list_ctor_file(this: *mut point_list, fp: *mut bFILE);
     fn printf(fmt: *const u8, ...) -> i32;
     fn exit(code: i32) -> !;
     fn lbreak(msg: *const u8);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z10load_imageP5bFILE"]
-    fn load_image(fp: *mut bFILE) -> *mut image;
-    #[link_name = "_Z10load_imageP10spec_entryP5bFILE"]
-    fn load_image_spec(e: *mut spec_entry, fp: *mut bFILE) -> *mut image;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bfile_read_byte(this: *mut bFILE) -> u8;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5image6flip_xEv"]
-    fn image_flip_x(this: *mut image);
-    #[link_name = "_ZN5image8putpixelEssc"]
-    fn image_putpixel(this: *mut image, x: i16, y: i16, color: i8);
-    #[link_name = "_ZN11trans_image4sizeEv"]
-    fn trans_image_size(this: *mut trans_image) -> i32;
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN10point_listC1EP5bFILE"]
-    fn point_list_ctor_file(this: *mut point_list, fp: *mut bFILE);
-    #[link_name = "_ZN10point_listC1EhPh"]
-    fn point_list_ctor_data(this: *mut point_list, how_many: u8, data: *mut u8);
     static mut pal: *mut palette; // loader2.c
     static mut color_table: *mut color_filter; // loader2.c
     static scale_mult: i32; // dev.c
@@ -377,12 +372,6 @@ pub unsafe extern "C" fn char_tint_ctor_c1(this: *mut char_tint, fp: *mut bFILE)
 }
 
 extern "C" {
-    #[link_name = "_ZN8boundaryC1EP5bFILEPc"]
-    fn boundary_ctor_c1_file(this: *mut c_void, fp: *mut bFILE, er_name: *mut u8);
-    #[link_name = "_ZN8boundaryC1EPS_"]
-    fn boundary_ctor_c1_copy(this: *mut c_void, p: *mut boundary);
-    #[link_name = "_ZN7paletteC1EP5bFILE"]
-    fn palette_ctor_c1_file(this: *mut c_void, fp: *mut bFILE);
 }
 
 /// `new point_list(fp)` (formerly shim/common/tramp_items.cc).
