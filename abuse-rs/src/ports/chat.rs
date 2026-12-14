@@ -1,5 +1,6 @@
 //! abuse/src/chat.c -- literal port of chat_console::clear/put_all/draw_user and the constructor body.
 //! The constructor itself (base-class init) is in shim/chat.cc.
+use core::ffi::c_void;
 use crate::ports::console::{abuse_console_screen_h, abuse_console_screen_w};
 use crate::types::console::console;
 use core::ffi::c_char;
@@ -82,3 +83,21 @@ pub unsafe extern "C" fn abuse_chat_console_init(this: *mut console) {
         .wrapping_sub(frame_top() as u32)
         .wrapping_sub(frame_bottom() as u32) as i32;
 }
+
+// ---- chat_console's constructor (was shim/chat.cc): the console base with the "CHAT" title (height at least 4),
+// then the chat init. chat_console has no virtuals. ----
+extern "C" {
+    #[link_name = "_Z10symbol_strPc"]
+    fn chat_symbol_str(name: *mut c_char) -> *mut c_char;
+}
+#[export_name = "_ZN12chat_consoleC2EP14window_managerP6JCFontii"]
+pub unsafe extern "C" fn chat_console_ctor_c2(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32) {
+    let h = if height < 4 { 4 } else { height };
+    crate::ports::console::console_ctor_c2(this, wm, font, width, h, chat_symbol_str(b"CHAT\0".as_ptr() as *mut c_char));
+    abuse_chat_console_init(this)
+}
+#[export_name = "_ZN12chat_consoleC1EP14window_managerP6JCFontii"]
+pub unsafe extern "C" fn chat_console_ctor_c1(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32) {
+    chat_console_ctor_c2(this, wm, font, width, height)
+}
+

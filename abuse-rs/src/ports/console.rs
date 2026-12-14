@@ -408,3 +408,71 @@ pub unsafe extern "C" fn abuse_console_screen_w(c: *mut console) -> i32 {
 pub unsafe extern "C" fn abuse_console_screen_h(c: *mut console) -> i32 {
     (*c).h.wrapping_mul((*((*c).fnt as *mut crate::types::fonts::JCFont)).th)
 }
+
+// ---- console and shell_term constructors/destructors, shell_term's vtable and entry points (were in
+// shim/console.cc). console is not virtual; shell_term's vptr is at 0 and its console base at 4. ----
+#[export_name = "_ZN7consoleC2EP14window_managerP6JCFontiiPc"]
+pub(crate) unsafe extern "C" fn console_ctor_c2(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
+    abuse_console_init(this, wm, font, width, height, name)
+}
+#[export_name = "_ZN7consoleC1EP14window_managerP6JCFontiiPc"]
+pub unsafe extern "C" fn console_ctor_c1(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
+    abuse_console_init(this, wm, font, width, height, name)
+}
+#[export_name = "_ZN7consoleD2Ev"]
+pub unsafe extern "C" fn console_dtor_d2(this: *mut console) {
+    abuse_console_dtor(this)
+}
+#[export_name = "_ZN7consoleD1Ev"]
+pub unsafe extern "C" fn console_dtor_d1(this: *mut console) {
+    abuse_console_dtor(this)
+}
+
+/// shell_term's vtable: prompt, execute (its only virtuals; console has none).
+#[repr(C)]
+pub struct ShellTermVt {
+    pub off_to_top: isize,
+    pub typeinfo: *const c_void,
+    pub prompt: unsafe extern "C" fn(*mut c_void),
+    pub execute: unsafe extern "C" fn(*mut c_void, *mut c_char),
+}
+unsafe impl Sync for ShellTermVt {}
+impl ShellTermVt {
+    pub fn vptr(&'static self) -> *const c_void {
+        (self as *const ShellTermVt as *const u8).wrapping_add(8) as *const c_void
+    }
+}
+unsafe extern "C" fn shell_prompt_slot(this: *mut c_void) {
+    abuse_shell_term_prompt(this as *mut shell_term)
+}
+unsafe extern "C" fn shell_execute_slot(this: *mut c_void, st: *mut c_char) {
+    abuse_shell_term_execute(this as *mut shell_term, st)
+}
+#[export_name = "_ZTV10shell_term"]
+pub static SHELL_TERM_VT: ShellTermVt = ShellTermVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    prompt: shell_prompt_slot,
+    execute: shell_execute_slot,
+};
+
+/// `shell_term::shell_term(WM, font, width, height, Name) : console(...)`: the console base at offset 4, then the vptr.
+#[export_name = "_ZN10shell_termC2EP14window_managerP6JCFontiiPc"]
+pub unsafe extern "C" fn shell_term_ctor_c2(this: *mut shell_term, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
+    console_ctor_c2(&raw mut (*this).base, wm, font, width, height, name);
+    (*this).vptr = SHELL_TERM_VT.vptr();
+    abuse_shell_term_init(this)
+}
+#[export_name = "_ZN10shell_termC1EP14window_managerP6JCFontiiPc"]
+pub unsafe extern "C" fn shell_term_ctor_c1(this: *mut shell_term, wm: *mut c_void, font: *mut c_void, width: i32, height: i32, name: *mut c_char) {
+    shell_term_ctor_c2(this, wm, font, width, height, name)
+}
+#[export_name = "_ZN10shell_term6promptEv"]
+pub unsafe extern "C" fn shell_term_prompt_x(this: *mut shell_term) {
+    abuse_shell_term_prompt(this)
+}
+#[export_name = "_ZN10shell_term7executeEPc"]
+pub unsafe extern "C" fn shell_term_execute_x(this: *mut shell_term, st: *mut c_char) {
+    abuse_shell_term_execute(this, st)
+}
+
