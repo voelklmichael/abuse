@@ -9,6 +9,14 @@ use crate::ports::image::abuse_new_image;
 use core::ffi::c_void;
 use crate::ports::palette::abuse_palette_new;
 
+use crate::ports::image::clear_errors;
+use crate::ports::image::current_error;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::image::make_block;
+use crate::ports::palette::palette_copy;
+use crate::ports::palette::palette_set_all_used;
+use crate::ports::palette::palette_shift;
+use crate::ports::image::set_error;
 extern "C" {
     fn fopen(name: *const u8, mode: *const u8) -> *mut c_void;
     fn fclose(fp: *mut c_void) -> i32;
@@ -18,22 +26,6 @@ extern "C" {
     fn fseek(fp: *mut c_void, off: i32, whence: i32) -> i32;
     fn sprintf(buf: *mut u8, fmt: *const u8, ...) -> i32;
     fn memset(p: *mut u8, c: i32, n: usize) -> *mut u8;
-    #[link_name = "_Z12clear_errorsv"]
-    fn clear_errors();
-    #[link_name = "_Z13current_errorv"]
-    fn current_error() -> i16;
-    #[link_name = "_Z9set_errors"]
-    fn set_error(x: i16);
-    #[link_name = "_Z10make_blockj"]
-    fn make_block(size: u32);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: *mut palette) -> *mut palette;
-    #[link_name = "_ZN7palette5shiftEi"]
-    fn palette_shift(this: *mut palette, amount: i32);
-    #[link_name = "_ZN7palette12set_all_usedEv"]
-    fn palette_set_all_used(this: *mut palette);
 }
 
 // image.hpp:13-19

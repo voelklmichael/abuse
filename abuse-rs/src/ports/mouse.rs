@@ -30,19 +30,18 @@ pub static mut def_mouse: [u8; 80] = [
     0, 0, 0, 2, 2, 0, 0, 0,
 ];
 
+use crate::ports::filter::filter_apply;
+use crate::ports::filter::filter_c1_int as filter_ctor;
+use crate::ports::filter::filter_set;
+use crate::ports::palette::palette_brightest;
+use crate::ports::palette::palette_darkest;
+use crate::ports::sprite::sprite_change_visual;
 extern "C" {
-    #[link_name = "_ZN6filterC1Ei"]
-    fn filter_ctor(this: *mut filter, colors: i32);
-    #[link_name = "_ZN6filter3setEic"]
-    fn filter_set(this: *mut filter, color_num: i32, change_to: i8);
-    #[link_name = "_ZN6filter5applyEP5image"]
-    fn filter_apply(this: *mut filter, im: *mut image);
-    #[link_name = "_ZN7palette9brightestEi"]
-    fn palette_brightest(this: *mut palette, all: i32) -> u8;
-    #[link_name = "_ZN7palette7darkestEii"]
-    fn palette_darkest(this: *mut palette, all: i32, noblack: i32) -> u8;
-    #[link_name = "_ZN6sprite13change_visualEP5imagei"]
-    fn sprite_change_visual(this: *mut sprite, visual: *mut image, delete_old: i32);
+    #[link_name = "_ZN6spriteD0Ev"]
+    fn sprite_d0_link(this: *mut core::ffi::c_void);
+    /// sprite(Screen, Visual, X, Y) and the sprite deleting destructor (both Rust-exported in ports/sprite.rs).
+    #[link_name = "_ZN6spriteC1EP5imageS1_ii"]
+    fn sprite_ctor_c1_link(this: *mut core::ffi::c_void, screen: *mut image, im: *mut image, x: i32, y: i32);
 
 }
 
@@ -127,11 +126,6 @@ pub unsafe extern "C" fn jcmouse_dtor_d1(this: *mut JCMouse) {
 }
 
 extern "C" {
-    /// sprite(Screen, Visual, X, Y) and the sprite deleting destructor (both Rust-exported in ports/sprite.rs).
-    #[link_name = "_ZN6spriteC1EP5imageS1_ii"]
-    fn sprite_ctor_c1_link(this: *mut core::ffi::c_void, screen: *mut image, im: *mut image, x: i32, y: i32);
-    #[link_name = "_ZN6spriteD0Ev"]
-    fn sprite_d0_link(this: *mut core::ffi::c_void);
 }
 
 /// `new image(8, 10, data)` (formerly shim/common/tramp_mouse.cc).
