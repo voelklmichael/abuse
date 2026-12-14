@@ -106,6 +106,10 @@ static mut lq_n: i32 = 0;
 static mut dump_list_init: i32 = 0;
 static mut dump_list: *const c_char = null_mut();
 
+use crate::ports::mouse::jcmouse_update;
+use crate::ports::linked::linked_list_add_end;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::video::update_dirty;
 extern "C" {
     /// headless.h / timing.rs
     static mut hl_clock_us: i64;
@@ -145,17 +149,6 @@ extern "C" {
     fn exit(code: c_int) -> !;
     fn _exit(code: c_int) -> !;
 
-    /// video.rs (or video.o): update_dirty(screen) for flush_screen
-    #[link_name = "_Z12update_dirtyP5imageii"]
-    fn update_dirty(im: *mut image, xoff: c_int, yoff: c_int);
-    /// linked.rs
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> c_int;
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
-    /// mouse.rs (or mouse.o)
-    #[link_name = "_ZN7JCMouse6updateEiii"]
-    fn jcmouse_update(this: *mut JCMouse, newx: i32, newy: i32, new_but: i32);
 }
 
 /// dirent.h (glibc, i386): d_name is at offset 11

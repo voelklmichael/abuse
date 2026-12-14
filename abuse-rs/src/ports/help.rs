@@ -10,20 +10,20 @@ pub static mut help_screens: *mut i32 = core::ptr::null_mut();
 static mut help_page: i32 = 0;
 
 extern "C" {
+    #[link_name = "_ZN5image9put_imageEPS_ssc"]
+    fn image_put_image(this: *mut c_void, screen: *mut c_void, x: i16, y: i16, transparent: i8);
+    #[link_name = "_ZN5image3barEssssh"]
+    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
+    #[link_name = "_ZN4game4drawEi"]
+    fn game_draw(this: *mut c_void, scene_mode: i32);
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
     static mut the_game: *mut c_void;      // game*
     static mut main_net_cfg: *mut c_void;  // net_configuration*
     static mut screen: *mut c_void;        // image*
     static mut xres: u32;
     static mut yres: u32;
     static mut cash: u8;                   // cache_list cash (address only)
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN4game4drawEi"]
-    fn game_draw(this: *mut c_void, scene_mode: i32);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut c_void, screen: *mut c_void, x: i16, y: i16, transparent: i8);
 }
 
 // game.hpp:30,28  net_configuration enum (netcfg.hpp:9)  event.hpp:5  keys.hpp
