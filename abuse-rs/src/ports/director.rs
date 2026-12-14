@@ -1,6 +1,6 @@
 //! abuse/src/director.c -- literal port. The class director's ctor, the global `scene_director`
 //! and the C++ forwarders (time_marker new/delete, game, window manager, events) live in
-//! shim/director.cc; the field mirrors are types/director.rs and types/time_marker.rs.
+//! shim/common/tramp_director.cc (now in this file); the field mirrors are types/director.rs and types/time_marker.rs.
 //!
 //! x87 note (director.o: `fmuls .LC2`, `fistpl` with truncating rounding): `(int)(diff*1000)` multiplies the
 //! double that time_marker::diff_time left in st(0) (unrounded) by 1000 in extended precision and truncates.
@@ -34,17 +34,6 @@ extern "C" {
     #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
     fn jcfont_put_char(this: *mut JCFont, screen: *mut image, x: i32, y: i32, ch: i8, color: i32);
 
-    // shim/director.cc
-    fn abuse_director_new_time_marker() -> *mut time_marker;
-    fn abuse_director_delete_time_marker(t: *mut time_marker);
-    fn abuse_director_first_view() -> *mut view;
-    fn abuse_director_draw_map();
-    fn abuse_director_pan(xv: i32, yv: i32);
-    fn abuse_director_eh_font() -> *mut JCFont;
-    fn abuse_director_eh_bright_color() -> i32;
-    fn abuse_director_eh_flush_screen();
-    fn abuse_director_eh_event_waiting() -> i32;
-    fn abuse_director_get_event(ty: *mut i32, key: *mut i32);
 }
 
 // keys.hpp, event.hpp
@@ -341,4 +330,42 @@ pub static mut scene_director: director = unsafe { core::mem::zeroed() };
 
 pub unsafe fn static_init() {
     abuse_director_ctor(&raw mut scene_director);
+}
+
+// ---- formerly shim/common/tramp_director.cc: time_marker new/delete, game and window_manager accessors.
+unsafe fn abuse_director_new_time_marker() -> *mut time_marker {
+    let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<time_marker>() as u32) as *mut time_marker;
+    time_marker_ctor(p);
+    p
+}
+unsafe fn abuse_director_delete_time_marker(t: *mut time_marker) {
+    if !t.is_null() { crate::ports::jmalloc::operator_delete(t as *mut c_void) }
+}
+unsafe fn abuse_director_first_view() -> *mut view {
+    (*crate::ports::game::the_game).first_view
+}
+unsafe fn abuse_director_draw_map() {
+    crate::ports::game::game_draw_map(crate::ports::game::the_game, (*crate::ports::game::the_game).first_view, 0)
+}
+unsafe fn abuse_director_pan(xv: i32, yv: i32) {
+    crate::ports::game::game_pan(crate::ports::game::the_game, xv, yv)
+}
+unsafe fn abuse_director_eh_font() -> *mut JCFont {
+    (*crate::ports::game::eh).fnt
+}
+unsafe fn abuse_director_eh_bright_color() -> i32 {
+    (*crate::ports::game::eh).hi
+}
+unsafe fn abuse_director_eh_flush_screen() {
+    crate::ports::endgame::abuse_endgame_eh_flush_screen()
+}
+unsafe fn abuse_director_eh_event_waiting() -> i32 {
+    crate::ports::endgame::abuse_endgame_eh_event_waiting()
+}
+/// `event ev; eh->get_event(ev); *type = ev.type; *key = ev.key;`
+unsafe fn abuse_director_get_event(ty: *mut i32, key: *mut i32) {
+    let mut ev: crate::types::event::event = core::mem::zeroed();
+    crate::ports::endgame::abuse_endgame_eh_get_event(&mut ev);
+    *ty = ev.ty as i32;
+    *key = ev.key as i32;
 }
