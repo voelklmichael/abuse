@@ -3870,3 +3870,37 @@ pub unsafe extern "C" fn abuse_level_cash_prof_is_on() -> i32 {
     let c = &raw mut cash as *mut crate::types::cache::cache_list;
     ((*c).prof_data != core::ptr::null_mut()) as i32
 }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN5levelC2EP14spec_directoryP5bFILEPc"]
+pub unsafe extern "C" fn level_ctor_file_c2(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE, lev_name: *mut i8) {
+    abuse_level_ctor_file(this, sd, fp, lev_name)
+}
+#[export_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
+pub unsafe extern "C" fn level_ctor_file_c1(this: *mut level, sd: *mut spec_directory, fp: *mut bFILE, lev_name: *mut i8) {
+    abuse_level_ctor_file(this, sd, fp, lev_name)
+}
+#[export_name = "_ZN5levelC2EiiPc"]
+pub unsafe extern "C" fn level_ctor_size_c2(this: *mut level, width: i32, height: i32, name: *mut i8) {
+    abuse_level_ctor_size(this, width, height, name)
+}
+#[export_name = "_ZN5levelC1EiiPc"]
+pub unsafe extern "C" fn level_ctor_size_c1(this: *mut level, width: i32, height: i32, name: *mut i8) {
+    abuse_level_ctor_size(this, width, height, name)
+}
+#[export_name = "_ZN5levelD2Ev"]
+pub unsafe extern "C" fn level_dtor_d2(this: *mut level) {
+    abuse_level_dtor(this)
+}
+#[export_name = "_ZN5levelD1Ev"]
+pub unsafe extern "C" fn level_dtor_d1(this: *mut level) {
+    abuse_level_dtor(this)
+}
+#[export_name = "_ZN15area_controllerC2EllllPS_"]
+pub unsafe extern "C" fn area_controller_ctor_c2(this: *mut area_controller, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) {
+    abuse_level_area_ctor(this, x, y, w, h, next)
+}
+#[export_name = "_ZN15area_controllerC1EllllPS_"]
+pub unsafe extern "C" fn area_controller_ctor_c1(this: *mut area_controller, x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) {
+    abuse_level_area_ctor(this, x, y, w, h, next)
+}

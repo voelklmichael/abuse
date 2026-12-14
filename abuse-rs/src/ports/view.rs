@@ -1449,3 +1449,21 @@ pub unsafe extern "C" fn abuse_view_obj_set_state_stopped(o: *mut c_void) { view
 pub unsafe extern "C" fn abuse_view_tick_counter() -> u32 { (*crate::ports::level::current_level).ctick }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_view_game_state() -> i32 { (*crate::ports::game::the_game).state }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN4viewC2EP11game_objectPS_i"]
+pub unsafe extern "C" fn view_ctor_c2(this: *mut view, focus: *mut c_void, next: *mut view, number: i32) {
+    abuse_view_ctor(this, focus, next, number)
+}
+#[export_name = "_ZN4viewC1EP11game_objectPS_i"]
+pub unsafe extern "C" fn view_ctor_c1(this: *mut view, focus: *mut c_void, next: *mut view, number: i32) {
+    abuse_view_ctor(this, focus, next, number)
+}
+#[export_name = "_ZN4viewD2Ev"]
+pub unsafe extern "C" fn view_dtor_d2(this: *mut view) {
+    abuse_view_dtor(this)
+}
+#[export_name = "_ZN4viewD1Ev"]
+pub unsafe extern "C" fn view_dtor_d1(this: *mut view) {
+    abuse_view_dtor(this)
+}

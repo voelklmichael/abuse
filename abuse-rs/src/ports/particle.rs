@@ -425,3 +425,29 @@ pub unsafe extern "C" fn ascatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c1: i
         yo = yo.wrapping_add(dy);
     }
 }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN10part_frameC2EP5bFILE"]
+pub unsafe extern "C" fn part_frame_ctor_c2(this: *mut part_frame, fp: *mut bFILE) {
+    abuse_part_frame_init(this, fp)
+}
+#[export_name = "_ZN10part_frameC1EP5bFILE"]
+pub unsafe extern "C" fn part_frame_ctor_c1(this: *mut part_frame, fp: *mut bFILE) {
+    abuse_part_frame_init(this, fp)
+}
+#[export_name = "_ZN10part_frameD2Ev"]
+pub unsafe extern "C" fn part_frame_dtor_d2(this: *mut part_frame) {
+    abuse_part_frame_fini(this)
+}
+#[export_name = "_ZN10part_frameD1Ev"]
+pub unsafe extern "C" fn part_frame_dtor_d1(this: *mut part_frame) {
+    abuse_part_frame_fini(this)
+}
+#[export_name = "_ZN13part_sequenceC2EPv"]
+pub unsafe extern "C" fn part_sequence_ctor_c2(this: *mut part_sequence, args: *mut c_void) {
+    abuse_part_sequence_init(this, args)
+}
+#[export_name = "_ZN13part_sequenceC1EPv"]
+pub unsafe extern "C" fn part_sequence_ctor_c1(this: *mut part_sequence, args: *mut c_void) {
+    abuse_part_sequence_init(this, args)
+}

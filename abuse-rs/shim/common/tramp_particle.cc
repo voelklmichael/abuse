@@ -3,13 +3,7 @@
 #include "particle.hpp"
 #include "view.hpp"
 
-extern "C" void abuse_part_frame_init(part_frame *f, bFILE *fp);
-extern "C" void abuse_part_frame_fini(part_frame *f);
-extern "C" void abuse_part_sequence_init(part_sequence *s, void *args);
 
-part_frame::part_frame(bFILE *fp) { abuse_part_frame_init(this, fp); }
-part_frame::~part_frame() { abuse_part_frame_fini(this); }
-part_sequence::part_sequence(void *args) { abuse_part_sequence_init(this, args); }
 
 extern "C" part_sequence *abuse_new_part_sequence(void *args) { return new part_sequence(args); }
 extern "C" void abuse_delete_part_sequence(part_sequence *s) { delete s; }
