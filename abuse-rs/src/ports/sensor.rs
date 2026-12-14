@@ -3,9 +3,8 @@
 use core::ffi::c_void;
 
 use crate::ports::level::level_attacker;
+use crate::ports::objects::game_object_set_state as go_set_state;
 extern "C" {
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
     static mut current_object: *mut c_void; // game_object*
     static mut player_list: *mut c_void;    // view*
     static mut current_level: *mut c_void;  // level*
@@ -40,9 +39,9 @@ pub unsafe extern "C" fn sensor_ai() -> *mut c_void {
             } else {
                 abuse_go_set_aistate(o, abuse_go_hp(o));
             }
-            go_set_state(o, S_blocking, 1);
+            go_set_state((o) as _, S_blocking, 1);
         } else if abuse_go_state(o) != STOPPED {
-            go_set_state(o, STOPPED, 1);
+            go_set_state((o) as _, STOPPED, 1);
         }
     } else if *abuse_go_lvars(o).add(UN_OFFABLE) == 0 {
         if abuse_go_hp(o) == 0 {

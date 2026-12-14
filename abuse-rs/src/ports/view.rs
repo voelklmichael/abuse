@@ -69,35 +69,21 @@ use crate::ports::lisp::symbol_function;
 use crate::ports::lisp::symbol_value_c as symbol_value;
 use crate::ports::game::game_draw as view_game_draw_link;
 use crate::ports::lisp::push_onto_list;
+use crate::ports::objects::create;
+use crate::ports::level::level_get_random_start;
+use crate::ports::level::level_delete_object;
+use crate::ports::image::image_resize;
+use crate::ports::game::game_mouse_to_game as mouse_to_game;
+use crate::ports::chat::chat_console_draw_user as chat_draw_user;
+use crate::ports::chat::chat_console_put_all as chat_put_all;
+use crate::ports::objects::game_object_defaults as obj_defaults;
+use crate::ports::statbar::status_bar_draw_ammo as sbar_draw_ammo;
+use crate::ports::statbar::status_bar_redraw as sbar_redraw;
+use crate::ports::statbar::status_bar_draw_health as sbar_draw_health;
+use crate::ports::objects::object_to_number_in_list;
+use crate::ports::lisp::new_lisp_string;
+use crate::ports::objects::game_object_set_state as view_go_set_state;
 extern "C" {
-    #[link_name = "_Z6createillii"]
-    fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> P;
-    #[link_name = "_ZN5level16get_random_startEiP4view"]
-    fn level_get_random_start(this: P, minx: i32, v: P) -> P;
-    #[link_name = "_ZN5level13delete_objectEP11game_object"]
-    fn level_delete_object(this: P, o: P);
-    #[link_name = "_ZN5image6resizeEss"]
-    fn image_resize(this: P, w: i16, h: i16);
-    #[link_name = "_ZN4game13mouse_to_gameEllRlS0_P4view"]
-    fn mouse_to_game(this: P, x: i32, y: i32, gx: *mut i32, gy: *mut i32, v: *mut view);
-    #[link_name = "_ZN12chat_console9draw_userEPc"]
-    fn chat_draw_user(this: P, s: *mut i8);
-    #[link_name = "_ZN12chat_console7put_allEPc"]
-    fn chat_put_all(this: P, s: *mut i8);
-    #[link_name = "_ZN11game_object8defaultsEv"]
-    fn obj_defaults(this: P);
-    #[link_name = "_ZN10status_bar9draw_ammoEP5imageiii"]
-    fn sbar_draw_ammo(this: P, screen: P, weapon_num: i32, amount: i32, light: i32);
-    #[link_name = "_ZN10status_bar6redrawEP5image"]
-    fn sbar_redraw(this: P, screen: P);
-    #[link_name = "_ZN10status_bar11draw_healthEP5imagei"]
-    fn sbar_draw_health(this: P, screen: P, amount: i32);
-    #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
-    fn object_to_number_in_list(o: P, first: *mut view_object_node) -> i32;
-    #[link_name = "_Z15new_lisp_stringPc"]
-    fn new_lisp_string(s: *mut i8) -> P;
-    #[link_name = "_ZN11game_object9set_stateE15character_statei"]
-    fn view_go_set_state(o: *mut c_void, s: i32, frame_direction: i32);
     static mut chat: P;
     static mut current_level: P;
     static mut current_object: P;
@@ -445,7 +431,7 @@ pub unsafe extern "C" fn view_draw_character_damage(this: *mut view) {
             let w = *(*this).weapons.offset(i as isize);
             if w != *(*this).last_weapons.offset(i as isize) {
                 *(*this).last_weapons.offset(i as isize) = w;
-                sbar_draw_ammo(sbar_p(), screen, i, w, ((*this).current_weapon == i) as i32);
+                sbar_draw_ammo((sbar_p()) as _, (screen) as _, i, w, ((*this).current_weapon == i) as i32);
             }
             i += 1;
         }
@@ -501,11 +487,11 @@ pub unsafe extern "C" fn view_get_input(this: *mut view) {
         ret = cdr(ret);
         let by = lnumber_value(car(ret));
         let _ = cdr(ret);
-        mouse_to_game(the_game, bx, by, &mut sug_px, &mut sug_py, this);
+        mouse_to_game((the_game) as _, bx, by, &mut sug_px, &mut sug_py, this);
     } else {
         get_movement(0, &mut sug_x, &mut sug_y, &mut sug_b1, &mut sug_b2, &mut sug_b3, &mut sug_b4);
         if !(*this).focus.is_null() {
-            mouse_to_game(the_game, last_demo_mx, last_demo_my, &mut sug_px, &mut sug_py, this);
+            mouse_to_game((the_game) as _, last_demo_mx, last_demo_my, &mut sug_px, &mut sug_py, this);
             if last_demo_mbut & 1 != 0 { sug_b2 = 1; }
             if last_demo_mbut & 2 != 0 { sug_b1 = 1; }
         } else {
@@ -571,14 +557,14 @@ pub unsafe extern "C" fn view_add_chat_key(this: *mut view, key: i32) {
         if len != 0 {
             *cb.offset((len - 1) as isize) = 0;
             if view_local_player(this) != 0 && !chat.is_null() {
-                chat_draw_user(chat, cb);
+                chat_draw_user((chat) as _, cb);
             }
         }
     } else if key != JK_ENTER {
         *cb.offset(len as isize) = key as i8;
         *cb.offset((len + 1) as isize) = 0;
         if view_local_player(this) != 0 && !chat.is_null() {
-            chat_draw_user(chat, cb);
+            chat_draw_user((chat) as _, cb);
         }
     }
 
@@ -589,17 +575,17 @@ pub unsafe extern "C" fn view_add_chat_key(this: *mut view, key: i32) {
 
             let m = mark_heap(TMP_SPACE);
             let mut list: P = null_mut();
-            push_onto_list(new_lisp_string(cb), &mut list);
+            push_onto_list(new_lisp_string((cb) as _), &mut list);
             eval_function(l_chat_input, list);
             restore_heap(m, TMP_SPACE);
 
             current_object = o;
         } else if !chat.is_null() {
-            chat_put_all(chat, cb);
+            chat_put_all((chat) as _, cb);
         }
         *cb = 0;
         if view_local_player(this) != 0 && !chat.is_null() {
-            chat_draw_user(chat, cb);
+            chat_draw_user((chat) as _, cb);
         }
     }
 }
@@ -628,7 +614,7 @@ pub unsafe extern "C" fn view_process_input(this: *mut view, cmd: i8, pk: *mut *
             v.shift_right = x[7];
             if !small_render.is_null() {
                 image_resize(
-                    small_render,
+                    (small_render) as _,
                     v.cx2.wrapping_sub(v.cx1).wrapping_add(1) as i16,
                     v.cy2.wrapping_sub(v.cy1).wrapping_add(1) as i16,
                 );
@@ -800,9 +786,9 @@ pub unsafe extern "C" fn view_draw_hp(this: *mut view) {
     if !(*this).focus.is_null() {
         let h = abuse_view_obj_hp((*this).focus) as i32;
         (*this).last_hp = h;
-        sbar_draw_health(sbar_p(), screen, abuse_view_obj_hp((*this).focus) as i32);
+        sbar_draw_health((sbar_p()) as _, (screen) as _, abuse_view_obj_hp((*this).focus) as i32);
     } else {
-        sbar_draw_health(sbar_p(), screen, 0);
+        sbar_draw_health((sbar_p()) as _, (screen) as _, 0);
     }
 }
 
@@ -902,14 +888,14 @@ pub unsafe extern "C" fn set_local_players(mut total: i32) {
         let o = create(current_start_type as i32, 50, 50, 0, 0);
         let v: *mut view;
         if player_list.is_null() {
-            player_list = abuse_view_new(o, null_mut(), 0);
+            player_list = abuse_view_new((o) as _, null_mut(), 0);
             v = player_list;
         } else {
             let mut f = player_list;
             while !f.is_null() && !(*f).next.is_null() {
                 f = (*f).next;
             }
-            (*f).next = abuse_view_new(o, null_mut(), (*f).player_number + 1);
+            (*f).next = abuse_view_new((o) as _, null_mut(), (*f).player_number + 1);
             v = (*f).next;
         }
         (*v).cx1 = 320 / 2 - 155;
@@ -972,11 +958,11 @@ pub unsafe extern "C" fn view_reset_player(this: *mut view) {
     let v = &mut *this;
     if !v.focus.is_null() {
         let start: P = if !current_level.is_null() {
-            level_get_random_start(current_level, 320, abuse_view_obj_controller(v.focus))
+            (level_get_random_start((current_level) as _, 320, (abuse_view_obj_controller(v.focus)) as _)) as _
         } else {
             null_mut()
         };
-        obj_defaults(v.focus);
+        obj_defaults((v.focus) as _);
         if !start.is_null() {
             abuse_view_obj_set_x(v.focus, abuse_view_obj_x(start));
             abuse_view_obj_set_y(v.focus, abuse_view_obj_y(start));
@@ -1002,7 +988,7 @@ pub unsafe extern "C" fn view_reset_player(this: *mut view) {
             eval_user_fun(abuse_view_obj_ctor_fun(v.focus), null_mut());
             current_object = o;
         }
-        sbar_redraw(sbar_p(), screen);
+        sbar_redraw((sbar_p()) as _, (screen) as _);
 
         let mut i = 0;
         while i < abuse_view_obj_total_objects(v.focus) {
@@ -1022,7 +1008,7 @@ pub unsafe extern "C" fn make_player_onodes(player_num: i32) -> *mut view_object
     let mut o = player_list;
     while !o.is_null() {
         if !(*o).focus.is_null() && (player_num == -1 || (*o).player_number == player_num) {
-            if object_to_number_in_list((*o).focus, first) == 0 {
+            if object_to_number_in_list(((*o).focus) as _, (first) as _) == 0 {
                 let q = abuse_view_new_object_node((*o).focus, null_mut());
                 if !first.is_null() {
                     (*last).next = q;
@@ -1035,7 +1021,7 @@ pub unsafe extern "C" fn make_player_onodes(player_num: i32) -> *mut view_object
             while i < abuse_view_obj_total_objects((*o).focus) {
                 let p = abuse_view_obj_get_object((*o).focus, i);
 
-                if object_to_number_in_list(p, first) == 0 {
+                if object_to_number_in_list((p) as _, (first) as _) == 0 {
                     let q = abuse_view_new_object_node(p, null_mut());
                     if !first.is_null() {
                         (*last).next = q;
@@ -1327,7 +1313,7 @@ pub unsafe extern "C" fn process_packet_commands(mut pk: *mut u8, size: i32) {
                     // make a list of all objects associated with this player
                     let mut on = make_player_onodes(player_num as i32);
                     while !on.is_null() {
-                        level_delete_object(current_level, (*on).me);
+                        level_delete_object((current_level) as _, ((*on).me) as _);
                         let l = on;
                         on = (*on).next;
                         abuse_view_delete_object_node(l);
@@ -1397,7 +1383,7 @@ pub unsafe extern "C" fn abuse_view_obj_ctor_fun(o: *mut c_void) -> *mut c_void 
 }
 /// game_object::set_state(stopped) with the default frame_direction 1; stopped = 2 (chars.hpp)
 #[no_mangle]
-pub unsafe extern "C" fn abuse_view_obj_set_state_stopped(o: *mut c_void) { view_go_set_state(o, 2, 1); }
+pub unsafe extern "C" fn abuse_view_obj_set_state_stopped(o: *mut c_void) { view_go_set_state((o) as _, 2, 1); }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_view_tick_counter() -> u32 { (*crate::ports::level::current_level).ctick }
 #[no_mangle]
