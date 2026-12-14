@@ -2150,3 +2150,23 @@ pub unsafe extern "C" fn abuse_objects_ptr_pop(n: i32) { crate::ports::lisp_gc::
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_objects_ptr_push(r: *mut P) { crate::ports::lisp_gc::ptr_push(r) }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN11game_objectC2Eii"]
+pub unsafe extern "C" fn game_object_ctor_c2(this: GO, ty: i32, load: i32) {
+    crate::ports::extend::abuse_simple_object_ctor(this as *mut simple_object);
+    abuse_game_object_ctor(this, ty, load)
+}
+#[export_name = "_ZN11game_objectC1Eii"]
+pub unsafe extern "C" fn game_object_ctor_c1(this: GO, ty: i32, load: i32) {
+    crate::ports::extend::abuse_simple_object_ctor(this as *mut simple_object);
+    abuse_game_object_ctor(this, ty, load)
+}
+#[export_name = "_ZN11game_objectD2Ev"]
+pub unsafe extern "C" fn game_object_dtor_d2(this: GO) {
+    abuse_game_object_dtor(this)
+}
+#[export_name = "_ZN11game_objectD1Ev"]
+pub unsafe extern "C" fn game_object_dtor_d1(this: GO) {
+    abuse_game_object_dtor(this)
+}

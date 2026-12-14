@@ -1202,3 +1202,13 @@ pub unsafe extern "C" fn read_lights(sd: *mut spec_directory, fp: *mut bFILE, _l
         }
     }
 }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN12light_sourceC2EcllllllPS_"]
+pub unsafe extern "C" fn light_source_ctor_c2(this: *mut light_source, ty: i32, x: i32, y: i32, inner: i32, outer: i32, xshift: i32, yshift: i32, next: *mut light_source) {
+    abuse_light_source_init(this, ty, x, y, inner, outer, xshift, yshift, next)
+}
+#[export_name = "_ZN12light_sourceC1EcllllllPS_"]
+pub unsafe extern "C" fn light_source_ctor_c1(this: *mut light_source, ty: i32, x: i32, y: i32, inner: i32, outer: i32, xshift: i32, yshift: i32, next: *mut light_source) {
+    abuse_light_source_init(this, ty, x, y, inner, outer, xshift, yshift, next)
+}

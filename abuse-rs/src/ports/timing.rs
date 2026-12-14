@@ -75,3 +75,13 @@ pub unsafe extern "C" fn abuse_time_marker_ctor(this: *mut time_marker) {
 pub unsafe extern "C" fn milli_wait(wait_time: u32) {
     hl_clock_us = hl_clock_us.wrapping_add((wait_time as i64).wrapping_mul(1000));
 }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN11time_markerC2Ev"]
+pub unsafe extern "C" fn time_marker_ctor_c2(this: *mut time_marker) {
+    abuse_time_marker_ctor(this)
+}
+#[export_name = "_ZN11time_markerC1Ev"]
+pub unsafe extern "C" fn time_marker_ctor_c1(this: *mut time_marker) {
+    abuse_time_marker_ctor(this)
+}

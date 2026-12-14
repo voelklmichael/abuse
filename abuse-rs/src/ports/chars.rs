@@ -660,3 +660,21 @@ pub unsafe extern "C" fn abuse_chars_pop_ref() { crate::ports::lisp_gc::ptr_pop1
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_chars_push_ref(r: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(r) }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN14character_typeC2EPvS0_"]
+pub unsafe extern "C" fn chars_ctor_c2(t: *mut character_type, args: *mut c_void, name: *mut c_void) {
+    abuse_chars_ctor(t, args, name)
+}
+#[export_name = "_ZN14character_typeC1EPvS0_"]
+pub unsafe extern "C" fn chars_ctor_c1(t: *mut character_type, args: *mut c_void, name: *mut c_void) {
+    abuse_chars_ctor(t, args, name)
+}
+#[export_name = "_ZN14character_typeD2Ev"]
+pub unsafe extern "C" fn chars_dtor_d2(t: *mut character_type) {
+    abuse_chars_dtor(t)
+}
+#[export_name = "_ZN14character_typeD1Ev"]
+pub unsafe extern "C" fn chars_dtor_d1(t: *mut character_type) {
+    abuse_chars_dtor(t)
+}

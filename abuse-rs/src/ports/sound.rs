@@ -97,3 +97,37 @@ pub unsafe extern "C" fn song_playing(this: *mut song) -> i32 {
 pub unsafe extern "C" fn set_music_volume(volume: i32) {
     hl_trace_sound(b"musvol\0".as_ptr() as *const c_char, b"\0".as_ptr() as *const c_char, volume, 0, 0);
 }
+
+// ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN12sound_effectC2EPc"]
+pub unsafe extern "C" fn sound_effect_ctor_c2(this: *mut sound_effect, filename: *mut c_char) {
+    abuse_sound_effect_ctor(this, filename)
+}
+#[export_name = "_ZN12sound_effectC1EPc"]
+pub unsafe extern "C" fn sound_effect_ctor_c1(this: *mut sound_effect, filename: *mut c_char) {
+    abuse_sound_effect_ctor(this, filename)
+}
+#[export_name = "_ZN12sound_effectD2Ev"]
+pub unsafe extern "C" fn sound_effect_dtor_d2(this: *mut sound_effect) {
+    abuse_sound_effect_dtor(this)
+}
+#[export_name = "_ZN12sound_effectD1Ev"]
+pub unsafe extern "C" fn sound_effect_dtor_d1(this: *mut sound_effect) {
+    abuse_sound_effect_dtor(this)
+}
+#[export_name = "_ZN4songC2EPc"]
+pub unsafe extern "C" fn song_ctor_c2(this: *mut song, filename: *mut c_char) {
+    abuse_song_ctor(this, filename)
+}
+#[export_name = "_ZN4songC1EPc"]
+pub unsafe extern "C" fn song_ctor_c1(this: *mut song, filename: *mut c_char) {
+    abuse_song_ctor(this, filename)
+}
+#[export_name = "_ZN4songD2Ev"]
+pub unsafe extern "C" fn song_dtor_d2(this: *mut song) {
+    abuse_song_dtor(this)
+}
+#[export_name = "_ZN4songD1Ev"]
+pub unsafe extern "C" fn song_dtor_d1(this: *mut song) {
+    abuse_song_dtor(this)
+}
