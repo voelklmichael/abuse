@@ -41,13 +41,13 @@ pub unsafe extern "C" fn packet_write_byte(this: *mut packet, x: u8) {
 }
 
 // packet.c:30 dtor
-#[no_mangle]
+#[export_name = "_ZN6packetD2Ev"]
 pub unsafe extern "C" fn abuse_packet_dtor(this: *mut packet) {
     jfree((*this).buf as *mut c_void);
 }
 
 // packet.c:33 ctor
-#[no_mangle]
+#[export_name = "_ZN6packetC2Ei"]
 pub unsafe extern "C" fn abuse_packet_ctor(this: *mut packet, prefix_size: i32) {
     (*this).pre_size = prefix_size;
     (*this).buf_size = 1000;
@@ -131,4 +131,14 @@ pub unsafe extern "C" fn packet_insert_into(this: *mut packet, pk: *mut packet) 
         (*this).buf.offset((*this).pre_size as isize),
         (*this).rend.wrapping_sub((*this).pre_size),
     );
+}
+
+#[export_name = "_ZN6packetC1Ei"]
+pub unsafe extern "C" fn packet_ctor_c1(this: *mut packet, prefix_size: i32) {
+    abuse_packet_ctor(this, prefix_size)
+}
+
+#[export_name = "_ZN6packetD1Ev"]
+pub unsafe extern "C" fn packet_dtor_d1(this: *mut packet) {
+    abuse_packet_dtor(this)
 }
