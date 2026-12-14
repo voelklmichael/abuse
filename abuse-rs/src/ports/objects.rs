@@ -13,6 +13,7 @@
 //! Bugs kept: change_type frees lvars and returns without clearing it when otype>=0xffff; the game_object ctor
 //! leaves `next` / `next_active` uninitialised; sfxvel()/sfyvel()/sfxacel()/sfyacel() return the uchar truncation of
 //! -Fxvel for negative velocities (a value 0..255, not a negative number); RC_type_size(0) is 1 and CHECK is empty.
+use crate::types::cache::cache_list;
 use crate::types::char_tint::char_tint;
 use crate::types::character_type::character_type;
 use crate::types::cons_cell::cons_cell;
@@ -2103,3 +2104,44 @@ pub unsafe extern "C" fn game_object_change_type(this: GO, new_type: i32) {
         current_object = o;
     }
 }
+
+// ---- game_object::picture(), current_sequence(), current_figure(), tx(), ty() (objects.hpp:47,99,115,118,119)
+// Shared by the accessor trampolines of collide, cop, clisp and level (PLAN 4.5).
+
+/// `figures[otype]->get_sequence(state)`
+pub unsafe fn go_current_sequence(o: *mut game_object) -> *mut sequence {
+    let so = &(*o).base;
+    let ct = *crate::ports::chars::figures.offset(so.otype as isize);
+    ct_get_sequence(ct, so.state)
+}
+
+/// `current_sequence()->get_figure(current_frame)` = `cash.fig(seq[current_frame])`
+pub unsafe fn go_current_figure(o: *mut game_object) -> *mut figure {
+    let seq = go_current_sequence(o);
+    let id = *(*seq).seq.offset((*o).base.current_frame as isize);
+    crate::ports::cache::cache_list_fig(&raw mut cash as *mut cache_list, id) as *mut figure
+}
+
+/// `picture()` = `current_sequence()->get_frame(current_frame, direction)`
+pub unsafe fn go_picture(o: *mut game_object) -> *mut trans_image {
+    let f = go_current_figure(o);
+    if (*o).base.direction > 0 { (*f).forward } else { (*f).backward }
+}
+
+/// `tx(x)`: `direction>0 ? x - x_center() : x_center() - x`
+pub unsafe fn go_tx(o: *mut game_object, x: i32) -> i32 {
+    if (*o).base.direction > 0 { x - game_object_x_center(o) } else { game_object_x_center(o) - x }
+}
+
+/// `ty(y)`: `y - picture()->height() + 1`
+pub unsafe fn go_ty(o: *mut game_object, y: i32) -> i32 {
+    y - (*go_picture(o)).h as i32 + 1
+}
+
+/// `picture()->height()` (for the trampolines of cop, clisp and level)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cop_go_picture_height(o: *mut c_void) -> i32 { (*go_picture(o as *mut game_object)).h as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_clisp_o_picture_height(o: *mut c_void) -> i32 { (*go_picture(o as *mut game_object)).h as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_go_picture_height(o: *mut c_void) -> i32 { (*go_picture(o as *mut game_object)).h as i32 }

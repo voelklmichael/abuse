@@ -22,7 +22,6 @@ void abuse_level_go_delete(game_object *o) { delete o; }
 figure *abuse_level_go_current_figure(game_object *o) { return o->current_figure(); }
 int abuse_level_go_tx(game_object *o, int x) { return o->tx(x); }
 int abuse_level_go_ty(game_object *o, int y) { return o->ty(y); }
-int abuse_level_go_picture_height(game_object *o) { return o->picture()->height(); }
 int abuse_level_go_has_sequence(game_object *o, int s) { return o->has_sequence((character_state)s); }
 
 // light_source (owned by the light mirror): only the `known` flag is read

@@ -50,7 +50,6 @@ unsigned short abuse_cop_go_hp(game_object *o) { return o->hp(); }
 unsigned char abuse_cop_go_aitype(game_object *o) { return o->aitype(); }
 unsigned char abuse_cop_go_fade_count(game_object *o) { return o->fade_count(); }
 void abuse_cop_go_set_fade_count(game_object *o, unsigned char f) { o->set_fade_count(f); }
-int abuse_cop_go_picture_height(game_object *o) { return o->picture()->height(); }
 
 // level
 unsigned long abuse_cop_level_tick(level *l) { return l->tick_counter(); }

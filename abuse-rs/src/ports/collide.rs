@@ -50,15 +50,6 @@ extern "C" {
     #[link_name = "_ZN5level12try_pushbackEP11game_objectS1_"]
     fn level_try_pushback(this: *mut level, subject: *mut game_object, target: *mut game_object);
 
-    // shim/common/tramp_collide.cc
-    fn abuse_collide_go_tx(o: *mut game_object, x: i32) -> i32;
-    fn abuse_collide_go_ty(o: *mut game_object, y: i32) -> i32;
-    fn abuse_collide_go_direction(o: *mut game_object) -> i32;
-    fn abuse_collide_go_current_figure(o: *mut game_object) -> *mut figure;
-    fn abuse_collide_level_attack_list(l: *mut level) -> *mut *mut game_object;
-    fn abuse_collide_level_attack_total(l: *mut level) -> i32;
-    fn abuse_collide_level_target_list(l: *mut level) -> *mut *mut game_object;
-    fn abuse_collide_level_target_total(l: *mut level) -> i32;
     // shim/common/tramp_sensor.cc
     fn abuse_go_x(o: *mut game_object) -> i32;
     fn abuse_go_y(o: *mut game_object) -> i32;
@@ -307,3 +298,23 @@ pub unsafe extern "C" fn level_check_collisions(this: *mut level) {
         l += 1;
     }
 }
+
+// ---- accessors (were shim/common/tramp_collide.cc, PLAN 4.5) ----
+use crate::ports::objects::{go_current_figure, go_tx, go_ty};
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_go_tx(o: *mut game_object, x: i32) -> i32 { go_tx(o, x) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_go_ty(o: *mut game_object, y: i32) -> i32 { go_ty(o, y) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_go_direction(o: *mut game_object) -> i32 { (*o).base.direction as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_go_current_figure(o: *mut game_object) -> *mut figure { go_current_figure(o) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_level_attack_list(l: *mut level) -> *mut *mut game_object { (*(l as *mut crate::types::level::level)).attack_list as *mut *mut game_object }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_level_attack_total(l: *mut level) -> i32 { (*(l as *mut crate::types::level::level)).attack_total }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_level_target_list(l: *mut level) -> *mut *mut game_object { (*(l as *mut crate::types::level::level)).target_list as *mut *mut game_object }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_collide_level_target_total(l: *mut level) -> i32 { (*(l as *mut crate::types::level::level)).target_total }

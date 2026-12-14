@@ -42,7 +42,6 @@ long abuse_clisp_o_aistate_time_get(game_object *o) { return o->aistate_time(); 
 void abuse_clisp_o_aistate_time_set(game_object *o, int t) { o->set_aistate_time(t); }
 long abuse_clisp_o_keep_ai_info(game_object *o) { return o->keep_ai_info(); }
 long abuse_clisp_o_picture_width(game_object *o) { return o->picture()->width(); }
-long abuse_clisp_o_picture_height(game_object *o) { return o->picture()->height(); }
 long abuse_clisp_o_xvel(game_object *o) { return o->xvel(); }
 long abuse_clisp_o_yvel(game_object *o) { return o->yvel(); }
 void abuse_clisp_o_set_xvel(game_object *o, long v) { o->set_xvel(v); }
