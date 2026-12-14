@@ -40,6 +40,9 @@ use crate::ports::image::image_bar as loadgame_image_bar;
 use crate::ports::game::open_FILE as open_file_c;
 use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
 use crate::ports::specs::spec_directory_find_name as spec_directory_find;
+use crate::ports::image::image_put_image;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::jwindow::frame_left;
 extern "C" {
     #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
     fn spec_directory_ctor(this: *mut spec_directory, fp: *mut c_void);
@@ -48,8 +51,6 @@ extern "C" {
     fn loadgame_image_ctor_spec(this: *mut c_void, se: *mut spec_entry, fp: *mut crate::types::bfile::bFILE);
     #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
     fn loadgame_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut c_void, act_id: i32, help_key: *mut c_char);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
     fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
     #[link_name = "_ZN14window_manager9get_eventER5event"]
@@ -66,9 +67,6 @@ extern "C" {
     fn cache_list_img(this: *mut c_void, id: i32) -> *mut image;
     #[link_name = "_ZN10cache_list3regEPcS0_ii"]
     fn cache_list_reg(this: *mut c_void, filename: *mut c_char, name: *mut c_char, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut c_char) -> *mut c_char;       #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
     static mut eh: *mut c_void;             // game.c: window_manager *eh
     static mut the_game: *mut c_void;       // game.c: game *the_game
     static mut console_font: *mut c_void;   // JCFont *console_font

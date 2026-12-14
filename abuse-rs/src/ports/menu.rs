@@ -117,6 +117,9 @@ use crate::ports::jwindow::wm_flush_screen as window_flush_screen;
 use crate::ports::jwindow::wm_get_event as window_get_event;
 use crate::ports::jwindow::wm_grab_focus as window_grab_focus;
 use crate::ports::jwindow::wm_new_window as window_new_window;
+use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::loadgame::load_game;
 extern "C" {
     #[link_name = "_ZN17net_configurationC1Ev"]
     fn menu_net_config_ctor(this: *mut c_void);
@@ -174,14 +177,8 @@ extern "C" {
     fn compile(prog: *mut *mut c_char) -> *mut c_void;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z16set_symbol_valuePvS_"]
-    fn set_symbol_value(sym: *mut c_void, val: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(x: *mut c_void) -> *mut c_void;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(x: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z9load_gameiPc"]
-    fn load_game(n: i32, name: *mut c_char) -> i32;
     #[link_name = "_Z10symbol_strPc"]
     fn symbol_str(name: *const c_char) -> *mut c_char;
     #[link_name = "_Z9open_FILEPcS_"]

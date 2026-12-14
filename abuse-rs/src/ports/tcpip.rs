@@ -55,6 +55,8 @@ struct SockAddr {
     sa_data: [u8; 14],
 }
 
+use crate::ports::jmalloc::operator_delete as op_delete_ws;
+use crate::ports::jmalloc::operator_new as op_new_ws;
 extern "C" {
     static mut stderr: *mut c_void;
     static notify_signature: [u8; 20];
@@ -712,10 +714,6 @@ impl NetSocketVt { pub fn vptr(&'static self) -> *const c_void { (self as *const
 impl NetProtocolVt { pub fn vptr(&'static self) -> *const c_void { (self as *const Self as *const u8).wrapping_add(8) as *const c_void } }
 
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn op_delete_ws(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn op_new_ws(n: u32) -> *mut c_void;
     #[link_name = "_ZN12net_protocol5firstE"]
     static mut net_protocol_first_ws: *mut net_protocol;
     #[link_name = "bind"]

@@ -115,6 +115,8 @@ use crate::ports::timage::trans_image_put_predator as ti_put_predator;
 use crate::ports::timage::trans_image_put_remaped as ti_put_remaped;
 use crate::ports::timage::trans_image_put_scan_line as ti_put_scan_line;
 extern "C" {
+    #[link_name = "_ZN13simple_object16set_morph_statusEP10morph_char"]
+    fn so_set_morph_status(this: *mut simple_object, mc: *mut morph_char);
     #[link_name = "_ZN5level20foreground_intersectEllRlS0_"]
     fn level_foreground_intersect(this: P, x1: i32, y1: i32, x2: *mut i32, y2: *mut i32);
     #[link_name = "_ZN5level20all_boundary_setbackEP11game_objectllRlS2_"]
@@ -129,8 +131,6 @@ extern "C" {
     fn ct_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
     #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
     fn so_add_light(this: *mut simple_object, ls: P);
-    #[link_name = "_ZN13simple_object16set_morph_statusEP10morph_char"]
-    fn so_set_morph_status(this: *mut simple_object, mc: *mut morph_char);
     #[link_name = "_ZN10morph_char4drawEP11game_objectP4view"]
     fn morph_char_draw(this: *mut morph_char, who: GO, v: *mut view);
     #[link_name = "_ZN10cache_list5ctintEi"]

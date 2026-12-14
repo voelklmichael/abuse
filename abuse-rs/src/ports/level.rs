@@ -120,7 +120,18 @@ use crate::ports::view::view_set_view_var_value;
 use crate::ports::view::view_x_center;
 use crate::ports::view::view_y_center;
 use crate::ports::light::write_lights;
+use crate::ports::specs::spec_directory_add_by_hand as sd_add_by_hand;
+use crate::ports::specs::bfile_write_long as bf_write_long;
+use crate::ports::specs::bfile_write_short as bf_write_short;
+use crate::ports::specs::bfile_write_byte as bf_write_byte;
+use crate::ports::specs::bfile_read_byte as bf_read_byte;
+use crate::ports::specs::bfile_read_long as bf_read_long;
+use crate::ports::specs::bfile_read_short as bf_read_short;
 extern "C" {
+    #[link_name = "_ZN5level16check_collisionsEv"]
+    fn level_check_collisions(l: *mut level);
+    #[link_name = "_Z18delete_object_listP11object_node"]
+    fn delete_object_list(l: *mut object_node);
     #[link_name = "_ZN14spec_directory5writeEPc"]
     fn sd_write(this: *mut spec_directory, name: CS) -> *mut bFILE;
     #[link_name = "_Z6createillii"]
@@ -149,8 +160,6 @@ extern "C" {
     fn scale_put(im: P, dst: P, x: i32, y: i32, w: i16, h: i16);
     #[link_name = "_Z9write_PCXP5imageP7palettePc"]
     fn write_PCX(im: P, pal: P, name: CS) -> i32;
-    #[link_name = "_ZN5level16check_collisionsEv"]
-    fn level_check_collisions(l: *mut level);
     #[link_name = "_Z12delete_lightP12light_source"]
     fn delete_light(l: P);
     #[link_name = "_Z15number_to_lightl"]
@@ -225,26 +234,10 @@ extern "C" {
     fn number_to_object_in_list(x: i32, l: *mut object_node) -> *mut go;
     #[link_name = "_Z24object_to_number_in_listP11game_objectP11object_node"]
     fn object_to_number_in_list(o: *mut go, l: *mut object_node) -> i32;
-    #[link_name = "_Z18delete_object_listP11object_node"]
-    fn delete_object_list(l: *mut object_node);
-    #[link_name = "_ZN14spec_directory11add_by_handEP10spec_entry"]
-    fn sd_add_by_hand(this: *mut spec_directory, e: *mut spec_entry);
     #[link_name = "_ZN14spec_directory4findEPc"]
     fn sd_find(this: *mut spec_directory, name: CS) -> *mut spec_entry;
-    #[link_name = "_ZN5bFILE10write_longEm"]
-    fn bf_write_long(f: *mut bFILE, x: u32);
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bf_write_short(f: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bf_write_byte(f: *mut bFILE, x: u8);
     #[link_name = "_ZN5bFILE5writeEPvj"]
     fn bf_write(f: *mut bFILE, buf: P, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bf_read_byte(f: *mut bFILE) -> u8;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn bf_read_long(f: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bf_read_short(f: *mut bFILE) -> u16;
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: P, size: i32, what: CS) -> P;
     #[link_name = "_Z7jmalloclPc"]

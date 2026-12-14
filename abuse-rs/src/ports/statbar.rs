@@ -16,6 +16,8 @@ use crate::ports::game::playing_state;
 use crate::ports::dev::scale_put;
 use crate::ports::dev::scale_put_trans;
 use crate::ports::view::view_weapon_total;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut u8) -> *mut c_void;
@@ -23,10 +25,6 @@ extern "C" {
     fn cache_img(this: *mut c_void, id: i32) -> *mut image;
     #[link_name = "_ZN10cache_list3regEPcS0_ii"]
     fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(sym: *mut c_void) -> *mut u8;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     static mut cash: u8; // cache_list cash: only its address is used
     static mut c_mouse1: i32;
     static mut c_mouse2: i32;

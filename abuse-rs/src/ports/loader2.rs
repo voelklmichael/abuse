@@ -202,6 +202,7 @@ use crate::ports::lisp::resize_tmp;
 use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
 use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
 use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
+use crate::ports::specs::open_file;
 extern "C" {
     #[link_name = "_ZN6JCFontC1EP5image"]
     fn loader2_jcfont_ctor(this: *mut c_void, im: *mut image);
@@ -227,8 +228,6 @@ extern "C" {
     fn cache_reg(this: P, filename: *mut i8, name: *mut i8, ty: i32, rm_dups: i32) -> i32;
     #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
     fn cache_reg_object(this: P, filename: *mut i8, object: P, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut i8, mode: *mut i8) -> *mut bFILE;
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: P, size: i32, what: *mut i8) -> P;
     #[link_name = "_Z7jmalloclPc"]
