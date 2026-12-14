@@ -40,7 +40,6 @@ unsafe fn item_type(c: *mut c_void) -> i32 {
 
 /// `sequence::sequence(char *filename, void *pict_list, void *advance_list)`  // seq.c:27
 /// (advance_list is unused, as in the C++)
-#[export_name = "_ZN8sequenceC2EPcPvS1_"]
 pub unsafe extern "C" fn abuse_sequence_ctor(this: *mut sequence, filename: *mut u8, mut pict_list: *mut c_void, _advance_list: *mut c_void) {
     let s = &mut *this;
     s.total = if item_type(pict_list) == L_STRING { 1 } else { list_length(pict_list) };
@@ -58,13 +57,11 @@ pub unsafe extern "C" fn abuse_sequence_ctor(this: *mut sequence, filename: *mut
 }
 
 /// `sequence::~sequence()`  // seq.c:48
-#[export_name = "_ZN8sequenceD2Ev"]
 pub unsafe extern "C" fn abuse_sequence_dtor(this: *mut sequence) {
     jfree((*this).seq as *mut c_void);
 }
 
 /// `int sequence::size()`  // seq.c:6
-#[export_name = "_ZN8sequence4sizeEv"]
 pub unsafe extern "C" fn size(this: *mut sequence) -> i32 {
     let s = &*this;
     let mut t: i32 = 0;

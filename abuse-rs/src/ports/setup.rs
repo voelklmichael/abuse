@@ -6,5 +6,4 @@
 use core::ffi::{c_char, c_int};
 
 /// `void setup(int argc, char **argv)`  // setup.c:(#else branch) ; (empty)
-#[export_name = "_Z5setupiPPc"]
 pub unsafe extern "C" fn setup(_argc: c_int, _argv: *mut *mut c_char) {}

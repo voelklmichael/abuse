@@ -30,7 +30,6 @@ unsafe fn error_fail(line: i32, st: &[u8]) -> ! {
 }
 
 /// `void sprite::restore_background()`  // sprite.c:14
-#[export_name = "_ZN6sprite18restore_backgroundEv"]
 pub unsafe extern "C" fn sprite_restore_background(this: *mut sprite) {
     let s = &mut *this;
     if s.x.wrapping_add(width(s.save)) >= 0
@@ -43,7 +42,6 @@ pub unsafe extern "C" fn sprite_restore_background(this: *mut sprite) {
 }
 
 /// `void sprite::get_background()`  // sprite.c:18
-#[export_name = "_ZN6sprite14get_backgroundEv"]
 pub unsafe extern "C" fn sprite_get_background(this: *mut sprite) {
     let s = &mut *this;
     if s.x.wrapping_add(width(s.visual)) >= 0
@@ -66,7 +64,6 @@ pub unsafe extern "C" fn sprite_get_background(this: *mut sprite) {
 }
 
 /// `void sprite::draw()`  // sprite.c:22
-#[export_name = "_ZN6sprite4drawEv"]
 pub unsafe extern "C" fn sprite_draw(this: *mut sprite) {
     let s = &mut *this;
     if s.x.wrapping_add(width(s.visual)) >= 0
@@ -79,7 +76,6 @@ pub unsafe extern "C" fn sprite_draw(this: *mut sprite) {
 }
 
 /// `sprite::sprite(image*, image*, int, int)`  // sprite.c:27. linked_node base first, then the vptr.
-#[export_name = "_ZN6spriteC2EP5imageS1_ii"]
 pub unsafe extern "C" fn abuse_sprite_ctor(this: *mut sprite, Screen: *mut image, Visual: *mut image, X: i32, Y: i32) {
     linked_base_init(&raw mut (*this).node, &SPRITE_VT);
     if !(!Visual.is_null() && !Screen.is_null()) {
@@ -95,7 +91,6 @@ pub unsafe extern "C" fn abuse_sprite_ctor(this: *mut sprite, Screen: *mut image
 }
 
 /// `sprite::~sprite()`  // sprite.c:36
-#[export_name = "_ZN6spriteD2Ev"]
 pub unsafe extern "C" fn abuse_sprite_dtor(this: *mut sprite) {
     let p = (*this).save as *mut linked_node;
     if !p.is_null() {
@@ -104,13 +99,11 @@ pub unsafe extern "C" fn abuse_sprite_dtor(this: *mut sprite) {
 }
 
 /// `void sprite_controller::add_sprite(sprite*)`  // sprite.c:41
-#[export_name = "_ZN17sprite_controller10add_spriteEP6sprite"]
 pub unsafe extern "C" fn sprite_controller_add_sprite(this: *mut sprite_controller, sp: *mut sprite) {
     linked_list_add_end(&mut (*this).sprites, sp as *mut linked_node);
 }
 
 /// `void sprite_controller::remove_sprites()`  // sprite.c:44
-#[export_name = "_ZN17sprite_controller14remove_spritesEv"]
 pub unsafe extern "C" fn sprite_controller_remove_sprites(this: *mut sprite_controller) {
     let l = &mut (*this).sprites;
     let mut sp = l.fn_ as *mut sprite;
@@ -124,7 +117,6 @@ pub unsafe extern "C" fn sprite_controller_remove_sprites(this: *mut sprite_cont
 }
 
 /// `void sprite_controller::put_sprites()`  // sprite.c:47
-#[export_name = "_ZN17sprite_controller11put_spritesEv"]
 pub unsafe extern "C" fn sprite_controller_put_sprites(this: *mut sprite_controller) {
     let l = &mut (*this).sprites;
     let mut sp = l.fn_ as *mut sprite;
@@ -138,7 +130,6 @@ pub unsafe extern "C" fn sprite_controller_put_sprites(this: *mut sprite_control
 }
 
 /// `void sprite_controller::get_backgrounds()`  // sprite.c:50
-#[export_name = "_ZN17sprite_controller15get_backgroundsEv"]
 pub unsafe extern "C" fn sprite_controller_get_backgrounds(this: *mut sprite_controller) {
     let l = &mut (*this).sprites;
     let mut sp = l.fn_ as *mut sprite;
@@ -152,7 +143,6 @@ pub unsafe extern "C" fn sprite_controller_get_backgrounds(this: *mut sprite_con
 }
 
 /// `void sprite::change_visual(image*, int)`  // sprite.c:53
-#[export_name = "_ZN6sprite13change_visualEP5imagei"]
 pub unsafe extern "C" fn sprite_change_visual(this: *mut sprite, Visual: *mut image, delete_old: i32) {
     let s = &mut *this;
     if delete_old != 0 {
@@ -173,7 +163,6 @@ pub unsafe extern "C" fn sprite_change_visual(this: *mut sprite, Visual: *mut im
 }
 
 /// `void sprite_controller::bring_front(sprite*)`  // sprite.c:64
-#[export_name = "_ZN17sprite_controller11bring_frontEP6sprite"]
 pub unsafe extern "C" fn sprite_controller_bring_front(this: *mut sprite_controller, sp: *mut sprite) {
     if linked_list_unlink(&mut (*this).sprites, sp as *mut linked_node) == 0 {
         error_fail(66, b"unlink failure\0");
@@ -182,7 +171,6 @@ pub unsafe extern "C" fn sprite_controller_bring_front(this: *mut sprite_control
 }
 
 /// `void sprite_controller::delete_sprite(sprite*)`  // sprite.c:70
-#[export_name = "_ZN17sprite_controller13delete_spriteEP6sprite"]
 pub unsafe extern "C" fn sprite_controller_delete_sprite(this: *mut sprite_controller, sp: *mut sprite) {
     if linked_list_unlink(&mut (*this).sprites, sp as *mut linked_node) == 0 {
         error_fail(72, b"unlink failure\0");
@@ -210,7 +198,6 @@ static SPRITE_VT: LinkedVt = LinkedVt {
 pub unsafe extern "C" fn sprite_ctor_c1(this: *mut sprite, Screen: *mut image, Visual: *mut image, X: i32, Y: i32) {
     abuse_sprite_ctor(this, Screen, Visual, X, Y)
 }
-#[export_name = "_ZN6spriteD1Ev"]
 pub unsafe extern "C" fn sprite_dtor_d1(this: *mut sprite) {
     abuse_sprite_dtor(this)
 }

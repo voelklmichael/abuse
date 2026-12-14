@@ -21,7 +21,6 @@ extern "C" {
 }
 
 // sock.c:15 net_socket *net_protocol::connect_to_server(char *&server_name, int port, int force_port, socket_type)
-#[export_name = "_ZN12net_protocol17connect_to_serverERPciiN10net_socket11socket_typeE"]
 pub unsafe extern "C" fn net_protocol_connect_to_server(
     this: *mut c_void,
     server_name: *mut *mut c_char,

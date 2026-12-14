@@ -32,17 +32,14 @@ pub unsafe extern "C" fn sound_effect_play(this: *mut sound_effect, volume: i32,
 }
 
 /// `int sound_init(int argc, char **argv)`  // sound.c:127
-#[export_name = "_Z10sound_initiPPc"]
 pub unsafe extern "C" fn sound_init(_argc: i32, _argv: *mut *mut c_char) -> i32 {
     0
 }
 
 /// `void sound_uninit()`  // sound.c:128
-#[export_name = "_Z12sound_uninitv"]
 pub unsafe extern "C" fn sound_uninit() {}
 
 /// `void print_sound_options()`  // sound.c:129
-#[export_name = "_Z19print_sound_optionsv"]
 pub unsafe extern "C" fn print_sound_options() {}
 
 /// `void song::set_volume(int vol)`  // sound.c:131
@@ -92,13 +89,11 @@ pub unsafe extern "C" fn song_playing(this: *mut song) -> i32 {
 }
 
 /// `void set_music_volume(int volume)`  // sound.c:155
-#[export_name = "_Z16set_music_volumei"]
 pub unsafe extern "C" fn set_music_volume(volume: i32) {
     hl_trace_sound(b"musvol\0".as_ptr() as *const c_char, b"\0".as_ptr() as *const c_char, volume, 0, 0);
 }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN12sound_effectC2EPc"]
 pub unsafe extern "C" fn sound_effect_ctor_c2(this: *mut sound_effect, filename: *mut c_char) {
     abuse_sound_effect_ctor(this, filename)
 }
@@ -106,7 +101,6 @@ pub unsafe extern "C" fn sound_effect_ctor_c2(this: *mut sound_effect, filename:
 pub unsafe extern "C" fn sound_effect_ctor_c1(this: *mut sound_effect, filename: *mut c_char) {
     abuse_sound_effect_ctor(this, filename)
 }
-#[export_name = "_ZN12sound_effectD2Ev"]
 pub unsafe extern "C" fn sound_effect_dtor_d2(this: *mut sound_effect) {
     abuse_sound_effect_dtor(this)
 }
@@ -114,7 +108,6 @@ pub unsafe extern "C" fn sound_effect_dtor_d2(this: *mut sound_effect) {
 pub unsafe extern "C" fn sound_effect_dtor_d1(this: *mut sound_effect) {
     abuse_sound_effect_dtor(this)
 }
-#[export_name = "_ZN4songC2EPc"]
 pub unsafe extern "C" fn song_ctor_c2(this: *mut song, filename: *mut c_char) {
     abuse_song_ctor(this, filename)
 }
@@ -122,7 +115,6 @@ pub unsafe extern "C" fn song_ctor_c2(this: *mut song, filename: *mut c_char) {
 pub unsafe extern "C" fn song_ctor_c1(this: *mut song, filename: *mut c_char) {
     abuse_song_ctor(this, filename)
 }
-#[export_name = "_ZN4songD2Ev"]
 pub unsafe extern "C" fn song_dtor_d2(this: *mut song) {
     abuse_song_dtor(this)
 }

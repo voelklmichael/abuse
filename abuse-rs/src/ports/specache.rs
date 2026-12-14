@@ -82,7 +82,6 @@ pub unsafe extern "C" fn save(this: *mut spec_directory_cache, fp: *mut bFILE) {
 }
 
 /// `spec_directory *spec_directory_cache::get_spec_directory(char *filename, bFILE *fp)`  // specache.c:45
-#[export_name = "_ZN20spec_directory_cache18get_spec_directoryEPcP5bFILE"]
 pub unsafe extern "C" fn get_spec_directory(
     this: *mut spec_directory_cache,
     filename: *mut i8,
@@ -132,7 +131,6 @@ pub unsafe extern "C" fn get_spec_directory(
 }
 
 /// `void spec_directory_cache::clear(filename_node *f)`  // specache.c:101 (private, recursive; the root itself is not freed)
-#[export_name = "_ZN20spec_directory_cache5clearEPNS_13filename_nodeE"]
 pub unsafe extern "C" fn clear_node(this: *mut spec_directory_cache, f: *mut filename_node) {
     if !f.is_null() {
         if !(*f).left.is_null() {

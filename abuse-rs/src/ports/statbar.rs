@@ -481,9 +481,7 @@ pub unsafe fn static_init() {
     abuse_statbar_ctor(addr_of_mut!(sbar));
 }
 
-#[export_name = "_ZN10status_barC1Ev"]
 pub unsafe extern "C" fn status_bar_ctor_c1(this: *mut status_bar) { abuse_statbar_ctor(this) }
-#[export_name = "_ZN10status_barC2Ev"]
 pub unsafe extern "C" fn status_bar_ctor_c2(this: *mut status_bar) { abuse_statbar_ctor(this) }
 #[export_name = "_ZN10status_bar4loadEv"]
 pub unsafe extern "C" fn status_bar_load(this: *mut status_bar) { abuse_statbar_load(this) }
@@ -499,13 +497,10 @@ pub unsafe extern "C" fn status_bar_draw_ammo(this: *mut status_bar, scr: *mut i
 }
 #[export_name = "_ZN10status_bar11draw_updateEv"]
 pub unsafe extern "C" fn status_bar_draw_update(this: *mut status_bar) { abuse_statbar_draw_update(this) }
-#[export_name = "_ZN10status_bar4areaERiS0_S0_S0_"]
 pub unsafe extern "C" fn status_bar_area(this: *mut status_bar, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32) {
     abuse_statbar_area(this, x1, y1, x2, y2)
 }
-#[export_name = "_ZN10status_bar8draw_numEP5imageiiiPi"]
 pub unsafe extern "C" fn status_bar_draw_num(this: *mut status_bar, scr: *mut image, x: i32, y: i32, num: i32, offset: *mut i32) {
     abuse_statbar_draw_num(this, scr, x, y, num, offset)
 }
-#[export_name = "_ZN10status_bar13mouse_in_areaEv"]
 pub unsafe extern "C" fn status_bar_mouse_in_area(this: *mut status_bar) -> i32 { abuse_statbar_mouse_in_area(this) }
