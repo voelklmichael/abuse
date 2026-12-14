@@ -185,7 +185,7 @@ pub unsafe extern "C" fn frame_right() -> i32 {
 }
 
 // jwindow.c:14 (the ifield destructor body is empty)
-#[no_mangle]
+#[export_name = "_ZN6ifieldD2Ev"]
 pub unsafe extern "C" fn abuse_jwindow_ifield_dtor(_f: *mut ifield) {}
 
 // jwindow.c:16
@@ -486,7 +486,7 @@ pub unsafe extern "C" fn wm_move_window(this: *mut window_manager, j: *mut jwind
 }
 
 // jwindow.c:240 (window_manager::window_manager; C1/C2 forwarded from shim/jwindow.cc)
-#[no_mangle]
+#[export_name = "_ZN14window_managerC2EP5imageP7paletteiiiP6JCFont"]
 pub unsafe extern "C" fn abuse_jwindow_wm_ctor(this: *mut window_manager, Screen: *mut image, Pal: *mut palette,
                                                 Hi: i32, Med: i32, Low: i32, Font: *mut JCFont) {
     (*this).screen = Screen;
@@ -604,7 +604,7 @@ pub unsafe extern "C" fn wm_flush_screen(this: *mut window_manager) {
 // ---------------------------------------------------------------- input_manager
 
 // jwindow.c:468 (input_manager ctor; C1/C2 forwarded from shim/jwindow.cc)
-#[no_mangle]
+#[export_name = "_ZN13input_managerC2EP5imageP14window_managerP6ifield"]
 pub unsafe extern "C" fn abuse_jwindow_im_ctor(this: *mut input_manager, Screen: *mut image, WM: *mut window_manager, First: *mut ifield) {
     (*this).no_selections_allowed = 0;
     (*this).cur = null_mut();
@@ -620,7 +620,7 @@ pub unsafe extern "C" fn abuse_jwindow_im_ctor(this: *mut input_manager, Screen:
 }
 
 // jwindow.c:402 (input_manager dtor; D1/D2 forwarded from shim/jwindow.cc)
-#[no_mangle]
+#[export_name = "_ZN13input_managerD2Ev"]
 pub unsafe extern "C" fn abuse_jwindow_im_dtor(this: *mut input_manager) {
     while !(*this).first.is_null() {
         let i = (*this).first;
@@ -846,7 +846,7 @@ pub unsafe extern "C" fn jwindow_set_moveability(this: *mut jwindow, x: i32) {
 pub unsafe extern "C" fn jwindow_local_close(_this: *mut jwindow) {}
 
 // jwindow.c:568 (jwindow ctor; C1/C2 forwarded from shim/jwindow.cc)
-#[no_mangle]
+#[export_name = "_ZN7jwindowC2EiiiiP14window_managerP6ifieldPc"]
 pub unsafe extern "C" fn abuse_jwindow_ctor(this: *mut jwindow, X: i32, Y: i32, L: i32, H: i32,
                                              wm: *mut window_manager, fields: *mut ifield, name_arg: *mut c_char) {
     let mut x1: i32 = 0;
@@ -981,4 +981,29 @@ unsafe fn jwindow_redraw(this: *mut jwindow, hi: i32, med: i32, low: i32, fnt: *
     image_bar(scr, frame_left() as i16, frame_top() as i16,
               (l - frame_right() - 1) as i16, (h - frame_bottom() - 1) as i16, (*this).backg as u8);
     im_redraw((*this).inm as *mut input_manager);
+}
+
+#[export_name = "_ZN6ifieldD1Ev"]
+pub unsafe extern "C" fn jwindow_ifield_dtor_d1(_f: *mut ifield) {
+    abuse_jwindow_ifield_dtor(_f)
+}
+
+#[export_name = "_ZN14window_managerC1EP5imageP7paletteiiiP6JCFont"]
+pub unsafe extern "C" fn wm_ctor_c1(this: *mut window_manager, Screen: *mut image, Pal: *mut palette, Hi: i32, Med: i32, Low: i32, Font: *mut JCFont) {
+    abuse_jwindow_wm_ctor(this, Screen, Pal, Hi, Med, Low, Font)
+}
+
+#[export_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
+pub unsafe extern "C" fn im_ctor_c1(this: *mut input_manager, Screen: *mut image, WM: *mut window_manager, First: *mut ifield) {
+    abuse_jwindow_im_ctor(this, Screen, WM, First)
+}
+
+#[export_name = "_ZN13input_managerD1Ev"]
+pub unsafe extern "C" fn im_dtor_d1(this: *mut input_manager) {
+    abuse_jwindow_im_dtor(this)
+}
+
+#[export_name = "_ZN7jwindowC1EiiiiP14window_managerP6ifieldPc"]
+pub unsafe extern "C" fn jwindow_ctor_c1(this: *mut jwindow, X: i32, Y: i32, L: i32, H: i32, wm: *mut window_manager, fields: *mut ifield, name_arg: *mut c_char) {
+    abuse_jwindow_ctor(this, X, Y, L, H, wm, fields, name_arg)
 }
