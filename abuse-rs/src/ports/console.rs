@@ -44,8 +44,6 @@ extern "C" {
     #[link_name = "_Z12frame_bottomv"] fn frame_bottom() -> i32;
     fn abuse_console_call_prompt(t: *mut shell_term);
     fn abuse_console_call_execute(t: *mut shell_term, st: *mut c_char);
-    fn abuse_console_screen_w(c: *mut console) -> i32;
-    fn abuse_console_screen_h(c: *mut console) -> i32;
     fn abuse_ev_type(ev: *mut c_void) -> i32;
     fn abuse_ev_key(ev: *mut c_void) -> i32;
     fn abuse_ev_window(ev: *mut c_void) -> *mut c_void;
@@ -398,4 +396,15 @@ pub unsafe extern "C" fn abuse_console_image_bar(im: *mut c_void, x1: i32, y1: i
 #[no_mangle]
 pub unsafe extern "C" fn abuse_console_image_set_clip(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32) {
     image_set_clip(im, x1 as i16, y1 as i16, x2 as i16, y2 as i16);
+}
+
+/// console::screen_w() = w*fnt->width(); (was shim/common/tramp_chat.cc)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_screen_w(c: *mut console) -> i32 {
+    (*c).w.wrapping_mul((*((*c).fnt as *mut crate::types::fonts::JCFont)).tl)
+}
+/// console::screen_h() = h*fnt->height(); (was shim/common/tramp_chat.cc)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_console_screen_h(c: *mut console) -> i32 {
+    (*c).h.wrapping_mul((*((*c).fnt as *mut crate::types::fonts::JCFont)).th)
 }

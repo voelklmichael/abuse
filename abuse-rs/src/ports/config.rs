@@ -24,8 +24,6 @@ extern "C" {
     fn strcpy(dst: *mut u8, src: *const u8) -> *mut u8;
     fn strcmp(a: *const u8, b: *const u8) -> i32;
 
-    #[link_name = "abuse_config_key_down"]
-    fn config_key_down(g: *mut c_void, key: i32) -> i32;
     #[link_name = "_Z10joy_statusRiS_S_S_S_"]
     fn joy_status(b1: *mut i32, b2: *mut i32, b3: *mut i32, xv: *mut i32, yv: *mut i32);
     #[link_name = "_Z11find_symbolPc"]
@@ -174,7 +172,7 @@ pub unsafe extern "C" fn get_key_bindings() {
 // config.c:83 -- is_pressed(x) is the_game->key_down(x)
 #[inline]
 unsafe fn is_pressed(key: i32) -> i32 {
-    config_key_down(the_game, key)
+    abuse_config_key_down(the_game, key)
 }
 
 // config.c:87
@@ -295,4 +293,11 @@ pub unsafe extern "C" fn get_keycode(s: *mut u8) -> i32 {
         }
     }
     -1
+}
+
+/// game::key_down(key) = keymap[key/8] & (1 << (key%8)); the masked bit, not 0/1 (was shim/common/tramp_config.cc)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_config_key_down(g: *mut c_void, key: i32) -> i32 {
+    let km = (*(g as *mut crate::types::game::game)).keymap;
+    (km[(key / 8) as usize] as i32) & (1 << (key % 8))
 }

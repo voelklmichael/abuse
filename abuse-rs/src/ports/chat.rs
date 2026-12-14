@@ -1,5 +1,6 @@
 //! abuse/src/chat.c -- literal port of chat_console::clear/put_all/draw_user and the constructor body.
 //! The constructor itself (base-class init) is in shim/chat.cc.
+use crate::ports::console::{abuse_console_screen_h, abuse_console_screen_w};
 use crate::types::console::console;
 use core::ffi::c_char;
 
@@ -16,8 +17,6 @@ extern "C" {
     fn frame_top() -> i32;
     #[link_name = "_Z12frame_bottomv"]
     fn frame_bottom() -> i32;
-    fn abuse_console_screen_w(this: *mut console) -> i32;
-    fn abuse_console_screen_h(this: *mut console) -> i32;
 }
 
 /// `chat_console *chat=NULL;`  // chat.c:10
