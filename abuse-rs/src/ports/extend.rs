@@ -7,9 +7,8 @@ const KNOWN_FLAG: i32 = 8;
 const STOPPED: i32 = 2; // chars.hpp: character_state, stopped
 
 use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jrealloc;
 extern "C" {
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
 }
 
 // byte offsets of view::focus and light_source::known (checked against the C++ layout by layout_frozen.rs)
@@ -85,7 +84,7 @@ pub unsafe extern "C" fn simple_object_add_light(this: *mut simple_object, ls: *
     (*this).lights = jrealloc(
         (*this).lights as *mut c_void,
         n.wrapping_mul(4) as i32,
-        b"Light list\0".as_ptr() as *const i8,
+        (b"Light list\0".as_ptr() as *const i8) as _,
     ) as *mut *mut light_source;
     *(*this).lights.add(n as usize - 1) = ls;
 }
@@ -109,7 +108,7 @@ pub unsafe extern "C" fn simple_object_add_object(this: *mut simple_object, o: *
     (*this).objs = jrealloc(
         (*this).objs as *mut c_void,
         n.wrapping_mul(4) as i32,
-        b"Object list\0".as_ptr() as *const i8,
+        (b"Object list\0".as_ptr() as *const i8) as _,
     ) as *mut *mut game_object;
     *(*this).objs.add(n as usize - 1) = o;
 }
@@ -130,7 +129,7 @@ pub unsafe extern "C" fn simple_object_remove_light(this: *mut simple_object, ls
             (*this).lights = jrealloc(
                 (*this).lights as *mut c_void,
                 ((*this).tlights as u32).wrapping_mul(4) as i32,
-                b"object's lights\0".as_ptr() as *const i8,
+                (b"object's lights\0".as_ptr() as *const i8) as _,
             ) as *mut *mut light_source;
             return;
         }
@@ -154,7 +153,7 @@ pub unsafe extern "C" fn simple_object_remove_object(this: *mut simple_object, o
             (*this).objs = jrealloc(
                 (*this).objs as *mut c_void,
                 ((*this).tobjs as u32).wrapping_mul(4) as i32,
-                b"object's lights\0".as_ptr() as *const i8,
+                (b"object's lights\0".as_ptr() as *const i8) as _,
             ) as *mut *mut game_object;
             return;
         }

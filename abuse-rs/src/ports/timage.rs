@@ -7,9 +7,8 @@ use core::ffi::c_void;
 
 use crate::ports::image::image_get_clip;
 use crate::ports::jmalloc::jmalloc;
+use crate::ports::image::image_descriptor_add_dirty;
 extern "C" {
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     fn printf(fmt: *const u8, ...) -> i32;
     fn memcpy(d: *mut u8, s: *const u8, n: u32) -> *mut u8;
     fn memset(d: *mut u8, c: i32, n: u32) -> *mut u8;
@@ -23,7 +22,7 @@ unsafe fn scan_line(im: *mut image, y: i32) -> *mut u8 {
 #[inline(always)]
 unsafe fn add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
     if !(*im).special.is_null() {
-        image_descriptor_add_dirty((*im).special as *mut c_void, x1, y1, x2, y2);
+        image_descriptor_add_dirty(((*im).special as *mut c_void) as _, x1, y1, x2, y2);
     }
 }
 #[inline(always)]

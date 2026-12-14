@@ -114,6 +114,7 @@ use crate::ports::timage::trans_image_put_image as ti_put_image;
 use crate::ports::timage::trans_image_put_predator as ti_put_predator;
 use crate::ports::timage::trans_image_put_remaped as ti_put_remaped;
 use crate::ports::timage::trans_image_put_scan_line as ti_put_scan_line;
+use crate::ports::chars::character_type_get_sequence as ct_get_sequence;
 extern "C" {
     #[link_name = "_ZN13simple_object16set_morph_statusEP10morph_char"]
     fn so_set_morph_status(this: *mut simple_object, mc: *mut morph_char);
@@ -127,8 +128,6 @@ extern "C" {
     fn level_is_attacker(this: P, who: GO) -> i32;
     #[link_name = "_ZN4game13game_to_mouseEllP4viewRlS2_"]
     fn game_to_mouse(this: P, gamex: i32, gamey: i32, which: *mut view, x: *mut i32, y: *mut i32);
-    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
-    fn ct_get_sequence(this: *mut character_type, s: i32) -> *mut sequence;
     #[link_name = "_ZN13simple_object9add_lightEP12light_source"]
     fn so_add_light(this: *mut simple_object, ls: P);
     #[link_name = "_ZN10morph_char4drawEP11game_objectP4view"]
@@ -269,7 +268,7 @@ unsafe fn has_sequence(o: GO, s: i32) -> bool {
 /// game_object::current_sequence()  (out-of-line character_type::get_sequence)
 #[inline(always)]
 unsafe fn current_sequence(o: GO) -> *mut sequence {
-    ct_get_sequence(fig_of(o), (*(o as *mut simple_object)).state)
+    (ct_get_sequence(fig_of(o), (*(o as *mut simple_object)).state)) as _
 }
 
 /// sequence::get_frame(current, direction): `if (direction>0) forward else backward` (cash.fig(seq[current]))
@@ -2062,7 +2061,7 @@ pub unsafe extern "C" fn game_object_change_type(this: GO, new_type: i32) {
 pub unsafe fn go_current_sequence(o: *mut game_object) -> *mut sequence {
     let so = &(*o).base;
     let ct = *crate::ports::chars::figures.offset(so.otype as isize);
-    ct_get_sequence(ct, so.state)
+    (ct_get_sequence(ct, so.state)) as _
 }
 
 /// `current_sequence()->get_figure(current_frame)` = `cash.fig(seq[current_frame])`

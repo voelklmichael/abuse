@@ -6,9 +6,8 @@ use core::ffi::c_void;
 use crate::types::image::image;
 
 use crate::ports::image::image_get_clip;
+use crate::ports::image::image_descriptor_add_dirty;
 extern "C" {
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
 }
 
 // image.hpp: `unsigned char *scan_line(short y) { return data+y*w; }`
@@ -27,7 +26,7 @@ unsafe fn height(im: *mut image) -> i16 { (*im).h }
 #[inline(always)]
 unsafe fn add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
     if !(*im).special.is_null() {
-        image_descriptor_add_dirty((*im).special as *mut c_void, x1, y1, x2, y2);
+        image_descriptor_add_dirty(((*im).special as *mut c_void) as _, x1, y1, x2, y2);
     }
 }
 

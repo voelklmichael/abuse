@@ -18,9 +18,8 @@ use crate::ports::image::image_in_clip;
 use crate::ports::image::image_set_clip;
 use crate::ports::fonts::jcfont_put_char;
 use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
+use crate::ports::lisp::make_find_symbol;
 extern "C" {
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
     static mut screen: *mut image;        // headless video.c
     static mut white_light: *mut u8;      // light.c
 
@@ -227,7 +226,7 @@ pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
             } else {
                 (*d).pan_time = abuse_director_new_time_marker();
             }
-        } else if arg == pan_symbol {
+        } else if arg == (pan_symbol) as _ {
             done = 1;
         }
 
@@ -257,7 +256,7 @@ pub unsafe extern "C" fn director_wait(this: *mut director, arg: *mut c_void) {
             } else {
                 (*d).text_time = abuse_director_new_time_marker();
             }
-        } else if arg == text_symbol {
+        } else if arg == (text_symbol) as _ {
             done = 1;
         }
 

@@ -8,6 +8,7 @@ use crate::ports::image::image_ctor_wh_c1 as image_ctor;
 use crate::ports::image::image_dtor_d1 as image_dtor;
 use crate::ports::image::image_put_part;
 use crate::ports::image::image_put_part_masked;
+use crate::ports::timage::trans_image_c1 as trans_image_ctor_c1;
 extern "C" {
     #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
     fn trans_put_image(this: *mut trans_image, screen: *mut image, x: i32, y: i32);
@@ -127,11 +128,10 @@ pub unsafe extern "C" fn JCFont_dtor_c1(this: *mut JCFont) {
 // ---- trans_image (formerly shim/common/tramp_fonts.cc). `new trans_image(im, name)` is operator new plus the exported
 // constructor; ~trans_image() is jfree(data) (its first member), then operator delete.
 extern "C" {
-    #[link_name = "_ZN11trans_imageC1EP5imagePc"] fn trans_image_ctor_c1(this: *mut core::ffi::c_void, im: *mut image, name: *const u8);
 }
 pub(crate) unsafe fn abuse_new_trans_image(im: *mut image, name: *const u8) -> *mut crate::types::timage::trans_image {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::timage::trans_image>() as u32);
-    trans_image_ctor_c1(p, im, name);
+    trans_image_ctor_c1(p as _, im, name as _);
     p as *mut crate::types::timage::trans_image
 }
 pub(crate) unsafe fn abuse_delete_trans_image(t: *mut crate::types::timage::trans_image) {

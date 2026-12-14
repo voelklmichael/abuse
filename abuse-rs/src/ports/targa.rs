@@ -8,9 +8,8 @@ use crate::ports::specs::bfile_read_byte;
 use crate::ports::specs::bfile_read_short;
 use crate::ports::specs::open_file;
 use crate::ports::palette::palette_find_closest_non0;
+use crate::ports::specs::bfile_read;
 extern "C" {
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut u8, count: u32) -> i32;
 }
 
 // image::scan_line(short y) is inline: data+y*w
@@ -77,7 +76,7 @@ pub unsafe extern "C" fn load_targa(filename: *mut i8, pal: *mut palette) -> *mu
             while x < w {
                 let mut ctrl = bfile_read_byte(fp);
                 if ctrl & 0x80 != 0 {
-                    bfile_read(fp, bgra.as_mut_ptr(), 4);
+                    bfile_read(fp, (bgra.as_mut_ptr()) as _, 4);
                     ctrl &= !0x80;
                     ctrl = ctrl.wrapping_add(1);
                     let c: u8;
@@ -114,7 +113,7 @@ pub unsafe extern "C" fn load_targa(filename: *mut i8, pal: *mut palette) -> *mu
                         if t == 0 {
                             break;
                         }
-                        bfile_read(fp, bgra.as_mut_ptr(), 4);
+                        bfile_read(fp, (bgra.as_mut_ptr()) as _, 4);
                         let c: u8 = if bgra[3] != 0 {
                             palette_find_closest_non0(pal, bgra[2], bgra[1], bgra[0]) as u8
                         } else {

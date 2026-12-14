@@ -2,11 +2,10 @@
 //! trampolines (shim/common/tramp_sensor.cc) instead of a mirror of the large C++ classes.
 use core::ffi::c_void;
 
+use crate::ports::level::level_attacker;
 extern "C" {
     #[link_name = "_ZN11game_object9set_stateE15character_statei"]
     fn go_set_state(this: *mut c_void, s: i32, frame_direction: i32);
-    #[link_name = "_ZN5level8attackerEP11game_object"]
-    fn level_attacker(this: *mut c_void, o: *mut c_void) -> *mut c_void;
     static mut current_object: *mut c_void; // game_object*
     static mut player_list: *mut c_void;    // view*
     static mut current_level: *mut c_void;  // level*
@@ -28,7 +27,7 @@ pub unsafe extern "C" fn sensor_ai() -> *mut c_void {
         // turned off, wait for player to enter
         if !abuse_view_next(player_list).is_null() {
             // find closest player
-            b = level_attacker(current_level, current_object);
+            b = (level_attacker((current_level) as _, (current_object) as _)) as _;
         } else {
             b = abuse_view_focus(player_list);
         }
@@ -48,7 +47,7 @@ pub unsafe extern "C" fn sensor_ai() -> *mut c_void {
     } else if *abuse_go_lvars(o).add(UN_OFFABLE) == 0 {
         if abuse_go_hp(o) == 0 {
             if !abuse_view_next(player_list).is_null() {
-                b = level_attacker(current_level, current_object);
+                b = (level_attacker((current_level) as _, (current_object) as _)) as _;
             } else {
                 b = abuse_view_focus(player_list);
             }
