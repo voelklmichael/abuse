@@ -2,8 +2,8 @@
 //!
 //! The classes stay in C++ (tcpip.hpp): shim/tcpip.cc owns the vtables (the key functions are defined there),
 //! the global `tcpip`, and forwards each out-of-line member to the `abuse_tcpip_*` functions below. Virtual calls
-//! on net_address / net_socket and the `new` of the socket and address classes go through
-//! shim/common/tramp_tcpip.cc. The isllist<RequestItem*> template is mirrored (same node layout, sentinel = the
+//! on net_address / net_socket go through the vtables (slots listed above the helpers). The `new` of the address and
+//! socket classes goes through shim/common/tramp_tcpip.cc (inline constructors). The isllist<RequestItem*> template is mirrored (same node layout, sentinel = the
 //! address of the `list` field).
 //!
 //! Behaviour kept as in C++:
@@ -13,6 +13,7 @@
 //! - the debug output that the C++ compiles in unconditionally (`Simulating broadcast`) is printed to stderr.
 //! - signed arithmetic in the address parsing wraps instead of trapping (C leaves it undefined).
 #![allow(non_snake_case, dead_code)]
+use crate::ports::fileman::vfn;
 use core::ffi::{c_char, c_int, c_long, c_void};
 use core::mem::{size_of, zeroed};
 use core::ptr::{copy_nonoverlapping, null_mut};
@@ -80,30 +81,47 @@ extern "C" {
     fn c_select(nfds: c_int, r: *mut FdSet, w: *mut FdSet, e: *mut FdSet, tv: *mut Timeval) -> c_int;
 
     // shim/common/tramp_tcpip.cc
-    fn abuse_tcpip_addr_protocol_type(a: *mut c_void) -> c_int;
-    fn abuse_tcpip_addr_equal(a: *mut c_void, b: *mut c_void) -> c_int;
-    fn abuse_tcpip_addr_set_port(a: *mut c_void, port: c_int) -> c_int;
-    fn abuse_tcpip_addr_store_string(a: *mut c_void, st: *mut c_char, len: c_int);
-    fn abuse_tcpip_addr_copy(a: *mut c_void) -> *mut c_void;
     fn abuse_tcpip_new_ip_address(a: *const SockAddrIn) -> *mut IpAddress;
     fn abuse_tcpip_new_ip_address_default() -> *mut IpAddress;
     fn abuse_tcpip_new_tcp_socket(fd: c_int) -> *mut c_void;
     fn abuse_tcpip_new_udp_socket(fd: c_int) -> *mut c_void;
-    fn abuse_tcpip_sock_read_selectable(s: *mut c_void);
-    fn abuse_tcpip_sock_read_unselectable(s: *mut c_void);
-    fn abuse_tcpip_sock_write_selectable(s: *mut c_void);
-    fn abuse_tcpip_sock_write_unselectable(s: *mut c_void);
-    fn abuse_tcpip_sock_ready_to_read(s: *mut c_void) -> c_int;
-    fn abuse_tcpip_sock_error(s: *mut c_void) -> c_int;
-    fn abuse_tcpip_sock_write(s: *mut c_void, buf: *const c_void, size: c_int, addr: *mut c_void) -> c_int;
-    fn abuse_tcpip_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int, addr: *mut *mut c_void) -> c_int;
-    fn abuse_tcpip_sock_listen(s: *mut c_void, port: c_int) -> c_int;
-    fn abuse_tcpip_sock_delete(s: *mut c_void);
-    fn abuse_tcpip_op_new(n: usize) -> *mut c_void;
-    fn abuse_tcpip_op_delete(p: *mut c_void);
 }
 
 // ---- fd_set (glibc: 1024 bits in 32 words; FD_ZERO)
+// ---- virtual calls on net_address / net_socket (sock.hpp vtable slots) and the raw operator new/delete ----
+// net_address: 0 protocol_type, 1 equal, 2 set_port, 5 copy, 6 store_string.
+// net_socket: 0 error, 1 ready_to_read, 3 write, 4 read, 7 D0 (delete), 8/9 read_selectable/unselectable,
+// 10/11 write_selectable/unselectable, 12 listen.
+type FnSelf = unsafe extern "C" fn(*mut c_void) -> c_int;
+type FnSelfVoid = unsafe extern "C" fn(*mut c_void);
+type FnSelfPtr = unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int;
+type FnSelfInt = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
+
+unsafe fn abuse_tcpip_addr_protocol_type(a: *mut c_void) -> c_int { crate::ports::fileman::vfn::<FnSelf>(a, 0)(a) }
+unsafe fn abuse_tcpip_addr_equal(a: *mut c_void, b: *mut c_void) -> c_int { crate::ports::fileman::vfn::<FnSelfPtr>(a, 1)(a, b) }
+unsafe fn abuse_tcpip_addr_set_port(a: *mut c_void, port: c_int) -> c_int { crate::ports::fileman::vfn::<FnSelfInt>(a, 2)(a, port) }
+unsafe fn abuse_tcpip_addr_store_string(a: *mut c_void, st: *mut c_char, len: c_int) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_char, c_int)>(a, 6)(a, st, len)
+}
+unsafe fn abuse_tcpip_addr_copy(a: *mut c_void) -> *mut c_void { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void) -> *mut c_void>(a, 5)(a) }
+unsafe fn abuse_tcpip_sock_read_selectable(s: *mut c_void) { crate::ports::fileman::vfn::<FnSelfVoid>(s, 8)(s) }
+unsafe fn abuse_tcpip_sock_read_unselectable(s: *mut c_void) { crate::ports::fileman::vfn::<FnSelfVoid>(s, 9)(s) }
+unsafe fn abuse_tcpip_sock_write_selectable(s: *mut c_void) { crate::ports::fileman::vfn::<FnSelfVoid>(s, 10)(s) }
+unsafe fn abuse_tcpip_sock_write_unselectable(s: *mut c_void) { crate::ports::fileman::vfn::<FnSelfVoid>(s, 11)(s) }
+unsafe fn abuse_tcpip_sock_ready_to_read(s: *mut c_void) -> c_int { crate::ports::fileman::vfn::<FnSelf>(s, 1)(s) }
+unsafe fn abuse_tcpip_sock_error(s: *mut c_void) -> c_int { crate::ports::fileman::vfn::<FnSelf>(s, 0)(s) }
+unsafe fn abuse_tcpip_sock_write(s: *mut c_void, buf: *const c_void, size: c_int, addr: *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *const c_void, c_int, *mut c_void) -> c_int>(s, 3)(s, buf, size, addr)
+}
+unsafe fn abuse_tcpip_sock_read(s: *mut c_void, buf: *mut c_void, size: c_int, addr: *mut *mut c_void) -> c_int {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut c_void, c_int, *mut *mut c_void) -> c_int>(s, 4)(s, buf, size, addr)
+}
+unsafe fn abuse_tcpip_sock_listen(s: *mut c_void, port: c_int) -> c_int { crate::ports::fileman::vfn::<FnSelfInt>(s, 12)(s, port) }
+/// `delete s` on a net_socket: the deleting destructor (slot 7).
+unsafe fn abuse_tcpip_sock_delete(s: *mut c_void) { crate::ports::fileman::vfn::<FnSelfVoid>(s, 7)(s) }
+unsafe fn abuse_tcpip_op_new(n: usize) -> *mut c_void { crate::ports::jmalloc::operator_new(n as u32) }
+unsafe fn abuse_tcpip_op_delete(p: *mut c_void) { crate::ports::jmalloc::operator_delete(p) }
+
 unsafe fn fd_zero(s: *mut FdSet) {
     (*s).fds_bits = [0; 32];
 }
