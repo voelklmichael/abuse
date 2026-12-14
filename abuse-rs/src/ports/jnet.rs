@@ -81,6 +81,9 @@ impl fd_set {
     }
 }
 
+use crate::ports::packet::packet_make_bigger;
+use crate::ports::jmalloc::operator_new as jnet_op_new;
+use crate::ports::jmalloc::operator_delete as jnet_op_delete;
 extern "C" {
     fn socket(domain: c_int, ty: c_int, protocol: c_int) -> c_int;
     fn bind(fd: c_int, addr: *const sockaddr_in, len: u32) -> c_int;
@@ -102,8 +105,6 @@ extern "C" {
     // jmalloc(long, char*) from imlib (C++ linkage), packet::make_bigger (ported in ports/packet.rs)
     #[link_name = "_Z7jmalloclPc"]
     fn jmalloc(size: c_long, what: *const c_char) -> *mut c_void;
-    #[link_name = "_ZN6packet11make_biggerEi"]
-    fn packet_make_bigger(this: *mut packet, max: c_int);
 }
 
 // ---- globals (imlib/port/unix/jnet.c) ----
@@ -360,10 +361,6 @@ unsafe fn puts(s: *const c_char) {
 // ---- vtables, constructors, destructors and the `new` expressions ----
 
 extern "C" {
-    #[link_name = "_Znwj"]
-    fn jnet_op_new(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn jnet_op_delete(p: *mut c_void);
 }
 
 /// unix_out_socket's vtable: out_socket's four pure virtuals and its virtual destructor (D1, D0) in declaration

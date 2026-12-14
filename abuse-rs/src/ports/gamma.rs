@@ -19,6 +19,9 @@ use crate::ports::palette::palette_find_closest;
 use crate::ports::palette::palette_get;
 use crate::ports::video::palette_load;
 use crate::ports::palette::palette_set;
+use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_Z11find_symbolPc"]
     fn find_symbol(name: *mut u8) -> *mut c_void;
@@ -44,12 +47,6 @@ extern "C" {
     fn open_file(filename: *mut u8, mode: *mut u8) -> *mut c_void;
     #[link_name = "_Z11lang_stringPc"]
     fn lang_string(symbol: *mut u8) -> *mut u8;
-    #[link_name = "_Z16set_symbol_valuePvS_"]
-    fn set_symbol_value(sym: *mut c_void, value: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: *mut c_void) -> i32;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     static mut eh: *mut c_void;
     static mut xres: u32;
     static mut yres: u32;

@@ -76,6 +76,7 @@ use crate::ports::view::set_login;
 use crate::ports::dev::symbol_str_ as symbol_str;
 use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
 use crate::ports::timing::time_marker_get_time;
+use crate::ports::fileman::file_manager_ctor_c1 as file_manager_ctor;
 extern "C" {
     #[link_name = "_ZN12net_protocol5firstE"]
     static mut net_protocol_first: *mut net_protocol;
@@ -896,7 +897,6 @@ use crate::ports::gclient::GameHandlerVt;
 
 extern "C" {
     #[link_name = "_ZN17net_configurationC1Ev"] fn net_configuration_ctor(p: *mut c_void);
-    #[link_name = "_ZN12file_managerC1EiPPcP12net_protocol"] fn file_manager_ctor(p: *mut file_manager, argc: c_int, argv: *mut *mut c_char, prot: *mut c_void);
     #[link_name = "_ZN5levelC1EiiPc"] fn level_ctor_wh(p: *mut c_void, w: c_int, h: c_int, name: *mut c_char);
     #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"] fn level_ctor_from(p: *mut c_void, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
     #[link_name = "_ZN5levelD1Ev"] fn level_dtor(p: *mut c_void);

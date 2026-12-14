@@ -228,6 +228,10 @@ use crate::ports::jwindow::wm_flush_screen;
 use crate::ports::jwindow::wm_get_event;
 use crate::ports::jwindow::wm_hide_windows;
 use crate::ports::jwindow::wm_show_windows;
+use crate::ports::director::text_draw;
+use crate::ports::lisp::eval;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_Z9open_filePcS_"]
     fn open_file(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
@@ -393,8 +397,6 @@ extern "C" {
     fn cache_sfx(this: *mut c_void, i: i32) -> *mut c_void;
     #[link_name = "_ZN10cache_list3imgEi"]
     fn cache_img(this: *mut c_void, i: i32) -> *mut image;
-    #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
-    fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut c_char, font: *mut JCFont, cmap: *mut u8, color: i8) -> i32;
     #[link_name = "_Z10mem_reportPc"]
     fn mem_report(name: *const c_char);
     #[link_name = "_Z7compileRPc"]
@@ -413,16 +415,10 @@ extern "C" {
     fn set_dprinter(f: unsafe extern "C" fn(*mut c_char));
     #[link_name = "_Z11draw_panimsP4view"]
     fn draw_panims(v: *mut view);
-    #[link_name = "_Z4evalPv"]
-    fn eval(sym: *mut c_void) -> *mut c_void;
     #[link_name = "_Z13lstring_valuePv"]
     fn lstring_value(sym: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(sym: *mut c_void) -> i32;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     #[link_name = "_Z13event_waitingP14window_manager"]
     fn event_waiting(wm: *mut window_manager) -> i32;
     #[link_name = "_Z9get_eventR5eventP14window_manager"]

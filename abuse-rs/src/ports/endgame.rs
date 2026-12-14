@@ -65,6 +65,9 @@ use crate::ports::menu::show_sell;
 use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
 use crate::ports::timing::time_marker_get_time;
 use crate::ports::timage::trans_image_put_image as trans_put_image;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::symbol_value_c as symbol_value;
 extern "C" {
     #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
     fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut u8, font: *mut c_void, cmap: *mut u8, color: i8) -> i32;
@@ -87,12 +90,6 @@ extern "C" {
     fn cache_reg(this: *mut c_void, filename: *mut u8, name: *mut u8, typ: i32, rm_dups: i32) -> i32;
     #[link_name = "_Z16make_find_symbolPc"]
     fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(sym: *mut c_void) -> *mut u8;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(sym: *mut c_void) -> i32;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
     #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     #[link_name = "_ZN13event_handler9get_eventER5event"] fn ev_get_event(this: *mut c_void, ev: *mut c_void);
     #[link_name = "_ZN13event_handler12flush_screenEv"] fn ev_flush(this: *mut c_void);
