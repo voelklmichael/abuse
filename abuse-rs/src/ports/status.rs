@@ -2,17 +2,13 @@
 use crate::types::text_status_manager::text_status_manager;
 use core::ffi::c_void;
 
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(format: *const u8, ...);
-    #[link_name = "_Znwj"]
-    fn operator_new(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
     fn strlen(s: *const u8) -> usize;
     fn sprintf(s: *mut u8, fmt: *const u8, ...) -> i32;

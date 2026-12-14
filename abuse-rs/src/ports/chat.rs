@@ -5,6 +5,10 @@ use crate::ports::console::{abuse_console_screen_h, abuse_console_screen_w};
 use crate::types::console::console;
 use core::ffi::c_char;
 
+use crate::ports::dev::symbol_str_ as chat_symbol_str;
+use crate::ports::console::console_redraw;
+use crate::ports::jwindow::frame_bottom;
+use crate::ports::jwindow::frame_top;
 extern "C" {
     static mut xres: u32;
     static mut yres: u32;
@@ -12,12 +16,6 @@ extern "C" {
     fn memcpy(d: *mut u8, s: *const u8, n: usize) -> *mut u8;
     fn memmove(d: *mut u8, s: *const u8, n: usize) -> *mut u8;
     fn strlen(s: *const c_char) -> usize;
-    #[link_name = "_ZN7console6redrawEv"]
-    fn console_redraw(this: *mut console);
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_Z12frame_bottomv"]
-    fn frame_bottom() -> i32;
 }
 
 /// `chat_console *chat=NULL;`  // chat.c:10
@@ -87,8 +85,6 @@ pub unsafe extern "C" fn abuse_chat_console_init(this: *mut console) {
 // ---- chat_console's constructor (was shim/chat.cc): the console base with the "CHAT" title (height at least 4),
 // then the chat init. chat_console has no virtuals. ----
 extern "C" {
-    #[link_name = "_Z10symbol_strPc"]
-    fn chat_symbol_str(name: *mut c_char) -> *mut c_char;
 }
 #[export_name = "_ZN12chat_consoleC2EP14window_managerP6JCFontii"]
 pub unsafe extern "C" fn chat_console_ctor_c2(this: *mut console, wm: *mut c_void, font: *mut c_void, width: i32, height: i32) {
