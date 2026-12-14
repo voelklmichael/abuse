@@ -5,7 +5,7 @@ use core::arch::asm;
 use core::ffi::c_void;
 use crate::types::bfile::bFILE;
 use crate::types::image::{dirty_rect, image, image_descriptor, palette};
-use crate::types::linked::{linked_list, linked_node};
+use crate::types::linked::{linked_base_init, linked_compare_default, linked_list, linked_node, LinkedVt};
 use crate::types::spec_entry::spec_entry;
 
 extern "C" {
@@ -38,7 +38,6 @@ extern "C" {
     fn abuse_new_image_descriptor(l: i16, h: i16, keep: i32, stat: i32) -> *mut image_descriptor;
     fn abuse_delete_image_descriptor(d: *mut image_descriptor);
     fn abuse_image_new_wh(w: i16, h: i16) -> *mut image;
-    static mut image_list: linked_list;
     static current_background: u8;
     fn memcpy(d: *mut c_void, s: *const c_void, n: u32) -> *mut c_void;
     fn memset(d: *mut c_void, c: i32, n: u32) -> *mut c_void;
@@ -169,8 +168,9 @@ fn imin(a: i32, b: i32) -> i32 { if a < b { a } else { b } }
 
 // ---------------------------------------------------------------- image_descriptor
 // image.c:61  image_descriptor::image_descriptor(short, short, int, int)
-#[no_mangle]
+#[export_name = "_ZN16image_descriptorC2Essii"]
 pub unsafe extern "C" fn abuse_image_descriptor_ctor(this: *mut image_descriptor, length: i16, height: i16, keep_dirties: i32, static_memory: i32) {
+    crate::ports::linked::abuse_linked_list_ctor(&raw mut (*this).dirties, core::ptr::null_mut()); // member ctor first
     (*this).clipx1 = 0;
     (*this).clipy1 = 0;
     (*this).l = length;
@@ -191,7 +191,7 @@ pub unsafe extern "C" fn image_change_size(this: *mut image, new_width: i16, new
 }
 
 // image.c:82  image::~image() body
-#[no_mangle]
+#[export_name = "_ZN5imageD2Ev"]
 pub unsafe extern "C" fn abuse_image_dtor(this: *mut image) {
     linked_list_unlink(&mut image_list, this as *mut linked_node);
     image_delete_page(this);
@@ -229,8 +229,9 @@ pub unsafe extern "C" fn image_putpixel(this: *mut image, x: i16, y: i16, color:
 }
 
 // image.c:119  image::image(short, short, uchar*, short)
-#[no_mangle]
+#[export_name = "_ZN5imageC2EssPhs"]
 pub unsafe extern "C" fn abuse_image_ctor_wh(this: *mut image, width: i16, height: i16, page_buffer: *mut u8, create_descriptor: i16) {
+    linked_base_init(&raw mut (*this).node, &IMAGE_VT);
     (*this).w = width;
     (*this).h = height;
     if create_descriptor != 0 || !page_buffer.is_null() {
@@ -247,8 +248,9 @@ pub unsafe extern "C" fn abuse_image_ctor_wh(this: *mut image, width: i16, heigh
 }
 
 // image.c:133  image::image(spec_entry*, bFILE*)
-#[no_mangle]
+#[export_name = "_ZN5imageC2EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn abuse_image_ctor_spec(this: *mut image, e: *mut spec_entry, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &IMAGE_VT);
     bfile_seek(fp, (*e).offset as i32, 0);
     (*this).w = bfile_read_short(fp) as i16;
     (*this).h = bfile_read_short(fp) as i16;
@@ -263,8 +265,9 @@ pub unsafe extern "C" fn abuse_image_ctor_spec(this: *mut image, e: *mut spec_en
 }
 
 // image.c:146  image::image(bFILE*)
-#[no_mangle]
+#[export_name = "_ZN5imageC2EP5bFILE"]
 pub unsafe extern "C" fn abuse_image_ctor_fp(this: *mut image, fp: *mut bFILE) {
+    linked_base_init(&raw mut (*this).node, &IMAGE_VT);
     (*this).w = bfile_read_short(fp) as i16;
     (*this).h = bfile_read_short(fp) as i16;
     (*this).special = core::ptr::null_mut();
@@ -1481,4 +1484,64 @@ pub unsafe extern "C" fn image_make_color(this: *mut image, color: u8) {
         }
         y += 1;
     }
+}
+
+#[export_name = "_ZN16image_descriptorC1Essii"]
+pub unsafe extern "C" fn image_descriptor_ctor_c1(this: *mut image_descriptor, length: i16, height: i16, keep_dirties: i32, static_memory: i32) {
+    abuse_image_descriptor_ctor(this, length, height, keep_dirties, static_memory)
+}
+
+#[export_name = "_ZN5imageC1EssPhs"]
+pub unsafe extern "C" fn image_ctor_wh_c1(this: *mut image, width: i16, height: i16, page_buffer: *mut u8, create_descriptor: i16) {
+    abuse_image_ctor_wh(this, width, height, page_buffer, create_descriptor)
+}
+
+#[export_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+pub unsafe extern "C" fn image_ctor_spec_c1(this: *mut image, e: *mut spec_entry, fp: *mut bFILE) {
+    abuse_image_ctor_spec(this, e, fp)
+}
+
+#[export_name = "_ZN5imageC1EP5bFILE"]
+pub unsafe extern "C" fn image_ctor_fp_c1(this: *mut image, fp: *mut bFILE) {
+    abuse_image_ctor_fp(this, fp)
+}
+
+#[export_name = "_ZN5imageD1Ev"]
+pub unsafe extern "C" fn image_dtor_d1(this: *mut image) {
+    abuse_image_dtor(this)
+}
+
+// ---- image_list (the C++ global `linked_list image_list`, constructed by static_init from game_main) and the
+// image vtable (image derives linked_node; its only own virtual is the destructor).
+#[no_mangle]
+pub static mut image_list: linked_list = unsafe { core::mem::zeroed() };
+
+/// C++ static initialiser of image.cc (`linked_list image_list;`), called first in game_main.
+pub unsafe fn static_init() {
+    crate::ports::linked::abuse_linked_list_ctor(&raw mut image_list, core::ptr::null_mut());
+}
+
+extern "C" {
+    #[link_name = "_ZdlPv"]
+    fn op_delete_image(p: *mut c_void);
+}
+
+unsafe extern "C" fn image_d1_slot(this: *mut c_void) { abuse_image_dtor(this as *mut image); }
+unsafe extern "C" fn image_d0_slot(this: *mut c_void) {
+    abuse_image_dtor(this as *mut image);
+    op_delete_image(this);
+}
+#[export_name = "_ZTV5image"]
+pub static IMAGE_VT: LinkedVt = LinkedVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    compare: linked_compare_default,
+    d1: image_d1_slot,
+    d0: image_d0_slot,
+};
+
+#[export_name = "_ZN5imageD0Ev"]
+pub unsafe extern "C" fn image_dtor_d0(this: *mut image) {
+    abuse_image_dtor(this);
+    op_delete_image(this as *mut c_void);
 }
