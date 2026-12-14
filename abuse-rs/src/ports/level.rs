@@ -366,37 +366,21 @@ extern "C" {
     // shim/common/tramp_level.cc
     fn abuse_level_go_new(ty: i32, load: i32) -> *mut go;
     fn abuse_level_go_delete(o: *mut go);
-    fn abuse_level_go_current_figure(o: *mut go) -> *mut figure;
-    fn abuse_level_go_tx(o: *mut go, x: i32) -> i32;
-    fn abuse_level_go_ty(o: *mut go, y: i32) -> i32;
     fn abuse_level_go_picture_height(o: *mut go) -> i32;
-    fn abuse_level_go_has_sequence(o: *mut go, s: i32) -> i32;
-    fn abuse_level_light_known(l: P) -> i32;
     fn abuse_level_view_new(focus: *mut go, next: *mut view, number: i32) -> *mut view;
     fn abuse_level_view_delete(v: *mut view);
     fn abuse_level_area_new(x: i32, y: i32, w: i32, h: i32, next: *mut area_controller) -> *mut area_controller;
     fn abuse_level_area_delete(a: *mut area_controller);
-    fn abuse_level_game_first_view() -> *mut view;
-    fn abuse_level_game_set_first_view(v: *mut view);
     fn abuse_level_game_ftile_width() -> i32;
     fn abuse_level_game_ftile_height() -> i32;
     fn abuse_level_game_get_fg(x: i32) -> *mut foretile;
-    fn abuse_level_game_need_refresh();
-    fn abuse_level_eh_bright_color() -> i32;
-    fn abuse_level_eh_font() -> P;
-    fn abuse_level_font_height(f: P) -> i32;
-    fn abuse_level_font_width(f: P) -> i32;
     fn abuse_level_image_new(w: i16, h: i16) -> P;
     fn abuse_level_image_delete(im: P);
-    fn abuse_level_image_scan_line(im: P, y: i16) -> *mut u8;
-    fn abuse_level_image_width(im: P) -> i32;
-    fn abuse_level_image_height(im: P) -> i32;
     fn abuse_level_stat_push(st: CS);
     fn abuse_level_stat_pop();
     fn abuse_level_stat_update(x: i32);
     fn abuse_level_song_new(name: CS) -> P;
     fn abuse_level_song_delete(s: P);
-    fn abuse_level_cash_prof_is_on() -> i32;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3832,4 +3816,57 @@ pub unsafe extern "C" fn abuse_level_area_ctor(this: *mut area_controller, x: i3
     (*this).ambient_speed = 2;
     (*this).view_xoff_speed = 4;
     (*this).view_yoff_speed = 4;
+}
+
+// ---- accessors (were shim/common/tramp_level.cc, PLAN 4.5; allocation and stat/tile helpers stay C++ for now) ----
+use crate::ports::objects::{go_current_figure, go_tx, go_ty, type_has_sequence};
+use crate::types::fonts::JCFont;
+use crate::types::image::image as image_t;
+use crate::types::light_source::light_source;
+use crate::types::simple_object::game_object;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_go_current_figure(o: *mut go) -> *mut crate::types::figure::figure { go_current_figure(o as *mut game_object) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_go_tx(o: *mut go, x: i32) -> i32 { go_tx(o as *mut game_object, x) }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_go_ty(o: *mut go, y: i32) -> i32 { go_ty(o as *mut game_object, y) }
+/// simple_object::has_sequence(s) via figures[otype]->has_sequence(s)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_go_has_sequence(o: *mut go, s: i32) -> i32 {
+    let so = &(*(o as *mut game_object)).base;
+    type_has_sequence(*crate::ports::chars::figures.offset(so.otype as isize), s) as i32
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_light_known(l: *mut c_void) -> i32 { (*(l as *mut light_source)).known as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_game_first_view() -> *mut crate::types::view::view { (*crate::ports::game::the_game).first_view }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_game_set_first_view(v: *mut crate::types::view::view) {
+    (*crate::ports::game::the_game).first_view = v;
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_game_need_refresh() { (*crate::ports::game::the_game).refresh = 1; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_eh_bright_color() -> i32 { crate::ports::ant::abuse_ant_eh_bright_color() }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_eh_font() -> *mut c_void { crate::ports::ant::abuse_ant_eh_font() }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_font_height(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).th }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_font_width(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).tl }
+/// image::scan_line(y) = data + y*w (imlib/include/image.hpp:104)
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_image_scan_line(im: *mut c_void, y: i16) -> *mut u8 {
+    let im = im as *mut image_t;
+    (*im).data.offset(y as isize * (*im).w as isize)
+}
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_image_width(im: *mut c_void) -> i32 { (*(im as *mut image_t)).w as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_image_height(im: *mut c_void) -> i32 { (*(im as *mut image_t)).h as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_level_cash_prof_is_on() -> i32 {
+    let c = &raw mut cash as *mut crate::types::cache::cache_list;
+    ((*c).prof_data != core::ptr::null_mut()) as i32
 }

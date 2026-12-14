@@ -289,7 +289,7 @@ pub(crate) unsafe fn get_cflag(t: *mut character_type, name: u16) -> i32 {
 
 /// character_type::has_sequence(s): `s<ts && seq[s]!=NULL` (s is an unsigned enum)
 #[inline(always)]
-unsafe fn type_has_sequence(t: *mut character_type, s: i32) -> bool {
+pub(crate) unsafe fn type_has_sequence(t: *mut character_type, s: i32) -> bool {
     (s as u32) < ((*t).ts as u32) && !(*(*t).seq.offset(s as isize)).is_null()
 }
 
