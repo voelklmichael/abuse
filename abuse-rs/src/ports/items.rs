@@ -51,6 +51,8 @@ extern "C" {
     fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
     #[link_name = "_ZN10point_listC1EP5bFILE"]
     fn point_list_ctor_file(this: *mut point_list, fp: *mut bFILE);
+    #[link_name = "_ZN10point_listC1EhPh"]
+    fn point_list_ctor_data(this: *mut point_list, how_many: u8, data: *mut u8);
     /// tramp_image24.cc: `new image(w,h)`
     fn abuse_new_image(w: i16, h: i16) -> *mut image;
     /// tramp_fonts.cc: `new trans_image(im, name)`
@@ -184,8 +186,9 @@ unsafe fn boundary_fill_inside(this: *mut boundary, flip: bool) {
 }
 
 /// `boundary::boundary(bFILE *fp, char *er_name) : point_list(fp)` body  // items.c:6
-#[no_mangle]
-pub unsafe extern "C" fn abuse_boundary_ctor_file(this: *mut boundary, er_name: *const u8) {
+#[export_name = "_ZN8boundaryC2EP5bFILEPc"]
+pub unsafe extern "C" fn abuse_boundary_ctor_file(this: *mut boundary, fp: *mut bFILE, er_name: *const u8) {
+    point_list_ctor_file(this as *mut point_list, fp); // base: point_list(fp)
     let tot = (*this).base.tot as i32;
     let data = (*this).base.data;
     if tot != 0 {
@@ -199,8 +202,9 @@ pub unsafe extern "C" fn abuse_boundary_ctor_file(this: *mut boundary, er_name: 
 }
 
 /// `boundary::boundary(boundary *p) : point_list(p->tot,p->data)` body  // items.c:~95
-#[no_mangle]
-pub unsafe extern "C" fn abuse_boundary_ctor_flip(this: *mut boundary) {
+#[export_name = "_ZN8boundaryC2EPS_"]
+pub unsafe extern "C" fn abuse_boundary_ctor_flip(this: *mut boundary, p: *mut boundary) {
+    point_list_ctor_data(this as *mut point_list, (*p).base.tot, (*p).base.data); // base: point_list(p->tot, p->data)
     let tot = (*this).base.tot as i32;
     if tot != 0 {
         (*this).inside = jmalloc(tot, b"Boundary point list\0".as_ptr()) as *mut u8;
@@ -211,21 +215,21 @@ pub unsafe extern "C" fn abuse_boundary_ctor_flip(this: *mut boundary) {
 }
 
 /// `backtile::backtile(bFILE *fp)`  // items.c:~150
-#[no_mangle]
+#[export_name = "_ZN8backtileC2EP5bFILE"]
 pub unsafe extern "C" fn abuse_backtile_ctor_file(this: *mut backtile, fp: *mut bFILE) {
     (*this).im = load_image(fp);
     (*this).next = bfile_read_short(fp);
 }
 
 /// `backtile::backtile(spec_entry *e, bFILE *fp)`  // items.c:~155
-#[no_mangle]
+#[export_name = "_ZN8backtileC2EP10spec_entryP5bFILE"]
 pub unsafe extern "C" fn abuse_backtile_ctor_spec(this: *mut backtile, e: *mut spec_entry, fp: *mut bFILE) {
     (*this).im = load_image_spec(e, fp);
     (*this).next = bfile_read_short(fp);
 }
 
 /// `foretile::foretile(bFILE *fp)`  // items.c:~160
-#[no_mangle]
+#[export_name = "_ZN8foretileC2EP5bFILE"]
 pub unsafe extern "C" fn abuse_foretile_ctor_file(this: *mut foretile, fp: *mut bFILE) {
     let img = load_image(fp);
 
@@ -289,7 +293,7 @@ pub unsafe extern "C" fn abuse_foretile_ctor_file(this: *mut foretile, fp: *mut 
 }
 
 /// `int figure::size()`  // items.c:~250
-#[no_mangle]
+#[export_name = "_ZN6figure4sizeEv"]
 pub unsafe extern "C" fn abuse_figure_size(this: *mut figure) -> i32 {
     let f = &*this;
     let s = (trans_image_size(f.forward) as u32)
@@ -302,7 +306,7 @@ pub unsafe extern "C" fn abuse_figure_size(this: *mut figure) -> i32 {
 }
 
 /// `figure::figure(bFILE *fp, int type)`  // items.c:~262
-#[no_mangle]
+#[export_name = "_ZN6figureC2EP5bFILEi"]
 pub unsafe extern "C" fn abuse_figure_ctor(this: *mut figure, fp: *mut bFILE, type_: i32) {
     let im = load_image(fp);
     (*this).forward = abuse_new_trans_image(im, b"figure data\0".as_ptr()) as *mut trans_image;
@@ -333,7 +337,7 @@ pub unsafe extern "C" fn abuse_figure_ctor(this: *mut figure, fp: *mut bFILE, ty
 }
 
 /// `char_tint::char_tint(bFILE *fp)`  // items.c:~300
-#[no_mangle]
+#[export_name = "_ZN9char_tintC2EP5bFILE"]
 pub unsafe extern "C" fn abuse_char_tint_ctor(this: *mut char_tint, fp: *mut bFILE) {
     let p = abuse_items_new_palette(fp);
     let mut t: *mut u8 = (*this).data.as_mut_ptr();
@@ -344,4 +348,39 @@ pub unsafe extern "C" fn abuse_char_tint_ctor(this: *mut char_tint, fp: *mut bFI
         p_addr = p_addr.add(3);
     }
     abuse_items_delete_palette(p);
+}
+
+#[export_name = "_ZN8boundaryC1EP5bFILEPc"]
+pub unsafe extern "C" fn boundary_ctor_file_c1(this: *mut boundary, fp: *mut bFILE, er_name: *const u8) {
+    abuse_boundary_ctor_file(this, fp, er_name)
+}
+
+#[export_name = "_ZN8boundaryC1EPS_"]
+pub unsafe extern "C" fn boundary_ctor_flip_c1(this: *mut boundary, p: *mut boundary) {
+    abuse_boundary_ctor_flip(this, p)
+}
+
+#[export_name = "_ZN8backtileC1EP5bFILE"]
+pub unsafe extern "C" fn backtile_ctor_file_c1(this: *mut backtile, fp: *mut bFILE) {
+    abuse_backtile_ctor_file(this, fp)
+}
+
+#[export_name = "_ZN8backtileC1EP10spec_entryP5bFILE"]
+pub unsafe extern "C" fn backtile_ctor_spec_c1(this: *mut backtile, e: *mut spec_entry, fp: *mut bFILE) {
+    abuse_backtile_ctor_spec(this, e, fp)
+}
+
+#[export_name = "_ZN8foretileC1EP5bFILE"]
+pub unsafe extern "C" fn foretile_ctor_file_c1(this: *mut foretile, fp: *mut bFILE) {
+    abuse_foretile_ctor_file(this, fp)
+}
+
+#[export_name = "_ZN6figureC1EP5bFILEi"]
+pub unsafe extern "C" fn figure_ctor_c1(this: *mut figure, fp: *mut bFILE, type_: i32) {
+    abuse_figure_ctor(this, fp, type_)
+}
+
+#[export_name = "_ZN9char_tintC1EP5bFILE"]
+pub unsafe extern "C" fn char_tint_ctor_c1(this: *mut char_tint, fp: *mut bFILE) {
+    abuse_char_tint_ctor(this, fp)
 }
