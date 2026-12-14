@@ -107,3 +107,108 @@ pub unsafe extern "C" fn abuse_tools_wm_black(wm: *mut c_void) -> i32 { (*(wm as
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_tools_wm_bright(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).hi }
+
+// ---- tool_picker's vtable, constructor and destructors (were in shim/tools.cc). The tool_picker tail (map, icons,
+// ids, total_icons, iw, ih, old_pal) follows the spicker base, which is abuse_layout_spicker[0] = 72 bytes. The
+// vtable is the spicker layout with draw_item, total, item_width, item_height and note_new_current replaced. ----
+use crate::ports::scroller::{ScrollerVt, SpickerVt, sc_area, sc_draw_first, sc_draw, sc_handle_event, sc_selectable,
+    sc_remap, sc_read, sc_find, sc_unlink, sc_activate_on_mouse_move, sp_d1, sp_draw_background, sp_handle_inside_event,
+    sp_scroll_event, sp_handle_up, sp_handle_down, sp_handle_left, sp_handle_right, sp_area_config, sp_set_x,
+    sp_note_noop, sp_ok_to_select};
+const TOOL_TAIL_OFFSET: usize = 72;
+unsafe fn tool_tail(this: *mut c_void) -> *mut tool_picker_tail {
+    (this as *mut u8).add(TOOL_TAIL_OFFSET) as *mut tool_picker_tail
+}
+extern "C" {
+    // shim/common/tramp_tools.cc: `wm->push_event(new event(id, NULL))`
+    fn abuse_tools_push_id_event(wm: *mut c_void, id: i32);
+}
+unsafe extern "C" fn tp_draw_item(this: *mut c_void, wm: *mut c_void, screen: *mut crate::types::image::image, x: i32, y: i32, num: i32, active: i32) {
+    abuse_tools_draw_item(this, wm, screen as *mut c_void, x, y, num, active)
+}
+unsafe extern "C" fn tp_total(this: *mut c_void) -> i32 {
+    (*tool_tail(this)).total_icons
+}
+unsafe extern "C" fn tp_item_width(this: *mut c_void, _wm: *mut c_void) -> i32 {
+    (*tool_tail(this)).iw
+}
+unsafe extern "C" fn tp_item_height(this: *mut c_void, _wm: *mut c_void) -> i32 {
+    (*tool_tail(this)).ih
+}
+unsafe extern "C" fn tp_note_new_current(this: *mut c_void, wm: *mut c_void, _screen: *mut crate::types::image::image, _inm: *mut c_void, x: i32) {
+    let id = *(*tool_tail(this)).ids.add(x as usize);
+    abuse_tools_push_id_event(wm, id)
+}
+unsafe extern "C" fn tp_d1(this: *mut c_void) {
+    abuse_tools_dtor(this);
+    sp_d1(this)
+}
+unsafe extern "C" fn tp_d0(this: *mut c_void) {
+    tp_d1(this);
+    tool_op_delete(this);
+}
+extern "C" {
+    #[link_name = "_ZdlPv"]
+    fn tool_op_delete(p: *mut c_void);
+}
+
+#[export_name = "_ZTV11tool_picker"]
+pub static TOOL_PICKER_VT: SpickerVt = SpickerVt {
+    s: ScrollerVt {
+        off_to_top: 0,
+        typeinfo: core::ptr::null(),
+        area: sc_area,
+        draw_first: sc_draw_first,
+        draw: sc_draw,
+        handle_event: sc_handle_event,
+        selectable: sc_selectable,
+        remap: sc_remap,
+        read: sc_read,
+        find: sc_find,
+        unlink: sc_unlink,
+        d1: tp_d1,
+        d0: tp_d0,
+        activate_on_mouse_move: sc_activate_on_mouse_move,
+        handle_inside_event: sp_handle_inside_event,
+        scroll_event: sp_scroll_event,
+        handle_up: sp_handle_up,
+        handle_down: sp_handle_down,
+        handle_left: sp_handle_left,
+        handle_right: sp_handle_right,
+        area_config: sp_area_config,
+        set_x: sp_set_x,
+    },
+    draw_background: sp_draw_background,
+    draw_item: tp_draw_item,
+    total: tp_total,
+    item_width: tp_item_width,
+    item_height: tp_item_height,
+    note_selection: sp_note_noop,
+    note_new_current: tp_note_new_current,
+    ok_to_select: sp_ok_to_select,
+};
+
+/// `tool_picker::tool_picker(X, Y, ID, show_h, Icons, Ids, total_ic, icon_palette, pal, wm, Next) : spicker(X,Y,ID,show_h,1,1,0,Next)`
+#[export_name = "_ZN11tool_pickerC2EiiiiPP13visual_objectPiiP7paletteS5_P14window_managerP6ifield"]
+pub unsafe extern "C" fn tool_picker_ctor_c2(this: *mut c_void, x: i32, y: i32, id: i32, show_h: i32, icons: *mut *mut c_void,
+                                             ids: *mut i32, total_ic: i32, icon_palette: *mut c_void, pal: *mut c_void,
+                                             wm: *mut c_void, next: *mut c_void) {
+    crate::ports::scroller::spicker_ctor_c2(this as *mut crate::types::scroller::spicker, x, y, id, show_h, 1, 1, 0, next);
+    *(this as *mut *mut c_void) = TOOL_PICKER_VT.vptr() as *mut c_void;
+    abuse_tools_ctor(this, icons as *mut *mut u8, ids, total_ic, icon_palette, pal, wm)
+}
+#[export_name = "_ZN11tool_pickerC1EiiiiPP13visual_objectPiiP7paletteS5_P14window_managerP6ifield"]
+pub unsafe extern "C" fn tool_picker_ctor_c1(this: *mut c_void, x: i32, y: i32, id: i32, show_h: i32, icons: *mut *mut c_void,
+                                             ids: *mut i32, total_ic: i32, icon_palette: *mut c_void, pal: *mut c_void,
+                                             wm: *mut c_void, next: *mut c_void) {
+    tool_picker_ctor_c2(this, x, y, id, show_h, icons, ids, total_ic, icon_palette, pal, wm, next)
+}
+#[export_name = "_ZN11tool_pickerD2Ev"]
+pub unsafe extern "C" fn tool_picker_dtor_d2(this: *mut c_void) {
+    tp_d1(this)
+}
+#[export_name = "_ZN11tool_pickerD1Ev"]
+pub unsafe extern "C" fn tool_picker_dtor_d1(this: *mut c_void) {
+    tp_d1(this)
+}
+

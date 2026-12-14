@@ -24,3 +24,6 @@ extern "C" const unsigned abuse_layout_tool_picker[] = {
   offsetof(tool_picker,iw) - offsetof(tool_picker,map),
   offsetof(tool_picker,ih) - offsetof(tool_picker,map),
   offsetof(tool_picker,old_pal) - offsetof(tool_picker,map)};
+
+// tool_picker::note_new_current: `wm->push_event(new event(id, NULL))`
+extern "C" void abuse_tools_push_id_event(window_manager *wm, int id) { wm->push_event(new event(id, NULL)); }
