@@ -43,7 +43,53 @@ const O_CREAT: i32 = 0o100;
 const O_RDWR: i32 = 2;
 const SEEK_SET: i32 = 0;
 
+use crate::ports::specs::bfile_read as bf_read;
+use crate::ports::specs::bfile_read_byte as bf_read_byte;
+use crate::ports::specs::bfile_read_long as bf_read_long;
+use crate::ports::specs::bfile_read_short as bf_read_short;
+use crate::ports::specs::bfile_seek as bf_seek;
+use crate::ports::specs::bfile_set_read_buffer_size as bf_set_read_buffer_size;
+use crate::ports::specs::bfile_tell as bf_tell;
+use crate::ports::specs::bfile_write_byte as bf_write_byte;
+use crate::ports::specs::bfile_write_long as bf_write_long;
+use crate::ports::specs::bfile_write_short as bf_write_short;
+use crate::ports::lcache::block_size;
+use crate::ports::chars::character_type_cache_in as character_cache_in;
+use crate::ports::video::close_graphics;
+use crate::ports::lisp::eval_function;
+use crate::ports::jmalloc::jfree;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lcache::load_block;
+use crate::ports::lisp::lprint;
+use crate::ports::lisp::new_lisp_number;
+use crate::ports::jmalloc::operator_delete as op_delete;
+use crate::ports::specs::open_file;
+use crate::ports::lisp::push_onto_list;
+use crate::ports::specs::spec_directory_find_name as sd_find;
+use crate::ports::specs::spec_directory_find_name_type as sd_find_type;
+use crate::ports::specache::get_spec_directory as sdc_get_spec_directory;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::lisp::use_user_space;
+use crate::ports::lcache::write_level;
 extern "C" {
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bf_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
+    #[link_name = "_Z4lcdrPv"]
+    fn lcdr(x: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z4lcarPv"]
+    fn lcar(x: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(x: *mut c_void) -> *mut i8;
+    #[link_name = "_ZN4game9show_helpEPc"]
+    fn game_show_help(this: *mut c_void, st: *mut i8);
+    #[link_name = "_Z8crc_fileP5bFILE"]
+    fn crc_file(fp: *mut bFILE) -> u32;
+    #[link_name = "_Z10mem_reportPc"]
+    fn mem_report(name: *mut i8);
+    #[link_name = "_Z8jreallocPvlPc"]
+    fn jrealloc(p: *mut c_void, n: i32, name: *const i8) -> *mut c_void;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(n: i32, name: *const i8) -> *mut c_void;
     // globals
     static mut sd_cache: spec_directory_cache; // specache.rs
     static mut figures: *mut *mut character_type; // chars.rs
@@ -75,88 +121,14 @@ extern "C" {
     fn close(fd: i32) -> i32;
     fn unlink(path: *const i8) -> i32;
     fn atexit(f: unsafe extern "C" fn()) -> i32;
-    #[link_name = "_ZdlPv"]
-    fn op_delete(p: *mut c_void);
 
     // C++ functions that stay in C++ (mangled as in cache.o's U symbols)
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(n: i32, name: *const i8) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, n: i32, name: *const i8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut i8) -> *mut i8;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const i8, ...);
     #[link_name = "lbreak"]
     fn lbreak(fmt: *const i8, ...);
-    #[link_name = "_Z14close_graphicsv"]
-    fn close_graphics();
-    #[link_name = "_Z10mem_reportPc"]
-    fn mem_report(name: *mut i8);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut i8, mode: *mut i8) -> *mut bFILE;
-    #[link_name = "_Z8crc_fileP5bFILE"]
-    fn crc_file(fp: *mut bFILE) -> u32;
-    #[link_name = "_ZN4game9show_helpEPc"]
-    fn game_show_help(this: *mut c_void, st: *mut i8);
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn sd_find(this: *mut spec_directory, name: *mut i8) -> *mut spec_entry;
-    #[link_name = "_ZN14spec_directory4findEPci"]
-    fn sd_find_type(this: *mut spec_directory, name: *mut i8, t: i32) -> *mut spec_entry;
-    #[link_name = "_ZN20spec_directory_cache18get_spec_directoryEPcP5bFILE"]
-    fn sdc_get_spec_directory(this: *mut spec_directory_cache, name: *mut i8, fp: *mut bFILE) -> *mut spec_directory;
-    #[link_name = "_ZN14character_type8cache_inEv"]
-    fn character_cache_in(this: *mut character_type);
-    #[link_name = "_Z10block_sizePv"]
-    fn block_size(block: *mut c_void) -> i32;
-    #[link_name = "_Z10load_blockP5bFILE"]
-    fn load_block(fp: *mut bFILE) -> *mut c_void;
-    #[link_name = "_Z11write_levelP5bFILEPv"]
-    fn write_level(fp: *mut bFILE, block: *mut c_void);
-    #[link_name = "_Z14use_user_spacePvl"]
-    fn use_user_space(addr: *mut c_void, size: i32);
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: *mut c_void, args: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z14push_onto_listPvRS_"]
-    fn push_onto_list(obj: *mut c_void, list: *mut *mut c_void);
-    #[link_name = "_Z15new_lisp_numberl"]
-    fn new_lisp_number(n: i32) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: *mut c_void) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: *mut c_void) -> *mut i8;
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z6lprintPv"]
-    fn lprint(x: *mut c_void);
 
     // bFILE methods (non-virtual; bFILE::open_failure is virtual and goes through a trampoline)
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bf_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE9read_longEv"]
-    fn bf_read_long(this: *mut bFILE) -> u32;
-    #[link_name = "_ZN5bFILE9read_byteEv"]
-    fn bf_read_byte(this: *mut bFILE) -> u8;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bf_read(this: *mut bFILE, buf: *mut c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bf_write(this: *mut bFILE, buf: *const c_void, n: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bf_seek(this: *mut bFILE, off: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE4tellEv"]
-    fn bf_tell(this: *mut bFILE) -> i32;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bf_write_short(this: *mut bFILE, x: u16);
-    #[link_name = "_ZN5bFILE10write_longEm"]
-    fn bf_write_long(this: *mut bFILE, x: u32);
-    #[link_name = "_ZN5bFILE10write_byteEh"]
-    fn bf_write_byte(this: *mut bFILE, x: u8);
-    #[link_name = "_ZN5bFILE20set_read_buffer_sizeEl"]
-    fn bf_set_read_buffer_size(this: *mut bFILE, size: i32);
 
     // C++ constructors and destructors used by the cache's new/delete
     #[link_name = "_ZN5jFILEC1EPcS0_"] fn jfile_ctor_c1(this: *mut c_void, name: *mut i8, mode: *mut i8);

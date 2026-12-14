@@ -82,7 +82,110 @@ pub static mut volume_window: *mut jwindow = null_mut();
 #[no_mangle]
 pub static mut current_demo: *mut c_void = null_mut();
 
+use crate::ports::dev::confirm_quit;
+use crate::ports::game::fade_in;
+use crate::ports::game::fade_out;
+use crate::ports::jwindow::frame_bottom;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_right;
+use crate::ports::jwindow::frame_top;
+use crate::ports::gamma::gamma_correct;
+use crate::ports::image::image_bar;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_copy;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_line;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_put_part;
+use crate::ports::image::image_rectangle;
+use crate::ports::lisp::lcar;
+use crate::ports::lisp::lcdr;
+use crate::ports::lisp::list_length;
+use crate::ports::lisp::lnumber_value;
+use crate::ports::lisp::lprint;
+use crate::ports::timing::milli_wait;
+use crate::ports::lisp::nth;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::innet::prot;
+use crate::ports::loadgame::show_load_icon;
+use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
+use crate::ports::timing::time_marker_get_time;
+use crate::ports::view::view_reset_player;
+use crate::ports::jwindow::wm_close_window as window_close_window;
+use crate::ports::jwindow::wm_flush_screen as window_flush_screen;
+use crate::ports::jwindow::wm_get_event as window_get_event;
+use crate::ports::jwindow::wm_grab_focus as window_grab_focus;
+use crate::ports::jwindow::wm_new_window as window_new_window;
 extern "C" {
+    #[link_name = "_ZN17net_configurationC1Ev"]
+    fn menu_net_config_ctor(this: *mut c_void);
+    #[link_name = "_ZN13input_managerD1Ev"]
+    fn menu_input_manager_dtor(this: *mut c_void);
+    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
+    fn menu_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
+    #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
+    fn menu_info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield);
+    #[link_name = "_ZN17ico_switch_buttonC1EiiiiP6ifieldS1_"]
+    fn menu_ico_switch_ctor(this: *mut c_void, x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield);
+    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
+    fn menu_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char);
+    #[link_name = "_ZN11time_markerC1Ev"]
+    fn menu_time_marker_ctor(this: *mut c_void);
+    #[link_name = "_ZN12demo_manager9set_stateENS_10demo_stateEPc"]
+    fn demo_set_state(this: *mut c_void, state: i32, filename: *mut c_char) -> i32;
+    #[link_name = "_ZN17net_configuration13restart_stateEv"]
+    fn net_restart_state(this: *mut c_void) -> i32;
+    #[link_name = "_ZN17net_configuration5inputEv"]
+    fn net_input(this: *mut c_void) -> i32;
+    #[link_name = "_ZN4game11end_sessionEv"]
+    fn game_end_session(this: *mut c_void);
+    #[link_name = "_ZN4game10load_levelEPc"]
+    fn game_load_level(this: *mut c_void, name: *mut c_char);
+    #[link_name = "_ZN4game9set_stateEi"]
+    fn game_set_state(this: *mut c_void, state: i32);
+    #[link_name = "_ZN4game4drawEi"]
+    fn game_draw(this: *mut c_void, scene: i32);
+    #[link_name = "_ZN13input_manager12handle_eventER5eventP7jwindowP14window_manager"]
+    fn input_handle_event(this: *mut c_void, ev: *mut event, j: *mut jwindow, wm: *mut window_manager);
+    #[link_name = "_ZN13input_manager6redrawEv"]
+    fn input_redraw(this: *mut c_void);
+    #[link_name = "_ZN13input_manager13clear_currentEv"]
+    fn input_clear_current(this: *mut c_void);
+    #[link_name = "_ZN13input_manager19allow_no_selectionsEv"]
+    fn input_allow_no_selections(this: *mut c_void);
+    #[link_name = "_ZN16property_manager3getEPcd"]
+    fn property_get(this: *mut c_void, name: *const c_char, def: f64) -> f64;
+    #[link_name = "_ZN4song10set_volumeEi"]
+    fn song_set_volume(this: *mut c_void, volume: i32);
+    #[link_name = "_ZN12sound_effect4playEiii"]
+    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
+    #[link_name = "_ZN10cache_list3sfxEi"]
+    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
+    fn cache_reg_object(this: *mut c_void, filename: *const c_char, se: *mut c_void, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
+    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
+    fn cache_reg(this: *mut c_void, filename: *const c_char, name: *const c_char, ty: i32, rm_dups: i32) -> i32;
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn jcfont_put_string(this: *mut c_void, dst: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
+    #[link_name = "_Z7compileRPc"]
+    fn compile(prog: *mut *mut c_char) -> *mut c_void;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *const c_char) -> *mut c_void;
+    #[link_name = "_Z16set_symbol_valuePvS_"]
+    fn set_symbol_value(sym: *mut c_void, val: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(x: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(x: *mut c_void) -> *mut c_char;
+    #[link_name = "_Z9load_gameiPc"]
+    fn load_game(n: i32, name: *mut c_char) -> i32;
+    #[link_name = "_Z10symbol_strPc"]
+    fn symbol_str(name: *const c_char) -> *mut c_char;
+    #[link_name = "_Z9open_FILEPcS_"]
+    fn open_file(filename: *const c_char, mode: *const c_char) -> *mut c_void;
     #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     static mut screen: *mut image;                 // video.c
     static mut pal: *mut palette;                  // loader2.c
@@ -106,7 +209,7 @@ extern "C" {
     static mut cash: u8;                           // cache.c: cache_list cash, only its address is used
     static mut demo_man: u8;                       // demo.c: demo_manager demo_man, only its address is used
     static mut main_net_cfg: *mut c_void;          // netcfg.hpp (net_configuration *)
-    static mut prot: *mut c_void;                  // net_protocol *prot
+// net_protocol *prot
     static mut l_difficulty: *mut c_void;          // lisp.c
     static mut l_extreme: *mut c_void;
     static mut l_hard: *mut c_void;
@@ -123,132 +226,10 @@ extern "C" {
 
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const c_char, ...);
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_file(filename: *const c_char, mode: *const c_char) -> *mut c_void;
-    #[link_name = "_Z10milli_waitj"]
-    fn milli_wait(ms: u32);
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_Z12frame_bottomv"]
-    fn frame_bottom() -> i32;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z11frame_rightv"]
-    fn frame_right() -> i32;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *const c_char) -> *mut c_char;
-    #[link_name = "_Z12confirm_quitv"]
-    fn confirm_quit() -> i32;
-    #[link_name = "_Z14show_load_iconv"]
-    fn show_load_icon() -> i32;
-    #[link_name = "_Z9load_gameiPc"]
-    fn load_game(n: i32, name: *mut c_char) -> i32;
-    #[link_name = "_Z13gamma_correctRP7palettei"]
-    fn gamma_correct(p: *mut *mut palette, steps: i32);
-    #[link_name = "_Z7fade_inP5imagei"]
-    fn fade_in(im: *mut image, steps: i32);
-    #[link_name = "_Z8fade_outi"]
-    fn fade_out(steps: i32);
 
     // lisp (lisp.hpp / lisp2.hpp)
-    #[link_name = "_Z4lcarPv"]
-    fn lcar(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z4lcdrPv"]
-    fn lcdr(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z3nthiPv"]
-    fn nth(n: i32, x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z11list_lengthPv"]
-    fn list_length(x: *mut c_void) -> i32;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(x: *mut c_void) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(x: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z6lprintPv"]
-    fn lprint(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(x: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z16set_symbol_valuePvS_"]
-    fn set_symbol_value(sym: *mut c_void, val: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z7compileRPc"]
-    fn compile(prog: *mut *mut c_char) -> *mut c_void;
 
     // C++ methods, called by their mangled names (this first)
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN5image4lineEssssh"]
-    fn image_line(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN5image4copyEv"]
-    fn image_copy(this: *mut image) -> *mut image;
-    #[link_name = "_ZN5image8put_partEPS_ssssssc"]
-    fn image_put_part(this: *mut image, dst: *mut image, x: i16, y: i16, x1: i16, y1: i16, x2: i16, y2: i16, transparent: i8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, dst: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut c_void, dst: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN10cache_list3regEPcS0_ii"]
-    fn cache_reg(this: *mut c_void, filename: *const c_char, name: *const c_char, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list10reg_objectEPcPvii"]
-    fn cache_reg_object(this: *mut c_void, filename: *const c_char, se: *mut c_void, ty: i32, rm_dups: i32) -> i32;
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
-    #[link_name = "_ZN4song10set_volumeEi"]
-    fn song_set_volume(this: *mut c_void, volume: i32);
-    #[link_name = "_ZN16property_manager3getEPcd"]
-    fn property_get(this: *mut c_void, name: *const c_char, def: f64) -> f64;
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn window_new_window(this: *mut window_manager, x: i32, y: i32, l: i32, h: i32, fields: *mut ifield, name: *mut c_char) -> *mut jwindow;
-    #[link_name = "_ZN14window_manager10grab_focusEP7jwindow"]
-    fn window_grab_focus(this: *mut window_manager, j: *mut jwindow);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn window_close_window(this: *mut window_manager, j: *mut jwindow);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn window_flush_screen(this: *mut window_manager);
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_get_event(this: *mut window_manager, ev: *mut event);
-    #[link_name = "_ZN13input_manager19allow_no_selectionsEv"]
-    fn input_allow_no_selections(this: *mut c_void);
-    #[link_name = "_ZN13input_manager13clear_currentEv"]
-    fn input_clear_current(this: *mut c_void);
-    #[link_name = "_ZN13input_manager6redrawEv"]
-    fn input_redraw(this: *mut c_void);
-    #[link_name = "_ZN13input_manager12handle_eventER5eventP7jwindowP14window_manager"]
-    fn input_handle_event(this: *mut c_void, ev: *mut event, j: *mut jwindow, wm: *mut window_manager);
-    #[link_name = "_ZN4game4drawEi"]
-    fn game_draw(this: *mut c_void, scene: i32);
-    #[link_name = "_ZN4game9set_stateEi"]
-    fn game_set_state(this: *mut c_void, state: i32);
-    #[link_name = "_ZN4game10load_levelEPc"]
-    fn game_load_level(this: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN4game11end_sessionEv"]
-    fn game_end_session(this: *mut c_void);
-    #[link_name = "_ZN4view12reset_playerEv"]
-    fn view_reset_player(this: *mut view);
-    #[link_name = "_ZN17net_configuration5inputEv"]
-    fn net_input(this: *mut c_void) -> i32;
-    #[link_name = "_ZN17net_configuration13restart_stateEv"]
-    fn net_restart_state(this: *mut c_void) -> i32;
-    #[link_name = "_ZN12demo_manager9set_stateENS_10demo_stateEPc"]
-    fn demo_set_state(this: *mut c_void, state: i32, filename: *mut c_char) -> i32;
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_marker_ctor(this: *mut time_marker);
-    #[link_name = "_ZN11time_marker8get_timeEv"]
-    fn time_marker_get_time(this: *mut time_marker);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
@@ -1247,20 +1228,6 @@ pub unsafe extern "C" fn abuse_menu_set_mouse_shape(im: *mut image, x: i32, y: i
 // ---- constructors and deletes formerly in shim/common/tramp_menu.cc. Constructor defaults: act_id -1, help NULL,
 // the one-argument ico_button form passes NULL for both.
 extern "C" {
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn menu_time_marker_ctor(this: *mut c_void);
-    #[link_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
-    fn menu_ico_button_ctor(this: *mut c_void, x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char);
-    #[link_name = "_ZN17ico_switch_buttonC1EiiiiP6ifieldS1_"]
-    fn menu_ico_switch_ctor(this: *mut c_void, x: i32, y: i32, id: i32, start_on: i32, butts: *mut ifield, next: *mut ifield);
-    #[link_name = "_ZN10info_fieldC1EiiiPcP6ifield"]
-    fn menu_info_field_ctor(this: *mut c_void, x: i32, y: i32, id: i32, text: *mut c_char, next: *mut ifield);
-    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
-    fn menu_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
-    #[link_name = "_ZN13input_managerD1Ev"]
-    fn menu_input_manager_dtor(this: *mut c_void);
-    #[link_name = "_ZN17net_configurationC1Ev"]
-    fn menu_net_config_ctor(this: *mut c_void);
 }
 unsafe fn abuse_menu_new_image(w: i16, h: i16) -> *mut image {
     crate::ports::image::abuse_new_image(w, h)
