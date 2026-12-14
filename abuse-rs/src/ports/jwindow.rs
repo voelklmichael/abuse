@@ -46,47 +46,42 @@ pub static mut jw_top: i32 = 15;
 #[no_mangle]
 pub static mut jw_bottom: i32 = 5;
 
+use crate::ports::image::image_bar;
+use crate::ports::image::image_change_size;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::image::image_descriptor_delete_dirty;
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_line;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_put_part;
+use crate::ports::image::image_rectangle;
+use crate::ports::image::image_set_clip;
+use crate::ports::image::image_wiget_bar;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::video::update_dirty;
 extern "C" {
+    #[link_name = "_ZN13event_handlerC1EP5imageP7palette"]
+    fn jwindow_event_handler_ctor(this: *mut c_void, screen: *mut image, pal: *mut palette);
+    #[link_name = "_ZN13input_managerD1Ev"]
+    fn jwindow_input_manager_dtor(this: *mut c_void);
+    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
+    fn jwindow_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
+    #[link_name = "_ZN7jwindow11local_closeEv"]
+    fn jwindow_local_close_link(this: *mut c_void);
+    #[link_name = "_ZN7jwindowC1EiiiiP14window_managerP6ifieldPc"]
+    fn jwindow_ctor_c1_link(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char);
+    #[link_name = "_ZN13event_handler9get_eventER5event"]
+    fn event_handler_get_event(this: *mut c_void, ev: *mut event);
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     static xres: u32; // video.hpp: unsigned int xres,yres
     static yres: u32;
 
-    #[link_name = "_Z12update_dirtyP5imageii"]
-    fn update_dirty(im: *mut image, x: i32, y: i32);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn strlen(s: *const c_char) -> usize;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
 
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN16image_descriptor12delete_dirtyEiiii"]
-    fn image_descriptor_delete_dirty(this: *mut image_descriptor, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN5image11change_sizeEssPh"]
-    fn image_change_size(this: *mut image, w: i16, h: i16, page: *mut u8);
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image4lineEssssh"]
-    fn image_line(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, color: i16);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN5image8put_partEPS_ssssssc"]
-    fn image_put_part(this: *mut image, screen: *mut image, x: i16, y: i16, x1: i16, y1: i16, x2: i16, y2: i16, transparent: i8);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
-    #[link_name = "_ZN5image9rectangleEssssh"]
-    fn image_rectangle(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN5image9wiget_barEsssshhh"]
-    fn image_wiget_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, light: u8, med: u8, dark: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut c_char, color: i32);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN13event_handler9get_eventER5event"]
-    fn event_handler_get_event(this: *mut c_void, ev: *mut event);
 
 }
 
@@ -995,16 +990,6 @@ pub unsafe extern "C" fn jwindow_ctor_c1(this: *mut jwindow, X: i32, Y: i32, L: 
 // handle_event 3, selectable 4, remap 5, find 7, unlink 8, D0 10); constructors through their C1 symbols; jwindow's
 // destructor is inline (local_close, delete screen, delete inm, jfree(name)) and is written here.
 extern "C" {
-    #[link_name = "_ZN7jwindowC1EiiiiP14window_managerP6ifieldPc"]
-    fn jwindow_ctor_c1_link(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, wm: *mut window_manager, fields: *mut ifield, name: *mut c_char);
-    #[link_name = "_ZN7jwindow11local_closeEv"]
-    fn jwindow_local_close_link(this: *mut c_void);
-    #[link_name = "_ZN13input_managerC1EP5imageP14window_managerP6ifield"]
-    fn jwindow_input_manager_ctor(this: *mut c_void, screen: *mut image, wm: *mut window_manager, first: *mut ifield);
-    #[link_name = "_ZN13input_managerD1Ev"]
-    fn jwindow_input_manager_dtor(this: *mut c_void);
-    #[link_name = "_ZN13event_handlerC1EP5imageP7palette"]
-    fn jwindow_event_handler_ctor(this: *mut c_void, screen: *mut image, pal: *mut palette);
 }
 unsafe fn abuse_jwindow_ifield_area(f: *mut ifield, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
     crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32, *mut i32, *mut c_void)>(f as *mut c_void, 0)(f as *mut c_void, x1, y1, x2, y2, wm as *mut c_void)

@@ -25,49 +25,46 @@ const SEEK_SET: i32 = 0; // glibc
 const DEFAULT_COMM_PORT: i32 = 20202; // net/unix/undrv.hpp
 const NET_CRC_FILENAME: *const u8 = b"#net_crc\0".as_ptr(); // netface.hpp
 
+use crate::ports::innet::NF_close;
+use crate::ports::innet::NF_filelength;
+use crate::ports::innet::NF_open_file;
+use crate::ports::innet::NF_read;
+use crate::ports::innet::NF_seek;
+use crate::ports::innet::NF_set_file_server_addr as NF_set_file_server;
+use crate::ports::innet::NF_tell;
+use crate::ports::jmalloc::operator_delete as nfs_op_delete;
+use crate::ports::jmalloc::operator_new as nfs_op_new;
 extern "C" {
-    #[link_name = "_Z12NF_open_filePcS_"]
-    fn NF_open_file(filename: *mut i8, mode: *mut i8) -> i32;
-    #[link_name = "_Z8NF_closei"]
-    fn NF_close(fd: i32) -> i32;
-    #[link_name = "_Z7NF_readiPvl"]
-    fn NF_read(fd: i32, buf: P, size: i32) -> i32;
-    #[link_name = "_Z13NF_filelengthi"]
-    fn NF_filelength(fd: i32) -> i32;
-    #[link_name = "_Z7NF_seekil"]
-    fn NF_seek(fd: i32, offset: i32) -> i32;
-    #[link_name = "_Z7NF_telli"]
-    fn NF_tell(fd: i32) -> i32;
-    #[link_name = "_Z18NF_set_file_serverP11net_address"]
-    fn NF_set_file_server(addr: P) -> i32;
-    #[link_name = "_ZN5bFILE12flush_writesEv"]
-    fn bfile_flush_writes(this: P) -> i32;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: P, buf: P, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: P, buf: P, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: P, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE4tellEv"]
-    fn bfile_tell(this: P) -> i32;
-    #[link_name = "_Z8crc_fileP5bFILE"]
-    fn crc_file(fp: P) -> u32;
-    #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
-    fn crc_get_filenumber(this: P, filename: *mut i8) -> i32;
-    #[link_name = "_ZN11crc_manager7get_crcElRi"]
-    fn crc_get_crc(this: P, filenumber: i32, failed: *mut i32) -> u32;
-    #[link_name = "_ZN11crc_manager7set_crcElm"]
-    fn crc_set_crc(this: P, filenumber: i32, crc: u32);
+    #[link_name = "_ZN11crc_managerC1Ev"]
+    fn crc_manager_ctor(this: *mut c_void);
+    #[link_name = "prot"]
+    static mut prot: P;     #[link_name = "_ZN11crc_manager13load_crc_fileEPc"]
+    fn crc_load_crc_file(this: P, filename: *mut i8) -> i32;
     #[link_name = "_ZN11crc_manager8clean_upEv"]
     fn crc_clean_up(this: P);
-    #[link_name = "_ZN11crc_manager13load_crc_fileEPc"]
-    fn crc_load_crc_file(this: P, filename: *mut i8) -> i32;
+    #[link_name = "_ZN11crc_manager7set_crcElm"]
+    fn crc_set_crc(this: P, filenumber: i32, crc: u32);
+    #[link_name = "_ZN11crc_manager7get_crcElRi"]
+    fn crc_get_crc(this: P, filenumber: i32, failed: *mut i32) -> u32;
+    #[link_name = "_ZN11crc_manager14get_filenumberEPc"]
+    fn crc_get_filenumber(this: P, filename: *mut i8) -> i32;
+    #[link_name = "_Z8crc_fileP5bFILE"]
+    fn crc_file(fp: P) -> u32;
+    #[link_name = "_ZN5bFILE4tellEv"]
+    fn bfile_tell(this: P) -> i32;
+    #[link_name = "_ZN5bFILE4seekEli"]
+    fn bfile_seek(this: P, offset: i32, whence: i32) -> i32;
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bfile_write(this: P, buf: P, count: u32) -> i32;
+    #[link_name = "_ZN5bFILE4readEPvj"]
+    fn bfile_read(this: P, buf: P, count: u32) -> i32;
+    #[link_name = "_ZN5bFILE12flush_writesEv"]
+    fn bfile_flush_writes(this: P) -> i32;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const u8, ...);
     #[link_name = "crc_man"]
     static mut crc_man: u8; // crc_manager object (cache.hpp)
-    #[link_name = "prot"]
-    static mut prot: P; // innet.c
+// innet.c
     static stderr: P;
     fn fprintf(fp: P, fmt: *const u8, ...) -> i32;
     fn exit(code: i32) -> !;
@@ -103,10 +100,6 @@ pub unsafe extern "C" fn abuse_nfs_new(filename: *mut i8, mode: *mut i8) -> P {
     p as P
 }
 extern "C" {
-    #[link_name = "_Znwj"]
-    fn nfs_op_new(n: u32) -> P;
-    #[link_name = "_ZdlPv"]
-    fn nfs_op_delete(p: P);
 }
 
 /// nfclient.c:48 nfs_file::nfs_file(char *filename, char *mode)
@@ -385,8 +378,6 @@ unsafe fn abuse_nfclient_bfile_delete(f: P) {
     crate::ports::specs::abuse_bfile_delete(f as *mut bFILE)
 }
 extern "C" {
-    #[link_name = "_ZN11crc_managerC1Ev"]
-    fn crc_manager_ctor(this: *mut c_void);
 }
 unsafe fn abuse_nfclient_new_crc_manager() -> P {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::cache::crc_manager>() as u32);
