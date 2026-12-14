@@ -67,11 +67,10 @@ use crate::ports::game::playing_state;
 use crate::ports::lisp::restore_heap;
 use crate::ports::lisp::symbol_function;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::game::game_draw as view_game_draw_link;
 extern "C" {
     #[link_name = "_Z6createillii"]
     fn create(ty: i32, x: i32, y: i32, skip_constructor: i32, aitype: i32) -> P;
-    #[link_name = "_ZN4game4drawEi"]
-    fn view_game_draw_link(this: *mut c_void, scene_mode: i32);
     #[link_name = "_ZN5level16get_random_startEiP4view"]
     fn level_get_random_start(this: P, minx: i32, v: P) -> P;
     #[link_name = "_ZN5level13delete_objectEP11game_object"]
@@ -1447,10 +1446,10 @@ unsafe fn abuse_view_delete_object_node(o: *mut view_object_node) {
 extern "C" {
 }
 unsafe fn abuse_view_game_draw_default() {
-    view_game_draw_link(crate::ports::game::the_game as *mut c_void, 0)
+    view_game_draw_link((crate::ports::game::the_game as *mut c_void) as _, 0)
 }
 unsafe fn abuse_view_game_draw(scene_mode: i32) {
-    view_game_draw_link(crate::ports::game::the_game as *mut c_void, scene_mode)
+    view_game_draw_link((crate::ports::game::the_game as *mut c_void) as _, scene_mode)
 }
 unsafe fn abuse_view_sbar_associate(v: *mut view) {
     (*core::ptr::addr_of_mut!(crate::ports::statbar::sbar)).v = v as *mut crate::types::view::view;

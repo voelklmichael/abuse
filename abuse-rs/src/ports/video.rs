@@ -39,9 +39,8 @@ use crate::ports::image::image_descriptor_clear_dirties;
 use crate::ports::jmalloc::jfree;
 use crate::ports::linked::linked_list_unlink;
 use crate::ports::palette::palette_copy;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const c_char) -> *mut c_void;
     fn SDL_Init(flags: u32) -> c_int;
     fn SDL_CreateWindow(title: *const c_char, x: c_int, y: c_int, w: c_int, h: c_int, flags: u32) -> *mut c_void;
     fn SDL_GetWindowSurface(win: *mut c_void) -> *mut u8;
@@ -125,14 +124,14 @@ pub unsafe extern "C" fn image_make_page(this: *mut image, mut width: i16, heigh
         width = ((width as i32).wrapping_add(3) as u32 & 0xffff_fffc) as i16;
         if page_buffer.is_null() {
             let n = (width as i32).wrapping_mul(height as i32);
-            page_buffer = jmalloc(n, b"image::data\0".as_ptr() as *const c_char) as *mut u8;
+            page_buffer = jmalloc(n, (b"image::data\0".as_ptr() as *const c_char) as _) as *mut u8;
             memset(page_buffer as *mut c_void, 0, (width as i32).wrapping_mul(height as i32) as usize);
         }
         (*this).w = width;
         (*this).data = page_buffer;
     } else {
         if page_buffer.is_null() {
-            (*this).data = jmalloc((width as i32).wrapping_mul(height as i32), b"image::data\0".as_ptr() as *const c_char) as *mut u8;
+            (*this).data = jmalloc((width as i32).wrapping_mul(height as i32), (b"image::data\0".as_ptr() as *const c_char) as _) as *mut u8;
         } else {
             (*this).data = page_buffer;
         }

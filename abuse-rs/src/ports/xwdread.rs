@@ -29,9 +29,8 @@ use crate::ports::specs::read_short_file as read_short;
 use crate::ports::image::set_error;
 use crate::ports::specs::write_long_file as write_long;
 use crate::ports::specs::write_short_file as write_short;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, tag: *const i8) -> *mut c_void;
     fn fopen(name: *const i8, mode: *const i8) -> *mut FILE;
     fn fclose(fp: *mut FILE) -> i32;
     fn fread(p: *mut c_void, size: usize, n: usize, fp: *mut FILE) -> usize;
@@ -566,7 +565,7 @@ pub unsafe extern "C" fn read_bmp(pal: *mut *mut palette, filename: *mut i8) -> 
     }
     let mut bytes = ((*im).w as i32 + 3) / 4;
     bytes = bytes.wrapping_mul(4);
-    let scrap = jmalloc(bytes, b"xwd_read scrap\0".as_ptr() as *const i8) as *mut u8;
+    let scrap = jmalloc(bytes, (b"xwd_read scrap\0".as_ptr() as *const i8) as _) as *mut u8;
     let mut i = (*im).h as i32;
     while i != 0 {
         fread(scrap as *mut c_void, 1, bytes as usize, fp);

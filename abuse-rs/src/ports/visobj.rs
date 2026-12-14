@@ -5,11 +5,9 @@ use core::ffi::c_void;
 
 use crate::ports::image::image_put_image;
 use crate::ports::jmalloc::jmalloc;
+use crate::ports::fonts::jcfont_put_char;
+use crate::ports::filter::filter_put_image;
 extern "C" {
-    #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
-    fn jcfont_put_char(this: *mut c_void, screen: *mut image, x: i32, y: i32, ch: i8, color: i32);
-    #[link_name = "_ZN6filter9put_imageEP5imageS1_ssc"]
-    fn filter_put_image(this: *mut c_void, screen: *mut image, im: *mut image, x: i16, y: i16, transparent: i8);
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
     fn strlen(s: *const u8) -> usize;
 }
@@ -27,7 +25,7 @@ pub unsafe extern "C" fn abuse_visobj_image_draw(
     t: *mut image_visual, screen: *mut image, x: i32, y: i32, _wm: *mut c_void, f: *mut c_void,
 ) {
     if !f.is_null() {
-        filter_put_image(f, screen, (*t).im, x as i16, y as i16, 1);
+        filter_put_image((f) as _, screen, (*t).im, x as i16, y as i16, 1);
     } else {
         image_put_image((*t).im, screen, x as i16, y as i16, 0);
     }
@@ -87,7 +85,7 @@ unsafe fn put_para(screen: *mut image, mut st: *mut u8, mut dx: i32, mut dy: i32
             dx = ox;
             dy = dy.wrapping_add(yspace);
         } else {
-            jcfont_put_char(font, screen, dx, dy, *st as i8, color);
+            jcfont_put_char((font) as _, screen, dx, dy, *st as i8, color);
             dx = dx.wrapping_add(xspace);
         }
         st = st.add(1);

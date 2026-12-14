@@ -3,17 +3,13 @@ use crate::types::tool_picker::tool_picker_tail;
 use core::ffi::c_void;
 
 use crate::ports::jmalloc::operator_delete as tool_op_delete;
+use crate::ports::filter::filter_c1_pal as tools_filter_ctor_pal;
+use crate::ports::scroller::x_scroller_draw_first as scroller_draw_first;
+use crate::ports::scroller::spicker_reconfigure;
+use crate::ports::palette::palette_copy;
 extern "C" {
-    #[link_name = "_ZN6filterC1EP7paletteS1_"]
-    fn tools_filter_ctor_pal(this: *mut c_void, from: *mut c_void, to: *mut c_void);
     #[link_name = "_ZN5image3barEssssh"]
     fn image_bar(im: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32, color: i32);
-    #[link_name = "_ZN8scroller10draw_firstEP5imageP14window_manager"]
-    fn scroller_draw_first(t: *mut c_void, screen: *mut c_void, wm: *mut c_void);
-    #[link_name = "_ZN7spicker11reconfigureEv"]
-    fn spicker_reconfigure(t: *mut c_void);
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(p: *mut c_void) -> *mut c_void;
 
 }
 
@@ -35,7 +31,7 @@ pub unsafe extern "C" fn tool_picker_remap(t: *mut c_void, pal: *mut c_void, wm:
     let p = abuse_tools_tail(t);
     abuse_tools_delete_filter((*p).map as *mut c_void);
     (*p).map = abuse_tools_new_filter((*p).old_pal as *mut c_void, pal) as *mut u8;
-    scroller_draw_first(t, screen, wm);
+    scroller_draw_first(t, (screen) as _, wm);
 }
 
 // tools.c:19 (body of constructor, after spicker base init)
@@ -67,8 +63,8 @@ pub unsafe extern "C" fn abuse_tools_ctor(
         i += 1;
     }
     (*p).map = abuse_tools_new_filter(icon_palette, pal) as *mut u8;
-    (*p).old_pal = palette_copy(icon_palette) as *mut u8;
-    spicker_reconfigure(t);
+    (*p).old_pal = palette_copy((icon_palette) as _) as *mut u8;
+    spicker_reconfigure((t) as _);
 }
 
 // tools.c:37
@@ -218,7 +214,7 @@ unsafe fn abuse_tools_delete_visual(v: *mut c_void) {
 }
 unsafe fn abuse_tools_new_filter(a: *mut c_void, b: *mut c_void) -> *mut c_void {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::filter::filter>() as u32);
-    tools_filter_ctor_pal(p, a, b);
+    tools_filter_ctor_pal((p) as _, (a) as _, (b) as _);
     p
 }
 unsafe fn abuse_tools_vis_width(v: *mut c_void, wm: *mut c_void) -> i32 {
