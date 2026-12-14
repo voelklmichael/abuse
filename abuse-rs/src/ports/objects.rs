@@ -440,7 +440,6 @@ pub unsafe extern "C" fn simple_object_var_name(_this: *mut simple_object, x: i3
 }
 
 /// `int simple_object::var_type(int x)`  // objects.c:140
-#[export_name = "_ZN13simple_object8var_typeEi"]
 pub unsafe extern "C" fn simple_object_var_type(_this: *mut simple_object, x: i32) -> i32 {
     object_descriptions[x as usize].ty
 }
@@ -520,7 +519,6 @@ pub unsafe extern "C" fn simple_object_get_var(this: *mut simple_object, xx: i32
 }
 
 /// `int RC_type_size(int type)`  // objects.c:232 (CHECK is compiled out: NO_CHECK)
-#[export_name = "_Z12RC_type_sizei"]
 pub unsafe extern "C" fn RC_type_size(ty: i32) -> i32 {
     match ty {
         RC_C => 1,
@@ -533,7 +531,6 @@ pub unsafe extern "C" fn RC_type_size(ty: i32) -> i32 {
 // ---- game_object -------------------------------------------------------------------------------------------------
 
 /// `game_object *game_object::copy()`  // objects.c:25
-#[export_name = "_ZN11game_object4copyEv"]
 pub unsafe extern "C" fn game_object_copy(this: GO) -> GO {
     let s = this as *mut simple_object;
     let o = create((*s).otype as i32, (*s).x, (*s).y, 0, 0);
@@ -563,7 +560,6 @@ pub unsafe extern "C" fn game_object_copy(this: GO) -> GO {
 }
 
 /// `long game_object::get_var_by_name(char *name, int &error)`  // objects.c:84
-#[export_name = "_ZN11game_object15get_var_by_nameEPcRi"]
 pub unsafe extern "C" fn game_object_get_var_by_name(this: GO, name: *mut i8, error: *mut i32) -> i32 {
     let s = this as *mut simple_object;
     *error = 0;
@@ -588,7 +584,6 @@ pub unsafe extern "C" fn game_object_get_var_by_name(this: GO, name: *mut i8, er
 }
 
 /// `int game_object::set_var_by_name(char *name, long value)`  // objects.c:114
-#[export_name = "_ZN11game_object15set_var_by_nameEPcl"]
 pub unsafe extern "C" fn game_object_set_var_by_name(this: GO, name: *mut i8, value: i32) -> i32 {
     let s = this as *mut simple_object;
     let mut i = 0;
@@ -629,7 +624,6 @@ pub unsafe extern "C" fn game_object_reload_notify(this: GO) {
 }
 
 /// `void game_object::next_sequence()`  // objects.c:263
-#[export_name = "_ZN11game_object13next_sequenceEv"]
 pub unsafe extern "C" fn game_object_next_sequence(this: GO) {
     let s = this as *mut simple_object;
     let ns = get_fun(fig_of(this), OFUN_NEXT_STATE);
@@ -714,7 +708,6 @@ pub unsafe extern "C" fn game_object_add_hp(this: GO, amount: i32) {
 }
 
 /// `int game_object::can_morph_into(int type)`  // objects.c:348
-#[export_name = "_ZN11game_object14can_morph_intoEi"]
 pub unsafe extern "C" fn game_object_can_morph_into(this: GO, ty: i32) -> i32 {
     let s = this as *mut simple_object;
     if ty != (*s).otype as i32 && ((*s).Mp as i32) >= (**figures.offset(ty as isize)).morph_power {
@@ -805,7 +798,6 @@ pub unsafe extern "C" fn game_object_decide(this: GO) -> i32 {
 }
 
 /// `int game_object::can_hurt(game_object *who)`  // objects.c:425
-#[export_name = "_ZN11game_object8can_hurtEPS_"]
 pub unsafe extern "C" fn game_object_can_hurt(this: GO, who: GO) -> i32 {
     let is_attacker = level_is_attacker(current_level, this);
     if hurtable(who) != 0
@@ -818,11 +810,9 @@ pub unsafe extern "C" fn game_object_can_hurt(this: GO, who: GO) -> i32 {
 }
 
 /// `void game_object::note_attack(game_object *whom)`  // objects.c:436
-#[export_name = "_ZN11game_object11note_attackEPS_"]
 pub unsafe extern "C" fn game_object_note_attack(_this: GO, _whom: GO) {}
 
 /// `void game_object::do_flinch(game_object *from)`  // objects.c:441
-#[export_name = "_ZN11game_object9do_flinchEPS_"]
 pub unsafe extern "C" fn game_object_do_flinch(this: GO, _from: GO) {
     if jrand() % 2 != 0 && has_sequence(this, FLINCH_DOWN) {
         game_object_set_state(this, FLINCH_DOWN, 1);
@@ -947,7 +937,6 @@ pub unsafe extern "C" fn game_object_damage_fun(this: GO, amount: i32, from: GO,
 }
 
 /// `int game_object::facing_attacker(int attackerx)`  // objects.c:556
-#[export_name = "_ZN11game_object15facing_attackerEi"]
 pub unsafe extern "C" fn game_object_facing_attacker(this: GO, attackerx: i32) -> i32 {
     let s = this as *mut simple_object;
     ((attackerx < (*s).x && (*s).direction < 0) || (attackerx >= (*s).x && (*s).direction > 0)) as i32
@@ -1568,7 +1557,6 @@ pub unsafe extern "C" fn game_object_defaults(this: GO) {
 }
 
 /// `void game_object::frame_advance()`  // objects.c:1109
-#[export_name = "_ZN11game_object13frame_advanceEv"]
 pub unsafe extern "C" fn game_object_frame_advance(this: GO) {
     let s = this as *mut simple_object;
     // sequence::get_advance(current): cash.fig(seq[current])->advance
@@ -1639,13 +1627,11 @@ extern "C" {
 }
 
 /// `int base_size()`  // objects.c:1170
-#[export_name = "_Z9base_sizev"]
 pub unsafe extern "C" fn base_size() -> i32 {
     1 + 1 * 8 + 2 * 5 + 4 * 7
 }
 
 /// `int game_object::size()`  // objects.c:1178
-#[export_name = "_ZN11game_object4sizeEv"]
 pub unsafe extern "C" fn game_object_size(_this: GO) -> i32 {
     base_size()
 }
@@ -1962,7 +1948,6 @@ pub unsafe extern "C" fn delete_object_list(mut first: *mut object_node) {
 }
 
 /// `long object_list_length(object_node *list)`  // objects.c:1523
-#[export_name = "_Z18object_list_lengthP11object_node"]
 pub unsafe extern "C" fn object_list_length(mut list: *mut object_node) -> i32 {
     let mut x = 0;
     while !list.is_null() {
@@ -2119,7 +2104,6 @@ pub unsafe extern "C" fn abuse_objects_ptr_pop(n: i32) { crate::ports::lisp_gc::
 pub unsafe extern "C" fn abuse_objects_ptr_push(r: *mut P) { crate::ports::lisp_gc::ptr_push(r) }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN11game_objectC2Eii"]
 pub unsafe extern "C" fn game_object_ctor_c2(this: GO, ty: i32, load: i32) {
     crate::ports::extend::abuse_simple_object_ctor(this as *mut simple_object);
     abuse_game_object_ctor(this, ty, load)
@@ -2129,7 +2113,6 @@ pub unsafe extern "C" fn game_object_ctor_c1(this: GO, ty: i32, load: i32) {
     crate::ports::extend::abuse_simple_object_ctor(this as *mut simple_object);
     abuse_game_object_ctor(this, ty, load)
 }
-#[export_name = "_ZN11game_objectD2Ev"]
 pub unsafe extern "C" fn game_object_dtor_d2(this: GO) {
     abuse_game_object_dtor(this)
 }

@@ -201,7 +201,6 @@ pub unsafe extern "C" fn abuse_part_frame_fini(this: *mut part_frame) {
 }
 
 /// `void free_pframes()`  (particle.c:13) -- pseqs and total_pseqs are left as they are, as in the C++
-#[export_name = "_Z12free_pframesv"]
 pub unsafe extern "C" fn free_pframes() {
     let mut i: i32 = 0;
     while i < total_pseqs {
@@ -227,7 +226,6 @@ pub unsafe extern "C" fn add_panim(id: i32, x: i32, y: i32, dir: i32) {
 }
 
 /// `void delete_panims()`  (particle.c:39)
-#[export_name = "_Z13delete_panimsv"]
 pub unsafe extern "C" fn delete_panims() {
     while !first_anim.is_null() {
         last_anim = first_anim;
@@ -238,7 +236,6 @@ pub unsafe extern "C" fn delete_panims() {
 }
 
 /// `void tick_panims()`  (particle.c:124)
-#[export_name = "_Z11tick_panimsv"]
 pub unsafe extern "C" fn tick_panims() {
     let mut last: *mut part_animation = null_mut();
     let mut p = first_anim;
@@ -282,7 +279,6 @@ pub unsafe extern "C" fn draw_panims(v: *mut c_void) {
 }
 
 /// `void part_frame::draw(image *screen, int x, int y, int dir)`  (particle.c:156)
-#[export_name = "_ZN10part_frame4drawEP5imageiii"]
 pub unsafe extern "C" fn part_frame_draw(this: *mut part_frame, screen: *mut image, x: i32, y: i32, dir: i32) {
     let mut cx1: i16 = 0;
     let mut cy1: i16 = 0;
@@ -410,7 +406,6 @@ pub unsafe extern "C" fn ascatter_line(x1: i32, y1: i32, x2: i32, y2: i32, c1: i
 }
 
 // ---- Itanium entry points for the C++ callers (the shim that defined these was removed) ----
-#[export_name = "_ZN10part_frameC2EP5bFILE"]
 pub unsafe extern "C" fn part_frame_ctor_c2(this: *mut part_frame, fp: *mut bFILE) {
     abuse_part_frame_init(this, fp)
 }
@@ -418,7 +413,6 @@ pub unsafe extern "C" fn part_frame_ctor_c2(this: *mut part_frame, fp: *mut bFIL
 pub unsafe extern "C" fn part_frame_ctor_c1(this: *mut part_frame, fp: *mut bFILE) {
     abuse_part_frame_init(this, fp)
 }
-#[export_name = "_ZN10part_frameD2Ev"]
 pub unsafe extern "C" fn part_frame_dtor_d2(this: *mut part_frame) {
     abuse_part_frame_fini(this)
 }
@@ -426,7 +420,6 @@ pub unsafe extern "C" fn part_frame_dtor_d2(this: *mut part_frame) {
 pub unsafe extern "C" fn part_frame_dtor_d1(this: *mut part_frame) {
     abuse_part_frame_fini(this)
 }
-#[export_name = "_ZN13part_sequenceC2EPv"]
 pub unsafe extern "C" fn part_sequence_ctor_c2(this: *mut part_sequence, args: *mut c_void) {
     abuse_part_sequence_init(this, args)
 }

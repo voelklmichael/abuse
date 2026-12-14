@@ -186,7 +186,6 @@ pub unsafe extern "C" fn net_configuration_ctor_c1(this: *mut net_configuration)
     net_configuration_ctor(this)
 }
 
-#[export_name = "_ZN17net_configurationC2Ev"]
 pub unsafe extern "C" fn net_configuration_ctor_c2(this: *mut net_configuration) {
     net_configuration_ctor(this)
 }
@@ -204,7 +203,6 @@ unsafe fn net_configuration_ctor(this: *mut net_configuration) {
 }
 
 /// netcfg.c:60 void net_configuration::cfg_error(char *msg)
-#[export_name = "_ZN17net_configuration9cfg_errorEPc"]
 pub unsafe extern "C" fn net_configuration_cfg_error(_this: *mut net_configuration, msg: *mut i8) {
     // g++ evaluates the last argument first: symbol_str("input_error") before symbol_str("ok_button")
     let title = symbol_str(c!("input_error"));
@@ -273,7 +271,6 @@ unsafe fn read_ifield_id(i: P, id: i32) -> i32 {
 }
 
 /// netcfg.c:264 `void net_configuration::error(char *message)`
-#[export_name = "_ZN17net_configuration5errorEPc"]
 pub unsafe extern "C" fn net_configuration_error(_this: *mut net_configuration, message: *mut i8) {
     let screen_backup = image_copy(screen);
     let ns = cache_image(c!("net_screen"), 0);
@@ -336,7 +333,6 @@ pub unsafe extern "C" fn net_configuration_error(_this: *mut net_configuration, 
 }
 
 /// netcfg.c:144 `ifield *net_configuration::center_ifield(ifield *i,int x1, int x2, ifield *place_below)`
-#[export_name = "_ZN17net_configuration13center_ifieldEP6ifieldiiS1_"]
 pub unsafe extern "C" fn net_configuration_center_ifield(
     _this: *mut net_configuration,
     i: *mut ifield,
@@ -358,7 +354,6 @@ pub unsafe extern "C" fn net_configuration_center_ifield(
 }
 
 /// netcfg.c:169 int net_configuration::confirm_inputs(input_manager *i, int server)
-#[export_name = "_ZN17net_configuration14confirm_inputsEP13input_manageri"]
 pub unsafe extern "C" fn net_configuration_confirm_inputs(
     this: *mut net_configuration,
     i_mgr: *mut input_manager,
@@ -449,7 +444,6 @@ unsafe fn button_box_new(x: i32, y: i32, id: i32, n: i32, first: P, next: P) -> 
 }
 
 /// netcfg.c:310 int net_configuration::get_options(int server)
-#[export_name = "_ZN17net_configuration11get_optionsEi"]
 pub unsafe extern "C" fn net_configuration_get_options(this: *mut net_configuration, server: i32) -> i32 {
     let ns = cache_image(c!("net_screen"), 0);
     let ns_w = abuse_netcfg_image_width(ns);

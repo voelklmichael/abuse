@@ -10,41 +10,35 @@ extern "C" {
 }
 
 // packet.c:7
-#[export_name = "_ZN6packet7advanceEl"]
 pub unsafe extern "C" fn packet_advance(this: *mut packet, offset: i32) -> i32 {
     (*this).ro = (*this).ro.wrapping_add(offset);
     ((*this).ro <= (*this).rend) as i32
 }
 
 // packet.c:13  (lltl is identity on little endian)
-#[export_name = "_ZN6packet10write_longEm"]
 pub unsafe extern "C" fn packet_write_long(this: *mut packet, x: u32) {
     let mut x = x;
     packet_write(this, &mut x as *mut u32 as *mut u8, 4);
 }
 
 // packet.c:19
-#[export_name = "_ZN6packet11write_shortEt"]
 pub unsafe extern "C" fn packet_write_short(this: *mut packet, x: u16) {
     let mut x = x;
     packet_write(this, &mut x as *mut u16 as *mut u8, 2);
 }
 
 // packet.c:25
-#[export_name = "_ZN6packet10write_byteEh"]
 pub unsafe extern "C" fn packet_write_byte(this: *mut packet, x: u8) {
     let mut x = x;
     packet_write(this, &mut x as *mut u8, 1);
 }
 
 // packet.c:30 dtor
-#[export_name = "_ZN6packetD2Ev"]
 pub unsafe extern "C" fn abuse_packet_dtor(this: *mut packet) {
     jfree((*this).buf as *mut c_void);
 }
 
 // packet.c:33 ctor
-#[export_name = "_ZN6packetC2Ei"]
 pub unsafe extern "C" fn abuse_packet_ctor(this: *mut packet, prefix_size: i32) {
     (*this).pre_size = prefix_size;
     (*this).buf_size = 1000;
@@ -53,7 +47,6 @@ pub unsafe extern "C" fn abuse_packet_ctor(this: *mut packet, prefix_size: i32) 
 }
 
 // packet.c:49
-#[export_name = "_ZN6packet10get_stringEPci"]
 pub unsafe extern "C" fn packet_get_string(this: *mut packet, st: *mut i8, len: i32) {
     let mut st = st;
     let mut len = len;
@@ -72,7 +65,6 @@ pub unsafe extern "C" fn packet_get_string(this: *mut packet, st: *mut i8, len: 
 }
 
 // packet.c:64
-#[export_name = "_ZN6packet5resetEv"]
 pub unsafe extern "C" fn packet_reset(this: *mut packet) {
     let p = (*this).pre_size;
     (*this).wo = p;
@@ -90,7 +82,6 @@ pub unsafe extern "C" fn packet_make_bigger(this: *mut packet, max: i32) {
 }
 
 // packet.c:76
-#[export_name = "_ZN6packet4readEPhi"]
 pub unsafe extern "C" fn packet_read(this: *mut packet, buffer: *mut u8, size: i32) -> i32 {
     let mut size = size;
     if size > (*this).rend.wrapping_sub((*this).ro) {
@@ -106,7 +97,6 @@ pub unsafe extern "C" fn packet_read(this: *mut packet, buffer: *mut u8, size: i
 }
 
 // packet.c:90
-#[export_name = "_ZN6packet5writeEPhi"]
 pub unsafe extern "C" fn packet_write(this: *mut packet, buffer: *mut u8, size: i32) -> i32 {
     if size > (*this).buf_size.wrapping_sub((*this).wo) {
         packet_make_bigger(this, (*this).wo.wrapping_add(size));
@@ -121,7 +111,6 @@ pub unsafe extern "C" fn packet_write(this: *mut packet, buffer: *mut u8, size: 
 }
 
 // packet.c:105
-#[export_name = "_ZN6packet11insert_intoERS_"]
 pub unsafe extern "C" fn packet_insert_into(this: *mut packet, pk: *mut packet) {
     packet_write(
         pk,
@@ -130,12 +119,10 @@ pub unsafe extern "C" fn packet_insert_into(this: *mut packet, pk: *mut packet) 
     );
 }
 
-#[export_name = "_ZN6packetC1Ei"]
 pub unsafe extern "C" fn packet_ctor_c1(this: *mut packet, prefix_size: i32) {
     abuse_packet_ctor(this, prefix_size)
 }
 
-#[export_name = "_ZN6packetD1Ev"]
 pub unsafe extern "C" fn packet_dtor_d1(this: *mut packet) {
     abuse_packet_dtor(this)
 }

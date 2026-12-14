@@ -54,7 +54,6 @@ pub unsafe extern "C" fn jcmouse_set_shape(this: *mut JCMouse, im: *mut image, c
 }
 
 /// shim/mouse.cc: `JCMouse::JCMouse(image *Screen, palette *pal)`  // mouse.c:68
-#[export_name = "_ZN7JCMouseC2EP5imageP7palette"]
 pub unsafe extern "C" fn abuse_jcmouse_ctor(this: *mut JCMouse, screen: *mut image, pal: *mut palette) {
     let mut f = MaybeUninit::<filter>::uninit();
     let f = f.as_mut_ptr();
@@ -80,7 +79,6 @@ pub unsafe extern "C" fn abuse_jcmouse_ctor(this: *mut JCMouse, screen: *mut ima
 }
 
 /// `void JCMouse::update(int newx, int newy, int new_but)`  // mouse.c:90
-#[export_name = "_ZN7JCMouse6updateEiii"]
 pub unsafe extern "C" fn jcmouse_update(this: *mut JCMouse, newx: i32, newy: i32, new_but: i32) {
     let m = &mut *this;
     if newx < 0 {
@@ -95,14 +93,12 @@ pub unsafe extern "C" fn jcmouse_update(this: *mut JCMouse, newx: i32, newy: i32
 }
 
 /// `void JCMouse::set_position(int new_mx, int new_my)`  // mouse.c:96
-#[export_name = "_ZN7JCMouse12set_positionEii"]
 pub unsafe extern "C" fn jcmouse_set_position(this: *mut JCMouse, new_mx: i32, new_my: i32) {
     (*this).mx = new_mx;
     (*this).my = new_my;
 }
 
 /// shim/mouse.cc: `JCMouse::~JCMouse()`  // mouse.c:102
-#[export_name = "_ZN7JCMouseD2Ev"]
 pub unsafe extern "C" fn abuse_jcmouse_dtor(this: *mut JCMouse) {
     if !(*this).sp.is_null() {
         let vis = (*(*this).sp).visual;
@@ -115,12 +111,10 @@ pub unsafe extern "C" fn abuse_jcmouse_dtor(this: *mut JCMouse) {
     }
 }
 
-#[export_name = "_ZN7JCMouseC1EP5imageP7palette"]
 pub unsafe extern "C" fn jcmouse_ctor_c1(this: *mut JCMouse, screen: *mut image, pal: *mut palette) {
     abuse_jcmouse_ctor(this, screen, pal)
 }
 
-#[export_name = "_ZN7JCMouseD1Ev"]
 pub unsafe extern "C" fn jcmouse_dtor_d1(this: *mut JCMouse) {
     abuse_jcmouse_dtor(this)
 }

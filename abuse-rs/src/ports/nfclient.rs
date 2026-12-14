@@ -83,7 +83,6 @@ unsafe fn crc_man_ptr() -> P {
 }
 
 /// nfclient.c:20 `void remove_client(int client_number) { ; }`
-#[export_name = "_Z13remove_clienti"]
 pub unsafe extern "C" fn remove_client(_client_number: i32) {}
 
 /// nfclient.c:42 `bFILE *open_nfs_file(char *filename,char *mode) { return new nfs_file(filename,mode); }`
@@ -103,7 +102,6 @@ extern "C" {
 }
 
 /// nfclient.c:48 nfs_file::nfs_file(char *filename, char *mode)
-#[export_name = "_ZN8nfs_fileC2EPcS0_"]
 pub unsafe extern "C" fn abuse_nfs_ctor(this: *mut nfs_file, filename: *mut i8, mode: *mut i8) {
     // the bFILE base constructor, then the nfs_file vptr
     crate::ports::specs::abuse_bfile_ctor(this as *mut bFILE);
@@ -281,7 +279,6 @@ pub unsafe extern "C" fn abuse_nfs_dtor(this: *mut nfs_file) {
 }
 
 /// nfclient.c:195 int set_file_server(net_address *addr)
-#[export_name = "_Z15set_file_serverP11net_address"]
 pub unsafe extern "C" fn set_file_server_addr(addr: P) -> i32 {
     if NF_set_file_server(addr) != 0 {
         if !net_crcs.is_null() {
@@ -301,7 +298,6 @@ pub unsafe extern "C" fn set_file_server_addr(addr: P) -> i32 {
 }
 
 /// nfclient.c:218 int set_file_server(char *name)
-#[export_name = "_Z15set_file_serverPc"]
 pub unsafe extern "C" fn set_file_server_name(name: *mut i8) -> i32 {
     if !prot.is_null() {
         let mut nm = name;
@@ -321,7 +317,6 @@ pub unsafe extern "C" fn set_file_server_name(name: *mut i8) -> i32 {
     }
 }
 
-#[export_name = "_ZN8nfs_fileC1EPcS0_"]
 pub unsafe extern "C" fn nfs_ctor_c1(this: *mut nfs_file, filename: *mut i8, mode: *mut i8) {
     abuse_nfs_ctor(this, filename, mode)
 }
@@ -348,7 +343,6 @@ unsafe extern "C" fn nfs_d0(this: *mut c_void) {
     nfs_d1(this);
     nfs_op_delete(this as P);
 }
-#[export_name = "_ZTV8nfs_file"]
 pub static NFS_FILE_VT: crate::ports::specs::FileVt = crate::ports::specs::FileVt {
     off_to_top: 0,
     typeinfo: core::ptr::null(),
