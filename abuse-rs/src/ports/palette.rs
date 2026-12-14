@@ -8,25 +8,19 @@ use crate::types::quant::{quant_node, quant_palette};
 use crate::types::spec_entry::spec_entry;
 use crate::ports::linked::abuse_linked_node_delete;
 
+use crate::ports::specs::bfile_read;
+use crate::ports::specs::bfile_read_short;
+use crate::ports::specs::bfile_seek;
+use crate::ports::specs::bfile_write;
+use crate::ports::specs::bfile_write_short;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::linked::linked_list_add_end;
+use crate::ports::linked::linked_list_unlink;
+use crate::ports::jmalloc::operator_delete as op_delete;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut bFILE, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut bFILE, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut bFILE) -> u16;
-    #[link_name = "_ZN5bFILE11write_shortEt"]
-    fn bfile_write_short(this: *mut bFILE, x: u16);
-    #[link_name = "_ZN11linked_list6unlinkEP11linked_node"]
-    fn linked_list_unlink(this: *mut linked_list, p: *mut linked_node) -> i32;
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn linked_list_add_end(this: *mut linked_list, p: *mut linked_node);
+    #[link_name = "_ZN7paletteC1Ei"]
+    fn palette_ctor_c1(this: *mut core::ffi::c_void, n: i32);
     fn printf(fmt: *const u8, ...) -> i32;
     fn sqrt(x: f64) -> f64;
 }
@@ -711,8 +705,6 @@ pub unsafe extern "C" fn palette_fade_to(this: *mut palette, total_fades: i32, f
 // quant_palette is not polymorphic.
 
 extern "C" {
-    #[link_name = "_ZdlPv"]
-    fn op_delete(p: *mut c_void);
 }
 
 unsafe extern "C" fn palette_d1(this: *mut c_void) { abuse_palette_dtor(this as *mut palette); }
@@ -832,8 +824,6 @@ pub unsafe extern "C" fn quant_palette_dtor_d2(this: *mut quant_palette) {
 }
 
 extern "C" {
-    #[link_name = "_ZN7paletteC1Ei"]
-    fn palette_ctor_c1(this: *mut core::ffi::c_void, n: i32);
 }
 /// `new palette(n)` (formerly shim/common/tramp_palette.cc).
 pub(crate) unsafe fn abuse_palette_new(n: i32) -> *mut palette {

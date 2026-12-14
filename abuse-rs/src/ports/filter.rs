@@ -3,31 +3,25 @@ use crate::types::filter::{color_filter, filter};
 use crate::types::image::{image, palette};
 use core::ffi::c_void;
 
+use crate::ports::image::image_get_clip;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::image::make_block;
+use crate::ports::palette::palette_darkest;
+use crate::ports::palette::palette_find_closest;
+use crate::ports::palette::palette_get;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut c_void;
-    #[link_name = "_Z10make_blockj"]
-    fn make_block(size: u32);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> i32;
-    #[link_name = "_ZN7palette3getEiRhS0_S0_"]
-    fn palette_get(this: *mut palette, x: i32, r: *mut u8, g: *mut u8, b: *mut u8);
-    #[link_name = "_ZN7palette7darkestEii"]
-    fn palette_darkest(this: *mut palette, all: i32, noblack: i32) -> u8;
-    #[link_name = "_ZN5bFILE4readEPvj"]
-    fn bfile_read(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE4seekEli"]
-    fn bfile_seek(this: *mut c_void, offset: i32, whence: i32) -> i32;
-    #[link_name = "_ZN5bFILE5writeEPvj"]
-    fn bfile_write(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
-    #[link_name = "_ZN5bFILE10read_shortEv"]
-    fn bfile_read_short(this: *mut c_void) -> u16;
     #[link_name = "_ZN5bFILE11write_shortEt"]
     fn bfile_write_short(this: *mut c_void, x: u16);
+    #[link_name = "_ZN5bFILE10read_shortEv"]
+    fn bfile_read_short(this: *mut c_void) -> u16;
+    #[link_name = "_ZN5bFILE5writeEPvj"]
+    fn bfile_write(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
+    #[link_name = "_ZN5bFILE4seekEli"]
+    fn bfile_seek(this: *mut c_void, offset: i32, whence: i32) -> i32;
+    #[link_name = "_ZN5bFILE4readEPvj"]
+    fn bfile_read(this: *mut c_void, buf: *mut c_void, count: u32) -> i32;
+    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
+    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     static current_background: u8;
 }
 
