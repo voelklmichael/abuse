@@ -22,31 +22,19 @@ use crate::ports::palette::palette_set;
 use crate::ports::lisp::set_symbol_value_c as set_symbol_value;
 use crate::ports::lisp::lnumber_value;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::lisp::find_symbol;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::jwindow::im_get as input_manager_get;
+use crate::ports::jwindow::wm_get_event as window_get_event;
+use crate::ports::event::event_handler_event_waiting as event_handler_waiting;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::scroller::spicker_first_selected;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_new_window;
+use crate::ports::game::open_FILE as open_file;
+use crate::ports::language::lang_string;
 extern "C" {
-    #[link_name = "_Z11find_symbolPc"]
-    fn find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *mut u8) -> *mut c_void;
-    #[link_name = "_ZN13input_manager3getEi"]
-    fn input_manager_get(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn window_get_event(this: *mut c_void, ev: *mut c_void);
-    #[link_name = "_ZN13event_handler13event_waitingEv"]
-    fn event_handler_waiting(this: *mut c_void) -> i32;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN7spicker14first_selectedEv"]
-    fn spicker_first_selected(this: *mut c_void) -> i32;
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut u8) -> *mut c_void;
-    #[link_name = "_Z9open_FILEPcS_"]
-    fn open_file(filename: *mut u8, mode: *mut u8) -> *mut c_void;
-    #[link_name = "_Z11lang_stringPc"]
-    fn lang_string(symbol: *mut u8) -> *mut u8;
     static mut eh: *mut c_void;
     static mut xres: u32;
     static mut yres: u32;
@@ -158,11 +146,11 @@ pub unsafe extern "C" fn gamma_correct(pal: *mut *mut palette, force_menu: i32) 
         old_pal = core::ptr::null_mut();
     }
 
-    if !gs.is_null() && symbol_value(gs) != l_undefined && force_menu == 0 {
-        dg = lnumber_value(symbol_value(gs));
+    if !gs.is_null() && symbol_value((gs) as _) != l_undefined && force_menu == 0 {
+        dg = lnumber_value(symbol_value((gs) as _));
     } else {
-        if !gs.is_null() && symbol_value(gs) != l_undefined {
-            dg = lnumber_value(symbol_value(gs));
+        if !gs.is_null() && symbol_value((gs) as _) != l_undefined {
+            dg = lnumber_value(symbol_value((gs) as _));
             old_dg = dg;
         }
 
@@ -212,44 +200,44 @@ pub unsafe extern "C" fn gamma_correct(pal: *mut *mut palette, force_menu: i32) 
         // gcc evaluates the info_field before cash.img() and the button constructor
         let info = abuse_gamma_new_info_field(
             wl + 35, wh + 10 + sh * 3, ID_NULL,
-            lang_string(b"gamma_msg\0".as_ptr() as *mut u8), core::ptr::null_mut());
-        let img = cache_img(core::ptr::addr_of_mut!(cash) as *mut c_void, ok_button);
+            (lang_string((b"gamma_msg\0".as_ptr() as *mut u8) as _)) as _, core::ptr::null_mut());
+        let img = cache_img((core::ptr::addr_of_mut!(cash) as *mut c_void) as _, ok_button);
         let but = abuse_gamma_new_button(wl + 5, wh + 5 + sh * 3, ID_GAMMA_OK, img, info);
 
         let gp = abuse_gamma_new_picker(wl + 2, wh + 5 + sh * 1, ID_GREEN_PICKER, 0, dg / 4, but);
         abuse_gamma_picker_set_pos(gp, dg / 4);
 
         let gw = wm_new_window(
-            eh,
+            (eh) as _,
             (xres / 2).wrapping_sub(190) as i32,
             (yres / 2).wrapping_sub(90) as i32,
-            -1, -1, gp, core::ptr::null_mut());
+            -1, -1, (gp) as _, core::ptr::null_mut());
 
         let mut ev_type: i32 = 0;
         let mut ev_key: i32 = 0;
         let mut ev_id: i32 = 0;
-        wm_flush_screen(eh);
+        wm_flush_screen((eh) as _);
         loop {
             loop {
                 abuse_gamma_get_event(&mut ev_type, &mut ev_key, &mut ev_id);
                 if !(ev_type == EV_MOUSE_MOVE && abuse_gamma_event_waiting() != 0) { break; }
             }
-            wm_flush_screen(eh);
+            wm_flush_screen((eh) as _);
             if ev_type == EV_CLOSE_WINDOW { abort = 1; }
             if ev_type == EV_KEY && ev_key == JK_ESC { abort = 1; }
             if !(abort == 0 && (ev_type != EV_MESSAGE || ev_id != ID_GAMMA_OK)) { break; }
         }
 
-        dg = spicker_first_selected(abuse_gamma_picker_of(gw)) * 4;
+        dg = spicker_first_selected((abuse_gamma_picker_of((gw) as _)) as _) * 4;
 
-        wm_close_window(eh, gw);
-        wm_flush_screen(eh);
+        wm_close_window((eh) as _, gw);
+        wm_flush_screen((eh) as _);
 
         abuse_gamma_wm_set_colors(wm_bc, wm_mc, wm_dc);
         abuse_gamma_delete_palette(gray_pal);
 
         if abort == 0 {
-            let fp = open_file(b"gamma.lsp\0".as_ptr() as *mut u8, b"wb\0".as_ptr() as *mut u8);
+            let fp = open_file((b"gamma.lsp\0".as_ptr() as *mut u8) as _, (b"wb\0".as_ptr() as *mut u8) as _);
             if !fp.is_null() {
                 fprintf(fp, b"(setq darkest_gray %d)\n\0".as_ptr(), dg);
                 fclose(fp);
@@ -258,7 +246,7 @@ pub unsafe extern "C" fn gamma_correct(pal: *mut *mut palette, force_menu: i32) 
                 // args evaluated right to left in gamma.o: new_lisp_number, make_find_symbol, set_symbol_value
                 let v = new_lisp_number(dg);
                 let sym = make_find_symbol(b"darkest_gray\0".as_ptr() as *mut u8);
-                set_symbol_value(sym, v);
+                set_symbol_value((sym) as _, v);
                 current_space = sp;
             } else {
                 dprintf(b"Unable to write to file gamma.lsp\n\0".as_ptr());
@@ -402,10 +390,10 @@ unsafe fn abuse_gamma_wm_set_colors(hi: i32, med: i32, low: i32) {
     (*wm_ptr()).low = low;
 }
 unsafe fn abuse_gamma_font_height() -> i32 { (*(*wm_ptr()).fnt).th }
-unsafe fn abuse_gamma_event_waiting() -> i32 { event_handler_waiting((*wm_ptr()).eh) }
+unsafe fn abuse_gamma_event_waiting() -> i32 { event_handler_waiting(((*wm_ptr()).eh) as _) }
 unsafe fn abuse_gamma_get_event(ty: *mut i32, key: *mut i32, id: *mut i32) {
     let mut ev: event = core::mem::zeroed();
-    window_get_event(wm_ptr() as *mut c_void, &mut ev as *mut event as *mut c_void);
+    window_get_event((wm_ptr() as *mut c_void) as _, (&mut ev as *mut event as *mut c_void) as _);
     *ty = ev.ty;
     *key = ev.key;
     *id = ev.message_id;
@@ -425,5 +413,5 @@ unsafe fn abuse_gamma_new_picker(x: i32, y: i32, id: i32, start: i32, current: i
 }
 unsafe fn abuse_gamma_picker_set_pos(p: *mut c_void, x: i32) { (*(p as *mut spicker)).cur_sel = x; }
 unsafe fn abuse_gamma_picker_of(w: *mut c_void) -> *mut c_void {
-    input_manager_get((*(w as *mut jwindow)).inm, ID_GREEN_PICKER)
+    (input_manager_get(((*(w as *mut jwindow)).inm) as _, ID_GREEN_PICKER)) as _
 }

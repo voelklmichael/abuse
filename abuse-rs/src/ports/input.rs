@@ -44,11 +44,9 @@ use crate::ports::image::image_rectangle;
 use crate::ports::image::image_wiget_bar;
 use crate::ports::jmalloc::jfree;
 use crate::ports::jmalloc::operator_delete as op_delete_ifield;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn strlen(s: *const c_char) -> usize;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn sprintf(buf: *mut c_char, fmt: *const c_char, ...) -> i32;
@@ -150,7 +148,7 @@ pub unsafe extern "C" fn abuse_input_button_ctor_text(this: *mut button, x: i32,
     (*this).base.id = id;
     (*this).act_id = -1;
     let n = strlen(text) as i32;
-    (*this).text = strcpy(jmalloc(n.wrapping_add(1), b"input button\0".as_ptr() as *const c_char) as *mut c_char, text);
+    (*this).text = strcpy(jmalloc(n.wrapping_add(1), (b"input button\0".as_ptr() as *const c_char) as _) as *mut c_char, text);
     (*this).up = 1;
     (*this).base.next = next;
     (*this).act = 0;
@@ -507,7 +505,7 @@ pub unsafe extern "C" fn text_field_draw_cur(this: *mut text_field, color: i32, 
 #[export_name = "_ZN10text_field11change_dataEPciiP5imageP14window_manager"]
 pub unsafe extern "C" fn text_field_change_data(this: *mut text_field, new_data: *mut c_char, new_cursor: i32, active: i32, screen: *mut image, wm: *mut window_manager) {
     if strlen((*this).format) < strlen(new_data) {
-        (*this).data = jrealloc((*this).data as *mut c_void, strlen(new_data) as i32, b"text field input\0".as_ptr() as *const c_char) as *mut c_char;
+        (*this).data = jrealloc((*this).data as *mut c_void, strlen(new_data) as i32, (b"text field input\0".as_ptr() as *const c_char) as _) as *mut c_char;
     }
     strcpy((*this).data, new_data);
     if new_cursor != -1 {
@@ -635,9 +633,9 @@ pub unsafe extern "C" fn abuse_input_text_field_ctor_text(this: *mut text_field,
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
-    (*this).prompt = strcpy(jmalloc((strlen(prompt) as i32).wrapping_add(1), b"text_field::prompt\0".as_ptr() as *const c_char) as *mut c_char, prompt);
-    (*this).format = strcpy(jmalloc(slen.wrapping_add(1), b"text_field::format\0".as_ptr() as *const c_char) as *mut c_char, format);
-    (*this).data = strcpy(jmalloc(slen.wrapping_add(1), b"text_field::data\0".as_ptr() as *const c_char) as *mut c_char, data);
+    (*this).prompt = strcpy(jmalloc((strlen(prompt) as i32).wrapping_add(1), (b"text_field::prompt\0".as_ptr() as *const c_char) as _) as *mut c_char, prompt);
+    (*this).format = strcpy(jmalloc(slen.wrapping_add(1), (b"text_field::format\0".as_ptr() as *const c_char) as _) as *mut c_char, format);
+    (*this).data = strcpy(jmalloc(slen.wrapping_add(1), (b"text_field::data\0".as_ptr() as *const c_char) as _) as *mut c_char, data);
     (*this).cur = strlen((*this).data) as i32;
     while (*this).cur != 0 && *(*this).data.offset(((*this).cur - 1) as isize) == b' ' as c_char {
         (*this).cur -= 1;
@@ -654,9 +652,9 @@ pub unsafe extern "C" fn abuse_input_text_field_ctor_num(this: *mut text_field, 
     (*this).base.x = x;
     (*this).base.y = y;
     (*this).base.id = id;
-    (*this).prompt = strcpy(jmalloc((strlen(prompt) as i32).wrapping_add(1), b"text_field::prompt\0".as_ptr() as *const c_char) as *mut c_char, prompt);
-    (*this).format = strcpy(jmalloc(slen.wrapping_add(1), b"text_field::format\0".as_ptr() as *const c_char) as *mut c_char, format);
-    (*this).data = strcpy(jmalloc(slen.wrapping_add(1), b"text_field::data\0".as_ptr() as *const c_char) as *mut c_char, num.as_ptr());
+    (*this).prompt = strcpy(jmalloc((strlen(prompt) as i32).wrapping_add(1), (b"text_field::prompt\0".as_ptr() as *const c_char) as _) as *mut c_char, prompt);
+    (*this).format = strcpy(jmalloc(slen.wrapping_add(1), (b"text_field::format\0".as_ptr() as *const c_char) as _) as *mut c_char, format);
+    (*this).data = strcpy(jmalloc(slen.wrapping_add(1), (b"text_field::data\0".as_ptr() as *const c_char) as _) as *mut c_char, num.as_ptr());
     (*this).cur = strlen(num.as_ptr()) as i32;
     while (*this).cur != 0 && *(*this).data.offset(((*this).cur - 1) as isize) == b' ' as c_char {
         (*this).cur -= 1;
@@ -680,7 +678,7 @@ pub unsafe extern "C" fn abuse_input_info_field_ctor(this: *mut info_field, x: i
     (*this).base.y = y;
     (*this).base.id = id;
     (*this).base.next = next;
-    (*this).text = strcpy(jmalloc((strlen(info) as i32).wrapping_add(1), b"info_field\0".as_ptr() as *const c_char) as *mut c_char, info);
+    (*this).text = strcpy(jmalloc((strlen(info) as i32).wrapping_add(1), (b"info_field\0".as_ptr() as *const c_char) as _) as *mut c_char, info);
     (*this).w = -1;
 }
 

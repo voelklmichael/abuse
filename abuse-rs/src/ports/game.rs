@@ -232,175 +232,101 @@ use crate::ports::director::text_draw;
 use crate::ports::lisp::eval;
 use crate::ports::lisp::lnumber_value;
 use crate::ports::lisp::symbol_value_c as symbol_value;
+use crate::ports::specs::open_file;
+use crate::ports::console::console_hide;
+use crate::ports::linked::linked_list_add_end as g_linked_list_add_end;
+use crate::ports::mouse::jcmouse_set_shape as g_mouse_set_shape;
+use crate::ports::timing::time_marker_ctor_c1 as g_time_marker_ctor;
+use crate::ports::chars::chars_dtor_d1 as g_character_type_d1;
+use crate::ports::view::view_dtor_d1 as g_view_d1;
+use crate::ports::view::view_ctor_c1 as g_view_ctor;
+use crate::ports::level::level_dtor_d1 as g_level_d1;
+use crate::ports::level::level_ctor_file_c1 as g_level_ctor_sd;
+use crate::ports::level::level_ctor_size_c1 as g_level_ctor_wh;
+use crate::ports::pmenu::pmenu_dtor_d1 as g_pmenu_d1;
+use crate::ports::dev::dev_controll_dtor_d1 as g_dev_controll_d1;
+use crate::ports::dev::dev_controll_ctor_c1 as g_dev_controll_ctor;
+use crate::ports::console::console_show as g_console_show;
+use crate::ports::console::console_hide as g_console_hide;
+use crate::ports::console::console_dtor_d1 as g_console_d1;
+use crate::ports::chat::chat_console_ctor_c1 as g_chat_ctor;
+use crate::ports::status::abuse_status_ctor_c1 as g_text_status_ctor;
+use crate::ports::guistat::gui_status_manager_ctor_c1 as g_gui_status_ctor;
+use crate::ports::event::event_handler_dtor_d1 as g_event_handler_d1;
+use crate::ports::jwindow::wm_close_window as g_wm_close_window;
+use crate::ports::jwindow::wm_ctor_c1 as g_wm_ctor;
+use crate::ports::fonts::JCFont_dtor_c1 as g_jcfont_d1;
+use crate::ports::fonts::JCFont_ctor_c1 as g_jcfont_ctor;
+use crate::ports::palette::palette_dtor_d0 as g_palette_d0;
+use crate::ports::palette::palette_ctor_c1_spec as g_palette_ctor_spec;
+use crate::ports::image::image_dtor_d0 as g_image_d0;
+use crate::ports::image::image_ctor_spec_c1 as g_image_ctor_spec;
+use crate::ports::image::image_ctor_wh_c1 as g_image_ctor_wh;
+use crate::ports::sound::song_dtor_d1 as g_song_d1;
+use crate::ports::sound::song_ctor_c1 as g_song_ctor;
+use crate::ports::specs::bfile_dtor_d0_export as g_bfile_d0;
+use crate::ports::specs::jfile_ctor_c1 as g_jfile_ctor;
+use crate::ports::specs::jfile_open_failure_named as jfile_open_failure;
+use crate::ports::cache::cache_list_empty;
+use crate::ports::netcfg::net_configuration_restart_state as net_cfg_restart_state;
+use crate::ports::netcfg::net_configuration_notify_reset as net_cfg_notify_reset;
+use crate::ports::demo::demo_do_inputs;
+use crate::ports::demo::demo_get_packet;
+use crate::ports::help::help_handle_event;
+use crate::ports::statbar::status_bar_redraw as sbar_redraw;
+use crate::ports::statbar::status_bar_draw_update as sbar_draw_update;
+use crate::ports::statbar::status_bar_step as sbar_step;
+use crate::ports::input::button_push;
+use crate::ports::level::level_delete_object;
+use crate::ports::specs::spec_directory_find_type as spec_dir_find_i;
+use crate::ports::specs::spec_directory_find_name as spec_dir_find;
+use crate::ports::specs::sd_dtor_d1 as spec_dir_dtor;
+use crate::ports::specs::sd_ctor_bfile_c1 as spec_dir_ctor;
+use crate::ports::cache::crc_manager_clean_up as crc_clean_up;
+use crate::ports::netcfg::net_configuration_restart_state as net_restart_state;
+use crate::ports::console::console_show;
+use crate::ports::console::console_put_string;
+use crate::ports::automap::automap_handle_event;
+use crate::ports::automap::automap_draw;
+use crate::ports::sound::sound_effect_play as sfx_play;
+use crate::ports::sound::song_set_volume;
+use crate::ports::sound::song_playing;
+use crate::ports::sound::song_stop;
+use crate::ports::sound::song_play;
+use crate::ports::dev::dev_toggle_toolbar;
+use crate::ports::dev::dev_need_arrows;
+use crate::ports::dev::dev_ok_to_scroll;
+use crate::ports::dev::dev_handle_event;
+use crate::ports::dev::dev_draw as dev_dev_draw;
+use crate::ports::dev::dev_set_state;
+use crate::ports::dev::dev_load_stuff;
+use crate::ports::timage::trans_image_put_image_filled as trans_put_image_filled;
+use crate::ports::timage::trans_image_put_image_offseted as trans_put_image_offseted;
+use crate::ports::timage::trans_image_put_image as trans_put_image;
+use crate::ports::image::image_descriptor_add_dirty;
+use crate::ports::jwindow::wm_new_window;
+use crate::ports::cache::cache_list_prof_poll_start as cache_prof_poll_start;
+use crate::ports::cache::cache_list_prof_poll_end as cache_prof_poll_end;
+use crate::ports::cache::cache_list_foret as cache_foret;
+use crate::ports::cache::cache_list_backt as cache_backt;
+use crate::ports::cache::cache_list_sfx as cache_sfx;
+use crate::ports::cache::cache_list_img as cache_img;
+use crate::ports::jmalloc::mem_report;
+use crate::ports::lisp::compile;
+use crate::ports::particle::draw_panims;
+use crate::ports::lisp::lstring_value;
+use crate::ports::lisp::make_find_symbol;
+use crate::ports::demo::event_waiting;
+use crate::ports::demo::get_event;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN7console4hideEv"]
-    fn console_hide(this: *mut c_void);
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn g_linked_list_add_end(this: *mut c_void, p: *mut c_void);
-    #[link_name = "_ZN7JCMouse9set_shapeEP5imageii"]
-    fn g_mouse_set_shape(this: *mut c_void, im: *mut c_void, x: i32, y: i32);
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn g_time_marker_ctor(this: *mut c_void);
-    #[link_name = "_ZN14character_typeD1Ev"]
-    fn g_character_type_d1(this: *mut c_void);
     #[link_name = "_ZN11game_objectD1Ev"]
     fn g_game_object_d1(this: *mut c_void);
-    #[link_name = "_ZN4viewD1Ev"]
-    fn g_view_d1(this: *mut c_void);
-    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
-    fn g_view_ctor(this: *mut c_void, focus: *mut c_void, next: *mut c_void, lock: i32);
-    #[link_name = "_ZN5levelD1Ev"]
-    fn g_level_d1(this: *mut c_void);
-    #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
-    fn g_level_ctor_sd(this: *mut c_void, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN5levelC1EiiPc"]
-    fn g_level_ctor_wh(this: *mut c_void, w: i32, h: i32, name: *mut c_char);
-    #[link_name = "_ZN5pmenuD1Ev"]
-    fn g_pmenu_d1(this: *mut c_void);
-    #[link_name = "_ZN12dev_controllD1Ev"]
-    fn g_dev_controll_d1(this: *mut c_void);
-    #[link_name = "_ZN12dev_controllC1Ev"]
-    fn g_dev_controll_ctor(this: *mut c_void);
-    #[link_name = "_ZN7console4showEv"]
-    fn g_console_show(this: *mut c_void);
-    #[link_name = "_ZN7console4hideEv"]
-    fn g_console_hide(this: *mut c_void);
-    #[link_name = "_ZN7consoleD1Ev"]
-    fn g_console_d1(this: *mut c_void);
-    #[link_name = "_ZN12chat_consoleC1EP14window_managerP6JCFontii"]
-    fn g_chat_ctor(this: *mut c_void, wm: *mut c_void, font: *mut c_void, a: i32, b: i32);
-    #[link_name = "_ZN19text_status_managerC1Ev"]
-    fn g_text_status_ctor(this: *mut c_void);
-    #[link_name = "_ZN18gui_status_managerC1EP14window_manager"]
-    fn g_gui_status_ctor(this: *mut c_void, wm: *mut c_void);
-    #[link_name = "_ZN13event_handlerD1Ev"]
-    fn g_event_handler_d1(this: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn g_wm_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_managerC1EP5imageP7paletteiiiP6JCFont"]
-    fn g_wm_ctor(this: *mut c_void, screen: *mut c_void, p: *mut c_void, bright: i32, med: i32, dark: i32, font: *mut c_void);
-    #[link_name = "_ZN6JCFontD1Ev"]
-    fn g_jcfont_d1(this: *mut c_void);
-    #[link_name = "_ZN6JCFontC1EP5image"]
-    fn g_jcfont_ctor(this: *mut c_void, im: *mut c_void);
-    #[link_name = "_ZN7paletteD0Ev"]
-    fn g_palette_d0(this: *mut c_void);
-    #[link_name = "_ZN7paletteC1EP10spec_entryP5bFILE"]
-    fn g_palette_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN5imageD0Ev"]
-    fn g_image_d0(this: *mut c_void);
-    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
-    fn g_image_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN5imageC1EssPhs"]
-    fn g_image_ctor_wh(this: *mut c_void, w: i16, h: i16, buf: *mut u8, desc: i16);
-    #[link_name = "_ZN4songD1Ev"]
-    fn g_song_d1(this: *mut c_void);
-    #[link_name = "_ZN4songC1EPc"]
-    fn g_song_ctor(this: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN5bFILED0Ev"]
-    fn g_bfile_d0(this: *mut c_void);
-    #[link_name = "_ZN5jFILEC1EPcS0_"]
-    fn g_jfile_ctor(this: *mut c_void, name: *mut c_char, mode: *mut c_char);
-    #[link_name = "_ZN5jFILE12open_failureEv"]
-    fn jfile_open_failure(this: *mut c_void) -> i32;
-    #[link_name = "_ZN10cache_list5emptyEv"]
-    fn cache_list_empty(this: *mut c_void);
-    #[link_name = "_ZN17net_configuration13restart_stateEv"]
-    fn net_cfg_restart_state(this: *mut c_void) -> i32;
-    #[link_name = "_ZN17net_configuration12notify_resetEv"]
-    fn net_cfg_notify_reset(this: *mut c_void) -> i32;
-    #[link_name = "_ZN12demo_manager9do_inputsEv"]
-    fn demo_do_inputs(this: *mut c_void);
     #[link_name = "_ZN12demo_manager11save_packetEPvi"]
     fn demo_save_packet(this: *mut c_void, buf: *mut u8, size: i32);
-    #[link_name = "_ZN12demo_manager10get_packetEPvRi"]
-    fn demo_get_packet(this: *mut c_void, buf: *mut u8, size: *mut i32) -> i32;
-    #[link_name = "_Z17help_handle_eventR5event"]
-    fn help_handle_event(ev: *mut event);
-    #[link_name = "_ZN10status_bar6redrawEP5image"]
-    fn sbar_redraw(this: *mut c_void, screen: *mut image);
-    #[link_name = "_ZN10status_bar11draw_updateEv"]
-    fn sbar_draw_update(this: *mut c_void);
-    #[link_name = "_ZN10status_bar4stepEv"]
-    fn sbar_step(this: *mut c_void);
-    #[link_name = "_ZN6button4pushEv"]
-    fn button_push(this: *mut c_void);
-    #[link_name = "_ZN5level13delete_objectEP11game_object"]
-    fn level_delete_object(this: *mut level, o: *mut c_void);
-    #[link_name = "_ZN14spec_directory4findEi"]
-    fn spec_dir_find_i(this: *mut c_void, n: i32) -> *mut c_void;
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn spec_dir_find(this: *mut c_void, name: *const c_char) -> *mut c_void;
-    #[link_name = "_ZN14spec_directoryD1Ev"]
-    fn spec_dir_dtor(this: *mut c_void);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_dir_ctor(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN11crc_manager8clean_upEv"]
-    fn crc_clean_up(this: *mut c_void);
-    #[link_name = "_ZN17net_configuration13restart_stateEv"]
-    fn net_restart_state(this: *mut c_void) -> i32;
-    #[link_name = "_ZN7console4showEv"]
-    fn console_show(this: *mut c_void);
-    #[link_name = "_ZN7console10put_stringEPc"]
-    fn console_put_string(this: *mut c_void, s: *mut c_char);
-    #[link_name = "_ZN7automap12handle_eventER5event"]
-    fn automap_handle_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN7automap4drawEv"]
-    fn automap_draw(this: *mut c_void);
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sfx_play(this: *mut c_void, v: i32, pitch: i32, pan: i32);
-    #[link_name = "_ZN4song10set_volumeEi"]
-    fn song_set_volume(this: *mut c_void, v: i32);
-    #[link_name = "_ZN4song7playingEv"]
-    fn song_playing(this: *mut c_void) -> i32;
-    #[link_name = "_ZN4song4stopEl"]
-    fn song_stop(this: *mut c_void, x: i32);
-    #[link_name = "_ZN4song4playEh"]
-    fn song_play(this: *mut c_void, vol: u8);
-    #[link_name = "_ZN12dev_controll14toggle_toolbarEv"]
-    fn dev_toggle_toolbar(this: *mut c_void);
-    #[link_name = "_ZN12dev_controll11need_arrowsEv"]
-    fn dev_need_arrows(this: *mut c_void) -> i32;
-    #[link_name = "_ZN12dev_controll12ok_to_scrollEv"]
-    fn dev_ok_to_scroll(this: *mut c_void) -> i32;
-    #[link_name = "_ZN12dev_controll12handle_eventER5event"]
-    fn dev_handle_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN12dev_controll8dev_drawEP4view"]
-    fn dev_dev_draw(this: *mut c_void, v: *mut view);
-    #[link_name = "_ZN12dev_controll9set_stateEi"]
-    fn dev_set_state(this: *mut c_void, s: i32);
-    #[link_name = "_ZN12dev_controll10load_stuffEv"]
-    fn dev_load_stuff(this: *mut c_void);
-    #[link_name = "_ZN11trans_image16put_image_filledEP5imageiih"]
-    fn trans_put_image_filled(this: *mut c_void, screen: *mut image, x: i32, y: i32, c: u8);
-    #[link_name = "_ZN11trans_image18put_image_offsetedEP5imagePh"]
-    fn trans_put_image_offseted(this: *mut c_void, screen: *mut image, s: *mut u8);
-    #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
-    fn trans_put_image(this: *mut c_void, screen: *mut image, x: i32, y: i32);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
     #[link_name = "_ZN7palette12find_closestEhhh"]
     fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> u8;
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut window_manager, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut jwindow;
-    #[link_name = "_ZN10cache_list15prof_poll_startEv"]
-    fn cache_prof_poll_start(this: *mut c_void);
-    #[link_name = "_ZN10cache_list13prof_poll_endEv"]
-    fn cache_prof_poll_end(this: *mut c_void);
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_foret(this: *mut c_void, i: i32) -> *mut foretile;
-    #[link_name = "_ZN10cache_list5backtEi"]
-    fn cache_backt(this: *mut c_void, i: i32) -> *mut backtile;
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, i: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, i: i32) -> *mut image;
-    #[link_name = "_Z10mem_reportPc"]
-    fn mem_report(name: *const c_char);
-    #[link_name = "_Z7compileRPc"]
-    fn compile(s: *mut *mut c_char) -> *mut c_void;
     #[link_name = "_Z9make_syncv"]
     fn make_sync() -> i16;
     #[link_name = "_Z13open_nfs_filePcS_"]
@@ -413,20 +339,6 @@ extern "C" {
     fn set_dgetter(f: unsafe extern "C" fn(*mut c_char, i32));
     #[link_name = "_Z12set_dprinterPFvPcE"]
     fn set_dprinter(f: unsafe extern "C" fn(*mut c_char));
-    #[link_name = "_Z11draw_panimsP4view"]
-    fn draw_panims(v: *mut view);
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(sym: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z13event_waitingP14window_manager"]
-    fn event_waiting(wm: *mut window_manager) -> i32;
-    #[link_name = "_Z9get_eventR5eventP14window_manager"]
-    fn get_event(ev: *mut event, wm: *mut window_manager);
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn strcat(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn strcmp(a: *const c_char, b: *const c_char) -> i32;
@@ -689,7 +601,7 @@ unsafe fn img_dirt_on(im: *mut image) {
 unsafe fn img_add_dirty(im: *mut image, x1: i32, y1: i32, x2: i32, y2: i32) {
     let s = (*im).special;
     if !s.is_null() {
-        image_descriptor_add_dirty(s as *mut c_void, x1, y1, x2, y2);
+        image_descriptor_add_dirty((s as *mut c_void) as _, x1, y1, x2, y2);
     }
 }
 #[inline(always)]
@@ -698,7 +610,7 @@ unsafe fn wm_font(wm: *mut window_manager) -> *mut JCFont {
 }
 #[inline(always)]
 unsafe fn cache_img_(i: i32) -> *mut image {
-    cache_img(cash_p(), i)
+    (cache_img((cash_p()) as _, i)) as _
 }
 #[inline(always)]
 unsafe fn cache_in_use() -> i32 {
@@ -707,17 +619,17 @@ unsafe fn cache_in_use() -> i32 {
 #[inline(always)]
 pub(crate) unsafe fn get_bg_(g: *mut game, x: i32) -> *mut backtile {
     if x < 0 || x >= nbacktiles || *backtiles.offset(x as isize) < 0 {
-        cache_backt(cash_p(), *backtiles.add(BLACK))
+        (cache_backt((cash_p()) as _, *backtiles.add(BLACK))) as _
     } else {
-        cache_backt(cash_p(), *backtiles.offset(x as isize))
+        (cache_backt((cash_p()) as _, *backtiles.offset(x as isize))) as _
     }
 }
 #[inline(always)]
 pub(crate) unsafe fn get_fg_(g: *mut game, x: i32) -> *mut foretile {
     if x < 0 || x >= nforetiles || *foretiles.offset(x as isize) < 0 {
-        cache_foret(cash_p(), *foretiles.add(BLACK))
+        (cache_foret((cash_p()) as _, *foretiles.add(BLACK))) as _
     } else {
-        cache_foret(cash_p(), *foretiles.offset(x as isize))
+        (cache_foret((cash_p()) as _, *foretiles.offset(x as isize))) as _
     }
 }
 #[inline(always)]
@@ -763,7 +675,7 @@ pub unsafe extern "C" fn handle_no_space() {
         let btn = abuse_game_new_button(frame_left(), frame_top(), ID_QUIT_OK, b"Quit\0".as_ptr() as *mut c_char,
             abuse_game_new_info_field(frame_left(), frame_top() + (*wm_font(wm)).th * 2, ID_NULL,
                 no_space_msg as *mut c_char, null_mut()));
-        let no_space = wm_new_window(wm, 0, 0, -1, -1, btn, b"ERROR\0".as_ptr() as *mut c_char);
+        let no_space = wm_new_window(wm, 0, 0, -1, -1, (btn) as _, b"ERROR\0".as_ptr() as *mut c_char);
         let mut ev = MaybeUninit::<event>::uninit();
         let evp = ev.as_mut_ptr();
         abuse_game_event_init(evp);
@@ -824,7 +736,7 @@ pub unsafe extern "C" fn game_play_sound(this: *mut game, id: i32, vol: i32, x: 
         let v: i32 = ((400u32.wrapping_sub(mdist)).wrapping_mul(sfx_volume as u32) / 400)
             .wrapping_sub((127i32.wrapping_sub(vol)) as u32) as i32;
         if v > 0 && (sound_avail & SFX_INITIALIZED) != 0 {
-            sfx_play(cache_sfx(cash_p(), id), v, 128, 128);
+            sfx_play((cache_sfx((cash_p()) as _, id)) as _, v, 128, 128);
         }
     }
 }
@@ -1099,7 +1011,7 @@ pub unsafe extern "C" fn game_set_state(this: *mut game, new_state: i32) {
         game_draw(this, ((*this).state == SCENE_STATE) as i32);
     }
 
-    dev_set_state(dev_cont, new_state);
+    dev_set_state((dev_cont) as _, new_state);
 }
 
 // ---- lines 444-471 ----
@@ -1194,8 +1106,8 @@ pub unsafe extern "C" fn game_load_level(this: *mut game, name: *mut c_char) {
 
     let fp = open_file(name, b"rb\0".as_ptr() as *mut c_char);
 
-    if abuse_game_bfile_open_failure(fp) != 0 {
-        abuse_game_delete_bfile(fp);
+    if abuse_game_bfile_open_failure((fp) as _) != 0 {
+        abuse_game_delete_bfile((fp) as _);
         current_level = abuse_game_new_level_name(100, 100, name);
         let mut msg = [0 as c_char; 100];
         sprintf(msg.as_mut_ptr(), symbol_str(b"no_file\0".as_ptr() as *mut c_char) as *const c_char, name);
@@ -1203,18 +1115,18 @@ pub unsafe extern "C" fn game_load_level(this: *mut game, name: *mut c_char) {
     } else {
         let mut sd = MaybeUninit::<crate::types::specs::spec_directory>::uninit();
         let sdp = sd.as_mut_ptr() as *mut c_void;
-        spec_dir_ctor(sdp, fp);
+        spec_dir_ctor((sdp) as _, fp);
 
-        let e = spec_dir_find(sdp, b"Copyright 1995 Crack dot Com, All Rights reserved\0".as_ptr() as *const c_char);
+        let e = spec_dir_find((sdp) as _, (b"Copyright 1995 Crack dot Com, All Rights reserved\0".as_ptr() as *const c_char) as _);
         if e.is_null() {
             game_show_help(the_game, symbol_str(b"missing_c\0".as_ptr() as *mut c_char));
             current_level = abuse_game_new_level_name(100, 100, b"untitled\0".as_ptr() as *mut c_char);
             (*the_game).refresh = 1; // need_refresh()
         } else {
-            current_level = abuse_game_new_level_sd(sdp, fp, name);
+            current_level = abuse_game_new_level_sd(sdp, (fp) as _, name);
         }
-        abuse_game_delete_bfile(fp);
-        spec_dir_dtor(sdp);
+        abuse_game_delete_bfile((fp) as _);
+        spec_dir_dtor((sdp) as _);
     }
 
     abuse_game_base_set_current_tick((abuse_game_level_tick_counter(current_level) & 0xff) as u8);
@@ -1225,7 +1137,7 @@ pub unsafe extern "C" fn game_load_level(this: *mut game, name: *mut c_char) {
 
 // ---- lines 544-548 ----
 pub unsafe extern "C" fn game_done(this: *mut game) -> i32 {
-    ((*this).finished != 0 || (!main_net_cfg.is_null() && net_restart_state(main_net_cfg) != 0)) as i32
+    ((*this).finished != 0 || (!main_net_cfg.is_null() && net_restart_state((main_net_cfg) as _) != 0)) as i32
 }
 
 // ---- lines 550-558 ----
@@ -1257,7 +1169,7 @@ pub unsafe extern "C" fn game_put_block_fg(this: *mut game, x: i32, y: i32, im: 
             image_get_clip(screen, &mut cx1, &mut cy1, &mut cx2, &mut cy2);
             image_set_clip(screen, viewx1 as i16, viewy1 as i16, viewx2 as i16, viewy2 as i16);
             trans_put_image(
-                im,
+                (im) as _,
                 screen,
                 (x - xoff / ftile_width()) * ftile_width() + viewx1 - xoff % ftile_width(),
                 (y - yoff / ftile_height()) * ftile_height() + viewy1 - yoff % ftile_height(),
@@ -1315,22 +1227,22 @@ pub unsafe extern "C" fn game_dev_scroll(this: *mut game) {
         let sh = img_height(screen) as i32;
 
         let xs: i32;
-        if (*this).mousex < xmargin && dev_ok_to_scroll(dev_cont) != 0 {
+        if (*this).mousex < xmargin && dev_ok_to_scroll((dev_cont) as _) != 0 {
             xs = -18;
-        } else if (*this).mousex > sw - xmargin && dev_ok_to_scroll(dev_cont) != 0 {
+        } else if (*this).mousex > sw - xmargin && dev_ok_to_scroll((dev_cont) as _) != 0 {
             xs = 18;
-        } else if (*eh).key_state[JK_LEFT as usize] != 0 && (*this).last_input.is_null() && dev_need_arrows(dev_cont) == 0 {
+        } else if (*eh).key_state[JK_LEFT as usize] != 0 && (*this).last_input.is_null() && dev_need_arrows((dev_cont) as _) == 0 {
             xs = -18;
-        } else if (*eh).key_state[JK_RIGHT as usize] != 0 && (*this).last_input.is_null() && dev_need_arrows(dev_cont) == 0 {
+        } else if (*eh).key_state[JK_RIGHT as usize] != 0 && (*this).last_input.is_null() && dev_need_arrows((dev_cont) as _) == 0 {
             xs = 18;
         } else {
             xs = 0;
         }
 
         let ys: i32;
-        if (*this).mousey < ymargin && dev_ok_to_scroll(dev_cont) != 0 {
+        if (*this).mousey < ymargin && dev_ok_to_scroll((dev_cont) as _) != 0 {
             ys = -18;
-        } else if (*this).mousey > sh - ymargin && dev_ok_to_scroll(dev_cont) != 0 {
+        } else if (*this).mousey > sh - ymargin && dev_ok_to_scroll((dev_cont) as _) != 0 {
             ys = 18;
         } else if (*eh).key_state[JK_UP as usize] != 0 && (*this).last_input.is_null() {
             ys = -18;
@@ -1673,9 +1585,9 @@ pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolat
                             if fort_num != BLACK as i32 {
                                 let fg = get_fg_(this, fort_num);
                                 if draw_y < ncy1 || draw_y + yinc >= ncy2 || draw_x < ncx1 || draw_x + xinc >= ncx2 {
-                                    trans_put_image((*fg).im as *mut c_void, screen, draw_x, draw_y);
+                                    trans_put_image(((*fg).im as *mut c_void) as _, screen, draw_x, draw_y);
                                 } else {
-                                    trans_put_image_offseted((*fg).im as *mut c_void, screen, sl1);
+                                    trans_put_image_offseted(((*fg).im as *mut c_void) as _, screen, sl1);
                                 }
 
                                 if dev & EDIT_MODE == 0 {
@@ -1705,7 +1617,7 @@ pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolat
     }
 
     if dev & MAP_MODE == 0 {
-        draw_panims(v);
+        draw_panims((v) as _);
 
         let fg_h = (*current_level).fg_height as i32;
         let fg_w = (*current_level).fg_width as i32;
@@ -1723,9 +1635,9 @@ pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolat
                         if fort_num != BLACK as i32 {
                             let fg = get_fg_(this, fort_num);
                             if dev & DRAW_BG_LAYER != 0 {
-                                trans_put_image((*fg).im as *mut c_void, screen, draw_x, draw_y);
+                                trans_put_image(((*fg).im as *mut c_void) as _, screen, draw_x, draw_y);
                             } else {
-                                trans_put_image_filled((*fg).im as *mut c_void, screen, draw_x, draw_y, 0);
+                                trans_put_image_filled(((*fg).im as *mut c_void) as _, screen, draw_x, draw_y, 0);
                             }
 
                             if dev & EDIT_MODE == 0 {
@@ -1823,7 +1735,7 @@ pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolat
         }
 
         if !dev_cont.is_null() {
-            dev_dev_draw(dev_cont, v);
+            dev_dev_draw(dev_cont as _, v as _);
         }
         if cache_in_use() != 0 {
             // C++ calls cash.img(vmm_image) twice (object and height()); each call touches the LRU
@@ -1871,7 +1783,7 @@ pub unsafe extern "C" fn game_draw_map(this: *mut game, v: *mut view, interpolat
         profile_update();
     }
 
-    sbar_draw_update(sbar_p());
+    sbar_draw_update((sbar_p()) as _);
 }
 
 // ---- lines 1130-1156 ----
@@ -1991,17 +1903,17 @@ pub unsafe extern "C" fn do_title() {
     if cdc_logo != -1 {
         if sound_avail & MUSIC_INITIALIZED != 0 {
             if !current_song.is_null() {
-                song_stop(current_song, 0);
+                song_stop((current_song) as _, 0);
                 abuse_game_delete_song(current_song);
             }
             current_song = abuse_game_new_song(b"music/intro.hmi\0".as_ptr() as *mut c_char);
-            song_play(current_song, music_volume as u8);
+            song_play((current_song) as _, music_volume as u8);
         }
 
-        let logo_snd = symbol_value(make_find_symbol(b"LOGO_SND\0".as_ptr() as *const c_char));
+        let logo_snd = symbol_value((make_find_symbol((b"LOGO_SND\0".as_ptr() as *const c_char) as _)) as _);
 
         if logo_snd != l_undefined && (sound_avail & SFX_INITIALIZED) != 0 {
-            sfx_play(cache_sfx(cash_p(), lnumber_value(logo_snd)), sfx_volume, 128, 128);
+            sfx_play((cache_sfx((cash_p()) as _, lnumber_value(logo_snd))) as _, sfx_volume, 128, 128);
         }
 
         let blank = abuse_game_new_image_size(2, 2);
@@ -2011,33 +1923,33 @@ pub unsafe extern "C" fn do_title() {
 
         milli_wait(900);
 
-        let space_snd = symbol_value(make_find_symbol(b"SPACE_SND\0".as_ptr() as *const c_char));
+        let space_snd = symbol_value((make_find_symbol((b"SPACE_SND\0".as_ptr() as *const c_char) as _)) as _);
 
         fade_out(32);
         milli_wait(300);
 
         let mut i: i32;
         let abort: i32 = 0;
-        let str_ = lstring_value(eval(make_find_symbol(b"plot_start\0".as_ptr() as *const c_char)));
+        let str_ = lstring_value(eval((make_find_symbol((b"plot_start\0".as_ptr() as *const c_char) as _)) as _));
 
         let fp = open_file(b"art/smoke.spe\0".as_ptr() as *mut c_char, b"rb\0".as_ptr() as *mut c_char);
-        if abuse_game_bfile_open_failure(fp) == 0 {
+        if abuse_game_bfile_open_failure((fp) as _) == 0 {
             let mut sd = MaybeUninit::<crate::types::specs::spec_directory>::uninit();
             let sdp = sd.as_mut_ptr() as *mut c_void;
-            spec_dir_ctor(sdp, fp);
+            spec_dir_ctor((sdp) as _, fp);
 
             let prev_pal = pal;
-            pal = abuse_game_new_palette_entry(spec_dir_find_i(sdp, SPEC_PALETTE), fp);
+            pal = abuse_game_new_palette_entry((spec_dir_find_i((sdp) as _, SPEC_PALETTE)) as _, (fp) as _);
             palette_shift(pal, 1);
 
-            let gray = abuse_game_new_image_entry(spec_dir_find(sdp, b"gray_pict\0".as_ptr() as *const c_char), fp);
+            let gray = abuse_game_new_image_entry((spec_dir_find((sdp) as _, (b"gray_pict\0".as_ptr() as *const c_char) as _)) as _, (fp) as _);
             let mut smoke: [*mut image; 5] = [null_mut(); 5];
 
             let mut nm = [0 as c_char; 20];
             i = 0;
             while i < 5 {
                 sprintf(nm.as_mut_ptr(), b"smoke%04d.pcx\0".as_ptr() as *const c_char, i + 1);
-                smoke[i as usize] = abuse_game_new_image_entry(spec_dir_find(sdp, nm.as_ptr()), fp);
+                smoke[i as usize] = abuse_game_new_image_entry((spec_dir_find((sdp) as _, (nm.as_ptr()) as _)) as _, (fp) as _);
                 i += 1;
             }
 
@@ -2075,7 +1987,7 @@ pub unsafe extern "C" fn do_title() {
                     dy,
                     dx + 320 - 15,
                     dy + 199,
-                    str_,
+                    (str_) as _,
                     (*eh).fnt,
                     cmap.as_mut_ptr(),
                     (*eh).hi as i8,
@@ -2089,11 +2001,11 @@ pub unsafe extern "C" fn do_title() {
                 }
                 time_get(start);
 
-                while event_waiting(eh) != 0 && (*ev).ty != EV_KEY {
+                while event_waiting((eh) as _) != 0 && (*ev).ty != EV_KEY {
                     wm_get_event(eh, ev);
                 }
                 if (i % 5) == 0 && space_snd != l_undefined && (sound_avail & SFX_INITIALIZED) != 0 {
-                    sfx_play(cache_sfx(cash_p(), lnumber_value(space_snd)), sfx_volume * 90 / 127, 128, 128);
+                    sfx_play((cache_sfx((cash_p()) as _, lnumber_value(space_snd))) as _, sfx_volume * 90 / 127, 128, 128);
                 }
                 i += 1;
             }
@@ -2111,9 +2023,9 @@ pub unsafe extern "C" fn do_title() {
 
             abuse_game_delete_palette(pal);
             pal = prev_pal;
-            spec_dir_dtor(sdp); // C++ `sd` is destroyed at the end of its block (after the delete below)
+            spec_dir_dtor((sdp) as _); // C++ `sd` is destroyed at the end of its block (after the delete below)
         }
-        abuse_game_delete_bfile(fp);
+        abuse_game_delete_bfile((fp) as _);
 
         i = 0;
         while i < 100 && abort == 0 {
@@ -2201,7 +2113,7 @@ pub unsafe extern "C" fn game_update_screen(this: *mut game) {
                 f = (*f).next;
             }
             if !current_automap.is_null() {
-                automap_draw(current_automap);
+                automap_draw((current_automap) as _);
             }
         }
         if (*this).state == PAUSE_STATE {
@@ -2223,7 +2135,7 @@ pub unsafe extern "C" fn game_update_screen(this: *mut game) {
     }
 
     if (*this).state == RUN_STATE && abuse_game_cash_prof_is_on() != 0 {
-        cache_prof_poll_end(cash_p());
+        cache_prof_poll_end((cash_p()) as _);
     }
 
     wm_flush_screen(eh);
@@ -2298,8 +2210,8 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
     let ev = ev_store.as_mut_ptr();
     abuse_game_event_init(ev); // event ev;
     idle_ticks += 1;
-    while event_waiting(eh) != 0 {
-        get_event(ev, eh);
+    while event_waiting((eh) as _) != 0 {
+        get_event(ev, (eh) as _);
 
         if (*ev).ty == EV_MOUSE_MOVE {
             (*this).last_input = (*ev).window as *mut jwindow;
@@ -2345,7 +2257,7 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
             }
 
             if (dev & EDIT_MODE) != 0 || start_edit != 0 || (*ev).ty == EV_MESSAGE {
-                dev_handle_event(dev_cont, ev);
+                dev_handle_event((dev_cont) as _, ev);
             }
 
             let mut v = (*this).first_view;
@@ -2357,10 +2269,10 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
             }
 
             if !current_automap.is_null() {
-                automap_handle_event(current_automap, ev);
+                automap_handle_event(current_automap as _, ev as _);
             }
 
-            help_handle_event(ev);
+            help_handle_event((ev) as _);
             (*this).mousex = last_demo_mx;
             (*this).mousey = last_demo_my;
 
@@ -2383,7 +2295,7 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
                                     null_mut(),
                                 ),
                             );
-                            (*this).joy_win = wm_new_window(eh, 80, 50, -1, -1, btn, b"Joystick\0".as_ptr() as *mut c_char);
+                            (*this).joy_win = wm_new_window(eh, 80, 50, -1, -1, (btn) as _, b"Joystick\0".as_ptr() as *mut c_char);
                             game_set_state(this, JOY_CALB_STATE);
                         }
                         // no break in the C++ source: CALB_JOY falls through to TOP_MENU
@@ -2433,7 +2345,7 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
 
                                     if dev & MAP_MODE == 0 {
                                         if abuse_game_dev_cont_tbw() != 0 {
-                                            dev_toggle_toolbar(dev_cont);
+                                            dev_toggle_toolbar((dev_cont) as _);
                                         }
                                         edit_mode = ID_DMODE_DRAW;
                                     }
@@ -2515,17 +2427,17 @@ pub unsafe extern "C" fn game_get_input(this: *mut game) {
                                     if id == RAISE_MUSIC && music_volume != 126 {
                                         music_volume = (music_volume + 16).min(127);
                                         if !current_song.is_null() && (sound_avail & MUSIC_INITIALIZED) != 0 {
-                                            song_set_volume(current_song, music_volume);
+                                            song_set_volume((current_song) as _, music_volume);
                                         }
                                     }
                                     if id == LOWER_MUSIC && music_volume != 0 {
                                         music_volume = (music_volume - 16).max(0);
                                         if !current_song.is_null() && (sound_avail & MUSIC_INITIALIZED) != 0 {
-                                            song_set_volume(current_song, music_volume);
+                                            song_set_volume((current_song) as _, music_volume);
                                         }
                                     }
 
-                                    button_push((*ev).message_data as *mut c_void);
+                                    button_push(((*ev).message_data as *mut c_void) as _);
                                 }
                                 _ => {}
                             },
@@ -2577,7 +2489,7 @@ pub unsafe extern "C" fn net_receive() {
         let mut size: i32 = 0;
 
         if abuse_game_demo_state() == DEMO_PLAYING {
-            if demo_get_packet(demo_man_p(), buf.as_mut_ptr(), &mut size) == 0 {
+            if demo_get_packet(demo_man_p() as _, buf.as_mut_ptr() as _, &mut size) == 0 {
                 size = 0;
             }
             abuse_game_base_packet_reset();
@@ -2642,9 +2554,9 @@ pub unsafe extern "C" fn game_step(this: *mut game) {
                 v = (*v).next;
             }
 
-            cache_prof_poll_start(cash_p());
+            cache_prof_poll_start((cash_p()) as _);
             level_tick(current_level);
-            sbar_step(sbar_p());
+            sbar_step((sbar_p()) as _);
         } else {
             game_dev_scroll(this);
         }
@@ -2681,7 +2593,7 @@ pub unsafe extern "C" fn abuse_game_dtor(this: *mut game) {
         abuse_game_delete_view(p);
         abuse_game_game_object_set_controller_null(o as *mut c_void);
         if !current_level.is_null() && !o.is_null() {
-            level_delete_object(current_level, o as *mut c_void);
+            level_delete_object(current_level, (o as *mut c_void) as _);
         } else {
             abuse_game_delete_game_object(o as *mut c_void);
         }
@@ -2792,7 +2704,7 @@ pub unsafe extern "C" fn game_draw(this: *mut game, scene_mode: i32) {
         f = (*f).next;
     }
 
-    sbar_redraw(sbar_p(), screen);
+    sbar_redraw((sbar_p()) as _, screen);
 }
 
 // ---- line 2167 ----
@@ -2830,7 +2742,7 @@ pub unsafe extern "C" fn start_sound(argc: i32, argv: *mut *mut c_char) {
 // ---- lines 2192-2199 ----
 pub unsafe extern "C" fn game_printer(st: *mut c_char) {
     if !dev_console.is_null() && external_print == 0 {
-        console_put_string(abuse_game_dev_console_base(), st);
+        console_put_string((abuse_game_dev_console_base()) as _, st);
     } else {
         fprintf(stderr, b"%s\0".as_ptr() as *const c_char, st);
     }
@@ -2844,13 +2756,13 @@ pub unsafe extern "C" fn game_getter(mut st: *mut c_char, mut max: i32) {
     max -= 1;
     *st = 0;
     if !dev_console.is_null() && external_print == 0 {
-        console_show(abuse_game_dev_console_base());
+        console_show((abuse_game_dev_console_base()) as _);
         let mut t: i32 = 0;
         let mut ev_store = MaybeUninit::<event>::uninit();
         let ev = ev_store.as_mut_ptr();
         abuse_game_event_init(ev);
         loop {
-            get_event(ev, eh);
+            get_event(ev, (eh) as _);
             if (*ev).ty == EV_KEY {
                 if (*ev).key == JK_BACKSPACE {
                     if t != 0 {
@@ -2889,7 +2801,7 @@ pub unsafe extern "C" fn show_startup() {
 
 // ---- lines 2257-2279 ----
 pub unsafe extern "C" fn get_line(mut open_braces: i32) -> *mut c_char {
-    let mut line = jmalloc(1000, b"lstring\0".as_ptr() as *const c_char) as *mut c_char;
+    let mut line = jmalloc(1000, (b"lstring\0".as_ptr() as *const c_char) as _) as *mut c_char;
     fgets(line, 1000, stdin);
 
     let mut prev: c_char = b' ' as c_char;
@@ -2907,7 +2819,7 @@ pub unsafe extern "C" fn get_line(mut open_braces: i32) -> *mut c_char {
         fprintf(stderr, b"\nToo many )'s\n\0".as_ptr() as *const c_char);
     } else if open_braces > 0 {
         let s2 = get_line(open_braces);
-        line = jrealloc(line as *mut c_void, strlen(line as *const c_char) as i32 + strlen(s2 as *const c_char) as i32 + 1, b"lstring\0".as_ptr() as *const c_char) as *mut c_char;
+        line = jrealloc(line as *mut c_void, strlen(line as *const c_char) as i32 + strlen(s2 as *const c_char) as i32 + 1, (b"lstring\0".as_ptr() as *const c_char) as _) as *mut c_char;
         strcat(line, s2 as *const c_char);
         jfree(s2 as *mut c_void);
     }
@@ -2922,7 +2834,7 @@ pub unsafe extern "C" fn check_for_upgrade(argc: i32, argv: *mut *mut c_char) {
             lisp_init(0xf000, 0x30000);
             let prog: *mut c_char = b"(load \"lisp/upgrade.lsp\")\0".as_ptr() as *mut c_char;
             let mut cs: *mut c_char = prog;
-            if eval(compile(&mut cs)).is_null() {
+            if eval(compile(&mut cs as *mut *mut i8 as _)).is_null() {
                 printf(b"file does not exists : lisp/upgrade.lsp, cannot upgrade\n\0".as_ptr() as *const c_char);
             }
 
@@ -2951,7 +2863,7 @@ pub unsafe extern "C" fn check_for_lisp(argc: i32, argv: *mut *mut c_char) {
                 let l = get_line(0);
                 let mut s = l;
                 while *s != 0 {
-                    let prog = compile(&mut s);
+                    let prog = compile(&mut s as *mut *mut i8 as _);
                     abuse_game_l_user_stack_push(prog);
                     while *s == b' ' as c_char || *s == b'\t' as c_char || *s == b'\r' as c_char || *s == b'\n' as c_char {
                         s = s.add(1);
@@ -2972,13 +2884,13 @@ pub unsafe extern "C" fn check_for_lisp(argc: i32, argv: *mut *mut c_char) {
 // ---- lines 2337-2361 ----
 pub unsafe extern "C" fn music_check() {
     if sound_avail & MUSIC_INITIALIZED != 0 {
-        if !current_song.is_null() && song_playing(current_song) == 0 {
-            song_play(current_song, 127);
+        if !current_song.is_null() && song_playing((current_song) as _) == 0 {
+            song_play((current_song) as _, 127);
             dprintf(b"song finished\n\0".as_ptr() as *const c_char);
         }
         if current_song.is_null() {
             current_song = abuse_game_new_song(b"music/intro.hmi\0".as_ptr() as *mut c_char);
-            song_play(current_song, music_volume as u8);
+            song_play((current_song) as _, music_volume as u8);
         }
     }
 }
@@ -3264,14 +3176,14 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
             b"register/micron.vcd\0".as_ptr() as *mut c_char,
             b"rb\0".as_ptr() as *mut c_char,
         );
-        if jfile_open_failure(fp) == 0 {
+        if jfile_open_failure((fp) as _) == 0 {
             let mut sd = MaybeUninit::<crate::types::specs::spec_directory>::uninit();
             let sdp = sd.as_mut_ptr() as *mut c_void;
-            spec_dir_ctor(sdp, fp);
-            if !spec_dir_find(sdp, b"Copyright (C) 1995 Crack dot Com, All Rights reserved\0".as_ptr() as *const c_char).is_null() {
+            spec_dir_ctor((sdp) as _, (fp) as _);
+            if !spec_dir_find((sdp) as _, (b"Copyright (C) 1995 Crack dot Com, All Rights reserved\0".as_ptr() as *const c_char) as _).is_null() {
                 registered = 1;
             }
-            spec_dir_dtor(sdp);
+            spec_dir_dtor((sdp) as _);
         }
         abuse_game_delete_bfile(fp);
     }
@@ -3292,7 +3204,7 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
 
     loop {
         if !main_net_cfg.is_null() {
-            if net_cfg_notify_reset(main_net_cfg) == 0 {
+            if net_cfg_notify_reset((main_net_cfg) as _) == 0 {
                 if get_option(b"-no_timer\0".as_ptr() as *mut c_char) == 0 {
                     timer_uninit();
                 }
@@ -3310,7 +3222,7 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
         let g = abuse_game_new_game(argc, argv);
 
         dev_cont = abuse_game_new_dev_controll();
-        dev_load_stuff(dev_cont);
+        dev_load_stuff((dev_cont) as _);
 
         game_get_input(g);
 
@@ -3370,7 +3282,7 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
             if abuse_game_demo_current_state() == DEMO_NORMAL {
                 net_send(0);
             } else {
-                demo_do_inputs(demo_man_p());
+                demo_do_inputs((demo_man_p()) as _);
             }
 
             service_net_request();
@@ -3389,7 +3301,7 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
         net_uninit();
 
         if !net_crcs.is_null() {
-            crc_clean_up(net_crcs);
+            crc_clean_up((net_crcs) as _);
             abuse_game_delete_crc(net_crcs);
             net_crcs = null_mut();
         }
@@ -3408,12 +3320,12 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
         }
 
         if !current_song.is_null() {
-            song_stop(current_song, 0);
+            song_stop((current_song) as _, 0);
             abuse_game_delete_song(current_song);
             current_song = null_mut();
         }
 
-        cache_list_empty(cash_p());
+        cache_list_empty((cash_p()) as _);
 
         if !dev_console.is_null() {
             abuse_game_delete_dev_term(dev_console);
@@ -3446,19 +3358,19 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
         abuse_game_delete_stat_man(stat_man);
         stat_man = abuse_game_new_text_status_manager();
 
-        if main_net_cfg.is_null() || net_cfg_restart_state(main_net_cfg) == 0 {
-            let end_msg = make_find_symbol(b"end_msg\0".as_ptr() as *const c_char);
-            if symbol_value(end_msg) != l_undefined {
-                printf(b"%s\n\0".as_ptr() as *const c_char, lstring_value(symbol_value(end_msg)));
+        if main_net_cfg.is_null() || net_cfg_restart_state((main_net_cfg) as _) == 0 {
+            let end_msg = make_find_symbol((b"end_msg\0".as_ptr() as *const c_char) as _);
+            if symbol_value((end_msg) as _) != l_undefined {
+                printf(b"%s\n\0".as_ptr() as *const c_char, lstring_value(symbol_value((end_msg) as _)));
             }
         }
 
         lisp_uninit();
 
         abuse_game_base_packet_reset();
-        mem_report(b"end.mem\0".as_ptr() as *const c_char);
+        mem_report((b"end.mem\0".as_ptr() as *const c_char) as _);
 
-        if !(!main_net_cfg.is_null() && net_cfg_restart_state(main_net_cfg) != 0) {
+        if !(!main_net_cfg.is_null() && net_cfg_restart_state((main_net_cfg) as _) != 0) {
             break;
         }
     }
@@ -3476,7 +3388,7 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
         timer_uninit();
     }
 
-    mem_report(b"end.mem\0".as_ptr() as *const c_char);
+    mem_report((b"end.mem\0".as_ptr() as *const c_char) as _);
 
     abuse_game_l_user_stack_clean_up();
     abuse_game_l_ptr_stack_clean_up();
@@ -3532,10 +3444,10 @@ unsafe fn abuse_game_net_state() -> i32 { (*(main_net_cfg as *mut crate::types::
 
 unsafe fn abuse_game_new_jfile(name: *mut c_char, mode: *mut c_char) -> *mut c_void {
     let p = g_alloc::<crate::types::specs::jFILE>();
-    g_jfile_ctor(p, name, mode);
+    g_jfile_ctor((p) as _, name, mode);
     p
 }
-unsafe fn abuse_game_delete_bfile(fp: *mut c_void) { g_bfile_d0(fp) }
+unsafe fn abuse_game_delete_bfile(fp: *mut c_void) { g_bfile_d0((fp) as _) }
 unsafe fn abuse_game_bfile_open_failure(fp: *mut c_void) -> i32 {
     crate::ports::cache::abuse_cache_open_failure(fp as *mut crate::types::bfile::bFILE)
 }
@@ -3553,7 +3465,7 @@ unsafe fn abuse_game_chat_event(ev: *mut event) -> i32 {
 }
 unsafe fn abuse_game_chat_toggle() {
     let c = chat as *mut c_void;
-    if !(*(c as *mut crate::types::console::console)).con_win.is_null() { g_console_hide(c) } else { g_console_show(c) }
+    if !(*(c as *mut crate::types::console::console)).con_win.is_null() { g_console_hide((c) as _) } else { g_console_show((c) as _) }
 }
 unsafe fn abuse_game_dev_cont_tbw() -> i32 { ((*(dev_cont as *mut crate::types::dev_controll::dev_controll)).tbw != null_mut()) as i32 }
 unsafe fn abuse_game_demo_state() -> i32 { crate::ports::demo::demo_man.state }
@@ -3594,30 +3506,30 @@ pub(crate) unsafe fn abuse_game_push_new_event(wm: *mut window_manager, id: i32,
     (*e).message_id = id;
     (*e).message_data = data as *mut u8;
     let evh = (*wm).eh as *mut crate::types::event_handler::event_handler;
-    g_linked_list_add_end(addr_of_mut!((*evh).events) as *mut c_void, e as *mut c_void);
+    g_linked_list_add_end((addr_of_mut!((*evh).events) as *mut c_void) as _, (e as *mut c_void) as _);
 }
 unsafe fn abuse_game_new_jcfont(im: *mut image) -> *mut JCFont {
     let p = g_alloc::<JCFont>();
-    g_jcfont_ctor(p, im as *mut c_void);
+    g_jcfont_ctor((p) as _, (im as *mut c_void) as _);
     p as *mut JCFont
 }
-unsafe fn abuse_game_delete_jfont(p: *mut JCFont) { g_jcfont_d1(p as *mut c_void); g_del(p as *mut c_void) }
+unsafe fn abuse_game_delete_jfont(p: *mut JCFont) { g_jcfont_d1((p as *mut c_void) as _); g_del(p as *mut c_void) }
 unsafe fn abuse_game_new_window_manager(scr: *mut image, p: *mut palette, bright: i32, med: i32, dark: i32, font: *mut JCFont) -> *mut window_manager {
     let w = g_alloc::<window_manager>();
-    g_wm_ctor(w, scr as *mut c_void, p as *mut c_void, bright, med, dark, font as *mut c_void);
+    g_wm_ctor((w) as _, (scr as *mut c_void) as _, (p as *mut c_void) as _, bright, med, dark, (font as *mut c_void) as _);
     w as *mut window_manager
 }
 /// ~window_manager() { delete eh; while (first) close_window(first); }
 unsafe fn abuse_game_delete_window_manager(p: *mut window_manager) {
     let w = p as *mut c_void;
     let eh_ptr = (*p).eh;
-    if !eh_ptr.is_null() { g_event_handler_d1(eh_ptr); g_del(eh_ptr); }
-    while !(*p).first.is_null() { g_wm_close_window(w, (*p).first as *mut c_void); }
+    if !eh_ptr.is_null() { g_event_handler_d1((eh_ptr) as _); g_del(eh_ptr); }
+    while !(*p).first.is_null() { g_wm_close_window((w) as _, ((*p).first as *mut c_void) as _); }
     g_del(w);
 }
 unsafe fn abuse_game_new_gui_status_manager(wm: *mut window_manager) -> *mut c_void {
     let g = g_alloc::<crate::types::gui_status_manager::gui_status_manager>();
-    g_gui_status_ctor(g, wm as *mut c_void);
+    g_gui_status_ctor((g) as _, wm as *mut c_void);
     g
 }
 /// gui_status_manager::set_window_title: strncpy(title, name, 39)
@@ -3626,7 +3538,7 @@ unsafe fn abuse_game_gui_status_set_title(g: *mut c_void, title: *mut c_char) {
 }
 unsafe fn abuse_game_new_text_status_manager() -> *mut c_void {
     let p = g_alloc::<crate::types::text_status_manager::text_status_manager>();
-    g_text_status_ctor(p);
+    g_text_status_ctor((p) as _);
     p
 }
 /// status_manager has no virtual destructor: `delete (status_manager*)p` is operator delete
@@ -3634,34 +3546,34 @@ unsafe fn abuse_game_delete_stat_man(p: *mut c_void) { g_del(p) }
 unsafe fn abuse_game_new_chat_console(wm: *mut window_manager, font: *mut JCFont, a: i32, b: i32) -> *mut c_void {
     // chat_console adds no data members to console (chat.hpp), so the sizes are equal
     let p = g_operator_new(core::mem::size_of::<crate::types::console::console>() as u32);
-    g_chat_ctor(p, wm as *mut c_void, font as *mut c_void, a, b);
+    g_chat_ctor((p) as _, wm as *mut c_void, font as *mut c_void, a, b);
     p
 }
 /// delete (chat_console*)p: console's destructor, then operator delete
-unsafe fn abuse_game_delete_chat(p: *mut c_void) { g_console_d1(p); g_del(p) }
+unsafe fn abuse_game_delete_chat(p: *mut c_void) { g_console_d1((p) as _); g_del(p) }
 unsafe fn abuse_game_delete_dev_term(p: *mut c_void) {
     // dev_term: members (dv, a dev_controll) are destroyed first, then the shell_term base (console at offset 4)
-    g_dev_controll_d1((p as *mut u8).add(SHELL_TERM_SIZE_OFFSET_DEV) as *mut c_void);
-    g_console_d1((p as *mut u8).add(4) as *mut c_void);
+    g_dev_controll_d1(((p as *mut u8).add(SHELL_TERM_SIZE_OFFSET_DEV) as *mut c_void) as _);
+    g_console_d1(((p as *mut u8).add(4) as *mut c_void) as _);
     g_del(p)
 }
 unsafe fn abuse_game_dev_console_base() -> *mut c_void { (dev_console as *mut u8).add(4) as *mut c_void }
-unsafe fn abuse_game_delete_pmenu(p: *mut c_void) { g_pmenu_d1(p); g_del(p) }
-unsafe fn abuse_game_delete_palette(p: *mut palette) { g_palette_d0(p as *mut c_void) }
-unsafe fn abuse_game_delete_image(p: *mut image) { g_image_d0(p as *mut c_void) }
-unsafe fn abuse_game_delete_song(p: *mut c_void) { g_song_d1(p); g_del(p) }
+unsafe fn abuse_game_delete_pmenu(p: *mut c_void) { g_pmenu_d1((p) as _); g_del(p) }
+unsafe fn abuse_game_delete_palette(p: *mut palette) { g_palette_d0((p as *mut c_void) as _) }
+unsafe fn abuse_game_delete_image(p: *mut image) { g_image_d0((p as *mut c_void) as _) }
+unsafe fn abuse_game_delete_song(p: *mut c_void) { g_song_d1((p) as _); g_del(p) }
 unsafe fn abuse_game_new_song(name: *mut c_char) -> *mut c_void {
     let p = g_alloc::<crate::types::sound::song>();
-    g_song_ctor(p, name);
+    g_song_ctor((p) as _, name);
     p
 }
 /// net_configuration and crc_manager have no destructor body: delete is operator delete
 unsafe fn abuse_game_delete_net_config(p: *mut c_void) { g_del(p) }
 unsafe fn abuse_game_delete_crc(p: *mut c_void) { g_del(p) }
-unsafe fn abuse_game_delete_dev_controll(p: *mut c_void) { g_dev_controll_d1(p); g_del(p) }
+unsafe fn abuse_game_delete_dev_controll(p: *mut c_void) { g_dev_controll_d1((p) as _); g_del(p) }
 unsafe fn abuse_game_new_dev_controll() -> *mut c_void {
     let p = g_alloc::<crate::types::dev_controll::dev_controll>();
-    g_dev_controll_ctor(p);
+    g_dev_controll_ctor((p) as _);
     p
 }
 /// ~color_filter() { jfree(color_table); }
@@ -3669,33 +3581,33 @@ unsafe fn abuse_game_delete_color_filter(p: *mut c_void) {
     g_jfree((*(p as *mut crate::types::filter::color_filter)).color_table as *mut c_void);
     g_del(p)
 }
-unsafe fn abuse_game_delete_character_type(t: *mut c_void) { g_character_type_d1(t); g_del(t) }
+unsafe fn abuse_game_delete_character_type(t: *mut c_void) { g_character_type_d1((t) as _); g_del(t) }
 unsafe fn abuse_game_delete_game_object(o: *mut c_void) { g_game_object_d1(o); g_del(o) }
 unsafe fn abuse_game_delete_time_marker(p: *mut time_marker) { g_del(p as *mut c_void) }
 unsafe fn abuse_game_new_time_marker() -> *mut time_marker {
     let p = g_alloc::<time_marker>();
-    g_time_marker_ctor(p);
+    g_time_marker_ctor((p) as _);
     p as *mut time_marker
 }
 unsafe fn abuse_game_new_image_size(w: i32, h: i32) -> *mut image {
     let p = g_alloc::<image>();
-    g_image_ctor_wh(p, w as i16, h as i16, null_mut(), 0);
+    g_image_ctor_wh((p) as _, w as i16, h as i16, null_mut(), 0);
     p as *mut image
 }
 unsafe fn abuse_game_new_image_entry(e: *mut c_void, fp: *mut c_void) -> *mut image {
     let p = g_alloc::<image>();
-    g_image_ctor_spec(p, e, fp);
+    g_image_ctor_spec((p) as _, (e) as _, (fp) as _);
     p as *mut image
 }
 unsafe fn abuse_game_new_palette_entry(e: *mut c_void, fp: *mut c_void) -> *mut palette {
     let p = g_alloc::<palette>();
-    g_palette_ctor_spec(p, e, fp);
+    g_palette_ctor_spec((p) as _, (e) as _, (fp) as _);
     p as *mut palette
 }
 unsafe fn abuse_game_set_mouse_shape(wm: *mut window_manager, im: *mut image, x: i32, y: i32) {
     // window_manager::set_mouse_shape -> event_handler::set_mouse_shape -> mouse->set_shape(im, -x, -y)
     let ev = (*wm).eh as *mut crate::types::event_handler::event_handler;
-    g_mouse_set_shape((*ev).mouse as *mut c_void, im as *mut c_void, -x, -y);
+    g_mouse_set_shape(((*ev).mouse as *mut c_void) as _, (im as *mut c_void) as _, -x, -y);
 }
 unsafe fn abuse_game_has_mouse(wm: *mut window_manager) -> i32 {
     let ev = (*wm).eh as *mut crate::types::event_handler::event_handler;
@@ -3742,21 +3654,21 @@ unsafe fn abuse_game_level_get_bgline(l: *mut level, y: i32) -> *mut u16 {
 unsafe fn abuse_game_event_init(ev: *mut event) { (*ev).ty = 32 }
 unsafe fn abuse_game_new_view(focus: *mut c_void, next: *mut view, lock: i32) -> *mut view {
     let p = g_alloc::<view>();
-    g_view_ctor(p, focus, next as *mut c_void, lock);
+    g_view_ctor((p) as _, focus, (next as *mut c_void) as _, lock);
     p as *mut view
 }
-unsafe fn abuse_game_delete_view(v: *mut view) { g_view_d1(v as *mut c_void); g_del(v as *mut c_void) }
+unsafe fn abuse_game_delete_view(v: *mut view) { g_view_d1((v as *mut c_void) as _); g_del(v as *mut c_void) }
 unsafe fn abuse_game_new_level_name(w: i32, h: i32, name: *mut c_char) -> *mut level {
     let p = g_alloc::<level>();
-    g_level_ctor_wh(p, w, h, name);
+    g_level_ctor_wh((p) as _, w, h, name);
     p as *mut level
 }
 unsafe fn abuse_game_new_level_sd(sd: *mut c_void, fp: *mut c_void, name: *mut c_char) -> *mut level {
     let p = g_alloc::<level>();
-    g_level_ctor_sd(p, sd, fp, name);
+    g_level_ctor_sd((p) as _, (sd) as _, (fp) as _, name);
     p as *mut level
 }
-unsafe fn abuse_game_delete_level(l: *mut level) { g_level_d1(l as *mut c_void); g_del(l as *mut c_void) }
+unsafe fn abuse_game_delete_level(l: *mut level) { g_level_d1((l as *mut c_void) as _); g_del(l as *mut c_void) }
 unsafe fn abuse_game_new_game(argc: i32, argv: *mut *mut c_char) -> *mut game {
     let g = g_alloc::<game>();
     abuse_game_ctor(g as *mut game, argc, argv);

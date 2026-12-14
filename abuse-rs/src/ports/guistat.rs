@@ -22,17 +22,12 @@ use crate::ports::jmalloc::jfree;
 use crate::ports::jmalloc::operator_delete;
 use crate::ports::jmalloc::operator_new;
 use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_new_window;
 extern "C" {
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut u8;
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *const u8) -> *mut c_void;
 
     static mut xres: u32; // globals / video.hpp: unsigned xres
 
@@ -67,8 +62,8 @@ unsafe fn node_dtor(this: *mut gui_status_node) {
         operator_delete((*this).show); // visual_object has no virtual dtor: plain operator delete
     }
     if !(*this).stat_win.is_null() {
-        wm_close_window((*this).wm, (*this).stat_win);
-        wm_flush_screen((*this).wm);
+        wm_close_window(((*this).wm) as _, ((*this).stat_win) as _);
+        wm_flush_screen(((*this).wm) as _);
     }
 }
 
@@ -129,7 +124,7 @@ pub unsafe fn push(this: *mut gui_status_manager, name: *mut u8, show: *mut c_vo
     time_marker_ctor(&mut (*n).last_time);
     let len = strlen(name) as i32 + 1;
     let m = jmalloc(len, b"status name\0".as_ptr());
-    (*n).name = strcpy(m, name);
+    (*n).name = strcpy((m) as _, name);
     (*n).next = (*this).first as *mut gui_status_node;
     (*n).show = show;
     (*n).stat_win = null_mut();
@@ -193,21 +188,21 @@ pub unsafe fn update(this: *mut gui_status_manager, percentage: i32) {
 
             let mx = frame_left();
             let my = frame_top();
-            (*first).stat_win = wm_new_window(
-                wm,
+            (*first).stat_win = (wm_new_window(
+                (wm) as _,
                 wx,
                 wy,
                 len3,
                 h1.wrapping_mul(2).wrapping_add(h2),
                 null_mut(),
-                b"status\0".as_ptr(),
-            );
+                (b"status\0".as_ptr()) as _,
+            )) as _;
             jcfont_put_string(
                 font,
                 abuse_guistat_win_screen((*first).stat_win),
                 mx.wrapping_add(1),
                 my.wrapping_add(1),
-                (*first).name,
+                ((*first).name) as _,
                 abuse_guistat_wm_black(wm),
             );
             jcfont_put_string(
@@ -215,7 +210,7 @@ pub unsafe fn update(this: *mut gui_status_manager, percentage: i32) {
                 abuse_guistat_win_screen((*first).stat_win),
                 mx,
                 my,
-                (*first).name,
+                ((*first).name) as _,
                 abuse_guistat_wm_bright(wm),
             );
             if !(*first).show.is_null() {
@@ -232,12 +227,12 @@ pub unsafe fn update(this: *mut gui_status_manager, percentage: i32) {
                 );
             }
             gui_status_manager_draw_bar(this, first, percentage);
-            wm_flush_screen(wm);
+            wm_flush_screen((wm) as _);
         }
     } else if percentage > (*first).last_update {
         (*first).last_update = percentage;
         gui_status_manager_draw_bar(this, first, percentage);
-        wm_flush_screen((*this).wm);
+        wm_flush_screen(((*this).wm) as _);
     }
 }
 

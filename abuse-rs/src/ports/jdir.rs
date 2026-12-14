@@ -17,11 +17,9 @@ pub struct Dirent {
 }
 
 use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jrealloc;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, what_for: *const c_char) -> *mut c_void;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const c_char) -> *mut c_void;
     fn opendir(name: *const c_char) -> *mut c_void;
     fn readdir(d: *mut c_void) -> *mut Dirent;
     fn closedir(d: *mut c_void) -> c_int;
@@ -34,7 +32,7 @@ extern "C" {
 /// jmalloc'd copy of a NUL-terminated string (strcpy into jmalloc(strlen+1))
 unsafe fn dup_name(src: *const c_char, what: *const c_char) -> *mut c_char {
     let n = strlen(src);
-    let dst = jmalloc((n + 1) as i32, what) as *mut c_char;
+    let dst = jmalloc((n + 1) as i32, (what) as _) as *mut c_char;
     copy_nonoverlapping(src, dst, n + 1);
     dst
 }
@@ -70,7 +68,7 @@ pub unsafe extern "C" fn get_directory(
             break;
         }
         t += 1;
-        tlist = jrealloc(tlist as *mut c_void, 4 * t, b"tmp file list\0".as_ptr() as *const c_char) as *mut *mut c_char;
+        tlist = jrealloc(tlist as *mut c_void, 4 * t, (b"tmp file list\0".as_ptr() as *const c_char) as _) as *mut *mut c_char;
         *tlist.add((t - 1) as usize) = dup_name((*de).d_name.as_ptr(), b"tmp file name\0".as_ptr() as *const c_char);
     }
     closedir(d);
@@ -80,12 +78,12 @@ pub unsafe extern "C" fn get_directory(
         let sub = opendir(name);
         if !sub.is_null() {
             *tdirs += 1;
-            *dirs = jrealloc(*dirs as *mut c_void, 4 * *tdirs, b"dir list\0".as_ptr() as *const c_char) as *mut *mut c_char;
+            *dirs = jrealloc(*dirs as *mut c_void, 4 * *tdirs, (b"dir list\0".as_ptr() as *const c_char) as _) as *mut *mut c_char;
             *(*dirs).add((*tdirs - 1) as usize) = dup_name(name, b"tmp file name\0".as_ptr() as *const c_char);
             closedir(sub);
         } else {
             *tfiles += 1;
-            *files = jrealloc(*files as *mut c_void, 4 * *tfiles, b"dir list\0".as_ptr() as *const c_char) as *mut *mut c_char;
+            *files = jrealloc(*files as *mut c_void, 4 * *tfiles, (b"dir list\0".as_ptr() as *const c_char) as _) as *mut *mut c_char;
             *(*files).add((*tfiles - 1) as usize) = dup_name(name, b"tmp file name\0".as_ptr() as *const c_char);
         }
         jfree(name as *mut c_void);

@@ -36,13 +36,10 @@ use crate::ports::loader2::load_image;
 use crate::ports::loader2::load_image_spec;
 use crate::ports::palette::palette_find_closest;
 use crate::ports::timage::trans_image_size;
+use crate::ports::palette::palette_ctor_c1_file;
+use crate::ports::items::boundary_ctor_flip_c1 as boundary_ctor_c1_copy;
+use crate::ports::items::boundary_ctor_file_c1 as boundary_ctor_c1_file;
 extern "C" {
-    #[link_name = "_ZN7paletteC1EP5bFILE"]
-    fn palette_ctor_c1_file(this: *mut c_void, fp: *mut bFILE);
-    #[link_name = "_ZN8boundaryC1EPS_"]
-    fn boundary_ctor_c1_copy(this: *mut c_void, p: *mut boundary);
-    #[link_name = "_ZN8boundaryC1EP5bFILEPc"]
-    fn boundary_ctor_c1_file(this: *mut c_void, fp: *mut bFILE, er_name: *mut u8);
     #[link_name = "_ZN10point_listC1EhPh"]
     fn point_list_ctor_data(this: *mut point_list, how_many: u8, data: *mut u8);
     #[link_name = "_ZN10point_listC1EP5bFILE"]
@@ -375,19 +372,19 @@ unsafe fn abuse_items_new_point_list(fp: *mut bFILE) -> *mut point_list {
 /// `new boundary(fp, er_name)`.
 unsafe fn abuse_items_new_boundary(fp: *mut bFILE, er_name: *const u8) -> *mut boundary {
     let p = crate::ports::jmalloc::operator_new(size_of::<boundary>() as u32);
-    boundary_ctor_c1_file(p, fp, er_name as *mut u8);
+    boundary_ctor_c1_file((p) as _, fp, er_name as *mut u8);
     p as *mut boundary
 }
 /// `new boundary(p)` (copy).
 unsafe fn abuse_items_new_boundary_copy(src: *mut boundary) -> *mut boundary {
     let p = crate::ports::jmalloc::operator_new(size_of::<boundary>() as u32);
-    boundary_ctor_c1_copy(p, src);
+    boundary_ctor_c1_copy((p) as _, src);
     p as *mut boundary
 }
 /// `new palette(fp)`.
 unsafe fn abuse_items_new_palette(fp: *mut bFILE) -> *mut palette {
     let p = crate::ports::jmalloc::operator_new(size_of::<palette>() as u32);
-    palette_ctor_c1_file(p, fp);
+    palette_ctor_c1_file((p) as _, fp);
     p as *mut palette
 }
 /// `delete im` on an image: its deleting destructor (vtable slot 2).

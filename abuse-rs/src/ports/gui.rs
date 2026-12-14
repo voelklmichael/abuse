@@ -27,15 +27,11 @@ use crate::ports::image::image_bar;
 use crate::ports::image::image_put_image;
 use crate::ports::jmalloc::operator_delete as op_delete_gui;
 use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::fonts::jcfont_put_string as font_put_string;
+use crate::ports::sound::sound_effect_play as sound_play;
+use crate::ports::cache::cache_list_sfx as cache_sfx;
+use crate::ports::cache::cache_list_img as cache_img;
 extern "C" {
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn font_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *mut i8, color: i32);
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sound_play(this: *mut c_void, volume: i32, pitch: i32, panpot: i32);
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, id: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, id: i32) -> *mut image;
     static mut cash: u8; // cache_list cash: only its address is used
     static mut color_table: *mut color_filter; // loader2.hpp: color_filter *color_table
     static mut S_BUTTON_PRESS_SND: i32;        // long, 32 bit
@@ -54,7 +50,7 @@ unsafe fn cash_ptr() -> *mut c_void {
 // cash.img(id)
 #[inline]
 unsafe fn img(id: i32) -> *mut image {
-    cache_img(cash_ptr(), id)
+    (cache_img((cash_ptr()) as _, id)) as _
 }
 
 // image::width()/height() return short; the int expressions widen them
@@ -132,7 +128,7 @@ pub unsafe extern "C" fn abuse_gui_ico_button_draw(this: *mut ico_button, active
         let font = abuse_gui_wm_font(wm);
         let s = symbol_str((*this).key.as_mut_ptr());
         let c = lookup_color(g >> 3, g >> 3, g >> 3) as i32;
-        font_put_string(font, screen, 0, 0, s, c);
+        font_put_string((font) as _, screen, 0, 0, s, c);
     } else if active == 0 && (*this).key[0] != 0 {
         image_bar(screen, 0, 0, 144, 20, 0);
     }
@@ -148,8 +144,8 @@ pub unsafe extern "C" fn abuse_gui_ico_button_handle_event(this: *mut ico_button
         v_draw(this as *mut ifield, (*this).act, screen, wm);
         abuse_gui_push_message(wm, (*this).base.id, this as *mut c_void);
         if S_BUTTON_PRESS_SND != 0 {
-            let s = cache_sfx(cash_ptr(), S_BUTTON_PRESS_SND);
-            sound_play(s, sfx_volume, 128, 128);
+            let s = cache_sfx((cash_ptr()) as _, S_BUTTON_PRESS_SND);
+            sound_play((s) as _, sfx_volume, 128, 128);
         }
     }
 }
