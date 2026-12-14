@@ -184,8 +184,6 @@ extern "C" {
     fn abuse_cache_stat_push(msg: *mut i8);
     fn abuse_cache_stat_update(pct: i32);
     fn abuse_cache_stat_pop();
-    fn abuse_cache_push_ref(r: *mut *mut c_void);
-    fn abuse_cache_pop_ref();
 }
 
 // Fully qualified C string literal (mutable pointer type as the C++ API takes char*).
@@ -1634,3 +1632,10 @@ unsafe fn cache_list_load_one(this: *mut cache_list, j: i32, ty: i32) {
         _ => {}
     }
 }
+
+// ---- accessors (cache.cc: ptr stack moved from shim/common/tramp_cache.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cache_pop_ref() { crate::ports::lisp_gc::ptr_pop1() }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_cache_push_ref(r: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(r) }

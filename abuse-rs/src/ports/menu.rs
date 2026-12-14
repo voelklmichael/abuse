@@ -83,6 +83,7 @@ pub static mut volume_window: *mut jwindow = null_mut();
 pub static mut current_demo: *mut c_void = null_mut();
 
 extern "C" {
+    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_waiting(this: *mut c_void) -> i32;
     static mut screen: *mut image;                 // video.c
     static mut pal: *mut palette;                  // loader2.c
     static mut color_table: *mut color_filter;     // loader2.c
@@ -256,10 +257,6 @@ extern "C" {
     fn abuse_menu_delete_image(im: *mut image);
     fn abuse_menu_new_time_marker() -> *mut time_marker;
     fn abuse_menu_delete_time_marker(t: *mut time_marker);
-    fn abuse_menu_set_mouse_shape(im: *mut image, x: i32, y: i32);
-    fn abuse_menu_font_height(f: *mut c_void) -> i32;
-    fn abuse_menu_font_width(f: *mut c_void) -> i32;
-    fn abuse_menu_event_waiting() -> i32;
     fn abuse_menu_push_quit();
     fn abuse_menu_new_ico_button(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield, act: i32, key: *mut c_char) -> *mut c_void;
     fn abuse_menu_new_ico_button_def(x: i32, y: i32, id: i32, up: i32, down: i32, upa: i32, downa: i32, next: *mut ifield) -> *mut c_void;
@@ -269,9 +266,7 @@ extern "C" {
     fn abuse_menu_delete_input_manager(inm: *mut c_void);
     fn abuse_menu_new_net_config() -> *mut c_void;
     fn abuse_menu_delete_net_config(c: *mut c_void);
-    fn abuse_menu_net_state(c: *mut c_void) -> i32;
     fn abuse_menu_reset_keymap();
-    fn abuse_menu_game_state() -> i32;
 }
 
 // ---- small helpers -------------------------------------------------------------------------------------
@@ -1244,3 +1239,22 @@ pub unsafe extern "C" fn main_menu() {
         game_end_session(the_game);
     }
 }
+
+// ---- accessors (menu.cc: mouse, font, event, net and game-state reads moved from shim/common/tramp_menu.cc (PLAN 4.5)) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_menu_event_waiting() -> i32 { ev_waiting((*crate::ports::game::eh).eh) }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_menu_font_height(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).th }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_menu_font_width(f: *mut c_void) -> i32 { (*(f as *mut crate::types::fonts::JCFont)).tl }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_menu_game_state() -> i32 { (*crate::ports::game::the_game).state }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_menu_net_state(c: *mut c_void) -> i32 { (*(c as *mut crate::types::net_configuration::net_configuration)).state }
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_menu_set_mouse_shape(im: *mut image, x: i32, y: i32) { let ev = (*crate::ports::game::eh).eh as *mut crate::types::event_handler::event_handler; crate::ports::mouse::jcmouse_set_shape((*ev).mouse, im, -x, -y) }

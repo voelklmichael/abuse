@@ -29,6 +29,4 @@ void abuse_cache_delete_crced(crced_file *c) { delete c; }
 void abuse_cache_stat_push(char *msg) { stat_man->push(msg, NULL); }
 void abuse_cache_stat_update(int pct) { stat_man->update(pct); }
 void abuse_cache_stat_pop() { stat_man->pop(); }
-void abuse_cache_push_ref(void **r) { l_ptr_stack.push(r); }
-void abuse_cache_pop_ref() { l_ptr_stack.pop(1); }
 }
