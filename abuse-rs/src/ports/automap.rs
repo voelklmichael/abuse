@@ -18,11 +18,14 @@ use crate::ports::image::image_bar;
 use crate::ports::image::image_descriptor_add_dirty;
 use crate::ports::image::image_putpixel;
 use crate::ports::image::image_set_clip;
+use crate::ports::image::image_put_image;
+use crate::ports::jwindow::frame_left as frame_left_c;
+use crate::ports::jwindow::frame_right as frame_right_c;
+use crate::ports::jwindow::frame_top as frame_top_c;
+use crate::ports::jwindow::frame_bottom as frame_bottom_c;
 extern "C" {
     #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
     fn jcfont_put_string(this: *mut c_void, screen: *mut image, x: i32, y: i32, st: *const c_char, color: i32);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, transparent: i8);
     #[link_name = "_ZN10cache_list5foretEi"]
     fn cache_list_foret(this: *mut c_void, id: i32) -> *mut foretile;
     #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
@@ -262,10 +265,6 @@ use crate::types::event::event;
 use crate::types::window_manager::window_manager;
 
 extern "C" {
-    #[link_name = "_Z10frame_leftv"] fn frame_left_c() -> i32;
-    #[link_name = "_Z11frame_rightv"] fn frame_right_c() -> i32;
-    #[link_name = "_Z9frame_topv"] fn frame_top_c() -> i32;
-    #[link_name = "_Z12frame_bottomv"] fn frame_bottom_c() -> i32;
 }
 
 /// game.hpp: the_game->first_view->x_center()
