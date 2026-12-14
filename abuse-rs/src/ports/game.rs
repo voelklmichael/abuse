@@ -3396,6 +3396,7 @@ pub unsafe extern "C" fn abuse_game_ctor(this: *mut game, argc: i32, argv: *mut 
 pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
     crate::ports::image::static_init(); // C++ static initialisers of the shims (image_list), PLAN 4.5b
     crate::ports::specs::static_init(); // C++ static initialisers of shim/specs.cc (spec_main_jfile, spec_main_sd)
+    crate::ports::tcpip::static_init(); // C++ global `tcpip` of shim/tcpip.cc
     crate::ports::statbar::static_init(); // C++ static initialisers of the shims (sbar), PLAN 4.5b
     crate::ports::lisp_gc::abuse_lisp_gc_init_stacks(); // was the lisp_gc.cc static initialiser (F4)
     start_argc = argc;
