@@ -794,7 +794,7 @@ pub struct IfieldVt {
 }
 unsafe impl Sync for IfieldVt {}
 impl IfieldVt {
-    fn vptr(&'static self) -> *const c_void {
+    pub fn vptr(&'static self) -> *const c_void {
         (self as *const IfieldVt as *const u8).wrapping_add(8) as *const c_void
     }
 }
@@ -805,13 +805,13 @@ extern "C" {
 }
 
 // ifield defaults (jwindow.hpp:61-65)
-unsafe extern "C" fn ifield_selectable_default(_this: *mut c_void) -> i32 { 1 }
-unsafe extern "C" fn ifield_remap_default(_this: *mut c_void, _f: *mut filter) {}
-unsafe extern "C" fn ifield_find_default(this: *mut c_void, search_id: i32) -> *mut c_void {
+pub(crate) unsafe extern "C" fn ifield_selectable_default(_this: *mut c_void) -> i32 { 1 }
+pub(crate) unsafe extern "C" fn ifield_remap_default(_this: *mut c_void, _f: *mut filter) {}
+pub(crate) unsafe extern "C" fn ifield_find_default(this: *mut c_void, search_id: i32) -> *mut c_void {
     if (*(this as *mut ifield)).id == search_id { this } else { null_mut() }
 }
-unsafe extern "C" fn ifield_unlink_default(_this: *mut c_void, _id: i32) -> *mut c_void { null_mut() }
-unsafe extern "C" fn ifield_dtor_body(this: *mut c_void) {
+pub(crate) unsafe extern "C" fn ifield_unlink_default(_this: *mut c_void, _id: i32) -> *mut c_void { null_mut() }
+pub(crate) unsafe extern "C" fn ifield_dtor_body(this: *mut c_void) {
     crate::ports::jwindow::abuse_jwindow_ifield_dtor(this as *mut ifield);
 }
 

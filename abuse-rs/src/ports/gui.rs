@@ -13,6 +13,9 @@ use crate::types::event::event;
 use crate::types::ico_button::ico_button;
 use crate::types::ico_switch_button::ico_switch_button;
 use crate::types::ifield::ifield;
+use crate::ports::input::{ifield_find_default, ifield_remap_default, ifield_selectable_default, ifield_unlink_default, IfieldVt};
+use crate::types::window_manager::window_manager;
+use core::ffi::c_char;
 use crate::types::image::image;
 
 // event.hpp
@@ -101,7 +104,7 @@ unsafe fn lookup_color(r: i32, g: i32, b: i32) -> u8 {
 }
 
 // gui.c:10  ico_button::set_act_id
-#[no_mangle]
+#[export_name = "_ZN10ico_button10set_act_idEi"]
 pub unsafe extern "C" fn abuse_gui_ico_button_set_act_id(this: *mut ico_button, id: i32) {
     (*this).activate_id = id;
 }
@@ -170,9 +173,10 @@ pub unsafe extern "C" fn abuse_gui_ico_button_area(this: *mut ico_button, x1: *m
 }
 
 // gui.c:168  ico_button::ico_button (the vptr is stored by the shim's C++ ctor before this runs)
-#[no_mangle]
+#[export_name = "_ZN10ico_buttonC2EiiiiiiiP6ifieldiPc"]
 pub unsafe extern "C" fn abuse_gui_ico_button_ctor(this: *mut ico_button, X: i32, Y: i32, ID: i32, Up: i32, down: i32, upa: i32, downa: i32,
                                                   Next: *mut ifield, act_id: i32, help_key: *mut i8) {
+    (*this).base.vptr = ICO_BUTTON_VT.vptr();
     if !help_key.is_null() {
         strncpy((*this).key.as_mut_ptr(), help_key, 15);
         (*this).key[15] = 0;
@@ -192,9 +196,10 @@ pub unsafe extern "C" fn abuse_gui_ico_button_ctor(this: *mut ico_button, X: i32
 }
 
 // gui.c:188  ico_switch_button::ico_switch_button
-#[no_mangle]
+#[export_name = "_ZN17ico_switch_buttonC2EiiiiP6ifieldS1_"]
 pub unsafe extern "C" fn abuse_gui_ico_switch_ctor(this: *mut ico_switch_button, X: i32, Y: i32, ID: i32, mut start_on: i32,
                                                   butts: *mut ifield, Next: *mut ifield) {
+    (*this).base.vptr = ICO_SWITCH_BUTTON_VT.vptr();
     (*this).base.x = X;
     (*this).base.y = Y;
     (*this).base.id = ID;
@@ -297,7 +302,6 @@ pub unsafe extern "C" fn abuse_gui_ico_switch_handle_event(this: *mut ico_switch
 }
 
 // gui.c:293  ico_switch_button::~ico_switch_button (the shim's C++ dtor calls this, then ifield's dtor runs)
-#[no_mangle]
 pub unsafe extern "C" fn abuse_gui_ico_switch_dtor(this: *mut ico_switch_button) {
     while !(*this).blist.is_null() {
         let i = (*this).blist;
@@ -305,3 +309,123 @@ pub unsafe extern "C" fn abuse_gui_ico_switch_dtor(this: *mut ico_switch_button)
         abuse_gui_ifield_delete(i);
     }
 }
+
+#[export_name = "_ZN10ico_buttonC1EiiiiiiiP6ifieldiPc"]
+pub unsafe extern "C" fn ico_button_ctor_c1(this: *mut ico_button, X: i32, Y: i32, ID: i32, Up: i32, down: i32, upa: i32, downa: i32, Next: *mut ifield, act_id: i32, help_key: *mut i8) {
+    abuse_gui_ico_button_ctor(this, X, Y, ID, Up, down, upa, downa, Next, act_id, help_key)
+}
+
+#[export_name = "_ZN17ico_switch_buttonC1EiiiiP6ifieldS1_"]
+pub unsafe extern "C" fn ico_switch_ctor_c1(this: *mut ico_switch_button, X: i32, Y: i32, ID: i32, mut start_on: i32, butts: *mut ifield, Next: *mut ifield) {
+    abuse_gui_ico_switch_ctor(this, X, Y, ID, start_on, butts, Next)
+}
+
+
+// ---- destructors and vtables (PLAN 4.5b F5e). ico_button's implicit destructor is ifield's;
+// ico_switch_button's is out of line (abuse_gui_ico_switch_dtor) and then ifield's.
+extern "C" {
+    #[link_name = "_ZdlPv"]
+    fn op_delete_gui(p: *mut c_void);
+    fn abuse_input_v_draw_first(f: *mut ifield, screen: *mut image, wm: *mut window_manager);
+    fn abuse_input_v_read(f: *mut ifield) -> *mut c_char;
+}
+
+unsafe fn ico_switch_dtor_full(this: *mut ico_switch_button) {
+    abuse_gui_ico_switch_dtor(this);
+    crate::ports::jwindow::abuse_jwindow_ifield_dtor(this as *mut ifield);
+}
+
+#[export_name = "_ZN17ico_switch_buttonD2Ev"]
+pub unsafe extern "C" fn ico_switch_dtor_d2(this: *mut ico_switch_button) { ico_switch_dtor_full(this) }
+#[export_name = "_ZN17ico_switch_buttonD1Ev"]
+pub unsafe extern "C" fn ico_switch_dtor_d1(this: *mut ico_switch_button) { ico_switch_dtor_full(this) }
+#[export_name = "_ZN17ico_switch_buttonD0Ev"]
+pub unsafe extern "C" fn ico_switch_dtor_d0(this: *mut ico_switch_button) {
+    ico_switch_dtor_full(this);
+    op_delete_gui(this as *mut c_void);
+}
+
+// ico_button (macabuse/inc/gui.hpp:6-25). Slots: area, draw_first (inline: draw(0,...)), draw, handle_event,
+// selectable/remap/find/unlink from ifield, read (inline: &up).
+unsafe extern "C" fn ico_button_area_slot(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    abuse_gui_ico_button_area(this as *mut ico_button, x1, y1, x2, y2, wm as *mut c_void)
+}
+unsafe extern "C" fn ico_button_draw_first_slot(this: *mut c_void, screen: *mut image, wm: *mut window_manager) {
+    abuse_gui_ico_button_draw(this as *mut ico_button, 0, screen, wm as *mut c_void)
+}
+unsafe extern "C" fn ico_button_draw_slot(this: *mut c_void, active: i32, screen: *mut image, wm: *mut window_manager) {
+    abuse_gui_ico_button_draw(this as *mut ico_button, active, screen, wm as *mut c_void)
+}
+unsafe extern "C" fn ico_button_handle_event_slot(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
+    abuse_gui_ico_button_handle_event(this as *mut ico_button, ev, screen, wm as *mut c_void, im)
+}
+unsafe extern "C" fn ico_button_read_slot(this: *mut c_void) -> *mut c_char {
+    &raw mut (*(this as *mut ico_button)).up as *mut c_char
+}
+unsafe extern "C" fn ico_button_d1(this: *mut c_void) {
+    crate::ports::jwindow::abuse_jwindow_ifield_dtor(this as *mut ifield);
+}
+unsafe extern "C" fn ico_button_d0(this: *mut c_void) {
+    ico_button_d1(this);
+    op_delete_gui(this);
+}
+#[export_name = "_ZTV10ico_button"]
+pub static ICO_BUTTON_VT: IfieldVt = IfieldVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: ico_button_area_slot,
+    draw_first: ico_button_draw_first_slot,
+    draw: ico_button_draw_slot,
+    handle_event: ico_button_handle_event_slot,
+    selectable: ifield_selectable_default,
+    remap: ifield_remap_default,
+    read: ico_button_read_slot,
+    find: ifield_find_default,
+    unlink: ifield_unlink_default,
+    d1: ico_button_d1,
+    d0: ico_button_d0,
+};
+
+// ico_switch_button (macabuse/inc/gui.hpp:27-40). draw_first, draw and read go to cur_but virtually (the
+// inline bodies); draw also records act.
+unsafe extern "C" fn ico_switch_area_slot(this: *mut c_void, x1: *mut i32, y1: *mut i32, x2: *mut i32, y2: *mut i32, wm: *mut window_manager) {
+    abuse_gui_ico_switch_area(this as *mut ico_switch_button, x1, y1, x2, y2, wm as *mut c_void)
+}
+unsafe extern "C" fn ico_switch_draw_first_slot(this: *mut c_void, screen: *mut image, wm: *mut window_manager) {
+    abuse_input_v_draw_first((*(this as *mut ico_switch_button)).cur_but, screen, wm)
+}
+unsafe extern "C" fn ico_switch_draw_slot(this: *mut c_void, active: i32, screen: *mut image, wm: *mut window_manager) {
+    let t = this as *mut ico_switch_button;
+    abuse_gui_ifield_draw((*t).cur_but, active, screen, wm as *mut c_void);
+    (*t).act = active;
+}
+unsafe extern "C" fn ico_switch_handle_event_slot(this: *mut c_void, ev: *mut event, screen: *mut image, wm: *mut window_manager, im: *mut c_void) {
+    abuse_gui_ico_switch_handle_event(this as *mut ico_switch_button, ev, screen, wm as *mut c_void, im)
+}
+unsafe extern "C" fn ico_switch_read_slot(this: *mut c_void) -> *mut c_char {
+    abuse_input_v_read((*(this as *mut ico_switch_button)).cur_but)
+}
+unsafe extern "C" fn ico_switch_unlink_slot(this: *mut c_void, id: i32) -> *mut c_void {
+    abuse_gui_ico_switch_unlink(this as *mut ico_switch_button, id) as *mut c_void
+}
+unsafe extern "C" fn ico_switch_d1(this: *mut c_void) { ico_switch_dtor_full(this as *mut ico_switch_button) }
+unsafe extern "C" fn ico_switch_d0(this: *mut c_void) {
+    ico_switch_dtor_full(this as *mut ico_switch_button);
+    op_delete_gui(this);
+}
+#[export_name = "_ZTV17ico_switch_button"]
+pub static ICO_SWITCH_BUTTON_VT: IfieldVt = IfieldVt {
+    off_to_top: 0,
+    typeinfo: core::ptr::null(),
+    area: ico_switch_area_slot,
+    draw_first: ico_switch_draw_first_slot,
+    draw: ico_switch_draw_slot,
+    handle_event: ico_switch_handle_event_slot,
+    selectable: ifield_selectable_default,
+    remap: ifield_remap_default,
+    read: ico_switch_read_slot,
+    find: ifield_find_default,
+    unlink: ico_switch_unlink_slot,
+    d1: ico_switch_d1,
+    d0: ico_switch_d0,
+};
