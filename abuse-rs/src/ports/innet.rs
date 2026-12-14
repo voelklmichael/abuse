@@ -76,7 +76,26 @@ pub static mut local_client_number: c_int = 0;
 #[export_name = "join_array"]
 pub static mut join_array: *mut join_struct = null_mut();
 
+use crate::ports::objects::create;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_top;
+use crate::ports::jmalloc::jfree;
+use crate::ports::view::set_login;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
+use crate::ports::timing::time_marker_get_time;
 extern "C" {
+    #[link_name = "_ZN12net_protocol5firstE"]
+    static mut net_protocol_first: *mut net_protocol;
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(wm: *mut c_void, x: c_int, y: c_int, w: c_int, h: c_int, f: *mut c_void, title: *mut c_char) -> *mut c_void;
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *mut c_char, perm: *mut c_char) -> *mut c_void;
+    #[link_name = "_Z9get_loginv"]
+    fn get_login() -> *mut c_char;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: c_long, name: *const c_char) -> *mut c_void;
+    static mut fman: *mut c_void;
     static mut stderr: *mut c_void;
     static mut registered: c_int;
     static mut lsf: [c_char; 256];
@@ -85,9 +104,6 @@ extern "C" {
     static mut current_start_type: u16;
     static mut current_level: *mut c_void;
     static mut player_list: *mut view;
-    static mut fman: *mut c_void;
-    #[link_name = "_ZN12net_protocol5firstE"]
-    static mut net_protocol_first: *mut net_protocol;
 
     fn fprintf(stream: *mut c_void, fmt: *const c_char, ...) -> c_int;
     fn printf(fmt: *const c_char, ...) -> c_int;
@@ -100,30 +116,8 @@ extern "C" {
     fn unlink(path: *const c_char) -> c_int;
     fn exit(code: c_int) -> !;
 
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut c_char) -> *mut c_char;
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const c_char, ...) -> c_int;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: c_long, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z9get_loginv"]
-    fn get_login() -> *mut c_char;
-    #[link_name = "_Z9set_loginPc"]
-    fn set_login(name: *mut c_char);
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut c_char, perm: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> c_int;
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> c_int;
-    #[link_name = "_Z6createillii"]
-    fn create(ty: c_int, x: c_long, y: c_long, skip: c_int, aitype: c_int) -> *mut game_object;
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_marker_ctor(this: *mut time_marker);
-    #[link_name = "_ZN11time_marker8get_timeEv"]
-    fn time_marker_get_time(this: *mut time_marker);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_marker_diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
@@ -949,8 +943,6 @@ extern "C" {
     #[link_name = "_ZN14spec_directory4findEPc"] fn spec_directory_find(sd: *mut c_void, name: *mut c_char) -> *mut c_void;
     #[link_name = "_ZN4game9show_helpEPc"] fn game_show_help(g: *mut c_void, st: *mut c_char);
     #[link_name = "the_game"] static mut the_game_ptr: *mut c_void;
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(wm: *mut c_void, x: c_int, y: c_int, w: c_int, h: c_int, f: *mut c_void, title: *mut c_char) -> *mut c_void;
     #[link_name = "_ZN14window_manager12close_windowEP7jwindow"] fn wm_close_window(wm: *mut c_void, j: *mut c_void);
     #[link_name = "_ZN14window_manager12flush_screenEv"] fn wm_flush_screen(wm: *mut c_void);
     #[link_name = "_ZN14window_manager9get_eventER5event"] fn wm_get_event(wm: *mut c_void, ev: *mut event);

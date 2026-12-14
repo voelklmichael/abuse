@@ -13,46 +13,37 @@ use crate::types::gui_status_manager::gui_status_manager;
 use crate::types::image::image;
 use crate::types::time_marker::time_marker;
 
+use crate::ports::jwindow::frame_bottom;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_right;
+use crate::ports::jwindow::frame_top;
+use crate::ports::image::image_bar;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
 extern "C" {
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, what_for: *const u8) -> *mut u8;
+    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
+    fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
+    #[link_name = "_ZN14window_manager12flush_screenEv"]
+    fn wm_flush_screen(this: *mut c_void);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn wm_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *const u8) -> *mut c_void;
 
     static mut xres: u32; // globals / video.hpp: unsigned xres
 
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_Z12frame_bottomv"]
-    fn frame_bottom() -> i32;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z11frame_rightv"]
-    fn frame_right() -> i32;
 
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, what_for: *const u8) -> *mut u8;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn operator_new(n: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
     fn strlen(s: *const u8) -> usize;
     fn strcpy(d: *mut u8, s: *const u8) -> *mut u8;
 
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_marker_ctor(this: *mut time_marker);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn diff_time(this: *mut time_marker, other: *mut time_marker) -> f64;
 
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut c_void, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *const u8) -> *mut c_void;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut c_void);
 
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, st: *mut u8, color: i32);
 
 }
 
