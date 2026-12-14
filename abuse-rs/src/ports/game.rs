@@ -99,7 +99,338 @@ const TTINTS: usize = 9;
 const WINDOW_FRAME_LEFT_OFS: i32 = 0; // WINDOW_FRAME_LEFT/TOP are frame_left()/frame_top() calls
 
 // ---- C library ----
+use crate::ports::innet::base;
+use crate::ports::innet::become_server;
+use crate::ports::cache::cache_list_empty as cache_empty;
+use crate::ports::light::calc_light_table;
+use crate::ports::lisp::clear_tmp;
+use crate::ports::innet::client_number;
+use crate::ports::video::close_graphics;
+use crate::ports::compiled::compiled_uninit;
+use crate::ports::config::config_cleanup;
+use crate::ports::dev::confirm_quit;
+use crate::ports::light::delete_all_lights;
+use crate::ports::dev::dev_cleanup;
+use crate::ports::dev::dev_init;
+use crate::ports::light::double_light_screen;
+use crate::ports::help::draw_help;
+use crate::ports::lisp::eval_function;
+use crate::ports::lisp::eval_function as eval_function2;
+use crate::ports::specs::fast_load_start_recording;
+use crate::ports::specs::fast_load_stop_recording;
+use crate::ports::jwindow::frame_left;
+use crate::ports::jwindow::frame_top;
+use crate::ports::particle::free_pframes;
+use crate::ports::jmalloc::jfree as g_jfree;
+use crate::ports::jmalloc::operator_delete as g_operator_delete;
+use crate::ports::jmalloc::operator_new as g_operator_new;
+use crate::ports::gamma::gamma_correct;
+use crate::ports::specs::get_filename_prefix;
+use crate::ports::innet::get_inputs_from_server;
+use crate::ports::config::get_key_bindings;
+use crate::ports::hl_trace::hl_trace_step;
+use crate::ports::image::image_bar;
+use crate::ports::image::image_clear;
+use crate::ports::image::image_copy;
+use crate::ports::image::image_get_clip;
+use crate::ports::image::image_init;
+use crate::ports::image::image_line;
+use crate::ports::image::image_pixel;
+use crate::ports::image::image_put_image;
+use crate::ports::image::image_set_clip;
+use crate::ports::image::image_uninit;
+use crate::ports::fonts::jcfont_put_string;
+use crate::ports::fonts::jcfont_put_string as jcfont_put_string2;
+use crate::ports::jmalloc::jfree;
+use crate::ports::jmalloc::jmalloc_init;
+use crate::ports::joystick::joy_calibrate;
+use crate::ports::joystick::joy_init;
+use crate::ports::joystick::joy_status;
+use crate::ports::jrand::jrand_init;
+use crate::ports::level::level_add_actives;
+use crate::ports::level::level_add_drawables;
+use crate::ports::level::level_ctor_size_c1 as level_ctor_name;
+use crate::ports::level::level_ctor_file_c1 as level_ctor_sd;
+use crate::ports::level::level_draw_areas;
+use crate::ports::level::level_draw_objects;
+use crate::ports::level::level_interpolate_draw_objects;
+use crate::ports::level::level_level_loaded_notify as level_loaded_notify;
+use crate::ports::level::level_tick;
+use crate::ports::level::level_unactivate_all;
+use crate::ports::light::light_screen;
+use crate::ports::lisp::lisp_init;
+use crate::ports::lisp::lisp_uninit;
+use crate::ports::loader2::load_data;
+use crate::ports::lisp::lprint;
+use crate::ports::menu::main_menu;
+use crate::ports::timing::milli_wait;
+use crate::ports::innet::net_init;
+use crate::ports::netcfg::net_configuration_notify_reset as net_notify_reset;
+use crate::ports::innet::net_reload;
+use crate::ports::innet::net_server;
+use crate::ports::innet::net_start;
+use crate::ports::innet::net_uninit;
+use crate::ports::jmalloc::operator_delete;
+use crate::ports::jmalloc::operator_new;
+use crate::ports::palette::palette_copy;
+use crate::ports::video::palette_load;
+use crate::ports::palette::palette_shift;
+use crate::ports::view::process_packet_commands;
+use crate::ports::profile::profile_update;
+use crate::ports::profile::profiling;
+use crate::ports::view::recalc_local_view_space;
+use crate::ports::innet::request_server_entry;
+use crate::ports::statbar::status_bar_step as sbar_step2;
+use crate::ports::innet::send_local_request;
+use crate::ports::innet::server_check;
+use crate::ports::innet::service_net_request;
+use crate::ports::nfclient::set_file_server_addr;
+use crate::ports::nfclient::set_file_server_name;
+use crate::ports::nfclient::set_file_server_name as set_file_server_str;
+use crate::ports::specs::set_filename_prefix;
+use crate::ports::jwindow::set_frame_size;
+use crate::ports::video::set_mode;
+use crate::ports::specs::set_save_filename_prefix;
+use crate::ports::specs::set_spec_main_file;
+use crate::ports::setup::setup;
+use crate::ports::endgame::share_end;
+use crate::ports::endgame::show_end;
+use crate::ports::menu::show_sell;
+use crate::ports::version::show_verinfo;
+use crate::ports::sound::sound_init;
+use crate::ports::sound::sound_uninit;
+use crate::ports::specs::spec_directory_find_name as spec_dir_find2;
+use crate::ports::lisp::symbol_function;
+use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::timing::time_marker_ctor_c1 as time_ctor;
+use crate::ports::timing::time_marker_get_time as time_get;
+use crate::ports::timing::timer_init;
+use crate::ports::timing::timer_uninit;
+use crate::ports::dev::toggle_edit_mode;
+use crate::ports::view::view_ctor_c1 as view_ctor;
+use crate::ports::view::view_draw_character_damage;
+use crate::ports::view::view_drawable;
+use crate::ports::view::view_dtor_d1 as view_dtor;
+use crate::ports::view::view_get_input;
+use crate::ports::view::view_get_input as view_get_input_unused2;
+use crate::ports::view::view_handle_event;
+use crate::ports::view::view_interpolated_xoff;
+use crate::ports::view::view_interpolated_yoff;
+use crate::ports::view::view_local_player;
+use crate::ports::view::view_update_scroll;
+use crate::ports::view::view_x_center;
+use crate::ports::view::view_xoff;
+use crate::ports::view::view_y_center;
+use crate::ports::view::view_yoff;
+use crate::ports::innet::wait_min_players;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::jwindow::wm_get_event;
+use crate::ports::jwindow::wm_hide_windows;
+use crate::ports::jwindow::wm_show_windows;
 extern "C" {
+    #[link_name = "_Z9open_filePcS_"]
+    fn open_file(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
+    #[link_name = "_ZN7console4hideEv"]
+    fn console_hide(this: *mut c_void);
+    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
+    fn g_linked_list_add_end(this: *mut c_void, p: *mut c_void);
+    #[link_name = "_ZN7JCMouse9set_shapeEP5imageii"]
+    fn g_mouse_set_shape(this: *mut c_void, im: *mut c_void, x: i32, y: i32);
+    #[link_name = "_ZN11time_markerC1Ev"]
+    fn g_time_marker_ctor(this: *mut c_void);
+    #[link_name = "_ZN14character_typeD1Ev"]
+    fn g_character_type_d1(this: *mut c_void);
+    #[link_name = "_ZN11game_objectD1Ev"]
+    fn g_game_object_d1(this: *mut c_void);
+    #[link_name = "_ZN4viewD1Ev"]
+    fn g_view_d1(this: *mut c_void);
+    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
+    fn g_view_ctor(this: *mut c_void, focus: *mut c_void, next: *mut c_void, lock: i32);
+    #[link_name = "_ZN5levelD1Ev"]
+    fn g_level_d1(this: *mut c_void);
+    #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
+    fn g_level_ctor_sd(this: *mut c_void, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
+    #[link_name = "_ZN5levelC1EiiPc"]
+    fn g_level_ctor_wh(this: *mut c_void, w: i32, h: i32, name: *mut c_char);
+    #[link_name = "_ZN5pmenuD1Ev"]
+    fn g_pmenu_d1(this: *mut c_void);
+    #[link_name = "_ZN12dev_controllD1Ev"]
+    fn g_dev_controll_d1(this: *mut c_void);
+    #[link_name = "_ZN12dev_controllC1Ev"]
+    fn g_dev_controll_ctor(this: *mut c_void);
+    #[link_name = "_ZN7console4showEv"]
+    fn g_console_show(this: *mut c_void);
+    #[link_name = "_ZN7console4hideEv"]
+    fn g_console_hide(this: *mut c_void);
+    #[link_name = "_ZN7consoleD1Ev"]
+    fn g_console_d1(this: *mut c_void);
+    #[link_name = "_ZN12chat_consoleC1EP14window_managerP6JCFontii"]
+    fn g_chat_ctor(this: *mut c_void, wm: *mut c_void, font: *mut c_void, a: i32, b: i32);
+    #[link_name = "_ZN19text_status_managerC1Ev"]
+    fn g_text_status_ctor(this: *mut c_void);
+    #[link_name = "_ZN18gui_status_managerC1EP14window_manager"]
+    fn g_gui_status_ctor(this: *mut c_void, wm: *mut c_void);
+    #[link_name = "_ZN13event_handlerD1Ev"]
+    fn g_event_handler_d1(this: *mut c_void);
+    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
+    fn g_wm_close_window(this: *mut c_void, j: *mut c_void);
+    #[link_name = "_ZN14window_managerC1EP5imageP7paletteiiiP6JCFont"]
+    fn g_wm_ctor(this: *mut c_void, screen: *mut c_void, p: *mut c_void, bright: i32, med: i32, dark: i32, font: *mut c_void);
+    #[link_name = "_ZN6JCFontD1Ev"]
+    fn g_jcfont_d1(this: *mut c_void);
+    #[link_name = "_ZN6JCFontC1EP5image"]
+    fn g_jcfont_ctor(this: *mut c_void, im: *mut c_void);
+    #[link_name = "_ZN7paletteD0Ev"]
+    fn g_palette_d0(this: *mut c_void);
+    #[link_name = "_ZN7paletteC1EP10spec_entryP5bFILE"]
+    fn g_palette_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN5imageD0Ev"]
+    fn g_image_d0(this: *mut c_void);
+    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
+    fn g_image_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN5imageC1EssPhs"]
+    fn g_image_ctor_wh(this: *mut c_void, w: i16, h: i16, buf: *mut u8, desc: i16);
+    #[link_name = "_ZN4songD1Ev"]
+    fn g_song_d1(this: *mut c_void);
+    #[link_name = "_ZN4songC1EPc"]
+    fn g_song_ctor(this: *mut c_void, name: *mut c_char);
+    #[link_name = "_ZN5bFILED0Ev"]
+    fn g_bfile_d0(this: *mut c_void);
+    #[link_name = "_ZN5jFILEC1EPcS0_"]
+    fn g_jfile_ctor(this: *mut c_void, name: *mut c_char, mode: *mut c_char);
+    #[link_name = "_ZN5jFILE12open_failureEv"]
+    fn jfile_open_failure(this: *mut c_void) -> i32;
+    #[link_name = "_ZN10cache_list5emptyEv"]
+    fn cache_list_empty(this: *mut c_void);
+    #[link_name = "_ZN17net_configuration13restart_stateEv"]
+    fn net_cfg_restart_state(this: *mut c_void) -> i32;
+    #[link_name = "_ZN17net_configuration12notify_resetEv"]
+    fn net_cfg_notify_reset(this: *mut c_void) -> i32;
+    #[link_name = "_ZN12demo_manager9do_inputsEv"]
+    fn demo_do_inputs(this: *mut c_void);
+    #[link_name = "_ZN12demo_manager11save_packetEPvi"]
+    fn demo_save_packet(this: *mut c_void, buf: *mut u8, size: i32);
+    #[link_name = "_ZN12demo_manager10get_packetEPvRi"]
+    fn demo_get_packet(this: *mut c_void, buf: *mut u8, size: *mut i32) -> i32;
+    #[link_name = "_Z17help_handle_eventR5event"]
+    fn help_handle_event(ev: *mut event);
+    #[link_name = "_ZN10status_bar6redrawEP5image"]
+    fn sbar_redraw(this: *mut c_void, screen: *mut image);
+    #[link_name = "_ZN10status_bar11draw_updateEv"]
+    fn sbar_draw_update(this: *mut c_void);
+    #[link_name = "_ZN10status_bar4stepEv"]
+    fn sbar_step(this: *mut c_void);
+    #[link_name = "_ZN6button4pushEv"]
+    fn button_push(this: *mut c_void);
+    #[link_name = "_ZN5level13delete_objectEP11game_object"]
+    fn level_delete_object(this: *mut level, o: *mut c_void);
+    #[link_name = "_ZN14spec_directory4findEi"]
+    fn spec_dir_find_i(this: *mut c_void, n: i32) -> *mut c_void;
+    #[link_name = "_ZN14spec_directory4findEPc"]
+    fn spec_dir_find(this: *mut c_void, name: *const c_char) -> *mut c_void;
+    #[link_name = "_ZN14spec_directoryD1Ev"]
+    fn spec_dir_dtor(this: *mut c_void);
+    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
+    fn spec_dir_ctor(this: *mut c_void, fp: *mut c_void);
+    #[link_name = "_ZN11crc_manager8clean_upEv"]
+    fn crc_clean_up(this: *mut c_void);
+    #[link_name = "_ZN17net_configuration13restart_stateEv"]
+    fn net_restart_state(this: *mut c_void) -> i32;
+    #[link_name = "_ZN7console4showEv"]
+    fn console_show(this: *mut c_void);
+    #[link_name = "_ZN7console10put_stringEPc"]
+    fn console_put_string(this: *mut c_void, s: *mut c_char);
+    #[link_name = "_ZN7automap12handle_eventER5event"]
+    fn automap_handle_event(this: *mut c_void, ev: *mut event);
+    #[link_name = "_ZN7automap4drawEv"]
+    fn automap_draw(this: *mut c_void);
+    #[link_name = "_ZN12sound_effect4playEiii"]
+    fn sfx_play(this: *mut c_void, v: i32, pitch: i32, pan: i32);
+    #[link_name = "_ZN4song10set_volumeEi"]
+    fn song_set_volume(this: *mut c_void, v: i32);
+    #[link_name = "_ZN4song7playingEv"]
+    fn song_playing(this: *mut c_void) -> i32;
+    #[link_name = "_ZN4song4stopEl"]
+    fn song_stop(this: *mut c_void, x: i32);
+    #[link_name = "_ZN4song4playEh"]
+    fn song_play(this: *mut c_void, vol: u8);
+    #[link_name = "_ZN12dev_controll14toggle_toolbarEv"]
+    fn dev_toggle_toolbar(this: *mut c_void);
+    #[link_name = "_ZN12dev_controll11need_arrowsEv"]
+    fn dev_need_arrows(this: *mut c_void) -> i32;
+    #[link_name = "_ZN12dev_controll12ok_to_scrollEv"]
+    fn dev_ok_to_scroll(this: *mut c_void) -> i32;
+    #[link_name = "_ZN12dev_controll12handle_eventER5event"]
+    fn dev_handle_event(this: *mut c_void, ev: *mut event);
+    #[link_name = "_ZN12dev_controll8dev_drawEP4view"]
+    fn dev_dev_draw(this: *mut c_void, v: *mut view);
+    #[link_name = "_ZN12dev_controll9set_stateEi"]
+    fn dev_set_state(this: *mut c_void, s: i32);
+    #[link_name = "_ZN12dev_controll10load_stuffEv"]
+    fn dev_load_stuff(this: *mut c_void);
+    #[link_name = "_ZN11trans_image16put_image_filledEP5imageiih"]
+    fn trans_put_image_filled(this: *mut c_void, screen: *mut image, x: i32, y: i32, c: u8);
+    #[link_name = "_ZN11trans_image18put_image_offsetedEP5imagePh"]
+    fn trans_put_image_offseted(this: *mut c_void, screen: *mut image, s: *mut u8);
+    #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
+    fn trans_put_image(this: *mut c_void, screen: *mut image, x: i32, y: i32);
+    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
+    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
+    #[link_name = "_ZN7palette12find_closestEhhh"]
+    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> u8;
+    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
+    fn wm_new_window(this: *mut window_manager, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut jwindow;
+    #[link_name = "_ZN10cache_list15prof_poll_startEv"]
+    fn cache_prof_poll_start(this: *mut c_void);
+    #[link_name = "_ZN10cache_list13prof_poll_endEv"]
+    fn cache_prof_poll_end(this: *mut c_void);
+    #[link_name = "_ZN10cache_list5foretEi"]
+    fn cache_foret(this: *mut c_void, i: i32) -> *mut foretile;
+    #[link_name = "_ZN10cache_list5backtEi"]
+    fn cache_backt(this: *mut c_void, i: i32) -> *mut backtile;
+    #[link_name = "_ZN10cache_list3sfxEi"]
+    fn cache_sfx(this: *mut c_void, i: i32) -> *mut c_void;
+    #[link_name = "_ZN10cache_list3imgEi"]
+    fn cache_img(this: *mut c_void, i: i32) -> *mut image;
+    #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
+    fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut c_char, font: *mut JCFont, cmap: *mut u8, color: i8) -> i32;
+    #[link_name = "_Z10mem_reportPc"]
+    fn mem_report(name: *const c_char);
+    #[link_name = "_Z7compileRPc"]
+    fn compile(s: *mut *mut c_char) -> *mut c_void;
+    #[link_name = "_Z9make_syncv"]
+    fn make_sync() -> i16;
+    #[link_name = "_Z13open_nfs_filePcS_"]
+    fn open_nfs_file(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
+    #[link_name = "_Z15set_file_openerPFP5bFILEPcS1_E"]
+    fn set_file_opener(f: unsafe extern "C" fn(*mut c_char, *mut c_char) -> *mut c_void);
+    #[link_name = "_Z20set_no_space_handlerPFvvE"]
+    fn set_no_space_handler(f: unsafe extern "C" fn());
+    #[link_name = "_Z11set_dgetterPFvPciE"]
+    fn set_dgetter(f: unsafe extern "C" fn(*mut c_char, i32));
+    #[link_name = "_Z12set_dprinterPFvPcE"]
+    fn set_dprinter(f: unsafe extern "C" fn(*mut c_char));
+    #[link_name = "_Z11draw_panimsP4view"]
+    fn draw_panims(v: *mut view);
+    #[link_name = "_Z4evalPv"]
+    fn eval(sym: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z13lstring_valuePv"]
+    fn lstring_value(sym: *mut c_void) -> *mut c_char;
+    #[link_name = "_Z13lnumber_valuePv"]
+    fn lnumber_value(sym: *mut c_void) -> i32;
+    #[link_name = "_Z16make_find_symbolPc"]
+    fn make_find_symbol(name: *const c_char) -> *mut c_void;
+    #[link_name = "_Z12symbol_valuePv"]
+    fn symbol_value(sym: *mut c_void) -> *mut c_void;
+    #[link_name = "_Z13event_waitingP14window_manager"]
+    fn event_waiting(wm: *mut window_manager) -> i32;
+    #[link_name = "_Z9get_eventR5eventP14window_manager"]
+    fn get_event(ev: *mut event, wm: *mut window_manager);
+    #[link_name = "_Z8jreallocPvlPc"]
+    fn jrealloc(p: *mut c_void, size: i32, name: *const c_char) -> *mut c_void;
+    #[link_name = "_Z7jmalloclPc"]
+    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
     fn strcpy(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn strcat(d: *mut c_char, s: *const c_char) -> *mut c_char;
     fn strcmp(a: *const c_char, b: *const c_char) -> i32;
@@ -129,220 +460,6 @@ extern "C" {
 extern "C" {
     #[link_name = "_Z7dprintfPKcz"]
     fn dprintf(fmt: *const c_char, ...);
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z8jreallocPvlPc"]
-    fn jrealloc(p: *mut c_void, size: i32, name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z5jfreePv"]
-    fn jfree(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn operator_new(size: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn operator_delete(p: *mut c_void);
-    #[link_name = "_Z9frame_topv"]
-    fn frame_top() -> i32;
-    #[link_name = "_Z10frame_leftv"]
-    fn frame_left() -> i32;
-    #[link_name = "_Z9get_eventR5eventP14window_manager"]
-    fn get_event(ev: *mut event, wm: *mut window_manager);
-    #[link_name = "_Z13event_waitingP14window_manager"]
-    fn event_waiting(wm: *mut window_manager) -> i32;
-    #[link_name = "_Z14close_graphicsv"]
-    fn close_graphics();
-    #[link_name = "_Z12image_uninitv"]
-    fn image_uninit();
-    #[link_name = "_Z10image_initv"]
-    fn image_init();
-    #[link_name = "_Z10milli_waitj"]
-    fn milli_wait(t: u32);
-    #[link_name = "_Z19get_filename_prefixv"]
-    fn get_filename_prefix() -> *mut c_char;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z10symbol_strPc"]
-    fn symbol_str(name: *mut c_char) -> *mut c_char;
-    #[link_name = "_Z15symbol_functionPv"]
-    fn symbol_function(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z12symbol_valuePv"]
-    fn symbol_value(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z16make_find_symbolPc"]
-    fn make_find_symbol(name: *const c_char) -> *mut c_void;
-    #[link_name = "_Z13lnumber_valuePv"]
-    fn lnumber_value(sym: *mut c_void) -> i32;
-    #[link_name = "_Z13lstring_valuePv"]
-    fn lstring_value(sym: *mut c_void) -> *mut c_char;
-    #[link_name = "_Z4evalPv"]
-    fn eval(sym: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function(sym: *mut c_void, args: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z9clear_tmpv"]
-    fn clear_tmp();
-    #[link_name = "_Z12light_screenP5imagellPht"]
-    fn light_screen(screen: *mut image, xoff: i32, yoff: i32, white: *mut u8, amb: u16);
-    #[link_name = "_Z19double_light_screenP5imagellPhtS0_ll"]
-    fn double_light_screen(screen: *mut image, xoff: i32, yoff: i32, white: *mut u8, amb: u16, old: *mut image, ox1: i32, oy1: i32);
-    #[link_name = "_Z11draw_panimsP4view"]
-    fn draw_panims(v: *mut view);
-    #[link_name = "_Z9draw_helpv"]
-    fn draw_help();
-    #[link_name = "_Z14profile_updatev"]
-    fn profile_update();
-    #[link_name = "_Z9profilingv"]
-    fn profiling() -> i32;
-    #[link_name = "_Z12confirm_quitv"]
-    fn confirm_quit() -> i32;
-    #[link_name = "_Z13gamma_correctRP7palettei"]
-    fn gamma_correct(p: *mut *mut palette, n: i32);
-    #[link_name = "_Z13joy_calibratev"]
-    fn joy_calibrate();
-    #[link_name = "_Z10joy_statusRiS_S_S_S_"]
-    fn joy_status(b1: *mut i32, b2: *mut i32, b3: *mut i32, x: *mut i32, y: *mut i32);
-    #[link_name = "_Z8joy_initiPPc"]
-    fn joy_init(argc: i32, argv: *mut *mut c_char) -> i32;
-    #[link_name = "_Z12show_verinfoiPPc"]
-    fn show_verinfo(argc: i32, argv: *mut *mut c_char);
-    #[link_name = "_Z10sound_initiPPc"]
-    fn sound_init(argc: i32, argv: *mut *mut c_char) -> i32;
-    #[link_name = "_Z12sound_uninitv"]
-    fn sound_uninit();
-    #[link_name = "_Z10timer_initv"]
-    fn timer_init();
-    #[link_name = "_Z12timer_uninitv"]
-    fn timer_uninit();
-    #[link_name = "_Z19set_filename_prefixPc"]
-    fn set_filename_prefix(p: *mut c_char);
-    #[link_name = "_Z24set_save_filename_prefixPc"]
-    fn set_save_filename_prefix(p: *mut c_char);
-    #[link_name = "_Z10jrand_initv"]
-    fn jrand_init();
-    #[link_name = "_Z13hl_trace_stepv"]
-    fn hl_trace_step();
-    #[link_name = "_Z18set_spec_main_filePci"]
-    fn set_spec_main_file(name: *mut c_char, n: i32);
-    #[link_name = "_Z12set_dprinterPFvPcE"]
-    fn set_dprinter(f: unsafe extern "C" fn(*mut c_char));
-    #[link_name = "_Z11set_dgetterPFvPciE"]
-    fn set_dgetter(f: unsafe extern "C" fn(*mut c_char, i32));
-    #[link_name = "_Z20set_no_space_handlerPFvvE"]
-    fn set_no_space_handler(f: unsafe extern "C" fn());
-    #[link_name = "_Z15set_file_openerPFP5bFILEPcS1_E"]
-    fn set_file_opener(f: unsafe extern "C" fn(*mut c_char, *mut c_char) -> *mut c_void);
-    #[link_name = "_Z13open_nfs_filePcS_"]
-    fn open_nfs_file(name: *mut c_char, mode: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z8net_initiPPc"]
-    fn net_init(argc: i32, argv: *mut *mut c_char) -> i32;
-    #[link_name = "_Z15set_file_serverPc"]
-    fn set_file_server_name(name: *mut c_char) -> i32;
-    #[link_name = "_Z15set_file_serverP11net_address"]
-    fn set_file_server_addr(addr: *mut c_void) -> i32;
-    #[link_name = "_Z10net_uninitv"]
-    fn net_uninit();
-    #[link_name = "_Z9net_startv"]
-    fn net_start() -> i32;
-    #[link_name = "_Z10net_reloadv"]
-    fn net_reload();
-    #[link_name = "_Z20request_server_entryv"]
-    fn request_server_entry() -> i32;
-    #[link_name = "_Z13become_serverPc"]
-    fn become_server(name: *mut c_char) -> i32;
-    #[link_name = "_Z16wait_min_playersv"]
-    fn wait_min_players();
-    #[link_name = "_Z9make_syncv"]
-    fn make_sync() -> i16;
-    #[link_name = "_Z18send_local_requestv"]
-    fn send_local_request();
-    #[link_name = "_Z13client_numberv"]
-    fn client_number() -> i32;
-    #[link_name = "_Z22get_inputs_from_serverPh"]
-    fn get_inputs_from_server(buf: *mut u8) -> i32;
-    #[link_name = "_Z23process_packet_commandsPhi"]
-    fn process_packet_commands(buf: *mut u8, size: i32);
-    #[link_name = "_Z19service_net_requestv"]
-    fn service_net_request();
-    #[link_name = "_Z12server_checkv"]
-    fn server_check();
-    #[link_name = "_Z9main_menuv"]
-    fn main_menu();
-    #[link_name = "_Z9share_endv"]
-    fn share_end();
-    #[link_name = "_Z8show_endv"]
-    fn show_end();
-    #[link_name = "_Z9show_selli"]
-    fn show_sell(abortable: i32);
-    #[link_name = "_Z5setupiPPc"]
-    fn setup(argc: i32, argv: *mut *mut c_char);
-    #[link_name = "_Z8dev_initiPPc"]
-    fn dev_init(argc: i32, argv: *mut *mut c_char);
-    #[link_name = "_Z11dev_cleanupv"]
-    fn dev_cleanup();
-    #[link_name = "_Z16toggle_edit_modev"]
-    fn toggle_edit_mode();
-    #[link_name = "_Z9load_dataiPPc"]
-    fn load_data(argc: i32, argv: *mut *mut c_char);
-    #[link_name = "_Z16get_key_bindingsv"]
-    fn get_key_bindings();
-    #[link_name = "_Z16calc_light_tableP7palette"]
-    fn calc_light_table(p: *mut palette);
-    #[link_name = "_Z23recalc_local_view_spacev"]
-    fn recalc_local_view_space();
-    #[link_name = "_Z8set_modeiiPPc"]
-    fn set_mode(a: i32, argc: i32, argv: *mut *mut c_char);
-    #[link_name = "_Z14set_frame_sizei"]
-    fn set_frame_size(a: i32);
-    #[link_name = "_Z17delete_all_lightsv"]
-    fn delete_all_lights();
-    #[link_name = "_Z15compiled_uninitv"]
-    fn compiled_uninit();
-    #[link_name = "_Z11lisp_uninitv"]
-    fn lisp_uninit();
-    #[link_name = "_Z9lisp_initll"]
-    fn lisp_init(a: i32, b: i32);
-    #[link_name = "_Z7compileRPc"]
-    fn compile(s: *mut *mut c_char) -> *mut c_void;
-    #[link_name = "_Z6lprintPv"]
-    fn lprint(v: *mut c_void);
-    #[link_name = "_Z15set_file_serverPc"]
-    fn set_file_server_str(name: *mut c_char) -> i32;
-    #[link_name = "_Z10mem_reportPc"]
-    fn mem_report(name: *const c_char);
-    #[link_name = "_Z12free_pframesv"]
-    fn free_pframes();
-    #[link_name = "_Z14config_cleanupv"]
-    fn config_cleanup();
-    #[link_name = "_Z9text_drawiiiiiPcP6JCFontPhc"]
-    fn text_draw(y: i32, x1: i32, y1: i32, x2: i32, y2: i32, buf: *mut c_char, font: *mut JCFont, cmap: *mut u8, color: i8) -> i32;
-    #[link_name = "_Z12jmalloc_initl"]
-    fn jmalloc_init(size: i32);
-    #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
-    fn eval_function2(sym: *mut c_void, args: *mut c_void) -> *mut c_void;
-    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
-    fn view_ctor(this: *mut view, focus: *mut c_void, next: *mut view, lock: i32);
-    #[link_name = "_ZN4view4xoffEv"]
-    fn view_xoff(this: *mut view) -> i32;
-    #[link_name = "_ZN4view4yoffEv"]
-    fn view_yoff(this: *mut view) -> i32;
-    #[link_name = "_ZN4view17interpolated_xoffEv"]
-    fn view_interpolated_xoff(this: *mut view) -> i32;
-    #[link_name = "_ZN4view17interpolated_yoffEv"]
-    fn view_interpolated_yoff(this: *mut view) -> i32;
-    #[link_name = "_ZN4view8drawableEv"]
-    fn view_drawable(this: *mut view) -> i32;
-    #[link_name = "_ZN4view12local_playerEv"]
-    fn view_local_player(this: *mut view) -> i32;
-    #[link_name = "_ZN4view8x_centerEv"]
-    fn view_x_center(this: *mut view) -> i32;
-    #[link_name = "_ZN4view8y_centerEv"]
-    fn view_y_center(this: *mut view) -> i32;
-    #[link_name = "_ZN4view12handle_eventER5event"]
-    fn view_handle_event(this: *mut view, ev: *mut event) -> i32;
-    #[link_name = "_ZN4view13update_scrollEv"]
-    fn view_update_scroll(this: *mut view);
-    #[link_name = "_ZN4view21draw_character_damageEv"]
-    fn view_draw_character_damage(this: *mut view);
-    #[link_name = "_ZN4view9get_inputEv"]
-    fn view_get_input(this: *mut view);
-    #[link_name = "_ZN4viewD1Ev"]
-    fn view_dtor(this: *mut view);
 }
 
 
@@ -419,8 +536,6 @@ extern "C" {
     static mut stat_man: *mut c_void;
     static mut main_net_cfg: *mut c_void;
     static mut net_crcs: *mut c_void;
-    static mut net_server: *mut c_void;
-    static mut base: *mut c_void;
     static mut small_render: *mut image;
     static mut edit_mode: i32;
     static mut fps_on: i8;
@@ -513,20 +628,6 @@ unsafe fn l_ptr_stack_p() -> *mut c_void {
 
 // cache.hpp: class cache_list (out-of-line methods; cash is one global object)
 extern "C" {
-    #[link_name = "_ZN10cache_list3imgEi"]
-    fn cache_img(this: *mut c_void, i: i32) -> *mut image;
-    #[link_name = "_ZN10cache_list3sfxEi"]
-    fn cache_sfx(this: *mut c_void, i: i32) -> *mut c_void;
-    #[link_name = "_ZN10cache_list5backtEi"]
-    fn cache_backt(this: *mut c_void, i: i32) -> *mut backtile;
-    #[link_name = "_ZN10cache_list5foretEi"]
-    fn cache_foret(this: *mut c_void, i: i32) -> *mut foretile;
-    #[link_name = "_ZN10cache_list13prof_poll_endEv"]
-    fn cache_prof_poll_end(this: *mut c_void);
-    #[link_name = "_ZN10cache_list15prof_poll_startEv"]
-    fn cache_prof_poll_start(this: *mut c_void);
-    #[link_name = "_ZN10cache_list5emptyEv"]
-    fn cache_empty(this: *mut c_void);
 }
 
 use crate::types::backtile::backtile;
@@ -534,134 +635,8 @@ use crate::types::foretile::foretile;
 
 // window_manager / jwindow / image / trans_image / sound / song methods (out-of-line)
 extern "C" {
-    #[link_name = "_ZN14window_manager12flush_screenEv"]
-    fn wm_flush_screen(this: *mut window_manager);
-    #[link_name = "_ZN14window_manager9get_eventER5event"]
-    fn wm_get_event(this: *mut window_manager, ev: *mut event);
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(this: *mut window_manager, x: i32, y: i32, l: i32, h: i32, fields: *mut c_void, name: *mut c_char) -> *mut jwindow;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn wm_close_window(this: *mut window_manager, j: *mut jwindow);
-    #[link_name = "_ZN14window_manager12show_windowsEv"]
-    fn wm_show_windows(this: *mut window_manager);
-    #[link_name = "_ZN14window_manager12hide_windowsEv"]
-    fn wm_hide_windows(this: *mut window_manager);
-    #[link_name = "_ZN7palette4loadEv"]
-    fn palette_load(this: *mut palette);
-    #[link_name = "_ZN7palette4copyEv"]
-    fn palette_copy(this: *mut palette) -> *mut palette;
-    #[link_name = "_ZN7palette12find_closestEhhh"]
-    fn palette_find_closest(this: *mut palette, r: u8, g: u8, b: u8) -> u8;
-    #[link_name = "_ZN7palette5shiftEi"]
-    fn palette_shift(this: *mut palette, n: i32);
-    #[link_name = "_ZN5image4copyEv"]
-    fn image_copy(this: *mut image) -> *mut image;
-    #[link_name = "_ZN5image3barEssssh"]
-    fn image_bar(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image4lineEssssh"]
-    fn image_line(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16, c: u8);
-    #[link_name = "_ZN5image5clearEs"]
-    fn image_clear(this: *mut image, c: i16);
-    #[link_name = "_ZN5image8get_clipERsS0_S0_S0_"]
-    fn image_get_clip(this: *mut image, x1: *mut i16, y1: *mut i16, x2: *mut i16, y2: *mut i16);
-    #[link_name = "_ZN5image8set_clipEssss"]
-    fn image_set_clip(this: *mut image, x1: i16, y1: i16, x2: i16, y2: i16);
-    #[link_name = "_ZN5image9put_imageEPS_ssc"]
-    fn image_put_image(this: *mut image, screen: *mut image, x: i16, y: i16, t: i8);
-    #[link_name = "_ZN16image_descriptor9add_dirtyEiiii"]
-    fn image_descriptor_add_dirty(this: *mut c_void, x1: i32, y1: i32, x2: i32, y2: i32);
-    #[link_name = "_ZN11trans_image9put_imageEP5imageii"]
-    fn trans_put_image(this: *mut c_void, screen: *mut image, x: i32, y: i32);
-    #[link_name = "_ZN11trans_image18put_image_offsetedEP5imagePh"]
-    fn trans_put_image_offseted(this: *mut c_void, screen: *mut image, s: *mut u8);
-    #[link_name = "_ZN11trans_image16put_image_filledEP5imageiih"]
-    fn trans_put_image_filled(this: *mut c_void, screen: *mut image, x: i32, y: i32, c: u8);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string(this: *mut JCFont, screen: *mut image, x: i32, y: i32, s: *mut c_char, color: i32);
-    #[link_name = "_ZN12dev_controll10load_stuffEv"]
-    fn dev_load_stuff(this: *mut c_void);
-    #[link_name = "_ZN12dev_controll9set_stateEi"]
-    fn dev_set_state(this: *mut c_void, s: i32);
-    #[link_name = "_ZN12dev_controll8dev_drawEP4view"]
-    fn dev_dev_draw(this: *mut c_void, v: *mut view);
-    #[link_name = "_ZN12dev_controll12handle_eventER5event"]
-    fn dev_handle_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN12dev_controll12ok_to_scrollEv"]
-    fn dev_ok_to_scroll(this: *mut c_void) -> i32;
-    #[link_name = "_ZN12dev_controll11need_arrowsEv"]
-    fn dev_need_arrows(this: *mut c_void) -> i32;
-    #[link_name = "_ZN12dev_controll14toggle_toolbarEv"]
-    fn dev_toggle_toolbar(this: *mut c_void);
-    #[link_name = "_ZN4song4playEh"]
-    fn song_play(this: *mut c_void, vol: u8);
-    #[link_name = "_ZN4song4stopEl"]
-    fn song_stop(this: *mut c_void, x: i32);
-    #[link_name = "_ZN4song7playingEv"]
-    fn song_playing(this: *mut c_void) -> i32;
-    #[link_name = "_ZN4song10set_volumeEi"]
-    fn song_set_volume(this: *mut c_void, v: i32);
-    #[link_name = "_ZN12sound_effect4playEiii"]
-    fn sfx_play(this: *mut c_void, v: i32, pitch: i32, pan: i32);
-    #[link_name = "_ZN7automap4drawEv"]
-    fn automap_draw(this: *mut c_void);
-    #[link_name = "_ZN7automap12handle_eventER5event"]
-    fn automap_handle_event(this: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN7console10put_stringEPc"]
-    fn console_put_string(this: *mut c_void, s: *mut c_char);
-    #[link_name = "_ZN7console4showEv"]
-    fn console_show(this: *mut c_void);
-    #[link_name = "_ZN7console4hideEv"]
-    fn console_hide(this: *mut c_void);
-    #[link_name = "_ZN17net_configuration12notify_resetEv"]
-    fn net_notify_reset(this: *mut c_void) -> i32;
-    #[link_name = "_ZN17net_configuration13restart_stateEv"]
-    fn net_restart_state(this: *mut c_void) -> i32;
-    #[link_name = "_ZN11crc_manager8clean_upEv"]
-    fn crc_clean_up(this: *mut c_void);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"]
-    fn spec_dir_ctor(this: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN14spec_directoryD1Ev"]
-    fn spec_dir_dtor(this: *mut c_void);
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn spec_dir_find(this: *mut c_void, name: *const c_char) -> *mut c_void;
-    #[link_name = "_ZN14spec_directory4findEi"]
-    fn spec_dir_find_i(this: *mut c_void, n: i32) -> *mut c_void;
-    #[link_name = "_ZN5level10draw_areasEP4view"]
-    fn level_draw_areas(this: *mut level, v: *mut view);
-    #[link_name = "_ZN5level11add_activesEllll"]
-    fn level_add_actives(this: *mut level, x1: i32, y1: i32, x2: i32, y2: i32) -> i32;
-    #[link_name = "_ZN5level12draw_objectsEP4view"]
-    fn level_draw_objects(this: *mut level, v: *mut view);
-    #[link_name = "_ZN5level24interpolate_draw_objectsEP4view"]
-    fn level_interpolate_draw_objects(this: *mut level, v: *mut view);
-    #[link_name = "_ZN5level13add_drawablesEllll"]
-    fn level_add_drawables(this: *mut level, x1: i32, y1: i32, x2: i32, y2: i32) -> i32;
-    #[link_name = "_ZN5level14unactivate_allEv"]
-    fn level_unactivate_all(this: *mut level);
-    #[link_name = "_ZN5level19level_loaded_notifyEv"]
-    fn level_loaded_notify(this: *mut level);
-    #[link_name = "_ZN5level4tickEv"]
-    fn level_tick(this: *mut level);
-    #[link_name = "_ZN5levelC1EiiPc"]
-    fn level_ctor_name(this: *mut level, w: i32, h: i32, name: *mut c_char);
-    #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
-    fn level_ctor_sd(this: *mut level, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN5level13delete_objectEP11game_object"]
-    fn level_delete_object(this: *mut level, o: *mut c_void);
-    #[link_name = "_ZN6button4pushEv"]
-    fn button_push(this: *mut c_void);
-    #[link_name = "_ZN10status_bar4stepEv"]
-    fn sbar_step(this: *mut c_void);
-    #[link_name = "_ZN10status_bar11draw_updateEv"]
-    fn sbar_draw_update(this: *mut c_void);
-    #[link_name = "_ZN10status_bar6redrawEP5image"]
-    fn sbar_redraw(this: *mut c_void, screen: *mut image);
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn time_diff(this: *mut time_marker, other: *mut time_marker) -> f64;
-    #[link_name = "_ZN11time_marker8get_timeEv"]
-    fn time_get(this: *mut time_marker);
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn time_ctor(this: *mut time_marker);
 }
 
 
@@ -2191,30 +2166,8 @@ pub unsafe extern "C" fn game_request_end(this: *mut game) {
 
 // ---- more C++ entry points used by the rest of game.c ----
 extern "C" {
-    #[link_name = "_Z25fast_load_start_recordingPc"]
-    fn fast_load_start_recording(name: *mut c_char);
-    #[link_name = "_Z24fast_load_stop_recordingv"]
-    fn fast_load_stop_recording();
-    #[link_name = "_Z17help_handle_eventR5event"]
-    fn help_handle_event(ev: *mut event);
-    #[link_name = "_ZN5image5pixelEss"]
-    fn image_pixel(this: *mut image, x: i16, y: i16) -> u8;
     #[link_name = "_ZN7console6printfEPKcz"]
     fn console_printf(this: *mut c_void, fmt: *const c_char, ...) -> i32;
-    #[link_name = "_ZN12demo_manager10get_packetEPvRi"]
-    fn demo_get_packet(this: *mut c_void, buf: *mut u8, size: *mut i32) -> i32;
-    #[link_name = "_ZN12demo_manager11save_packetEPvi"]
-    fn demo_save_packet(this: *mut c_void, buf: *mut u8, size: i32);
-    #[link_name = "_ZN12demo_manager9do_inputsEv"]
-    fn demo_do_inputs(this: *mut c_void);
-    #[link_name = "_ZN4view9get_inputEv"]
-    fn view_get_input_unused2(this: *mut view);
-    #[link_name = "_ZN6JCFont10put_stringEP5imageiiPci"]
-    fn jcfont_put_string2(this: *mut JCFont, screen: *mut image, x: i32, y: i32, s: *mut c_char, color: i32);
-    #[link_name = "_ZN10status_bar4stepEv"]
-    fn sbar_step2(this: *mut c_void);
-    #[link_name = "_ZN14spec_directory4findEPc"]
-    fn spec_dir_find2(this: *mut c_void, name: *const c_char) -> *mut c_void;
 }
 
 // ---- lines 1525-1545 ----
@@ -3130,14 +3083,6 @@ pub unsafe extern "C" fn game_net_init(argc: i32, argv: *mut *mut c_char) {
 
 // ---- game::game (game.c:1352): the constructor body. shim/game.cc forwards the C++ constructor here. ----
 extern "C" {
-    #[link_name = "_ZN17net_configuration12notify_resetEv"]
-    fn net_cfg_notify_reset(this: *mut c_void) -> i32;
-    #[link_name = "_ZN17net_configuration13restart_stateEv"]
-    fn net_cfg_restart_state(this: *mut c_void) -> i32;
-    #[link_name = "_ZN10cache_list5emptyEv"]
-    fn cache_list_empty(this: *mut c_void);
-    #[link_name = "_ZN5jFILE12open_failureEv"]
-    fn jfile_open_failure(this: *mut c_void) -> i32;
 }
 
 #[no_mangle]
@@ -3585,78 +3530,6 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
 // `new T(args)` is operator new (jmalloc) followed by the constructor; `delete p` is the destructor (complete or
 // deleting, as the static type has it) followed by operator delete. Virtual destructors use the deleting entry.
 extern "C" {
-    #[link_name = "_ZN5jFILEC1EPcS0_"]
-    fn g_jfile_ctor(this: *mut c_void, name: *mut c_char, mode: *mut c_char);
-    #[link_name = "_ZN5bFILED0Ev"]
-    fn g_bfile_d0(this: *mut c_void);
-    #[link_name = "_ZN4songC1EPc"]
-    fn g_song_ctor(this: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN4songD1Ev"]
-    fn g_song_d1(this: *mut c_void);
-    #[link_name = "_ZN5imageC1EssPhs"]
-    fn g_image_ctor_wh(this: *mut c_void, w: i16, h: i16, buf: *mut u8, desc: i16);
-    #[link_name = "_ZN5imageC1EP10spec_entryP5bFILE"]
-    fn g_image_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN5imageD0Ev"]
-    fn g_image_d0(this: *mut c_void);
-    #[link_name = "_ZN7paletteC1EP10spec_entryP5bFILE"]
-    fn g_palette_ctor_spec(this: *mut c_void, e: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN7paletteD0Ev"]
-    fn g_palette_d0(this: *mut c_void);
-    #[link_name = "_ZN6JCFontC1EP5image"]
-    fn g_jcfont_ctor(this: *mut c_void, im: *mut c_void);
-    #[link_name = "_ZN6JCFontD1Ev"]
-    fn g_jcfont_d1(this: *mut c_void);
-    #[link_name = "_ZN14window_managerC1EP5imageP7paletteiiiP6JCFont"]
-    fn g_wm_ctor(this: *mut c_void, screen: *mut c_void, p: *mut c_void, bright: i32, med: i32, dark: i32, font: *mut c_void);
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"]
-    fn g_wm_close_window(this: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN13event_handlerD1Ev"]
-    fn g_event_handler_d1(this: *mut c_void);
-    #[link_name = "_ZN18gui_status_managerC1EP14window_manager"]
-    fn g_gui_status_ctor(this: *mut c_void, wm: *mut c_void);
-    #[link_name = "_ZN19text_status_managerC1Ev"]
-    fn g_text_status_ctor(this: *mut c_void);
-    #[link_name = "_ZN12chat_consoleC1EP14window_managerP6JCFontii"]
-    fn g_chat_ctor(this: *mut c_void, wm: *mut c_void, font: *mut c_void, a: i32, b: i32);
-    #[link_name = "_ZN7consoleD1Ev"]
-    fn g_console_d1(this: *mut c_void);
-    #[link_name = "_ZN7console4hideEv"]
-    fn g_console_hide(this: *mut c_void);
-    #[link_name = "_ZN7console4showEv"]
-    fn g_console_show(this: *mut c_void);
-    #[link_name = "_ZN12dev_controllC1Ev"]
-    fn g_dev_controll_ctor(this: *mut c_void);
-    #[link_name = "_ZN12dev_controllD1Ev"]
-    fn g_dev_controll_d1(this: *mut c_void);
-    #[link_name = "_ZN5pmenuD1Ev"]
-    fn g_pmenu_d1(this: *mut c_void);
-    #[link_name = "_ZN5levelC1EiiPc"]
-    fn g_level_ctor_wh(this: *mut c_void, w: i32, h: i32, name: *mut c_char);
-    #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"]
-    fn g_level_ctor_sd(this: *mut c_void, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN5levelD1Ev"]
-    fn g_level_d1(this: *mut c_void);
-    #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
-    fn g_view_ctor(this: *mut c_void, focus: *mut c_void, next: *mut c_void, lock: i32);
-    #[link_name = "_ZN4viewD1Ev"]
-    fn g_view_d1(this: *mut c_void);
-    #[link_name = "_ZN11game_objectD1Ev"]
-    fn g_game_object_d1(this: *mut c_void);
-    #[link_name = "_ZN14character_typeD1Ev"]
-    fn g_character_type_d1(this: *mut c_void);
-    #[link_name = "_ZN11time_markerC1Ev"]
-    fn g_time_marker_ctor(this: *mut c_void);
-    #[link_name = "_ZN7JCMouse9set_shapeEP5imageii"]
-    fn g_mouse_set_shape(this: *mut c_void, im: *mut c_void, x: i32, y: i32);
-    #[link_name = "_Z5jfreePv"]
-    fn g_jfree(p: *mut c_void);
-    #[link_name = "_Znwj"]
-    fn g_operator_new(size: u32) -> *mut c_void;
-    #[link_name = "_ZdlPv"]
-    fn g_operator_delete(p: *mut c_void);
-    #[link_name = "_ZN11linked_list7add_endEP11linked_node"]
-    fn g_linked_list_add_end(this: *mut c_void, p: *mut c_void);
     fn strncpy(dst: *mut c_char, src: *const c_char, n: usize) -> *mut c_char;
 }
 
