@@ -77,17 +77,29 @@ use crate::ports::dev::symbol_str_ as symbol_str;
 use crate::ports::timing::time_marker_ctor_c1 as time_marker_ctor;
 use crate::ports::timing::time_marker_get_time;
 use crate::ports::fileman::file_manager_ctor_c1 as file_manager_ctor;
+use crate::ports::jwindow::wm_new_window;
+use crate::ports::specs::open_file;
+use crate::ports::view::get_login;
+use crate::ports::jmalloc::jmalloc;
+use crate::ports::netcfg::net_configuration_ctor_c1 as net_configuration_ctor;
+use crate::ports::level::level_ctor_size_c1 as level_ctor_wh;
+use crate::ports::level::level_ctor_file_c1 as level_ctor_from;
+use crate::ports::level::level_dtor_d1 as level_dtor;
+use crate::ports::level::level_get_random_start;
+use crate::ports::level::level_add_object as level_add_object_fn;
+use crate::ports::level::level_add_object_after as level_add_object_after_fn;
+use crate::ports::view::view_ctor_c1 as view_ctor;
+use crate::ports::specs::sd_ctor_bfile_c1 as spec_directory_ctor;
+use crate::ports::specs::sd_dtor_d1 as spec_directory_dtor;
+use crate::ports::specs::spec_directory_find_name as spec_directory_find;
+use crate::ports::game::game_show_help;
+use crate::ports::jwindow::wm_close_window;
+use crate::ports::jwindow::wm_flush_screen;
+use crate::ports::jwindow::wm_get_event;
+use crate::ports::event::event_handler_event_waiting as ev_event_waiting;
 extern "C" {
     #[link_name = "_ZN12net_protocol5firstE"]
     static mut net_protocol_first: *mut net_protocol;
-    #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
-    fn wm_new_window(wm: *mut c_void, x: c_int, y: c_int, w: c_int, h: c_int, f: *mut c_void, title: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z9open_filePcS_"]
-    fn open_file(name: *mut c_char, perm: *mut c_char) -> *mut c_void;
-    #[link_name = "_Z9get_loginv"]
-    fn get_login() -> *mut c_char;
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: c_long, name: *const c_char) -> *mut c_void;
     static mut fman: *mut c_void;
     static mut stderr: *mut c_void;
     static mut registered: c_int;
@@ -228,7 +240,7 @@ pub unsafe extern "C" fn net_init(argc: c_int, argv: *mut *mut c_char) -> c_int 
 
     fman = abuse_innet_new_file_manager(argc, argv, prot);
     game_face = abuse_innet_new_game_handler();
-    join_array = jmalloc((size_of::<join_struct>() * MAX_JOINERS) as c_long, b"join array\0".as_ptr() as *const c_char) as *mut join_struct;
+    join_array = jmalloc((size_of::<join_struct>() * MAX_JOINERS) as c_long, (b"join array\0".as_ptr() as *const c_char) as _) as *mut join_struct;
     let b = &mut *base;
     b.join_list = null_mut();
     b.mem_lock = 0;
@@ -518,7 +530,7 @@ pub unsafe extern "C" fn request_server_entry() -> c_int {
 
     let mut uname = [0 as c_char; 256];
     if !get_login().is_null() {
-        strcpy(uname.as_mut_ptr(), get_login());
+        strcpy(uname.as_mut_ptr(), (get_login()) as _);
     } else {
         strcpy(uname.as_mut_ptr(), b"unknown\0".as_ptr() as *const c_char);
     }
@@ -583,7 +595,7 @@ pub unsafe extern "C" fn net_reload() {
         // make sure server saves the file
         let mut fp: *mut c_void;
         loop {
-            fp = open_file(NET_STARTFILE.as_ptr() as *mut c_char, b"rb\0".as_ptr() as *mut c_char);
+            fp = (open_file(NET_STARTFILE.as_ptr() as *mut c_char, b"rb\0".as_ptr() as *mut c_char)) as _;
             if abuse_innet_bfile_open_failure(fp) != 0 {
                 abuse_innet_delete_bfile(fp);
                 fp = null_mut();
@@ -896,24 +908,8 @@ use crate::types::simple_object::simple_object;
 use crate::ports::gclient::GameHandlerVt;
 
 extern "C" {
-    #[link_name = "_ZN17net_configurationC1Ev"] fn net_configuration_ctor(p: *mut c_void);
-    #[link_name = "_ZN5levelC1EiiPc"] fn level_ctor_wh(p: *mut c_void, w: c_int, h: c_int, name: *mut c_char);
-    #[link_name = "_ZN5levelC1EP14spec_directoryP5bFILEPc"] fn level_ctor_from(p: *mut c_void, sd: *mut c_void, fp: *mut c_void, name: *mut c_char);
-    #[link_name = "_ZN5levelD1Ev"] fn level_dtor(p: *mut c_void);
     #[link_name = "_ZN5level4saveEPci"] fn level_save_fn(l: *mut c_void, name: *mut c_char, x: c_int);
-    #[link_name = "_ZN5level16get_random_startEiP4view"] fn level_get_random_start(l: *mut c_void, dist: c_int, excl: *mut c_void) -> *mut c_void;
-    #[link_name = "_ZN5level10add_objectEP11game_object"] fn level_add_object_fn(l: *mut c_void, o: *mut c_void);
-    #[link_name = "_ZN5level16add_object_afterEP11game_objectS1_"] fn level_add_object_after_fn(l: *mut c_void, o: *mut c_void, who: *mut c_void);
-    #[link_name = "_ZN4viewC1EP11game_objectPS_i"] fn view_ctor(p: *mut c_void, o: *mut c_void, prev: *mut c_void, client_id: c_int);
-    #[link_name = "_ZN14spec_directoryC1EP5bFILE"] fn spec_directory_ctor(p: *mut c_void, fp: *mut c_void);
-    #[link_name = "_ZN14spec_directoryD1Ev"] fn spec_directory_dtor(p: *mut c_void);
-    #[link_name = "_ZN14spec_directory4findEPc"] fn spec_directory_find(sd: *mut c_void, name: *mut c_char) -> *mut c_void;
-    #[link_name = "_ZN4game9show_helpEPc"] fn game_show_help(g: *mut c_void, st: *mut c_char);
     #[link_name = "the_game"] static mut the_game_ptr: *mut c_void;
-    #[link_name = "_ZN14window_manager12close_windowEP7jwindow"] fn wm_close_window(wm: *mut c_void, j: *mut c_void);
-    #[link_name = "_ZN14window_manager12flush_screenEv"] fn wm_flush_screen(wm: *mut c_void);
-    #[link_name = "_ZN14window_manager9get_eventER5event"] fn wm_get_event(wm: *mut c_void, ev: *mut event);
-    #[link_name = "_ZN13event_handler13event_waitingEv"] fn ev_event_waiting(eh: *mut c_void) -> c_int;
 }
 
 unsafe extern "C" fn gh_process_net_d(_this: *mut c_void) -> c_int { 1 }
@@ -947,7 +943,7 @@ static GAME_HANDLER_VT: GameHandlerVt = GameHandlerVt {
 
 unsafe fn abuse_innet_new_net_configuration() -> *mut c_void {
     let p = operator_new(size_of::<crate::types::net_configuration::net_configuration>() as u32);
-    net_configuration_ctor(p);
+    net_configuration_ctor((p) as _);
     p
 }
 
@@ -1063,30 +1059,30 @@ unsafe fn abuse_innet_proto_start_notify(p: *mut net_protocol, port: c_int, data
 
 unsafe fn abuse_innet_new_level(w: c_int, h: c_int, name: *mut c_char) -> *mut c_void {
     let p = operator_new(size_of::<level>() as u32);
-    level_ctor_wh(p, w, h, name);
+    level_ctor_wh((p) as _, w, h, name);
     p
 }
 unsafe fn abuse_innet_new_level_from(sd: *mut c_void, fp: *mut c_void, name: *mut c_char) -> *mut c_void {
     let p = operator_new(size_of::<level>() as u32);
-    level_ctor_from(p, sd, fp, name);
+    level_ctor_from((p) as _, (sd) as _, (fp) as _, name);
     p
 }
 unsafe fn abuse_innet_delete_level(l: *mut c_void) {
-    if !l.is_null() { level_dtor(l); operator_delete(l) }
+    if !l.is_null() { level_dtor((l) as _); operator_delete(l) }
 }
 unsafe fn abuse_innet_level_tick(l: *mut c_void) -> u32 { (*(l as *mut level)).ctick }
 unsafe fn abuse_innet_level_save(l: *mut c_void, name: *mut c_char, x: c_int) { level_save_fn(l, name, x) }
 unsafe fn abuse_innet_level_random_start(l: *mut c_void, dist: c_int, excl: *mut c_void) -> *mut game_object {
-    level_get_random_start(l, dist, excl) as *mut game_object
+    level_get_random_start((l) as _, dist, (excl) as _) as *mut game_object
 }
-unsafe fn abuse_innet_level_add_object(l: *mut c_void, o: *mut game_object) { level_add_object_fn(l, o as *mut c_void) }
+unsafe fn abuse_innet_level_add_object(l: *mut c_void, o: *mut game_object) { level_add_object_fn((l) as _, (o as *mut c_void) as _) }
 unsafe fn abuse_innet_level_add_object_after(l: *mut c_void, o: *mut game_object, who: *mut game_object) {
-    level_add_object_after_fn(l, o as *mut c_void, who as *mut c_void)
+    level_add_object_after_fn((l) as _, (o as *mut c_void) as _, (who as *mut c_void) as _)
 }
 
 unsafe fn abuse_innet_new_view(o: *mut game_object, prev: *mut c_void, client_id: c_int) -> *mut view {
     let p = operator_new(size_of::<view>() as u32);
-    view_ctor(p, o as *mut c_void, prev, client_id);
+    view_ctor((p) as _, o as *mut c_void, (prev) as _, client_id);
     p as *mut view
 }
 /// simple_object::set_controller is inline: Controller = v.
@@ -1096,13 +1092,13 @@ unsafe fn abuse_innet_set_controller(o: *mut game_object, v: *mut view) {
 
 unsafe fn abuse_innet_new_spec_directory(fp: *mut c_void) -> *mut c_void {
     let p = operator_new(size_of::<crate::types::specs::spec_directory>() as u32);
-    spec_directory_ctor(p, fp);
+    spec_directory_ctor((p) as _, (fp) as _);
     p
 }
 unsafe fn abuse_innet_delete_spec_directory(sd: *mut c_void) {
-    if !sd.is_null() { spec_directory_dtor(sd); operator_delete(sd) }
+    if !sd.is_null() { spec_directory_dtor((sd) as _); operator_delete(sd) }
 }
-unsafe fn abuse_innet_spec_find(sd: *mut c_void, name: *mut c_char) -> *mut c_void { spec_directory_find(sd, name) }
+unsafe fn abuse_innet_spec_find(sd: *mut c_void, name: *mut c_char) -> *mut c_void { (spec_directory_find((sd) as _, name)) as _ }
 /// bFILE::open_failure is virtual (slot 6).
 unsafe fn abuse_innet_bfile_open_failure(fp: *mut c_void) -> c_int {
     vfn::<unsafe extern "C" fn(*mut c_void) -> c_int>(fp, 6)(fp)
@@ -1119,7 +1115,7 @@ unsafe fn abuse_innet_new_time_marker() -> *mut c_void {
 }
 unsafe fn abuse_innet_delete_time_marker(t: *mut c_void) { if !t.is_null() { operator_delete(t) } }
 
-unsafe fn abuse_innet_show_help(st: *const c_char) { game_show_help(the_game_ptr, st as *mut c_char) }
+unsafe fn abuse_innet_show_help(st: *const c_char) { game_show_help((the_game_ptr) as _, st as *mut c_char) }
 /// game::need_refresh is inline: refresh = 1.
 unsafe fn abuse_innet_need_refresh() { (*(the_game_ptr as *mut game)).refresh = 1 }
 /// game::reset_keymap is inline: memset(keymap, 0, sizeof keymap).
@@ -1129,13 +1125,13 @@ unsafe fn abuse_innet_write_crc_file(name: *const c_char) -> c_int {
 }
 
 unsafe fn abuse_innet_new_window(x: c_int, y: c_int, w: c_int, h: c_int, f: *mut c_void, title: *mut c_char) -> *mut c_void {
-    wm_new_window(crate::ports::game::eh as *mut c_void, x, y, w, h, f, title)
+    (wm_new_window((crate::ports::game::eh as *mut c_void) as _, x, y, w, h, (f) as _, title)) as _
 }
-unsafe fn abuse_innet_close_window(j: *mut c_void) { wm_close_window(crate::ports::game::eh as *mut c_void, j) }
-unsafe fn abuse_innet_flush_screen() { wm_flush_screen(crate::ports::game::eh as *mut c_void) }
+unsafe fn abuse_innet_close_window(j: *mut c_void) { wm_close_window((crate::ports::game::eh as *mut c_void) as _, (j) as _) }
+unsafe fn abuse_innet_flush_screen() { wm_flush_screen((crate::ports::game::eh as *mut c_void) as _) }
 /// window_manager::event_waiting forwards to its event_handler member `eh`.
-unsafe fn abuse_innet_event_waiting() -> c_int { ev_event_waiting((*crate::ports::game::eh).eh as *mut c_void) }
-unsafe fn abuse_innet_get_event(ev: *mut event) { wm_get_event(crate::ports::game::eh as *mut c_void, ev) }
+unsafe fn abuse_innet_event_waiting() -> c_int { ev_event_waiting(((*crate::ports::game::eh).eh as *mut c_void) as _) }
+unsafe fn abuse_innet_get_event(ev: *mut event) { wm_get_event((crate::ports::game::eh as *mut c_void) as _, ev) }
 unsafe fn abuse_innet_font_height() -> c_int { (*(*crate::ports::game::eh).fnt).th }
 /// `new info_field(x, y, w, text, child)`: the info_field's ID argument is passed `w` (as in the removed shim).
 unsafe fn abuse_innet_new_info_field(x: c_int, y: c_int, w: c_int, text: *mut c_char, child: *mut c_void) -> *mut c_void {

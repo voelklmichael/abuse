@@ -92,6 +92,7 @@ const NET_FIND_ID: i32 = 0x9090; // the id input() asks find_address for
 use crate::ports::jwindow::frame_left;
 use crate::ports::jwindow::frame_top;
 use crate::ports::dev::symbol_str_ as symbol_str;
+use crate::ports::view::get_login;
 extern "C" {
     #[link_name = "_ZN5bFILE5writeEPvj"]
     fn bfile_write(this: P, buf: P, count: u32) -> i32;
@@ -124,8 +125,6 @@ extern "C" {
     fn wm_close_window(this: P, j: P);
     #[link_name = "_ZN14window_manager10new_windowEiiiiP6ifieldPc"]
     fn wm_new_window(this: P, x: i32, y: i32, l: i32, h: i32, fields: P, name: *mut i8) -> P;
-    #[link_name = "_Z9get_loginv"]
-    fn get_login() -> *mut i8;
     #[link_name = "_ZN11time_marker9diff_timeEPS_"]
     fn tm_diff_time(this: P, other: P) -> f64;
     fn sprintf(buf: *mut i8, fmt: *const i8, ...) -> i32;
@@ -192,7 +191,7 @@ pub unsafe extern "C" fn net_configuration_ctor_c2(this: *mut net_configuration)
 
 /// netcfg.c:32 net_configuration::net_configuration()
 unsafe fn net_configuration_ctor(this: *mut net_configuration) {
-    strcpy((*this).name.as_mut_ptr(), get_login());
+    strcpy((*this).name.as_mut_ptr(), (get_login()) as _);
     strcpy((*this).server_name.as_mut_ptr(), c!("My Netgame"));
     (*this).min_players = 2;
     (*this).max_players = 8;

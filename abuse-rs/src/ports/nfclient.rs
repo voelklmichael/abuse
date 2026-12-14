@@ -34,9 +34,8 @@ use crate::ports::innet::NF_set_file_server_addr as NF_set_file_server;
 use crate::ports::innet::NF_tell;
 use crate::ports::jmalloc::operator_delete as nfs_op_delete;
 use crate::ports::jmalloc::operator_new as nfs_op_new;
+use crate::ports::cache::crc_manager_ctor_c1 as crc_manager_ctor;
 extern "C" {
-    #[link_name = "_ZN11crc_managerC1Ev"]
-    fn crc_manager_ctor(this: *mut c_void);
     #[link_name = "prot"]
     static mut prot: P;     #[link_name = "_ZN11crc_manager13load_crc_fileEPc"]
     fn crc_load_crc_file(this: P, filename: *mut i8) -> i32;
@@ -375,7 +374,7 @@ extern "C" {
 }
 unsafe fn abuse_nfclient_new_crc_manager() -> P {
     let p = crate::ports::jmalloc::operator_new(core::mem::size_of::<crate::types::cache::crc_manager>() as u32);
-    crc_manager_ctor(p);
+    crc_manager_ctor((p) as _);
     p
 }
 unsafe fn abuse_nfclient_delete_crc_manager(c: P) {

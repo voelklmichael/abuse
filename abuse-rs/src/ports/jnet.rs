@@ -84,6 +84,7 @@ impl fd_set {
 use crate::ports::packet::packet_make_bigger;
 use crate::ports::jmalloc::operator_new as jnet_op_new;
 use crate::ports::jmalloc::operator_delete as jnet_op_delete;
+use crate::ports::jmalloc::jmalloc;
 extern "C" {
     fn socket(domain: c_int, ty: c_int, protocol: c_int) -> c_int;
     fn bind(fd: c_int, addr: *const sockaddr_in, len: u32) -> c_int;
@@ -103,8 +104,6 @@ extern "C" {
     fn printf(fmt: *const c_char, ...) -> c_int;
 
     // jmalloc(long, char*) from imlib (C++ linkage), packet::make_bigger (ported in ports/packet.rs)
-    #[link_name = "_Z7jmalloclPc"]
-    fn jmalloc(size: c_long, what: *const c_char) -> *mut c_void;
 }
 
 // ---- globals (imlib/port/unix/jnet.c) ----
@@ -136,7 +135,7 @@ pub unsafe extern "C" fn set_sock_err(x: c_int) {
 /// `uchar *get_local_address()` (the caller frees the result with jfree)
 pub unsafe extern "C" fn get_local_address() -> *mut u8 {
     let mut name = [0 as c_char; 80];
-    let ip = jmalloc(4, b"IP address\0".as_ptr() as *const c_char) as *mut u8;
+    let ip = jmalloc(4, (b"IP address\0".as_ptr() as *const c_char) as _) as *mut u8;
 
     if gethostname(name.as_mut_ptr(), 80) != 0 {
         *ip.add(0) = 127;
