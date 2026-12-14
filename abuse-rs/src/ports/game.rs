@@ -738,7 +738,7 @@ unsafe fn cache_in_use() -> i32 {
     abuse_game_cash_in_use()
 }
 #[inline(always)]
-unsafe fn get_bg_(g: *mut game, x: i32) -> *mut backtile {
+pub(crate) unsafe fn get_bg_(g: *mut game, x: i32) -> *mut backtile {
     if x < 0 || x >= nbacktiles || *backtiles.offset(x as isize) < 0 {
         cache_backt(cash_p(), *backtiles.add(BLACK))
     } else {

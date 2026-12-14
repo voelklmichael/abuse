@@ -54,19 +54,6 @@ extern "C" {
     fn scale_put_trans(im: *mut image, screen: *mut image, x: i32, y: i32, w: i16, h: i16);
 
     // shim/devsel.cc
-    fn abuse_devsel_get_fg(i: i32) -> *mut foretile;
-    fn abuse_devsel_get_bg(i: i32) -> *mut backtile;
-    fn abuse_devsel_char_forward(i: i32) -> *mut trans_image;
-    fn abuse_devsel_wm_black(wm: *mut c_void) -> i32;
-    fn abuse_devsel_wm_bright(wm: *mut c_void) -> i32;
-    fn abuse_devsel_new_image(w: i16, h: i16) -> *mut image;
-    fn abuse_devsel_delete_image(im: *mut image);
-    fn abuse_devsel_ev_type(ev: *mut c_void) -> i32;
-    fn abuse_devsel_ev_x(ev: *mut c_void) -> i32;
-    fn abuse_devsel_ev_y(ev: *mut c_void) -> i32;
-    // shim/common/tramp_devsel.cc
-    fn abuse_devsel_vset_x(o: *mut c_void, x: i32, screen: *mut image, wm: *mut c_void);
-    fn abuse_devsel_vscroll_event(o: *mut c_void, newx: i32, screen: *mut image, wm: *mut c_void);
 }
 
 #[inline]
@@ -333,3 +320,41 @@ pub unsafe extern "C" fn tile_picker_ctor_c1(this: *mut tile_picker, x: i32, y: 
     tile_picker_ctor_c2(this, x, y, id, spec_type, wm, scale, scroll_h, wid, next)
 }
 
+
+// ---- formerly shim/common/tramp_devsel.cc. Virtuals through the scroller vtable: set_x (slot 19), scroll_event (13).
+unsafe fn abuse_devsel_vset_x(o: *mut c_void, x: i32, screen: *mut image, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut c_void)>(o, 19)(o, x, screen, wm)
+}
+unsafe fn abuse_devsel_vscroll_event(o: *mut c_void, newx: i32, screen: *mut image, wm: *mut c_void) {
+    crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void, i32, *mut image, *mut c_void)>(o, 13)(o, newx, screen, wm)
+}
+unsafe fn abuse_devsel_get_fg(i: i32) -> *mut foretile {
+    crate::ports::game::get_fg_(crate::ports::game::the_game, i)
+}
+unsafe fn abuse_devsel_get_bg(i: i32) -> *mut backtile {
+    crate::ports::game::get_bg_(crate::ports::game::the_game, i)
+}
+extern "C" {
+    #[link_name = "_ZN14character_type12get_sequenceE15character_state"]
+    fn devsel_character_get_sequence(this: *mut c_void, s: i32) -> *mut c_void;
+}
+/// `figures[i]->get_sequence(stopped)->get_figure(0)->forward`.
+unsafe fn abuse_devsel_char_forward(i: i32) -> *mut trans_image {
+    let ct = *crate::ports::chars::figures.offset(i as isize);
+    let seq = devsel_character_get_sequence(ct as *mut c_void, 2) as *mut crate::types::sequence::sequence;
+    let fig = crate::ports::morpher::get_figure(seq, 0);
+    (*fig).forward
+}
+unsafe fn abuse_devsel_wm_black(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).bk }
+unsafe fn abuse_devsel_wm_bright(wm: *mut c_void) -> i32 { (*(wm as *mut crate::types::window_manager::window_manager)).hi }
+/// `new image(w, h)`.
+unsafe fn abuse_devsel_new_image(w: i16, h: i16) -> *mut image {
+    crate::ports::image::abuse_new_image(w, h)
+}
+/// `delete im`: deleting destructor (vtable slot 2).
+unsafe fn abuse_devsel_delete_image(im: *mut image) {
+    if !im.is_null() { crate::ports::fileman::vfn::<unsafe extern "C" fn(*mut c_void)>(im as *mut c_void, 2)(im as *mut c_void) }
+}
+unsafe fn abuse_devsel_ev_type(e: *mut c_void) -> i32 { (*(e as *mut event)).ty as i32 }
+unsafe fn abuse_devsel_ev_x(e: *mut c_void) -> i32 { (*(e as *mut event)).mouse_move_x }
+unsafe fn abuse_devsel_ev_y(e: *mut c_void) -> i32 { (*(e as *mut event)).mouse_move_y }

@@ -71,7 +71,7 @@ unsafe fn has_sequence(t: *mut character_type, s: i32) -> bool {
 
 // seq.hpp: `figure *get_figure(short current) { return cash.fig(seq[current]); }` (inline in C++)
 #[inline(always)]
-unsafe fn get_figure(s: *mut sequence, current: i16) -> *mut figure {
+pub(crate) unsafe fn get_figure(s: *mut sequence, current: i16) -> *mut figure {
     cache_fig(cash(), *(*s).seq.wrapping_offset(current as isize))
 }
 
