@@ -191,3 +191,22 @@ pub unsafe extern "C" fn simple_object_clean_up(this: *mut simple_object) {
 pub unsafe extern "C" fn abuse_game_object_flags(o: *mut game_object) -> u8 { (*o).base.Flags }
 #[no_mangle]
 pub unsafe extern "C" fn abuse_game_object_set_flags(o: *mut game_object, f: u8) { (*o).base.Flags = f; }
+
+// ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN13simple_objectC2Ev"]
+pub unsafe extern "C" fn simple_object_ctor_c2(this: *mut simple_object) {
+    abuse_simple_object_ctor(this)
+}
+#[export_name = "_ZN13simple_objectC1Ev"]
+pub unsafe extern "C" fn simple_object_ctor_c1(this: *mut simple_object) {
+    abuse_simple_object_ctor(this)
+}
+
+/// The C++ global `simple_object default_simple` (was shim/extend.cc). Built by `static_init` at the start of
+/// game_main, as the C++ static initialiser ran before main.
+#[no_mangle]
+pub static mut default_simple: simple_object = unsafe { core::mem::zeroed() };
+
+pub unsafe fn static_init() {
+    abuse_simple_object_ctor(&raw mut default_simple);
+}

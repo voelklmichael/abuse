@@ -44,8 +44,6 @@ const SEEK_SET: i32 = 0;
 
 extern "C" {
     // globals
-    static mut cash: cache_list; // shim/cache.cc
-    static mut crc_man: crc_manager; // shim/cache.cc
     static mut sd_cache: spec_directory_cache; // specache.rs
     static mut figures: *mut *mut character_type; // chars.rs
     static mut backtiles: *mut i32; // loader2.c
@@ -1639,3 +1637,54 @@ pub unsafe extern "C" fn abuse_cache_pop_ref() { crate::ports::lisp_gc::ptr_pop1
 
 #[no_mangle]
 pub unsafe extern "C" fn abuse_cache_push_ref(r: *mut *mut c_void) { crate::ports::lisp_gc::ptr_push(r) }
+
+// ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN11crc_managerC2Ev"]
+pub unsafe extern "C" fn crc_manager_ctor_c2(this: *mut crc_manager) {
+    abuse_crc_manager_init(this)
+}
+#[export_name = "_ZN11crc_managerC1Ev"]
+pub unsafe extern "C" fn crc_manager_ctor_c1(this: *mut crc_manager) {
+    abuse_crc_manager_init(this)
+}
+#[export_name = "_ZN10cache_listC2Ev"]
+pub unsafe extern "C" fn cache_list_ctor_c2(this: *mut cache_list) {
+    abuse_cache_list_init(this)
+}
+#[export_name = "_ZN10cache_listC1Ev"]
+pub unsafe extern "C" fn cache_list_ctor_c1(this: *mut cache_list) {
+    abuse_cache_list_init(this)
+}
+/// `cache_list::~cache_list() { }`
+#[export_name = "_ZN10cache_listD2Ev"]
+pub unsafe extern "C" fn cache_list_dtor_d2(_this: *mut cache_list) {}
+#[export_name = "_ZN10cache_listD1Ev"]
+pub unsafe extern "C" fn cache_list_dtor_d1(_this: *mut cache_list) {}
+#[export_name = "_ZN10crced_fileC2EPc"]
+pub unsafe extern "C" fn crced_file_ctor_c2(this: *mut crced_file, name: *mut i8) {
+    abuse_crced_file_init(this, name)
+}
+#[export_name = "_ZN10crced_fileC1EPc"]
+pub unsafe extern "C" fn crced_file_ctor_c1(this: *mut crced_file, name: *mut i8) {
+    abuse_crced_file_init(this, name)
+}
+#[export_name = "_ZN10crced_fileD2Ev"]
+pub unsafe extern "C" fn crced_file_dtor_d2(this: *mut crced_file) {
+    abuse_crced_file_fini(this)
+}
+#[export_name = "_ZN10crced_fileD1Ev"]
+pub unsafe extern "C" fn crced_file_dtor_d1(this: *mut crced_file) {
+    abuse_crced_file_fini(this)
+}
+
+/// The C++ globals `cache_list cash` and `crc_manager crc_man` (were shim/cache.cc). Built by `static_init` in
+/// game_main: crc_man first, as the C++ declaration order ran them.
+#[no_mangle]
+pub static mut crc_man: crc_manager = unsafe { core::mem::zeroed() };
+#[no_mangle]
+pub static mut cash: cache_list = unsafe { core::mem::zeroed() };
+
+pub unsafe fn static_init() {
+    abuse_crc_manager_init(&raw mut crc_man);
+    abuse_cache_list_init(&raw mut cash);
+}

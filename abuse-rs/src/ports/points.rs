@@ -59,3 +59,21 @@ pub unsafe extern "C" fn point_list_save(this: *mut point_list, fp: *mut bFILE) 
         bfile_write(fp, (*this).data as *mut c_void, ((*this).tot as i32).wrapping_mul(2) as u32);
     }
 }
+
+// ---- Itanium entry points and globals for the C++ callers (the shim that defined these was removed) ----
+#[export_name = "_ZN10point_listC2EhPh"]
+pub unsafe extern "C" fn point_list_ctor_data_c2(this: *mut point_list, how_many: u8, data: *mut u8) {
+    abuse_point_list_ctor_data(this, how_many, data)
+}
+#[export_name = "_ZN10point_listC1EhPh"]
+pub unsafe extern "C" fn point_list_ctor_data_c1(this: *mut point_list, how_many: u8, data: *mut u8) {
+    abuse_point_list_ctor_data(this, how_many, data)
+}
+#[export_name = "_ZN10point_listC2EP5bFILE"]
+pub unsafe extern "C" fn point_list_ctor_file_c2(this: *mut point_list, fp: *mut bFILE) {
+    abuse_point_list_ctor_file(this, fp)
+}
+#[export_name = "_ZN10point_listC1EP5bFILE"]
+pub unsafe extern "C" fn point_list_ctor_file_c1(this: *mut point_list, fp: *mut bFILE) {
+    abuse_point_list_ctor_file(this, fp)
+}
