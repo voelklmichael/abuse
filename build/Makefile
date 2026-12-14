@@ -83,6 +83,10 @@ SDL_SO := /usr/lib/i386-linux-gnu/libSDL2-2.0.so.0
 RSLIB := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/libabuse_rs.a
 
 GAME_OBJS  := $(patsubst %.c,$(OUT)/abuse/%.o,$(GAME_SRCS))
+# 4.6: the Rust build does not link the C++ differential harness (hl_selftest_*, hl_selftest); the golden build does
+ifneq ($(PORTS),)
+GAME_OBJS := $(filter-out $(OUT)/abuse/src/hl_selftest%,$(GAME_OBJS))
+endif
 IMLIB_OBJS := $(patsubst %.c,$(OUT)/imlib/%.o,$(IMLIB_SRCS))
 X11_OBJS   := $(patsubst %.c,$(OUT)/imlib/%.o,$(X11_SRCS))
 
@@ -154,6 +158,11 @@ $(RSLIB): FORCE
 FORCE:
 
 SHIM_SRCS := $(wildcard $(ROOT)/abuse-rs/shim/common/*.cc) $(wildcard $(foreach p,$(PORTS),$(ROOT)/abuse-rs/shim/$(p).cc))
+# 4.7: the Rust build links only shim/common/main.cc and the tramp_*.cc; the layout_*.cc tables are checked
+# through src/layout_frozen.rs (tools/freeze-layout), not linked
+ifneq ($(PORTS),)
+SHIM_SRCS := $(filter-out $(ROOT)/abuse-rs/shim/common/layout%,$(SHIM_SRCS))
+endif
 SHIM_OBJS := $(patsubst $(ROOT)/abuse-rs/shim/%.cc,$(OUT)/shim/%.o,$(SHIM_SRCS))
 RS_DEP := $(if $(PORTS),$(RSLIB) $(SHIM_OBJS))
 RS_LIB := $(if $(PORTS),$(RSLIB))

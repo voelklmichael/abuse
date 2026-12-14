@@ -249,7 +249,10 @@ unsafe fn spec_type_name(t: i32) -> *mut i8 {
 
 // ------------------------------------------------------------------------------ globals
 #[no_mangle]
-pub static mut lfname: [i8; 100] = [0; 100]; // cache.c: name of the compiled lisp code cache file
+// cache.c: name of the compiled lisp code cache file. The C array is char[100] and cache.c:682 sprintf()s
+// `prefix` + name into it, so a long ABUSE_TMP_PATH overflowed into the next static (key_map) in the Rust link.
+// Sized for PATH_MAX here (deliberate deviation, bug fix).
+pub static mut lfname: [i8; 4096] = [0; 4096];
 #[no_mangle]
 pub static mut past_startup: i32 = 0;
 #[no_mangle]

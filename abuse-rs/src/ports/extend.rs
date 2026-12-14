@@ -11,14 +11,13 @@ extern "C" {
     fn jfree(p: *mut c_void);
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
-    /// byte offsets: [0] = view::focus, [1] = light_source::known (shim/common/layout_simple_object.cc)
-    static abuse_layout_extend_offs: [u32; 2];
 }
 
+// byte offsets of view::focus and light_source::known (checked against the C++ layout by layout_frozen.rs)
 #[inline(always)]
-unsafe fn focus_off() -> usize { abuse_layout_extend_offs[0] as usize }
+unsafe fn focus_off() -> usize { core::mem::offset_of!(crate::types::view::view, focus) }
 #[inline(always)]
-unsafe fn known_off() -> usize { abuse_layout_extend_offs[1] as usize }
+unsafe fn known_off() -> usize { core::mem::offset_of!(crate::types::light_source::light_source, known) }
 
 /// `simple_object::simple_object()` body, called from shim (C1/C2)  // extend.c:91
 /// `link` is left untouched, as in the C++ ctor (it is never initialised there).

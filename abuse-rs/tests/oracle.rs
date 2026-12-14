@@ -76,7 +76,14 @@ fn run_case(root: &Path, tmp: &Path, case: &str) -> Result<(), String> {
         .map_err(|e| format!("{case}: cannot start the binary: {e}"))?;
     let got = fs::read(&trace).unwrap_or_default();
     if !out.status.success() || got.is_empty() {
-        return Err(format!("{case}: exit {:?}, no trace (see {})", out.status.code(), case_dir.display()));
+        let err = String::from_utf8_lossy(&out.stderr);
+        let tail: Vec<&str> = err.lines().rev().take(3).collect();
+        return Err(format!(
+            "{case}: exit {:?} (signal {:?}), no trace; stderr tail: {:?}",
+            out.status.code(),
+            std::os::unix::process::ExitStatusExt::signal(&out.status),
+            tail
+        ));
     }
 
     let golden_path = root.join("oracle/golden").join(format!("{case}.trace.gz"));

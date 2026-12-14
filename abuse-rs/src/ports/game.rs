@@ -215,8 +215,6 @@ extern "C" {
     fn set_save_filename_prefix(p: *mut c_char);
     #[link_name = "_Z10jrand_initv"]
     fn jrand_init();
-    #[link_name = "_Z15hl_selftest_runiPPc"]
-    fn hl_selftest_run(argc: i32, argv: *mut *mut c_char);
     #[link_name = "_Z13hl_trace_stepv"]
     fn hl_trace_step();
     #[link_name = "_Z18set_spec_main_filePci"]
@@ -317,8 +315,6 @@ extern "C" {
     fn jmalloc_init(size: i32);
     #[link_name = "_Z13eval_functionP11lisp_symbolPv"]
     fn eval_function2(sym: *mut c_void, args: *mut c_void) -> *mut c_void;
-    #[link_name = "_Z15hl_selftest_runiPPc"]
-    fn hl_selftest_run2(argc: i32, argv: *mut *mut c_char);
     #[link_name = "_ZN4viewC1EP11game_objectPS_i"]
     fn view_ctor(this: *mut view, focus: *mut c_void, next: *mut view, lock: i32);
     #[link_name = "_ZN4view4xoffEv"]
@@ -3381,15 +3377,8 @@ pub unsafe extern "C" fn game_main(argc: i32, argv: *mut *mut c_char) -> i32 {
     // jrand() (jrand.hpp, inline): its only effect here is rand_on++ (result discarded)
     rand_on = rand_on.wrapping_add(1);
 
-    {
-        let mut i: i32 = 1;
-        while i < argc {
-            if strcmp(*argv.offset(i as isize), b"-selftest\0".as_ptr() as *const c_char) == 0 {
-                hl_selftest_run(argc, argv);
-            }
-            i += 1;
-        }
-    }
+    // -selftest: the C++ differential harness is not linked into the Rust build any more (PLAN 4.6); the
+    // golden build (build/out.headless-O2) still runs it.
 
     set_spec_main_file(b"abuse.spe\0".as_ptr() as *mut c_char, 2);
 
