@@ -182,12 +182,12 @@ $(OUT)/shim/%.o: $(ROOT)/abuse-rs/shim/%.c
 # (linked first) must win, as the game's link order has it. The flag is therefore on for the baseline only; the
 # mixed link keeps the duplicate check.
 $(OUT)/abuse.headless: $(OUT)/ports.stamp $(GAME_OBJS) $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_DEP)
-	$(CXX) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) $(if $(PORTS),,-Wl,--allow-multiple-definition) \
+	$(if $(PORTS),$(CC),$(CXX)) $(ARCH) -o $@ $(GAME_OBJS) $(RS_OBJ) $(if $(PORTS),,-Wl,--allow-multiple-definition) \
 	  -Wl,--start-group $(OUT)/libimlib.a $(if $(X11_OBJS),$(OUT)/libwinman_x11.a) $(RS_LIB) -Wl,--end-group $(LDLIBS) $(if $(PORTS),-ldl -lpthread $(SDL_SO))
 
 # the cargo-built bin (PLAN.md 4.3): rustc links the Rust library with the C/C++ objects of the mixed link
 CARGO_BIN := $(ROOT)/abuse-rs/target/i686-unknown-linux-gnu/release/abuse
-CARGO_LINK_LIBS := -no-pie -lstdc++ -ldl -lpthread -lm $(SDL_SO)
+CARGO_LINK_LIBS := -no-pie -ldl -lpthread -lm $(SDL_SO)
 ifneq ($(COV),)
 CARGO_LINK_LIBS += --coverage
 endif
