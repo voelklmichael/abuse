@@ -11,10 +11,6 @@ extern "C" {
     fn jfree(p: *mut c_void);
     #[link_name = "_Z8jreallocPvlPc"]
     fn jrealloc(p: *mut c_void, size: i32, name: *const i8) -> *mut c_void;
-    /// shim: simple_object::flags() on a game_object (inline in C++)
-    fn abuse_game_object_flags(o: *mut game_object) -> u8;
-    /// shim: simple_object::set_flags() on a game_object (inline in C++)
-    fn abuse_game_object_set_flags(o: *mut game_object, f: u8);
     /// byte offsets: [0] = view::focus, [1] = light_source::known (shim/common/layout_simple_object.cc)
     static abuse_layout_extend_offs: [u32; 2];
 }
@@ -189,3 +185,9 @@ pub unsafe extern "C" fn simple_object_clean_up(this: *mut simple_object) {
         *((c as *mut u8).add(focus_off()) as *mut *mut game_object) = core::ptr::null_mut();
     }
 }
+
+// ---- accessors (were shim/common/tramp_extend.cc, PLAN 4.5) ----
+#[no_mangle]
+pub unsafe extern "C" fn abuse_game_object_flags(o: *mut game_object) -> u8 { (*o).base.Flags }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_game_object_set_flags(o: *mut game_object, f: u8) { (*o).base.Flags = f; }

@@ -14,10 +14,6 @@ extern "C" {
     fn filter_put_image(this: *mut c_void, screen: *mut image, im: *mut image, x: i16, y: i16, transparent: i8);
     #[link_name = "_ZN6JCFont8put_charEP5imageiici"]
     fn jcfont_put_char(this: *mut c_void, screen: *mut image, x: i32, y: i32, ch: i8, color: i32);
-    fn abuse_wm_font(wm: *mut c_void) -> *mut c_void;
-    fn abuse_font_width(f: *mut c_void) -> i32;
-    fn abuse_font_height(f: *mut c_void) -> i32;
-    fn abuse_filter_get_mapping(f: *mut c_void, color: i32) -> i32;
 }
 
 /// image_visual: vptr, im
@@ -111,4 +107,20 @@ pub unsafe extern "C" fn abuse_visobj_string_draw(
     let font = abuse_wm_font(wm);
     let col = if !f.is_null() { abuse_filter_get_mapping(f, (*t).color) } else { (*t).color };
     put_para(screen, (*t).st, x.wrapping_add(1), y.wrapping_add(1), xs, ys, font, col);
+}
+
+// ---- accessors (were shim/common/tramp_visobj.cc, PLAN 4.5) ----
+use crate::types::fonts::JCFont;
+use crate::types::filter::filter;
+use crate::types::window_manager::window_manager;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_wm_font(wm: *mut c_void) -> *mut c_void { (*(wm as *mut window_manager)).fnt as *mut c_void }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_font_width(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).tl }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_font_height(f: *mut c_void) -> i32 { (*(f as *mut JCFont)).th }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_filter_get_mapping(f: *mut c_void, color: i32) -> i32 {
+    *(*(f as *mut filter)).fdat.add(color as usize) as i32
 }
