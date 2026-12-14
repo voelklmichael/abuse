@@ -1,5 +1,4 @@
 //! abuse/src/help.c -- literal port of help_handle_event and draw_help.
-//! Field access to event/game/net_configuration/image goes through shim/common/tramp_help.cc.
 use core::ffi::c_void;
 
 // help.c:6-7 (globals defined here)
@@ -25,14 +24,6 @@ extern "C" {
     fn image_bar(this: *mut c_void, x1: i16, y1: i16, x2: i16, y2: i16, color: u8);
     #[link_name = "_ZN5image9put_imageEPS_ssc"]
     fn image_put_image(this: *mut c_void, screen: *mut c_void, x: i16, y: i16, transparent: i8);
-    fn abuse_ev_type(ev: *mut c_void) -> i32;
-    fn abuse_ev_key(ev: *mut c_void) -> i32;
-    fn abuse_ev_window(ev: *mut c_void) -> *mut c_void;
-    fn abuse_game_state(g: *mut c_void) -> i32;
-    fn abuse_game_set_state(g: *mut c_void, s: i32);
-    fn abuse_netcfg_state(n: *mut c_void) -> i32;
-    fn abuse_image_width(im: *mut c_void) -> i32;
-    fn abuse_image_height(im: *mut c_void) -> i32;
 }
 
 // game.hpp:30,28  net_configuration enum (netcfg.hpp:9)  event.hpp:5  keys.hpp
@@ -88,3 +79,26 @@ pub unsafe extern "C" fn help_handle_event(ev: *mut c_void) {
         }
     }
 }
+
+// ---- accessors (were shim/common/tramp_help.cc, PLAN 4.5) ----
+use crate::types::event::event;
+use crate::types::game::game;
+use crate::types::image::image;
+use crate::types::net_configuration::net_configuration;
+
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ev_type(ev: *mut c_void) -> i32 { (*(ev as *mut event)).ty }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ev_key(ev: *mut c_void) -> i32 { (*(ev as *mut event)).key }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_ev_window(ev: *mut c_void) -> *mut c_void { (*(ev as *mut event)).window }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_game_state(g: *mut c_void) -> i32 { (*(g as *mut game)).state }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_game_set_state(g: *mut c_void, s: i32) { (*(g as *mut game)).state = s; }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_netcfg_state(n: *mut c_void) -> i32 { (*(n as *mut net_configuration)).state }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_image_width(im: *mut c_void) -> i32 { (*(im as *mut image)).w as i32 }
+#[no_mangle]
+pub unsafe extern "C" fn abuse_image_height(im: *mut c_void) -> i32 { (*(im as *mut image)).h as i32 }
